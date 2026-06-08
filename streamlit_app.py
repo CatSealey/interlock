@@ -43,6 +43,6 @@ status_right.write(
 st.markdown('## Recent activity')
 recent_activity = [event.to_record() for event in services.audit.recent()]
 if recent_activity:
-    st.dataframe(recent_activity, use_container_width=True)
+    st.dataframe(recent_activity, width="stretch")
 else:
     st.info('No governance activity recorded yet. Use the sidebar pages to create metadata drafts.')
