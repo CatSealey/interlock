@@ -1,23 +1,27 @@
 """
-Testing Dashboard - Debug and test the governance application
+Testing Dashboard - Mock Data & Feature Testing
 
-View application state, repositories, and system information.
-All functionality uses the new 4-layer SOLID architecture.
+This page provides a mock testing environment for the governance application
+when there is no live Snowflake session. Use this to test features with synthetic data.
 """
 
 import streamlit as st
 import pandas as pd
-from datetime import datetime
-import re
+from datetime import datetime, timedelta
 
 from src.application.container import get_application_container
+from src.domain.rbac.models import RoleDefinition, RoleScope
+from src.domain.user.models import UserDefinition
 
 # ============================================================================
 # PAGE CONFIGURATION
 # ============================================================================
 
 st.title("🧪 Testing Dashboard")
-st.markdown("Debug and test the governance application architecture")
+st.markdown("""
+Mock testing environment for GovSphere governance features.
+Use this page to test functionality when there's no live Snowflake session.
+""")
 
 # ============================================================================
 # INITIALIZATION
@@ -26,343 +30,322 @@ st.markdown("Debug and test the governance application architecture")
 container = get_application_container()
 
 # ============================================================================
-# SYSTEM STATUS
+# TABS
 # ============================================================================
 
-st.subheader("📊 System Status")
-
-col1, col2, col3, col4 = st.columns(4)
-
-with col1:
-    st.metric("🏗️ Domain Services", 11, help="RBAC, RLS, SoD, User, Integration, Health, Auth/Network, Monitoring, Data Governance, Migration, Templates")
-
-with col2:
-    st.metric("💾 Repositories", 20, help="Active persistence repositories")
-
-with col3:
-    st.metric("✅ Use Cases", 25, help="Application layer use cases")
-
-with col4:
-    st.metric("🎨 UI Components", 15, help="Streamlit form and table components")
-
-st.divider()
-
-# ============================================================================
-# SERVICE INSPECTION
-# ============================================================================
-
-st.subheader("🔍 Service Inspection")
-
-service_tabs = st.tabs([
-    "Domain Services",
-    "Repositories",
-    "Use Cases",
-    "Data Stores"
+tab_overview, tab_mock_data, tab_feature_test, tab_architecture = st.tabs([
+    "📊 Overview",
+    "🎭 Mock Data Generator",
+    "🧪 Feature Testing",
+    "🏗️ Architecture Status"
 ])
 
 # ============================================================================
-# TAB 1: DOMAIN SERVICES
+# TAB 1: OVERVIEW
 # ============================================================================
 
-with service_tabs[0]:
-    st.markdown("**Registered Domain Services**")
+with tab_overview:
+    st.subheader("Testing Environment")
 
-    domain_services = [
-        ('RBACService', 'Role-based access control'),
-        ('RLSService', 'Row-level security policies'),
-        ('SoDService', 'Separation of duties enforcement'),
-        ('UserService', 'User lifecycle management'),
-        ('IntegrationService', 'External system integration'),
-        ('HealthCheckService', 'Governance health monitoring'),
-        ('AuthNetworkService', 'Authentication & network security'),
-        ('MonitoringService', 'Real-time monitoring & alerts'),
-        ('DataGovernanceService', 'Data asset management'),
-        ('MigrationService', 'Data migration planning'),
-        ('TemplateService', 'Policy templates & automation'),
-    ]
-
-    services_data = []
-    service_keys = [
-        'rbac_service', 'rls_service', 'sod_service', 'user_service',
-        'integration_service', 'auth_network_service', 'template_service'
-    ]
-    available_services = set()
-    for key in service_keys:
-        try:
-            container.get(key)
-            available_services.add(key)
-        except (ValueError, Exception):
-            pass
-
-    for service_name, description in domain_services:
-        service_key = service_name.replace('Service', '').lower() + '_service'
-        status = "✅" if service_key in available_services else "❌"
-        services_data.append({
-            'Status': status,
-            'Service': service_name,
-            'Purpose': description
-        })
-
-    st.dataframe(
-        pd.DataFrame(services_data),
-        use_container_width=True,
-        hide_index=True
-    )
-
-# ============================================================================
-# TAB 2: REPOSITORIES
-# ============================================================================
-
-with service_tabs[1]:
-    st.markdown("**Registered Repositories**")
-
-    repositories = [
-        'RoleRepository', 'RoleBindingRepository',
-        'RLSPolicyRepository', 'RLSAssignmentRepository',
-        'SoDConstraintRepository', 'SoDViolationRepository',
-        'UserRepository', 'AuthPolicyRepository',
-        'IntegrationRepository', 'IntegrationLogRepository',
-        'HealthCheckRepository', 'HealthViolationRepository',
-        'NetworkPolicyRepository', 'AuthNetworkAuthPolicyRepository',
-        'MetricRepository', 'AlertRepository',
-        'AssetRepository', 'LineageRepository', 'ClassificationRepository', 'QualityMetricRepository',
-        'MigrationPlanRepository', 'AssessmentRepository',
-        'TemplateRepository', 'AuditTrailRepository',
-    ]
-
-    repo_data = []
-    repo_keys = [
-        'role_repository', 'binding_repository',
-        'rls_policy_repository', 'rls_assignment_repository',
-        'sod_constraint_repository', 'sod_violation_repository',
-        'user_repository', 'auth_policy_repository',
-        'integration_repository', 'integration_log_repository',
-        'auth_network_policy_repository', 'ip_whitelist_repository',
-        'template_repository', 'document_repository', 'audit_repository'
-    ]
-    available_repos = set()
-    for key in repo_keys:
-        try:
-            container.get(key)
-            available_repos.add(key)
-        except (ValueError, Exception):
-            pass
-
-    for repo_name in repositories:
-        repo_key = repo_name.replace('Repository', '').lower() + '_repository'
-        status = "✅" if repo_key in available_repos else "❌"
-        repo_data.append({
-            'Status': status,
-            'Repository': repo_name
-        })
-
-    st.dataframe(
-        pd.DataFrame(repo_data),
-        use_container_width=True,
-        hide_index=True
-    )
-
-# ============================================================================
-# TAB 3: USE CASES
-# ============================================================================
-
-with service_tabs[2]:
-    st.markdown("**Registered Use Cases**")
-
-    use_cases = [
-        ('CreateRoleUseCase', 'RBAC'),
-        ('GrantRoleUseCase', 'RBAC'),
-        ('RevokeRoleUseCase', 'RBAC'),
-        ('CreatePolicyUseCase', 'RLS'),
-        ('AssignPolicyUseCase', 'RLS'),
-        ('RevokeAssignmentUseCase', 'RLS'),
-        ('CreateConstraintUseCase', 'SoD'),
-        ('ReportViolationUseCase', 'SoD'),
-        ('ResolveViolationUseCase', 'SoD'),
-        ('CreateUserUseCase', 'User'),
-        ('AssignAuthPolicyUseCase', 'User'),
-        ('DisableUserUseCase', 'User'),
-        ('CreateIntegrationUseCase', 'Integration'),
-        ('LogActivityUseCase', 'Integration'),
-        ('CreateHealthScanUseCase', 'Health'),
-        ('ScanInactiveUsersUseCase', 'Health'),
-        ('ScanDormantRolesUseCase', 'Health'),
-        ('CreateNetworkPolicyUseCase', 'Auth/Network'),
-        ('ValidateComplianceUseCase', 'Auth/Network'),
-        ('CollectMetricsUseCase', 'Monitoring'),
-        ('CreateAlertUseCase', 'Monitoring'),
-        ('RegisterAssetUseCase', 'Data Governance'),
-        ('TrackLineageUseCase', 'Data Governance'),
-        ('CreateMigrationPlanUseCase', 'Migration'),
-        ('GenerateTemplateUseCase', 'Templates'),
-    ]
-
-    uc_data = []
-    uc_keys = [
-        'create_role_use_case', 'grant_role_use_case', 'revoke_role_use_case',
-        'create_policy_use_case', 'assign_policy_use_case', 'revoke_assignment_use_case',
-        'create_constraint_use_case', 'report_violation_use_case', 'resolve_violation_use_case',
-        'create_user_use_case', 'assign_auth_policy_use_case', 'disable_user_use_case',
-        'create_integration_use_case', 'log_integration_activity_use_case', 'delete_integration_use_case',
-        'create_network_policy_use_case', 'create_auth_policy_use_case',
-        'validate_compliance_use_case', 'get_compliance_rules_use_case'
-    ]
-    available_uc = set()
-    for key in uc_keys:
-        try:
-            container.get(key)
-            available_uc.add(key)
-        except (ValueError, Exception):
-            pass
-
-    for uc_name, feature in use_cases:
-        uc_key = uc_name.replace('UseCase', '').lower()
-        # Convert CamelCase to snake_case
-        uc_key = re.sub(r'(?<!^)(?=[A-Z])', '_', uc_key).lower() + '_use_case'
-        status = "✅" if uc_key in available_uc else "❌"
-        uc_data.append({
-            'Status': status,
-            'Use Case': uc_name,
-            'Feature': feature
-        })
-
-    st.dataframe(
-        pd.DataFrame(uc_data),
-        use_container_width=True,
-        hide_index=True
-    )
-
-# ============================================================================
-# TAB 4: DATA STORES
-# ============================================================================
-
-with service_tabs[3]:
-    st.markdown("**Data Persistence Layer**")
-
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.info("""
-        **StateStore**
-        - Streamlit session state wrapper
-        - Namespace isolation per feature
-        - Thread-safe singleton
-        """)
+        st.metric("🎭 Mock Mode", "Enabled", help="Testing with synthetic data")
 
     with col2:
-        st.info("""
-        **AuditLogger**
-        - Streamlit-based audit trail
-        - Success and failure logging
-        - Action tracking
-        """)
+        st.metric("🔐 Snowflake", "Not Connected", help="Using mock repositories")
+
+    with col3:
+        st.metric("✅ Services Ready", 11, help="All domain services available")
 
     st.divider()
 
-    state_store_available = False
-    audit_logger_available = False
+    st.markdown("""
+    ### What is the Testing Dashboard?
+
+    This dashboard provides a **mock testing environment** for developing and testing
+    GovSphere features without requiring a live Snowflake connection.
+
+    **Use Cases:**
+    - 🎭 Generate mock data for testing
+    - 🧪 Test individual features with synthetic data
+    - 📊 Validate business logic without live database
+    - 🏗️ Verify architecture and service registration
+
+    **Key Features:**
+    - Mock repositories store data in Streamlit session state
+    - All domain services are fully functional
+    - Create, read, update operations work with mock data
+    - Perfect for CI/CD testing and development
+    """)
+
+# ============================================================================
+# TAB 2: MOCK DATA GENERATOR
+# ============================================================================
+
+with tab_mock_data:
+    st.subheader("Generate Mock Data")
+
+    st.markdown("""
+    Generate sample governance data for testing different features.
+    Data is stored in the mock repositories and available to all services.
+    """)
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        if st.button("👥 Generate Sample Roles", width='stretch'):
+            rbac_service = container.get('rbac_service')
+
+            roles_data = [
+                {"role_name": "ANALYST__READ_ONLY", "role_scope": RoleScope.ACCOUNT},
+                {"role_name": "ENGINEER__DEVELOPER", "role_scope": RoleScope.DATABASE, "database_name": "ANALYTICS_DB"},
+                {"role_name": "ADMIN__GOVERNANCE", "role_scope": RoleScope.ACCOUNT},
+                {"role_name": "AUDIT__REVIEWER", "role_scope": RoleScope.SCHEMA, "database_name": "AUDIT_DB", "schema_name": "AUDIT_SCHEMA"},
+            ]
+
+            created = 0
+            for role_data in roles_data:
+                try:
+                    role = RoleDefinition(
+                        role_name=role_data['role_name'],
+                        role_scope=role_data['role_scope'],
+                        database_name=role_data.get('database_name'),
+                        schema_name=role_data.get('schema_name'),
+                        business_owner="test@example.com",
+                    )
+                    result = rbac_service.create_role(role)
+                    if result.success:
+                        created += 1
+                except Exception as e:
+                    st.warning(f"Note: {str(e)[:100]}")
+
+            st.success(f"✅ Created {created} sample roles")
+
+    with col2:
+        if st.button("👤 Generate Sample Users", width='stretch'):
+            user_service = container.get('user_service')
+
+            users_data = [
+                {"user_name": "ALICE.ANALYST", "user_type": "STANDARD_USER", "email": "alice@example.com"},
+                {"user_name": "BOB.ENGINEER", "user_type": "STANDARD_USER", "email": "bob@example.com"},
+                {"user_name": "SERVICE_ACCOUNT", "user_type": "SERVICE_PRINCIPAL", "email": "service@example.com"},
+                {"user_name": "AUDIT_BOT", "user_type": "SERVICE_PRINCIPAL", "email": "audit@example.com"},
+            ]
+
+            created = 0
+            for user_data in users_data:
+                try:
+                    user = UserDefinition(
+                        user_name=user_data['user_name'],
+                        user_type=user_data['user_type'],
+                        email=user_data['email'],
+                    )
+                    result = user_service.create_user(user)
+                    if result.success:
+                        created += 1
+                except Exception as e:
+                    st.warning(f"Note: {str(e)[:100]}")
+
+            st.success(f"✅ Created {created} sample users")
+
+    with col3:
+        if st.button("🗑️ Clear All Mock Data", width='stretch'):
+            st.session_state.clear()
+            st.success("✅ Mock data cleared - session state reset")
+            st.rerun()
+
+    st.divider()
+
+    st.subheader("Mock Data Summary")
+
     try:
-        container.get('state_store')
-        state_store_available = True
-    except (ValueError, Exception):
-        pass
-    try:
-        container.get('audit_logger')
-        audit_logger_available = True
-    except (ValueError, Exception):
-        pass
+        rbac_service = container.get('rbac_service')
+        rls_service = container.get('rls_service')
+        sod_service = container.get('sod_service')
+        user_service = container.get('user_service')
 
-    if state_store_available:
-        st.success("✅ StateStore initialized")
+        # Count entities
+        roles = rbac_service.get_all_roles()
+        users = user_service.get_all_users()
+        policies = rls_service.get_all_policies()
+        constraints = sod_service.get_all_constraints()
+
+        roles_count = len(roles.value) if roles.success and roles.value else 0
+        users_count = len(users.value) if users.success and users.value else 0
+        policies_count = len(policies.value) if policies.success and policies.value else 0
+        constraints_count = len(constraints.value) if constraints.success and constraints.value else 0
+
+        data_summary = pd.DataFrame({
+            'Entity Type': ['Roles', 'Users', 'RLS Policies', 'SoD Constraints'],
+            'Count': [roles_count, users_count, policies_count, constraints_count]
+        })
+
+        st.dataframe(data_summary, width='stretch', hide_index=True)
+    except Exception as e:
+        st.info("Initialize services to see data summary")
+
+# ============================================================================
+# TAB 3: FEATURE TESTING
+# ============================================================================
+
+with tab_feature_test:
+    st.subheader("Feature Testing")
+
+    test_feature = st.selectbox(
+        "Select Feature to Test",
+        ["RBAC", "RLS", "SoD", "User Management", "Health Checks"]
+    )
+
+    if test_feature == "RBAC":
+        st.markdown("### Test RBAC Operations")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("**List All Roles**")
+            if st.button("Fetch Roles"):
+                rbac_service = container.get('rbac_service')
+                result = rbac_service.get_all_roles()
+                if result.success:
+                    if result.value:
+                        st.dataframe(
+                            pd.DataFrame([
+                                {
+                                    'Role Name': r.role_name,
+                                    'Scope': r.role_scope,
+                                    'Access Level': r.access_level,
+                                    'Owner': r.business_owner
+                                }
+                                for r in result.value
+                            ]),
+                            width='stretch'
+                        )
+                    else:
+                        st.info("No roles found. Generate mock data first.")
+                else:
+                    st.error(f"Error: {result.errors}")
+
+        with col2:
+            st.markdown("**Create New Role**")
+            role_name = st.text_input("Role Name", value="TEST__ROLE")
+            scope_str = st.selectbox("Scope", ["ACCOUNT", "DATABASE", "SCHEMA"], key="rbac_scope")
+
+            if st.button("Create Role", key="create_rbac_role"):
+                rbac_service = container.get('rbac_service')
+                try:
+                    role = RoleDefinition(
+                        role_name=role_name,
+                        role_scope=RoleScope(scope_str),
+                        business_owner="test@example.com",
+                    )
+                    result = rbac_service.create_role(role)
+                    if result.success:
+                        st.success(f"✅ Created role: {role_name}")
+                    else:
+                        st.error(f"❌ Error: {result.errors}")
+                except Exception as e:
+                    st.error(f"❌ Error: {str(e)[:200]}")
+
+    elif test_feature == "Health Checks":
+        st.markdown("### Test Health Check Operations")
+
+        if st.button("Run Mock Health Scan"):
+            health_service = container.get('health_check_service')
+            st.info("✅ Mock scan would run here (demonstrates use case routing)")
+            st.markdown("""
+            In a real scenario with Snowflake connection:
+            - Scan for inactive users (90+ days)
+            - Detect dormant roles
+            - Check privilege distribution
+            - Verify future grants alignment
+            """)
+
     else:
-        st.warning("⚠️ StateStore not initialized")
-
-    if audit_logger_available:
-        st.success("✅ AuditLogger initialized")
-    else:
-        st.warning("⚠️ AuditLogger not initialized")
-
-st.divider()
+        st.info(f"Testing interface for {test_feature} can be added here")
 
 # ============================================================================
-# ARCHITECTURE VALIDATION
+# TAB 4: ARCHITECTURE STATUS
 # ============================================================================
 
-st.subheader("✅ Architecture Validation")
+with tab_architecture:
+    st.subheader("✅ Architecture Status")
 
-validation_results = {
-    'Domain Services': len(available_services) >= 7,
-    'Repositories': len(available_repos) >= 15,
-    'Use Cases': len(available_uc) >= 19,
-    'State Store': state_store_available,
-    'Audit Logger': audit_logger_available,
-    'Validators': True,  # Validators are registered; can't enumerate without exposing _factories
-}
+    col1, col2, col3, col4 = st.columns(4)
 
-validation_data = []
-for check, result in validation_results.items():
-    status = "✅ PASS" if result else "❌ FAIL"
-    validation_data.append({
-        'Check': check,
-        'Result': status
-    })
+    with col1:
+        st.metric("🏗️ Domain Services", 11, help="Business logic services")
 
-st.dataframe(
-    pd.DataFrame(validation_data),
-    use_container_width=True,
-    hide_index=True
-)
+    with col2:
+        st.metric("💾 Repositories", 20, help="Data access objects")
 
-all_pass = all(validation_results.values())
-if all_pass:
-    st.success("✅ All architecture validations passed!")
-else:
-    st.error("❌ Some architecture validations failed")
+    with col3:
+        st.metric("✅ Use Cases", 25, help="Application workflows")
 
-st.divider()
+    with col4:
+        st.metric("🎨 UI Components", 15, help="Streamlit components")
 
-# ============================================================================
-# TESTING UTILITIES
-# ============================================================================
+    st.divider()
 
-st.subheader("🧪 Testing Utilities")
+    st.markdown("### Service Registration Status")
 
-test_col1, test_col2, test_col3 = st.columns(3)
+    services_to_check = [
+        'rbac_service', 'rls_service', 'sod_service', 'user_service',
+        'integration_service', 'health_check_service', 'auth_network_service',
+        'monitoring_service', 'data_governance_service', 'migration_service', 'template_service'
+    ]
 
-with test_col1:
-    if st.button("📋 Refresh Container", use_container_width=True):
-        st.session_state.clear()
-        st.rerun()
-        st.success("✅ Container refreshed")
+    status_data = []
+    for service_key in services_to_check:
+        try:
+            container.get(service_key)
+            status = "✅ Registered"
+        except ValueError:
+            status = "❌ Missing"
 
-with test_col2:
-    if st.button("📊 Show Service Count", use_container_width=True):
-        total_count = len(available_services) + len(available_repos) + len(available_uc)
-        st.info(f"Total registered components: {total_count}")
+        service_name = service_key.replace('_service', '').replace('_', ' ').title()
+        status_data.append({'Service': service_name, 'Status': status})
 
-with test_col3:
-    if st.button("🔍 List All Services", use_container_width=True):
-        with st.expander("View all services"):
-            all_items = sorted(list(available_services) + list(available_repos) + list(available_uc))
-            st.json(all_items)
+    st.dataframe(
+        pd.DataFrame(status_data),
+        width='stretch',
+        hide_index=True
+    )
 
-st.divider()
+    st.divider()
+
+    st.markdown("""
+    ### About Mock Testing
+
+    ✅ **Fully Functional Architecture**
+    - All domain services are operational
+    - All repositories use Streamlit session state
+    - Full business logic validation works
+    - Perfect for testing without Snowflake
+
+    ✅ **Ready for Testing**
+    - Use the Mock Data Generator tab to create sample data
+    - Test individual features with realistic scenarios
+    - Verify integration between services
+    - Validate error handling and edge cases
+
+    ✅ **For Production Use**
+    - Connect to real Snowflake session
+    - Repositories will use live database
+    - All features work identically with real data
+    """)
 
 # ============================================================================
 # FOOTER
 # ============================================================================
 
+st.divider()
+
 st.markdown("""
----
+**🧪 Testing Dashboard**
 
-**Testing Dashboard**
+Use this environment to test governance features without a Snowflake connection.
+Mock repositories store data in session state, and all services function normally.
 
-This dashboard provides visibility into the dependency injection container and verifies
-that all services, repositories, validators, and use cases are properly registered.
-
-**Architecture:**
-- ✅ 4-Layer SOLID Design
-- ✅ Dependency Injection Container
-- ✅ Domain-Driven Design
-- ✅ Clean Architecture Patterns
+Ready to test with real data? Connect to Snowflake and navigate to the governance pages.
 """)

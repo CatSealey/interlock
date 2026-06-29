@@ -237,7 +237,7 @@ with tabs[3]:
         "PIPELINE_NAME": ["customers_load", "transactions_load", "dimensions_load", "incremental_refresh"],
         "LAST_RUN": ["2026-06-05 10:30", "2026-06-05 10:45", "2026-06-05 09:15", "2026-06-05 11:00"],
         "FRESHNESS": ["34 min", "19 min", "1h 45m", "0 min"],
-        "ROWS_LOADED": [1250, 5630, 42, "In progress"],
+        "ROWS_LOADED": ["1,250", "5,630", "42", "In progress"],
         "STATUS": ["✅ Success", "✅ Success", "✅ Success", "⏳ Running"],
         "VS_SLA": ["✅ OK", "✅ OK", "⚠️ Approaching", "✅ On track"]
     }

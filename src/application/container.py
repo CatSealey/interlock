@@ -17,9 +17,9 @@ from src.domain.auth_network.validators import AuthNetworkValidator
 from src.domain.templates.services import TemplateService
 from src.domain.templates.validators import TemplateValidator
 from src.domain.monitoring.services import MonitoringService
-from src.domain.monitoring.validators import MonitoringValidator
+from src.domain.monitoring.validators import MetricValidator, AlertValidator, AnomalyValidator
 from src.domain.health_checks.services import HealthCheckService
-from src.domain.health_checks.validators import HealthCheckValidator
+from src.domain.health_checks.validators import HealthCheckValidatorImpl
 from src.domain.data_governance.services import DataGovernanceService
 from src.domain.data_governance.validators import DataGovernanceValidator
 from src.domain.migration.services import MigrationService
@@ -219,10 +219,10 @@ class ApplicationContainer:
             return TemplateValidator()
 
         def create_monitoring_validator():
-            return MonitoringValidator()
+            return MetricValidator()
 
         def create_health_check_validator():
-            return HealthCheckValidator()
+            return HealthCheckValidatorImpl()
 
         def create_data_governance_validator():
             return DataGovernanceValidator()
@@ -304,16 +304,16 @@ class ApplicationContainer:
 
         def create_monitoring_service():
             return MonitoringService(
-                metric_repo=self.get('metric_repository'),
-                alert_repo=self.get('alert_repository'),
-                validator=self.get('monitoring_validator'),
+                metric_repository=self.get('metric_repository'),
+                alert_repository=self.get('alert_repository'),
+                anomaly_repository=self.get('alert_repository'),
                 audit_logger=self.get('audit_logger'),
             )
 
         def create_health_check_service():
             return HealthCheckService(
-                health_scan_repo=self.get('health_scan_repository'),
-                violation_repo=self.get('violation_repository'),
+                scan_repository=self.get('health_scan_repository'),
+                violation_repository=self.get('violation_repository'),
                 validator=self.get('health_check_validator'),
                 audit_logger=self.get('audit_logger'),
             )
@@ -330,8 +330,7 @@ class ApplicationContainer:
 
         def create_migration_service():
             return MigrationService(
-                plan_repo=self.get('migration_plan_repository'),
-                assessment_repo=self.get('assessment_repository'),
+                plan_repository=self.get('migration_plan_repository'),
                 validator=self.get('migration_validator'),
                 audit_logger=self.get('audit_logger'),
             )

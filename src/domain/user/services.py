@@ -48,8 +48,8 @@ class UserService:
             if errors:
                 self.audit_logger.log_failure(
                     action="create_user",
-                    resource=user.user_name,
-                    reason=" | ".join(errors),
+                    target=user.user_name,
+                    errors=errors,
                 )
                 return Result.fail(errors)
 
@@ -57,8 +57,8 @@ class UserService:
 
             self.audit_logger.log_success(
                 action="create_user",
-                resource=saved.user_name,
-                details=f"{saved.user_type} user",
+                target=saved.user_name,
+                details={"user_type": saved.user_type},
             )
 
             return Result.ok(saved)
@@ -66,8 +66,8 @@ class UserService:
         except Exception as e:
             self.audit_logger.log_failure(
                 action="create_user",
-                resource=user_dto.user_name,
-                reason=str(e),
+                target=user_dto.user_name,
+                errors=[str(e)],
             )
             return Result.fail([f"Error creating user: {str(e)}"])
 

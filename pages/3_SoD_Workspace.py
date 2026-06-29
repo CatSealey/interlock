@@ -16,6 +16,7 @@ import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
+from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -27,14 +28,13 @@ RISK_LEVELS = {
 }
 
 container = get_application_container()
-session = None  # Initialize as None - will be set if available
 
 st.title("⚖️ SoD Workspace")
 st.caption("Segregation of Duties - Conflict Detection & Exception Management")
 
-if session is None:
-    st.error("⚠️ Snowflake session not available. Cannot proceed with SoD operations.")
-    st.stop()
+# Show mode indicator
+if is_mock_mode_enabled():
+    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Main tabs
 tabs = st.tabs([

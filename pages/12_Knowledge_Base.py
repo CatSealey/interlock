@@ -169,7 +169,7 @@ with tab_info:
                 '🕒 Modified': doc.modified
             })
 
-        st.dataframe(doc_data, use_container_width=True, hide_index=True)
+        st.dataframe(doc_data, width='stretch', hide_index=True)
     else:
         st.info("No documentation files found")
 

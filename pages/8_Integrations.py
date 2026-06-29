@@ -21,6 +21,7 @@ import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
+from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +31,13 @@ DATA_TOOL_INTEGRATIONS = ["dbt Cloud", "Tableau", "Matillion", "Looker"]
 IDP_INTEGRATIONS = ["Azure Entra ID", "Okta", "Generic SAML", "SCIM"]
 
 container = get_application_container()
-session = None  # Initialize as None - will be set if available
 
 st.title("🔗 External Integrations Framework")
 st.caption("Secure Credential Management & Integration Setup for 11+ External Systems")
 
-if session is None:
-    st.error("⚠️ Snowflake session not available. Cannot proceed with integrations.")
-    st.stop()
+# Show mode indicator
+if is_mock_mode_enabled():
+    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Main tabs
 tabs = st.tabs([
