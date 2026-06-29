@@ -1,0 +1,113 @@
+"""Data Governance Repositories - Data persistence implementations"""
+
+from typing import List, Optional
+from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
+from src.domain.contracts.data_governance import (
+    AssetRepository,
+    LineageRepository,
+    ClassificationRepository,
+    QualityMetricRepository,
+)
+
+
+class AssetRepositoryImpl(BaseRepository, AssetRepository):
+    """Repository for storing and retrieving data assets"""
+
+    def __init__(self, state_store: StateStore):
+        super().__init__(state_store, "DATA_GOVERNANCE_ASSETS")
+
+    def _to_dict(self, item) -> dict:
+        """Convert asset to dict"""
+        return item.to_dict()
+
+    def _from_dict(self, data: dict):
+        """Convert dict to asset"""
+        from src.domain.data_governance.models import DataAsset
+        return DataAsset.from_dict(data)
+
+    def _get_id(self, item) -> str:
+        """Extract ID from asset"""
+        return item.asset_id
+
+
+class LineageRepositoryImpl(BaseRepository, LineageRepository):
+    """Repository for storing and retrieving data lineage flows"""
+
+    def __init__(self, state_store: StateStore):
+        super().__init__(state_store, "DATA_GOVERNANCE_LINEAGE")
+
+    def _to_dict(self, item) -> dict:
+        """Convert lineage to dict"""
+        return item.to_dict()
+
+    def _from_dict(self, data: dict):
+        """Convert dict to lineage"""
+        from src.domain.data_governance.models import LineageFlow
+        return LineageFlow.from_dict(data)
+
+    def _get_id(self, item) -> str:
+        """Extract ID from lineage"""
+        return item.lineage_id
+
+    # ============================================================================
+    # LINEAGE-SPECIFIC METHODS
+    # ============================================================================
+
+    def find_by_source(self, source_asset_id: str) -> List:
+        """Find all lineages from source asset"""
+        all_lineages = self.find_all()
+        return [l for l in all_lineages if l.source_asset_id == source_asset_id]
+
+    def find_by_target(self, target_asset_id: str) -> List:
+        """Find all lineages to target asset"""
+        all_lineages = self.find_all()
+        return [l for l in all_lineages if l.target_asset_id == target_asset_id]
+
+
+class ClassificationRepositoryImpl(BaseRepository, ClassificationRepository):
+    """Repository for storing and retrieving classifications"""
+
+    def __init__(self, state_store: StateStore):
+        super().__init__(state_store, "DATA_GOVERNANCE_CLASSIFICATIONS")
+
+    def _to_dict(self, item) -> dict:
+        """Convert classification to dict"""
+        return item.to_dict()
+
+    def _from_dict(self, data: dict):
+        """Convert dict to classification"""
+        from src.domain.data_governance.models import Classification
+        return Classification.from_dict(data)
+
+    def _get_id(self, item) -> str:
+        """Extract ID from classification"""
+        return item.classification_id
+
+
+class QualityMetricRepositoryImpl(BaseRepository, QualityMetricRepository):
+    """Repository for storing and retrieving quality metrics"""
+
+    def __init__(self, state_store: StateStore):
+        super().__init__(state_store, "DATA_GOVERNANCE_QUALITY_METRICS")
+
+    def _to_dict(self, item) -> dict:
+        """Convert metric to dict"""
+        return item.to_dict()
+
+    def _from_dict(self, data: dict):
+        """Convert dict to metric"""
+        from src.domain.data_governance.models import QualityMetric
+        return QualityMetric.from_dict(data)
+
+    def _get_id(self, item) -> str:
+        """Extract ID from metric"""
+        return item.metric_id
+
+    # ============================================================================
+    # QUALITY-SPECIFIC METHODS
+    # ============================================================================
+
+    def find_by_asset(self, asset_id: str) -> List:
+        """Find all metrics for an asset"""
+        all_metrics = self.find_all()
+        return [m for m in all_metrics if m.asset_id == asset_id]

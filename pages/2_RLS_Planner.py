@@ -15,7 +15,7 @@ import json
 import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
-from utils.application import get_application_container
+from src.application.container import get_application_container
 
 logger = logging.getLogger(__name__)
 
@@ -27,12 +27,8 @@ MASKING_TYPES = {
     "CONDITIONAL": "Show full to privileged roles, mask for others"
 }
 
-st.set_page_config(page_title="RLS Planner", layout="wide")
-
 container = get_application_container()
-services = container.services
-session_context = container.session_context
-session = session_context.session if session_context.available else None
+session = None  # Initialize as None - will be set if available
 
 st.title("🛡️ RLS Planner")
 st.caption("Row-Level Security & Column Masking Policies Management")

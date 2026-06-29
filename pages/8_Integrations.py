@@ -20,7 +20,7 @@ from uuid import uuid4
 import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
-from utils.application import get_application_container
+from src.application.container import get_application_container
 
 logger = logging.getLogger(__name__)
 
@@ -29,12 +29,8 @@ NOTIFICATION_INTEGRATIONS = ["Slack", "Microsoft Teams", "Email"]
 DATA_TOOL_INTEGRATIONS = ["dbt Cloud", "Tableau", "Matillion", "Looker"]
 IDP_INTEGRATIONS = ["Azure Entra ID", "Okta", "Generic SAML", "SCIM"]
 
-st.set_page_config(page_title="External Integrations", layout="wide")
-
 container = get_application_container()
-services = container.services
-session_context = container.session_context
-session = session_context.session if session_context.available else None
+session = None  # Initialize as None - will be set if available
 
 st.title("🔗 External Integrations Framework")
 st.caption("Secure Credential Management & Integration Setup for 11+ External Systems")

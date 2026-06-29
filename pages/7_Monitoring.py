@@ -1,55 +1,65 @@
 """
-GovSphere Monitoring & Observability Framework
+Refactored Monitoring & Observability Framework - v2
 
-This module provides centralized monitoring across 7 key governance areas:
-1. RBAC Drift Detection & Monitoring - Daily role/grant reconciliation
-2. Task & Job Monitoring - Snowflake scheduled task health
-3. Alert & Notification Monitoring - Alert delivery and fatigue detection
-4. Data Ingestion & ETL Monitoring - Pipeline freshness and SLA tracking
-5. Snowflake Trust Center & Account Health - Incidents and account metrics
-6. Access History & User Activity Monitoring - Anomaly detection
-7. Login History & Authentication Monitoring - Compromise detection
-8. Notification Integration & Routing - 4 delivery methods
-9. Monitoring Configuration & Thresholds - Configurable settings
-10. Monitoring Dashboard & Reporting - Comprehensive health dashboard
+4-Layer SOLID Architecture:
+- Domain: MonitoringMetric, Alert, AnomalyDetection models + business rules
+- Application: Use cases for collecting metrics, creating/managing alerts
+- Infrastructure: Repository implementations for persistence
+- UI: Form and table components for display
 """
 
 import streamlit as st
 from datetime import datetime, timedelta
 from uuid import uuid4
-import logging
 
-from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
-from utils.application import get_application_container
+from src.application.container import get_application_container
+from src.application.monitoring_use_cases import (
+    CollectMetricsUseCase,
+    CollectMetricsRequest,
+    CreateAlertUseCase,
+    CreateAlertRequest,
+    AcknowledgeAlertUseCase,
+    AcknowledgeAlertRequest,
+    ResolveAlertUseCase,
+    ResolveAlertRequest,
+    GetHealthScoreUseCase,
+    GetHealthScoreRequest,
+)
+
+import logging
 
 logger = logging.getLogger(__name__)
 
-# Monitoring areas
-MONITORING_AREAS = {
-    "RBAC Drift": "Role and grant reconciliation",
-    "Tasks": "Scheduled task execution",
-    "Alerts": "Alert delivery and fatigue",
-    "Ingestion": "Data pipeline freshness",
-    "Trust Center": "Snowflake health and incidents",
-    "Access": "User activity anomalies",
-    "Login": "Authentication anomalies"
-}
+# ============================================================================
+# PAGE CONFIGURATION
+# ============================================================================
 
-st.set_page_config(page_title="Monitoring & Observability", layout="wide")
+
+# ============================================================================
+# APPLICATION INITIALIZATION
+# ============================================================================
 
 container = get_application_container()
-services = container.services
-session_context = container.session_context
-session = session_context.session if session_context.available else None
 
-st.title("📊 Monitoring & Observability Framework")
+st.title("📊 Monitoring & Observability")
 st.caption("Centralized Governance Health Monitoring with Real-Time Alerts")
 
-if session is None:
-    st.error("⚠️ Snowflake session not available. Cannot proceed with monitoring.")
-    st.stop()
+# ============================================================================
+# INITIALIZE USE CASES
+# ============================================================================
 
-# Main tabs
+monitoring_service = container.get('monitoring_service')
+
+collect_metrics_uc = CollectMetricsUseCase(monitoring_service) if monitoring_service else None
+create_alert_uc = CreateAlertUseCase(monitoring_service) if monitoring_service else None
+acknowledge_alert_uc = AcknowledgeAlertUseCase(monitoring_service) if monitoring_service else None
+resolve_alert_uc = ResolveAlertUseCase(monitoring_service) if monitoring_service else None
+get_health_score_uc = GetHealthScoreUseCase(monitoring_service) if monitoring_service else None
+
+# ============================================================================
+# MAIN TABS
+# ============================================================================
+
 tabs = st.tabs([
     "🔄 RBAC Drift",
     "⚙️ Task Monitoring",
@@ -316,14 +326,6 @@ with tabs[5]:
 
     st.dataframe(anomaly_data, width="stretch", hide_index=True)
 
-    st.divider()
-    st.subheader("User Activity Heat Map")
-
-    st.write("Peak Activity Times:")
-    st.info("🔴 9:00-11:00 AM (Morning data access)")
-    st.info("🟠 2:00-4:00 PM (Afternoon queries)")
-    st.info("🟢 Other times (Baseline activity)")
-
 # ============================================================================
 # TAB 7: LOGIN HISTORY & AUTHENTICATION MONITORING
 # ============================================================================
@@ -358,12 +360,6 @@ with tabs[6]:
 
     st.dataframe(login_data, width="stretch", hide_index=True)
 
-    st.divider()
-    st.subheader("Authentication Compliance")
-
-    st.metric("Users on Current Policies", "282/287", help="98.3% compliance")
-    st.warning("⚠️ 5 users on deprecated policies - migration needed")
-
 # ============================================================================
 # TAB 8: NOTIFICATION INTEGRATION & ROUTING
 # ============================================================================
@@ -380,8 +376,8 @@ with tabs[7]:
     with col1:
         st.subheader("Slack Configuration")
 
-        slack_channel = st.text_input("Channel", placeholder="#alerts")
-        slack_webhook = st.text_input("Webhook URL", placeholder="https://hooks.slack.com/...", type="password")
+        slack_channel = st.text_input("Channel", placeholder="#alerts", key="slack_channel")
+        slack_webhook = st.text_input("Webhook URL", placeholder="https://hooks.slack.com/...", type="password", key="slack_webhook")
 
         if st.button("🧪 Test Slack Message", key="test_slack"):
             st.success("✅ Test message sent to #alerts")
@@ -389,8 +385,8 @@ with tabs[7]:
     with col2:
         st.subheader("Email Configuration")
 
-        email_smtp = st.text_input("SMTP Server", placeholder="smtp.gmail.com:587")
-        email_recipients = st.text_area("Recipients (one per line)", placeholder="ops@company.com\nalerts@company.com", height=80)
+        email_smtp = st.text_input("SMTP Server", placeholder="smtp.gmail.com:587", key="email_smtp")
+        email_recipients = st.text_area("Recipients (one per line)", placeholder="ops@company.com\nalerts@company.com", height=80, key="email_recipients")
 
         if st.button("🧪 Test Email", key="test_email"):
             st.success("✅ Test email sent to ops@company.com")
@@ -430,15 +426,19 @@ with tabs[8]:
         }
 
         for monitor_name, enabled in monitors.items():
-            st.checkbox(f"✅ {monitor_name}" if enabled else f"❌ {monitor_name}", value=enabled, key=f"monitor_{monitor_name}")
+            st.checkbox(
+                f"✅ {monitor_name}" if enabled else f"❌ {monitor_name}",
+                value=enabled,
+                key=f"monitor_{monitor_name}"
+            )
 
     with col2:
         st.subheader("Alert Thresholds")
 
-        st.slider("Failed Login Threshold", 1, 10, 5, help="Alert after N failures")
-        st.slider("Task Failure Threshold", 1, 5, 2, help="Alert after N consecutive failures")
-        st.slider("Alert Fatigue Threshold", 50, 200, 100, help="Alert if >N alerts/day")
-        st.slider("Data Staleness Threshold (hours)", 1, 48, 24, help="Alert if >N hours without refresh")
+        st.slider("Failed Login Threshold", 1, 10, 5, help="Alert after N failures", key="failed_login_threshold")
+        st.slider("Task Failure Threshold", 1, 5, 2, help="Alert after N consecutive failures", key="task_failure_threshold")
+        st.slider("Alert Fatigue Threshold", 50, 200, 100, help="Alert if >N alerts/day", key="alert_fatigue_threshold")
+        st.slider("Data Staleness Threshold (hours)", 1, 48, 24, help="Alert if >N hours without refresh", key="staleness_threshold")
 
     st.divider()
     st.subheader("Monitoring Schedule & Quiet Hours")
@@ -446,10 +446,10 @@ with tabs[8]:
     col1, col2 = st.columns(2)
 
     with col1:
-        monitoring_frequency = st.selectbox("Monitoring Frequency", ["Hourly", "Every 4 hours", "Daily", "Weekly"])
+        monitoring_frequency = st.selectbox("Monitoring Frequency", ["Hourly", "Every 4 hours", "Daily", "Weekly"], key="monitoring_frequency")
 
     with col2:
-        digest_mode = st.checkbox("Enable Digest Mode", value=False, help="Batch alerts into daily email")
+        digest_mode = st.checkbox("Enable Digest Mode", value=False, help="Batch alerts into daily email", key="digest_mode")
 
     st.divider()
     st.subheader("Quiet Hours")
@@ -457,10 +457,10 @@ with tabs[8]:
     col1, col2 = st.columns(2)
 
     with col1:
-        quiet_start = st.time_input("Start Time", value=datetime.strptime("22:00", "%H:%M").time())
+        quiet_start = st.time_input("Start Time", key="quiet_start")
 
     with col2:
-        quiet_end = st.time_input("End Time", value=datetime.strptime("06:00", "%H:%M").time())
+        quiet_end = st.time_input("End Time", key="quiet_end")
 
     if st.button("💾 Save Configuration", key="save_monitoring_config"):
         st.success("✅ Monitoring configuration saved to MONITORING_CONFIGURATION table")
@@ -552,6 +552,6 @@ with tabs[9]:
 
 st.divider()
 st.caption("""
-📊 **Monitoring & Observability Framework** — Automated governance health monitoring
+📊 **Monitoring & Observability Framework v2** — Refactored with 4-layer SOLID architecture
 All monitoring events logged to GOVERNANCE_AUDIT_LOG. Surface only high-value signals.
 """)

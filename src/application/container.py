@@ -1,0 +1,501 @@
+"""Dependency Injection Container - Wires all dependencies"""
+
+from typing import Dict, Callable, Any, Optional
+import streamlit as st
+from src.domain.rbac.services import RBACService
+from src.domain.rbac.validators import RBACValidator
+from src.domain.rls.services import RLSService
+from src.domain.rls.validators import RLSValidator
+from src.domain.sod.services import SoDService
+from src.domain.sod.validators import SoDValidator
+from src.domain.user.services import UserService
+from src.domain.user.validators import UserValidator
+from src.domain.integrations.services import IntegrationService
+from src.domain.integrations.validators import IntegrationValidator
+from src.domain.auth_network.services import AuthNetworkSecurityService
+from src.domain.auth_network.validators import AuthNetworkValidator
+from src.domain.templates.services import TemplateService
+from src.domain.templates.validators import TemplateValidator
+from src.domain.monitoring.services import MonitoringService
+from src.domain.monitoring.validators import MonitoringValidator
+from src.domain.health_checks.services import HealthCheckService
+from src.domain.health_checks.validators import HealthCheckValidator
+from src.domain.data_governance.services import DataGovernanceService
+from src.domain.data_governance.validators import DataGovernanceValidator
+from src.domain.migration.services import MigrationService
+from src.domain.migration.validators import MigrationValidator
+from src.infrastructure.persistence.streamlit_state_store import StreamlitStateStore
+from src.infrastructure.rbac.repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.rls.repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
+from src.infrastructure.sod.repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
+from src.infrastructure.user.repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
+from src.infrastructure.integrations.repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
+from src.infrastructure.auth_network.repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
+from src.infrastructure.templates.repository import (
+    TemplateRepositoryImpl,
+    ComplianceDocumentRepositoryImpl,
+    AuditRepositoryImpl,
+)
+from src.infrastructure.monitoring.repository import MetricRepositoryImpl, AlertRepositoryImpl
+from src.infrastructure.health_checks.repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
+from src.infrastructure.data_governance.repository import (
+    AssetRepositoryImpl,
+    LineageRepositoryImpl,
+    ClassificationRepositoryImpl,
+    QualityMetricRepositoryImpl,
+)
+from src.infrastructure.migration.repository import PlanRepositoryImpl, AssessmentRepositoryImpl
+from src.infrastructure.logging.audit_logger import StreamlitAuditLogger
+from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase
+from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
+from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
+from src.application.user_use_cases import CreateUserUseCase, AssignAuthPolicyUseCase, DisableUserUseCase
+from src.application.integrations_use_cases import CreateIntegrationUseCase, LogIntegrationActivityUseCase, DeleteIntegrationUseCase
+from src.application.auth_network_use_cases import (
+    CreateNetworkPolicyUseCase,
+    CreateAuthenticationPolicyUseCase,
+    ValidateComplianceUseCase,
+    GetComplianceRulesUseCase,
+)
+
+
+class ApplicationContainer:
+    """
+    Dependency Injection Container.
+
+    Manages object creation and wiring of dependencies.
+    Single source of truth for all dependencies.
+    """
+
+    def __init__(self):
+        self._factories: Dict[str, Callable] = {}
+        self._singletons: Dict[str, Any] = {}
+        self._register_defaults()
+
+    def _register_defaults(self):
+        """Register default implementations"""
+
+        # =====================================================================
+        # INFRASTRUCTURE LAYER SINGLETONS
+        # =====================================================================
+
+        def create_state_store():
+            return StreamlitStateStore(namespace="govsphere")
+
+        def create_audit_logger():
+            return StreamlitAuditLogger()
+
+        self.register('state_store', create_state_store, singleton=True)
+        self.register('audit_logger', create_audit_logger, singleton=True)
+
+        # =====================================================================
+        # PERSISTENCE LAYER SINGLETONS
+        # =====================================================================
+
+        def create_role_repo():
+            return RoleRepositoryImpl(self.get('state_store'))
+
+        def create_binding_repo():
+            return RoleBindingRepositoryImpl(self.get('state_store'))
+
+        def create_rls_policy_repo():
+            return RLSPolicyRepositoryImpl(self.get('state_store'))
+
+        def create_rls_assignment_repo():
+            return RLSAssignmentRepositoryImpl(self.get('state_store'))
+
+        def create_sod_constraint_repo():
+            return SoDConstraintRepositoryImpl(self.get('state_store'))
+
+        def create_sod_violation_repo():
+            return SoDViolationRepositoryImpl(self.get('state_store'))
+
+        def create_user_repo():
+            return UserRepositoryImpl(self.get('state_store'))
+
+        def create_auth_policy_repo():
+            return AuthPolicyRepositoryImpl(self.get('state_store'))
+
+        def create_integration_repo():
+            return IntegrationRepositoryImpl(self.get('state_store'))
+
+        def create_integration_log_repo():
+            return IntegrationLogRepositoryImpl(self.get('state_store'))
+
+        def create_auth_network_policy_repo():
+            return PolicyRepositoryImpl(self.get('state_store'))
+
+        def create_ip_whitelist_repo():
+            return IPWhitelistRepositoryImpl(self.get('state_store'))
+
+        def create_template_repo():
+            return TemplateRepositoryImpl(self.get('state_store'))
+
+        def create_document_repo():
+            return ComplianceDocumentRepositoryImpl(self.get('state_store'))
+
+        def create_audit_repo():
+            return AuditRepositoryImpl(self.get('state_store'))
+
+        def create_metric_repo():
+            return MetricRepositoryImpl(self.get('state_store'))
+
+        def create_alert_repo():
+            return AlertRepositoryImpl(self.get('state_store'))
+
+        def create_health_scan_repo():
+            return HealthScanRepositoryImpl(self.get('state_store'))
+
+        def create_violation_repo():
+            return ViolationRepositoryImpl(self.get('state_store'))
+
+        def create_asset_repo():
+            return AssetRepositoryImpl(self.get('state_store'))
+
+        def create_lineage_repo():
+            return LineageRepositoryImpl(self.get('state_store'))
+
+        def create_classification_repo():
+            return ClassificationRepositoryImpl(self.get('state_store'))
+
+        def create_quality_metric_repo():
+            return QualityMetricRepositoryImpl(self.get('state_store'))
+
+        def create_migration_plan_repo():
+            return PlanRepositoryImpl(self.get('state_store'))
+
+        def create_assessment_repo():
+            return AssessmentRepositoryImpl(self.get('state_store'))
+
+        self.register('role_repository', create_role_repo, singleton=True)
+        self.register('binding_repository', create_binding_repo, singleton=True)
+        self.register('rls_policy_repository', create_rls_policy_repo, singleton=True)
+        self.register('rls_assignment_repository', create_rls_assignment_repo, singleton=True)
+        self.register('sod_constraint_repository', create_sod_constraint_repo, singleton=True)
+        self.register('sod_violation_repository', create_sod_violation_repo, singleton=True)
+        self.register('user_repository', create_user_repo, singleton=True)
+        self.register('auth_policy_repository', create_auth_policy_repo, singleton=True)
+        self.register('integration_repository', create_integration_repo, singleton=True)
+        self.register('integration_log_repository', create_integration_log_repo, singleton=True)
+        self.register('auth_network_policy_repository', create_auth_network_policy_repo, singleton=True)
+        self.register('ip_whitelist_repository', create_ip_whitelist_repo, singleton=True)
+        self.register('template_repository', create_template_repo, singleton=True)
+        self.register('document_repository', create_document_repo, singleton=True)
+        self.register('audit_repository', create_audit_repo, singleton=True)
+        self.register('metric_repository', create_metric_repo, singleton=True)
+        self.register('alert_repository', create_alert_repo, singleton=True)
+        self.register('health_scan_repository', create_health_scan_repo, singleton=True)
+        self.register('violation_repository', create_violation_repo, singleton=True)
+        self.register('asset_repository', create_asset_repo, singleton=True)
+        self.register('lineage_repository', create_lineage_repo, singleton=True)
+        self.register('classification_repository', create_classification_repo, singleton=True)
+        self.register('quality_metric_repository', create_quality_metric_repo, singleton=True)
+        self.register('migration_plan_repository', create_migration_plan_repo, singleton=True)
+        self.register('assessment_repository', create_assessment_repo, singleton=True)
+
+        # =====================================================================
+        # VALIDATORS SINGLETONS
+        # =====================================================================
+
+        def create_rbac_validator():
+            return RBACValidator()
+
+        def create_auth_network_validator():
+            return AuthNetworkValidator()
+
+        def create_rls_validator():
+            return RLSValidator()
+
+        def create_sod_validator():
+            return SoDValidator()
+
+        def create_user_validator():
+            return UserValidator()
+
+        def create_integration_validator():
+            return IntegrationValidator()
+
+        def create_template_validator():
+            return TemplateValidator()
+
+        def create_monitoring_validator():
+            return MonitoringValidator()
+
+        def create_health_check_validator():
+            return HealthCheckValidator()
+
+        def create_data_governance_validator():
+            return DataGovernanceValidator()
+
+        def create_migration_validator():
+            return MigrationValidator()
+
+        self.register('rbac_validator', create_rbac_validator, singleton=True)
+        self.register('rls_validator', create_rls_validator, singleton=True)
+        self.register('sod_validator', create_sod_validator, singleton=True)
+        self.register('user_validator', create_user_validator, singleton=True)
+        self.register('integration_validator', create_integration_validator, singleton=True)
+        self.register('auth_network_validator', create_auth_network_validator, singleton=True)
+        self.register('template_validator', create_template_validator, singleton=True)
+        self.register('monitoring_validator', create_monitoring_validator, singleton=True)
+        self.register('health_check_validator', create_health_check_validator, singleton=True)
+        self.register('data_governance_validator', create_data_governance_validator, singleton=True)
+        self.register('migration_validator', create_migration_validator, singleton=True)
+
+        # =====================================================================
+        # DOMAIN SERVICES SINGLETONS
+        # =====================================================================
+
+        def create_rbac_service():
+            return RBACService(
+                role_repository=self.get('role_repository'),
+                binding_repository=self.get('binding_repository'),
+                validator=self.get('rbac_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_auth_network_service():
+            return AuthNetworkSecurityService(
+                policy_repository=self.get('auth_network_policy_repository'),
+                validator=self.get('auth_network_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_rls_service():
+            return RLSService(
+                policy_repository=self.get('rls_policy_repository'),
+                assignment_repository=self.get('rls_assignment_repository'),
+                validator=self.get('rls_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_sod_service():
+            return SoDService(
+                constraint_repository=self.get('sod_constraint_repository'),
+                violation_repository=self.get('sod_violation_repository'),
+                validator=self.get('sod_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_user_service():
+            return UserService(
+                user_repository=self.get('user_repository'),
+                auth_policy_repository=self.get('auth_policy_repository'),
+                validator=self.get('user_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_integration_service():
+            return IntegrationService(
+                integration_repository=self.get('integration_repository'),
+                log_repository=self.get('integration_log_repository'),
+                validator=self.get('integration_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_template_service():
+            return TemplateService(
+                template_repo=self.get('template_repository'),
+                document_repo=self.get('document_repository'),
+                audit_repo=self.get('audit_repository'),
+                validator=self.get('template_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_monitoring_service():
+            return MonitoringService(
+                metric_repo=self.get('metric_repository'),
+                alert_repo=self.get('alert_repository'),
+                validator=self.get('monitoring_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_health_check_service():
+            return HealthCheckService(
+                health_scan_repo=self.get('health_scan_repository'),
+                violation_repo=self.get('violation_repository'),
+                validator=self.get('health_check_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_data_governance_service():
+            return DataGovernanceService(
+                asset_repo=self.get('asset_repository'),
+                lineage_repo=self.get('lineage_repository'),
+                classification_repo=self.get('classification_repository'),
+                quality_repo=self.get('quality_metric_repository'),
+                validator=self.get('data_governance_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_migration_service():
+            return MigrationService(
+                plan_repo=self.get('migration_plan_repository'),
+                assessment_repo=self.get('assessment_repository'),
+                validator=self.get('migration_validator'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        self.register('rbac_service', create_rbac_service, singleton=True)
+        self.register('rls_service', create_rls_service, singleton=True)
+        self.register('sod_service', create_sod_service, singleton=True)
+        self.register('user_service', create_user_service, singleton=True)
+        self.register('integration_service', create_integration_service, singleton=True)
+        self.register('auth_network_service', create_auth_network_service, singleton=True)
+        self.register('template_service', create_template_service, singleton=True)
+        self.register('monitoring_service', create_monitoring_service, singleton=True)
+        self.register('health_check_service', create_health_check_service, singleton=True)
+        self.register('data_governance_service', create_data_governance_service, singleton=True)
+        self.register('migration_service', create_migration_service, singleton=True)
+
+        # =====================================================================
+        # USE CASES SINGLETONS
+        # =====================================================================
+
+        def create_role_use_case():
+            return CreateRoleUseCase(self.get('rbac_service'))
+
+        def create_network_policy_use_case():
+            return CreateNetworkPolicyUseCase(self.get('auth_network_service'))
+
+        def create_auth_policy_use_case():
+            return CreateAuthenticationPolicyUseCase(self.get('auth_network_service'))
+
+        def validate_compliance_use_case():
+            return ValidateComplianceUseCase(self.get('auth_network_service'))
+
+        def get_compliance_rules_use_case():
+            return GetComplianceRulesUseCase(self.get('auth_network_service'))
+
+        def grant_role_use_case():
+            return GrantRoleUseCase(self.get('rbac_service'))
+
+        def revoke_role_use_case():
+            return RevokeRoleUseCase(self.get('rbac_service'))
+
+        def create_policy_use_case():
+            return CreatePolicyUseCase(self.get('rls_service'))
+
+        def assign_policy_use_case():
+            return AssignPolicyUseCase(self.get('rls_service'))
+
+        def revoke_assignment_use_case():
+            return RevokeAssignmentUseCase(self.get('rls_service'))
+
+        def create_constraint_use_case():
+            return CreateConstraintUseCase(self.get('sod_service'))
+
+        def report_violation_use_case():
+            return ReportViolationUseCase(self.get('sod_service'))
+
+        def resolve_violation_use_case():
+            return ResolveViolationUseCase(self.get('sod_service'))
+
+        def create_user_use_case():
+            return CreateUserUseCase(self.get('user_service'))
+
+        def assign_auth_policy_use_case():
+            return AssignAuthPolicyUseCase(self.get('user_service'))
+
+        def disable_user_use_case():
+            return DisableUserUseCase(self.get('user_service'))
+
+        def create_integration_use_case():
+            return CreateIntegrationUseCase(self.get('integration_service'))
+
+        def log_integration_activity_use_case():
+            return LogIntegrationActivityUseCase(self.get('integration_service'))
+
+        def delete_integration_use_case():
+            return DeleteIntegrationUseCase(self.get('integration_service'))
+
+        self.register('create_role_use_case', create_role_use_case, singleton=True)
+        self.register('grant_role_use_case', grant_role_use_case, singleton=True)
+        self.register('revoke_role_use_case', revoke_role_use_case, singleton=True)
+        self.register('create_policy_use_case', create_policy_use_case, singleton=True)
+        self.register('assign_policy_use_case', assign_policy_use_case, singleton=True)
+        self.register('revoke_assignment_use_case', revoke_assignment_use_case, singleton=True)
+        self.register('create_constraint_use_case', create_constraint_use_case, singleton=True)
+        self.register('report_violation_use_case', report_violation_use_case, singleton=True)
+        self.register('resolve_violation_use_case', resolve_violation_use_case, singleton=True)
+        self.register('create_user_use_case', create_user_use_case, singleton=True)
+        self.register('assign_auth_policy_use_case', assign_auth_policy_use_case, singleton=True)
+        self.register('disable_user_use_case', disable_user_use_case, singleton=True)
+        self.register('create_integration_use_case', create_integration_use_case, singleton=True)
+        self.register('log_integration_activity_use_case', log_integration_activity_use_case, singleton=True)
+        self.register('delete_integration_use_case', delete_integration_use_case, singleton=True)
+        self.register('create_network_policy_use_case', create_network_policy_use_case, singleton=True)
+        self.register('create_auth_policy_use_case', create_auth_policy_use_case, singleton=True)
+        self.register('validate_compliance_use_case', validate_compliance_use_case, singleton=True)
+        self.register('get_compliance_rules_use_case', get_compliance_rules_use_case, singleton=True)
+
+    # =========================================================================
+    # CONTAINER API
+    # =========================================================================
+
+    def get_service(self, service_name: str) -> Any:
+        """
+        Get service by name (convenience method).
+
+        Args:
+            service_name: Service name (e.g., 'auth_network_service')
+
+        Returns:
+            Service instance
+        """
+        return self.get(service_name)
+
+    def register(self, key: str, factory: Callable, singleton: bool = False) -> None:
+        """
+        Register a factory function.
+
+        Args:
+            key: Dependency key
+            factory: Callable that creates the dependency
+            singleton: If True, create once and reuse; if False, create new each time
+        """
+        self._factories[key] = (factory, singleton)
+
+    def get(self, key: str) -> Any:
+        """
+        Get instance from container.
+
+        Args:
+            key: Dependency key
+
+        Returns:
+            Instance of requested dependency
+        """
+        if key not in self._factories:
+            raise ValueError(f"No factory registered for '{key}'")
+
+        factory, singleton = self._factories[key]
+
+        # Return singleton if already created
+        if singleton and key in self._singletons:
+            return self._singletons[key]
+
+        # Create new instance
+        instance = factory()
+
+        # Cache if singleton
+        if singleton:
+            self._singletons[key] = instance
+
+        return instance
+
+    def clear_singletons(self) -> None:
+        """Clear all cached singletons"""
+        self._singletons.clear()
+
+
+def get_application_container() -> ApplicationContainer:
+    """
+    Get or create global application container in session state.
+
+    Returns:
+        ApplicationContainer instance
+    """
+    if 'app_container' not in st.session_state:
+        st.session_state['app_container'] = ApplicationContainer()
+    return st.session_state['app_container']

@@ -16,7 +16,7 @@ from uuid import uuid4
 import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
-from utils.application import get_application_container
+from src.application.container import get_application_container
 
 logger = logging.getLogger(__name__)
 
@@ -46,12 +46,8 @@ NETWORK_POLICIES = {
     "Custom": "User-defined CIDR blocks"
 }
 
-st.set_page_config(page_title="User Management", layout="wide")
-
 container = get_application_container()
-services = container.services
-session_context = container.session_context
-session = session_context.session if session_context.available else None
+session = None  # Initialize as None - will be set if available
 
 st.title("👥 User Management")
 st.caption("Complete User Lifecycle & Identity Management")

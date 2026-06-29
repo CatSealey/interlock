@@ -1,0 +1,187 @@
+"""RBAC Service - Business logic orchestration"""
+
+from typing import List, Optional
+from src.domain.rbac.models import RoleDefinition, RoleBinding
+from src.domain.contracts.common import Result, AuditLogger
+from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO
+
+
+class RBACService:
+    """
+    Service for RBAC operations.
+
+    Single Responsibility: Orchestrate RBAC business logic
+    """
+
+    def __init__(
+        self,
+        role_repository: RoleRepository,
+        binding_repository: RoleBindingRepository,
+        validator: RoleValidator,
+        audit_logger: AuditLogger,
+    ):
+        self.role_repo = role_repository
+        self.binding_repo = binding_repository
+        self.validator = validator
+        self.audit = audit_logger
+
+    # ============================================================================
+    # ROLE MANAGEMENT
+    # ============================================================================
+
+    def create_role(self, role_def: RoleDefinitionDTO) -> Result[RoleDefinitionDTO]:
+        """
+        Create new role with validation.
+
+        Flow:
+        1. Validate business rules
+        2. Persist role
+        3. Audit log action
+        """
+        # Step 1: Validate
+        errors = self.validator.validate_definition(role_def)
+        if errors:
+            self.audit.log_failure("CREATE_ROLE", role_def.role_name, errors)
+            return Result.fail(errors)
+
+        # Step 2: Persist
+        try:
+            saved = self.role_repo.save(role_def)
+        except Exception as e:
+            error_msg = f"Failed to save role: {str(e)}"
+            self.audit.log_failure("CREATE_ROLE", role_def.role_name, [error_msg])
+            return Result.fail([error_msg])
+
+        # Step 3: Audit
+        self.audit.log_success("CREATE_ROLE", role_def.role_name, {
+            "scope": role_def.role_scope,
+            "bespoke": role_def.is_bespoke,
+        })
+
+        return Result.ok(saved)
+
+    def update_role(self, role_name: str, updates: dict) -> Result[RoleDefinitionDTO]:
+        """Update existing role"""
+        # Step 1: Retrieve current
+        current = self.role_repo.find_by_name(role_name)
+        if not current:
+            return Result.fail([f"Role '{role_name}' not found"])
+
+        # Step 2: Apply updates and validate
+        updated = RoleDefinitionDTO(
+            role_name=current.role_name,
+            role_scope=updates.get('role_scope', current.role_scope),
+            access_level=updates.get('access_level', current.access_level),
+            database_name=updates.get('database_name', current.database_name),
+            schema_name=updates.get('schema_name', current.schema_name),
+            parent_role_name=updates.get('parent_role_name', current.parent_role_name),
+            is_bespoke=updates.get('is_bespoke', current.is_bespoke),
+            is_enabled=updates.get('is_enabled', current.is_enabled),
+            business_owner=updates.get('business_owner', current.business_owner),
+        )
+
+        errors = self.validator.validate_definition(updated)
+        if errors:
+            self.audit.log_failure("UPDATE_ROLE", role_name, errors)
+            return Result.fail(errors)
+
+        # Step 3: Persist
+        try:
+            saved = self.role_repo.save(updated)
+        except Exception as e:
+            return Result.fail([f"Failed to update role: {str(e)}"])
+
+        # Step 4: Audit
+        self.audit.log_success("UPDATE_ROLE", role_name, {"updates": updates})
+
+        return Result.ok(saved)
+
+    def get_all_roles(self) -> List[RoleDefinitionDTO]:
+        """Retrieve all roles"""
+        return self.role_repo.find_all()
+
+    def get_role(self, role_name: str) -> Optional[RoleDefinitionDTO]:
+        """Retrieve specific role"""
+        return self.role_repo.find_by_name(role_name)
+
+    def get_all_role_names(self) -> List[str]:
+        """Retrieve all role names"""
+        return self.role_repo.find_all_names()
+
+    # ============================================================================
+    # ROLE BINDING MANAGEMENT
+    # ============================================================================
+
+    def grant_role(self, binding_def: RoleBindingDTO) -> Result[RoleBindingDTO]:
+        """
+        Grant role to user/role with validation.
+
+        Flow:
+        1. Validate role exists
+        2. Validate binding rules
+        3. Persist binding
+        4. Audit log
+        """
+        # Step 1: Validate role exists
+        role = self.role_repo.find_by_name(binding_def.role_name)
+        if not role:
+            msg = f"Role '{binding_def.role_name}' does not exist"
+            self.audit.log_failure("GRANT_ROLE", binding_def.role_name, [msg])
+            return Result.fail([msg])
+
+        # Step 2: Validate binding
+        errors = self.validator.validate_binding(binding_def)
+        if errors:
+            self.audit.log_failure("GRANT_ROLE", binding_def.role_name, errors)
+            return Result.fail(errors)
+
+        # Step 3: Persist
+        try:
+            saved = self.binding_repo.save(binding_def)
+        except Exception as e:
+            msg = f"Failed to grant role: {str(e)}"
+            self.audit.log_failure("GRANT_ROLE", binding_def.role_name, [msg])
+            return Result.fail([msg])
+
+        # Step 4: Audit
+        target = f"{binding_def.role_name} → {binding_def.grantee_name}"
+        self.audit.log_success("GRANT_ROLE", target, {
+            "grantee_type": binding_def.grantee_type,
+            "reason": binding_def.binding_reason,
+        })
+
+        return Result.ok(saved)
+
+    def revoke_role(self, role_name: str, grantee_name: str) -> Result[bool]:
+        """Revoke role from user/role"""
+        try:
+            deleted = self.binding_repo.delete(role_name, grantee_name)
+
+            if deleted:
+                target = f"{role_name} ← {grantee_name}"
+                self.audit.log_success("REVOKE_ROLE", target, {})
+                return Result.ok(True)
+            else:
+                msg = f"Role binding not found: {role_name} → {grantee_name}"
+                return Result.fail([msg])
+
+        except Exception as e:
+            msg = f"Failed to revoke role: {str(e)}"
+            self.audit.log_failure("REVOKE_ROLE", role_name, [msg])
+            return Result.fail([msg])
+
+    def get_role_bindings(self, role_name: str) -> List[RoleBindingDTO]:
+        """Get all bindings for a role"""
+        return self.binding_repo.find_by_role(role_name)
+
+    def get_grantee_roles(self, grantee_name: str) -> List[RoleBindingDTO]:
+        """Get all roles assigned to a grantee"""
+        return self.binding_repo.find_by_grantee(grantee_name)
+
+    # ============================================================================
+    # UTILITY
+    # ============================================================================
+
+    def is_protected_role(self, role_name: str) -> bool:
+        """Check if role is system-protected"""
+        return self.validator.is_protected_role(role_name)

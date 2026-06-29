@@ -15,7 +15,7 @@ import json
 import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
-from utils.application import get_application_container
+from src.application.container import get_application_container
 
 logger = logging.getLogger(__name__)
 
@@ -26,12 +26,8 @@ RISK_LEVELS = {
     "MEDIUM": "Requires compliance review; can be auto-approved with justification"
 }
 
-st.set_page_config(page_title="SoD Workspace", layout="wide")
-
 container = get_application_container()
-services = container.services
-session_context = container.session_context
-session = session_context.session if session_context.available else None
+session = None  # Initialize as None - will be set if available
 
 st.title("⚖️ SoD Workspace")
 st.caption("Segregation of Duties - Conflict Detection & Exception Management")

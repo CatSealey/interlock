@@ -1,508 +1,426 @@
 """
-GovSphere Data Governance & Operations
+Data Governance v2 - Refactored using 4-layer SOLID architecture
 
-This module manages data lake architecture, warehouse templates, and operational excellence:
-1. Data Lake Architecture & Database Generation - BRONZE/SILVER/GOLD 3-layer pattern
-2. Warehouse Management & Templating - 5 warehouse templates with auto-configuration
-3. Cost Control & Resource Monitoring - Budget tracking and optimization
-4. Sensitive Data Classification & Tagging - PII detection and auto-tagging
-5. Data Masking & Protection Policies - 5 masking policy types
-6. Role Access Control by Function - Functional role templates
-7. Data Retention & Archival Policies - Automated archival and compliance
-8. Disaster Recovery & Business Continuity - Failover and backup procedures
-9. Data Governance Reporting & Compliance - Compliance dashboards and audit trails
-10. Data Catalog Integration - Lineage and metadata management
+Features:
+- Asset Catalog Management
+- Data Lineage Tracking
+- Classification & Sensitivity Tracking
+- Quality Metrics Dashboard
 """
 
 import streamlit as st
-from datetime import datetime, timedelta
+import pandas as pd
+from datetime import datetime
 from uuid import uuid4
-import logging
 
-from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
-from utils.application import get_application_container
+# ============================================================================
+# IMPORTS
+# ============================================================================
 
-logger = logging.getLogger(__name__)
+# Domain layer
+from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
+from src.domain.data_governance.validators import DataGovernanceValidator
+from src.domain.data_governance.services import DataGovernanceService
 
-# Data lake layers
-LAKE_LAYERS = {
-    "BRONZE": {"description": "Raw ingested data", "retention": "1 year", "schemas": ["RAW", "INGEST"]},
-    "SILVER": {"description": "Cleansed, deduplicated", "retention": "3 years", "schemas": ["TRANSFORMED", "STAGING"]},
-    "GOLD": {"description": "Aggregated, analytics-ready", "retention": "7 years", "schemas": ["REPORTING", "ANALYTICS"]}
-}
+# Infrastructure layer
+from src.infrastructure.data_governance.repository import (
+    AssetRepositoryImpl,
+    LineageRepositoryImpl,
+    ClassificationRepositoryImpl,
+    QualityMetricRepositoryImpl,
+)
+from src.infrastructure.persistence.streamlit_state_store import StreamlitStateStore
 
-# Warehouse templates
-WAREHOUSE_TEMPLATES = {
-    "WH_ADMIN": {"size": "X-Large", "suspend": "5 min", "purpose": "Admin/maintenance"},
-    "WH_DEV": {"size": "Medium", "suspend": "10 min", "purpose": "Development"},
-    "WH_ANALYTICS": {"size": "Large", "suspend": "15 min", "purpose": "BI/Analytics"},
-    "WH_ETL": {"size": "X-Large", "suspend": "3 min", "purpose": "Data pipelines"},
-    "WH_BI": {"size": "Large", "suspend": "60 min", "purpose": "Business Intelligence"}
-}
+# Application layer
+from src.application.data_governance_use_cases import (
+    RegisterAssetUseCase,
+    RegisterAssetRequest,
+    TrackLineageUseCase,
+    TrackLineageRequest,
+    RecordQualityMetricUseCase,
+    RecordQualityMetricRequest,
+    ListAssetsUseCase,
+    GetAssetQualityUseCase,
+)
 
-# Masking types
-MASKING_TYPES = {
-    "Full Mask": "Show NULL for all except OWNER",
-    "Hash Mask": "Show SHA256 hash for all except OWNER",
-    "Partial Mask": "Show first 2 chars, asterisks for rest",
-    "Conditional": "Different masking per role",
-    "Role-Based": "Custom levels per role"
-}
+# UI components
+from src.ui.components.data_governance_form import (
+    AssetRegistrationForm,
+    LineageTrackingForm,
+    QualityMetricForm,
+)
+from src.ui.components.data_governance_table import (
+    AssetCatalogTable,
+    LineageVisualizationTable,
+    QualityMetricsTable,
+    SensitivityAssessmentTable,
+)
 
-st.set_page_config(page_title="Data Governance", layout="wide")
+# ============================================================================
+# PAGE CONFIGURATION
+# ============================================================================
 
-container = get_application_container()
-services = container.services
-session_context = container.session_context
-session = session_context.session if session_context.available else None
+st.title("📊 Data Governance")
+st.markdown("""
+Manage data assets, track lineage, classify data sensitivity, and monitor data quality.
+""")
 
-st.title("📊 Data Governance & Operations")
-st.caption("Data Lake Architecture, Warehouse Management, and Compliance")
+# ============================================================================
+# DEPENDENCY INJECTION & INITIALIZATION
+# ============================================================================
 
-if session is None:
-    st.error("⚠️ Snowflake session not available. Cannot proceed with data governance.")
-    st.stop()
+def initialize_services():
+    """Initialize all services and repositories"""
+    # Create state store
+    state_store = StreamlitStateStore(namespace="data_governance")
 
-# Main tabs
-tabs = st.tabs([
-    "🏛️ Data Lake",
-    "⚙️ Warehouses",
-    "💰 Cost Control",
-    "🏷️ Classification",
-    "🔐 Masking",
-    "👤 Functional Roles",
-    "📦 Retention",
-    "🔄 Disaster Recovery",
-    "📋 Compliance",
-    "🗂️ Data Catalog"
+    # Create repositories
+    asset_repo = AssetRepositoryImpl(state_store)
+    lineage_repo = LineageRepositoryImpl(state_store)
+    classification_repo = ClassificationRepositoryImpl(state_store)
+    quality_repo = QualityMetricRepositoryImpl(state_store)
+
+    # Create validator
+    validator = DataGovernanceValidator()
+
+    # Create audit logger (mock)
+    class MockAuditLogger:
+        def log_success(self, action, entity_id, details):
+            pass
+        def log_failure(self, action, entity_id, errors):
+            pass
+
+    audit_logger = MockAuditLogger()
+
+    # Create service
+    service = DataGovernanceService(
+        asset_repo=asset_repo,
+        lineage_repo=lineage_repo,
+        classification_repo=classification_repo,
+        quality_repo=quality_repo,
+        validator=validator,
+        audit_logger=audit_logger,
+    )
+
+    # Create use cases
+    register_asset_uc = RegisterAssetUseCase(service)
+    track_lineage_uc = TrackLineageUseCase(service)
+    record_quality_uc = RecordQualityMetricUseCase(service)
+    list_assets_uc = ListAssetsUseCase(service)
+    get_quality_uc = GetAssetQualityUseCase(service)
+
+    return {
+        'service': service,
+        'asset_repo': asset_repo,
+        'lineage_repo': lineage_repo,
+        'classification_repo': classification_repo,
+        'quality_repo': quality_repo,
+        'register_asset_uc': register_asset_uc,
+        'track_lineage_uc': track_lineage_uc,
+        'record_quality_uc': record_quality_uc,
+        'list_assets_uc': list_assets_uc,
+        'get_quality_uc': get_quality_uc,
+    }
+
+
+# Initialize services
+services = initialize_services()
+
+# ============================================================================
+# TABS
+# ============================================================================
+
+tab_asset_catalog, tab_lineage, tab_quality, tab_sensitivity = st.tabs([
+    "📚 Asset Catalog",
+    "🔗 Lineage",
+    "📈 Quality Metrics",
+    "🔒 Sensitivity Assessment",
 ])
 
 # ============================================================================
-# TAB 1: DATA LAKE ARCHITECTURE & DATABASE GENERATION
+# TAB 1: ASSET CATALOG
 # ============================================================================
 
-with tabs[0]:
-    st.header("Data Lake Architecture & Auto-Generation")
+with tab_asset_catalog:
+    st.subheader("Asset Catalog Management")
 
-    col1, col2 = st.columns(2)
+    col_form, col_list = st.columns([1, 2])
 
-    with col1:
-        st.subheader("Data Lake Layers")
+    with col_form:
+        st.markdown("### Register New Asset")
 
-        for layer_name, layer_config in LAKE_LAYERS.items():
-            st.write(f"**{layer_name} Layer**")
-            st.caption(f"{layer_config['description']}")
-            st.caption(f"Retention: {layer_config['retention']}")
+        form = AssetRegistrationForm()
+        form_data = form.render()
 
-        st.divider()
+        if form_data:
+            request = RegisterAssetRequest(
+                asset_name=form_data['asset_name'],
+                asset_type=form_data['asset_type'],
+                classification=form_data['classification'],
+                owner=form_data['owner'],
+                description=form_data['description'],
+                tags=form_data['tags'],
+                steward_email=form_data['steward_email'],
+            )
 
-        if st.button("🚀 Auto-Generate Complete Data Lake", key="gen_datalake"):
-            with st.spinner("Creating BRONZE, SILVER, and GOLD databases..."):
-                st.success("✅ BRONZE_DB created with RAW, INGEST schemas")
-                st.success("✅ SILVER_DB created with TRANSFORMED, STAGING schemas")
-                st.success("✅ GOLD_DB created with REPORTING, ANALYTICS schemas")
-                st.info("📋 Default role hierarchies (OWNER, WRITER, READER) created")
-                st.info("🔐 Masking policies applied to sensitive columns")
+            response = services['register_asset_uc'].execute(request)
 
-    with col2:
-        st.subheader("Layer Details")
+            if response.success:
+                st.success(f"✅ Asset registered: {response.asset.asset_name}")
+                st.rerun()
+            else:
+                st.error(f"❌ Registration failed: {response.error_message}")
 
-        st.metric("BRONZE Database Status", "🟢 Created", help="Raw data layer")
-        st.metric("SILVER Database Status", "🟢 Created", help="Cleansed data layer")
-        st.metric("GOLD Database Status", "🟢 Created", help="Analytics-ready layer")
+    with col_list:
+        st.markdown("### Registered Assets")
 
-    st.divider()
-    st.subheader("Data Lake Topology")
+        assets = services['list_assets_uc'].execute()
 
-    topology = {
-        "LAYER": ["BRONZE", "SILVER", "GOLD"],
-        "DATABASES": ["BRONZE_DB", "SILVER_DB", "GOLD_DB"],
-        "SCHEMAS": ["RAW, INGEST", "TRANSFORMED, STAGING", "REPORTING, ANALYTICS"],
-        "RETENTION": ["1 year", "3 years", "7 years"],
-        "ROLES": ["OWN, WRT, RDR", "OWN, WRT, RDR", "OWN, WRT, RDR"]
-    }
+        if assets:
+            table = AssetCatalogTable(assets)
+            table.render()
 
-    st.dataframe(topology, width="stretch", hide_index=True)
+            # Statistics
+            st.markdown("---")
+            col1, col2, col3, col4 = st.columns(4)
 
-# ============================================================================
-# TAB 2: WAREHOUSE MANAGEMENT & TEMPLATING
-# ============================================================================
+            with col1:
+                st.metric("Total Assets", len(assets))
 
-with tabs[1]:
-    st.header("Warehouse Management & Templating")
+            with col2:
+                sensitive = len([a for a in assets if a.classification in {"CONFIDENTIAL", "RESTRICTED"}])
+                st.metric("Sensitive Assets", sensitive)
 
-    col1, col2 = st.columns(2)
+            with col3:
+                public = len([a for a in assets if a.classification == "PUBLIC"])
+                st.metric("Public Assets", public)
 
-    with col1:
-        st.subheader("Warehouse Templates")
-
-        for wh_name, wh_config in WAREHOUSE_TEMPLATES.items():
-            st.write(f"**{wh_name}**")
-            st.caption(f"Size: {wh_config['size']} | Auto-suspend: {wh_config['suspend']}")
-            st.caption(f"Purpose: {wh_config['purpose']}")
-
-    with col2:
-        st.subheader("Auto-Create Warehouses")
-
-        if st.button("🚀 Create All 5 Standard Warehouses", key="create_warehouses"):
-            with st.spinner("Creating warehouses..."):
-                for wh_name in WAREHOUSE_TEMPLATES.keys():
-                    st.success(f"✅ {wh_name} created")
-                st.info("📊 Resource monitors configured")
-                st.info("🔐 Role access controls applied")
-
-    st.divider()
-    st.subheader("Active Warehouses")
-
-    warehouse_data = {
-        "NAME": list(WAREHOUSE_TEMPLATES.keys()),
-        "SIZE": [config["size"] for config in WAREHOUSE_TEMPLATES.values()],
-        "AUTO_SUSPEND": [config["suspend"] for config in WAREHOUSE_TEMPLATES.values()],
-        "STATUS": ["🟢 Running", "🟢 Running", "🟡 Suspended", "🟢 Running", "🟡 Suspended"],
-        "QUERIES_TODAY": [12, 45, 3, 28, 5]
-    }
-
-    st.dataframe(warehouse_data, width="stretch", hide_index=True)
+            with col4:
+                with_steward = len([a for a in assets if a.steward_email])
+                st.metric("With Steward", with_steward)
+        else:
+            st.info("No assets registered yet. Register your first asset above.")
 
 # ============================================================================
-# TAB 3: COST CONTROL & RESOURCE MONITORING
+# TAB 2: DATA LINEAGE
 # ============================================================================
 
-with tabs[2]:
-    st.header("Cost Control & Resource Monitoring")
+with tab_lineage:
+    st.subheader("Data Lineage Tracking")
 
-    col1, col2, col3 = st.columns(3)
+    col_form, col_viz = st.columns([1, 2])
 
-    with col1:
-        st.metric("Monthly Budget", "$5,000", help="Total monthly credit limit")
+    with col_form:
+        st.markdown("### Track Lineage")
 
-    with col2:
-        st.metric("Current Spend", "$3,245", "-35%", help="Current month spending")
+        assets = services['list_assets_uc'].execute()
+        asset_names = [a.asset_name for a in assets]
 
-    with col3:
-        st.metric("Cost Trend", "-8%", "↓", help="Compared to last month")
+        if asset_names:
+            form = LineageTrackingForm(asset_names)
+            form_data = form.render()
 
-    st.divider()
+            if form_data:
+                # Map asset name to ID
+                asset_map = {a.asset_name: a.asset_id for a in assets}
 
-    col1, col2 = st.columns(2)
+                source_id = asset_map.get(form_data['source_asset_id'])
+                target_id = asset_map.get(form_data['target_asset_id'])
 
-    with col1:
-        st.subheader("Cost per Warehouse")
+                if source_id and target_id:
+                    request = TrackLineageRequest(
+                        source_asset_id=source_id,
+                        target_asset_id=target_id,
+                        relationship_type=form_data['relationship_type'],
+                        description=form_data['description'],
+                    )
 
-        cost_data = {
-            "WAREHOUSE": ["WH_ANALYTICS", "WH_ETL", "WH_BI", "WH_ADMIN", "WH_DEV"],
-            "MONTHLY_COST": ["$1,200", "$1,050", "$650", "$280", "$65"],
-            "% OF_BUDGET": ["24%", "21%", "13%", "6%", "1%"],
-            "TREND": ["↑ +5%", "→ 0%", "↓ -3%", "↑ +2%", "↓ -1%"]
-        }
+                    response = services['track_lineage_uc'].execute(request)
 
-        st.dataframe(cost_data, width="stretch", hide_index=True)
+                    if response.success:
+                        st.success(f"✅ Lineage tracked: {form_data['source_asset_id']} → {form_data['target_asset_id']}")
+                        st.rerun()
+                    else:
+                        st.error(f"❌ Tracking failed: {response.error_message}")
+        else:
+            st.info("Register assets first to track lineage.")
 
-    with col2:
-        st.subheader("Optimization Recommendations")
+    with col_viz:
+        st.markdown("### Lineage Relationships")
 
-        st.info("⚠️ WH_ANALYTICS: Over-provisioned (mostly idle, suggest Medium)")
-        st.info("⚠️ WH_ETL: Increase auto-suspend from 3 to 5 minutes (save $120/mo)")
-        st.info("✅ WH_BI: Right-sized (60 min auto-suspend is optimal)")
+        lineages = services['lineage_repo'].find_all()
 
-    st.divider()
-    st.subheader("Resource Monitors")
+        if lineages:
+            # Create asset dict for lookups
+            assets = services['list_assets_uc'].execute()
+            assets_dict = {a.asset_id: {"asset_name": a.asset_name} for a in assets}
 
-    if st.button("⚙️ Setup Resource Monitors", key="setup_monitors"):
-        st.success("✅ Resource monitors created for all warehouses")
-        st.info("📊 Alerts configured: 75%, 90%, 95% thresholds")
-        st.warning("⚠️ Auto-pause at 100% credit limit enabled")
+            table = LineageVisualizationTable(lineages, assets_dict)
+            table.render()
 
-# ============================================================================
-# TAB 4: SENSITIVE DATA CLASSIFICATION & TAGGING
-# ============================================================================
+            # Statistics
+            st.markdown("---")
+            col1, col2, col3 = st.columns(3)
 
-with tabs[3]:
-    st.header("Sensitive Data Classification & Tagging")
+            with col1:
+                st.metric("Total Relationships", len(lineages))
 
-    col1, col2 = st.columns(2)
+            with col2:
+                dependencies = len([l for l in lineages if l.relationship_type == "DEPENDS_ON"])
+                st.metric("Dependencies", dependencies)
 
-    with col1:
-        st.subheader("Auto-Classification Scanner")
-
-        if st.button("🔍 Scan All Tables for PII", key="scan_pii"):
-            with st.spinner("Scanning for sensitive data patterns..."):
-                st.success("✅ Scanned 45 tables, 1,250 columns")
-                st.success("✅ Detected 42 sensitive columns")
-                st.success("✅ Tagged with sensitivity level (HIGH/MEDIUM/LOW)")
-
-        st.divider()
-        st.write("**Detected Patterns:**")
-        st.caption("email, phone, SSN, credit card, DOB, passport, medical ID")
-
-    with col2:
-        st.subheader("Classification Coverage")
-
-        st.metric("Classified Columns", "42/45", help="% of sensitive columns")
-        st.metric("Classification %", "93.3%", help="Coverage percentage")
-        st.metric("Pending Review", 2, help="Awaiting manual classification")
-
-    st.divider()
-    st.subheader("Sensitive Columns Detected")
-
-    sensitive_data = {
-        "DATABASE.SCHEMA.TABLE": ["CUSTOMERS.RAW.CUSTOMER_EMAILS", "PAYMENTS.RAW.CC_NUMBERS", "EMPLOYEES.RAW.SSN"],
-        "COLUMN": ["EMAIL", "CC_NUMBER", "SOCIAL_SECURITY_NUMBER"],
-        "DETECTED_PATTERN": ["email", "credit_card", "SSN"],
-        "SENSITIVITY": ["🟠 MEDIUM", "🔴 HIGH", "🔴 HIGH"],
-        "TAGGED": ["✅", "✅", "❌ Pending"]
-    }
-
-    st.dataframe(sensitive_data, width="stretch", hide_index=True)
+            with col3:
+                derived = len([l for l in lineages if l.relationship_type == "DERIVED_FROM"])
+                st.metric("Derived Assets", derived)
+        else:
+            st.info("No lineage relationships tracked yet.")
 
 # ============================================================================
-# TAB 5: DATA MASKING & PROTECTION POLICIES
+# TAB 3: QUALITY METRICS
 # ============================================================================
 
-with tabs[4]:
-    st.header("Data Masking & Protection Policies")
+with tab_quality:
+    st.subheader("Data Quality Metrics")
 
-    col1, col2 = st.columns(2)
+    col_form, col_metrics = st.columns([1, 2])
 
-    with col1:
-        st.subheader("Masking Policy Templates")
+    with col_form:
+        st.markdown("### Record Metric")
 
-        masking_type = st.selectbox("Select Masking Type", options=list(MASKING_TYPES.keys()))
+        assets = services['list_assets_uc'].execute()
+        asset_names = [a.asset_name for a in assets]
 
-        st.info(f"**{masking_type}**: {MASKING_TYPES[masking_type]}")
+        if asset_names:
+            form = QualityMetricForm(asset_names)
+            form_data = form.render()
 
-        if st.button("✅ Apply Masking Policy", key="apply_masking"):
-            st.success(f"✅ Applied {masking_type} to sensitive columns")
+            if form_data:
+                # Map asset name to ID
+                asset_map = {a.asset_name: a.asset_id for a in assets}
+                asset_id = asset_map.get(form_data['asset_id'])
 
-    with col2:
-        st.subheader("Masking Coverage")
+                if asset_id:
+                    request = RecordQualityMetricRequest(
+                        asset_id=asset_id,
+                        metric_name=form_data['metric_name'],
+                        status=form_data['status'],
+                        score=form_data['score'],
+                        description=form_data['description'],
+                    )
 
-        st.metric("Masked Columns", "38/42", help="% of sensitive columns")
-        st.metric("Coverage", "90.5%", help="Masking protection %")
-        st.metric("Unmasked", 4, help="Need masking")
+                    response = services['record_quality_uc'].execute(request)
 
-    st.divider()
-    st.subheader("Applied Masking Policies")
+                    if response.success:
+                        st.success(f"✅ Quality metric recorded for {form_data['asset_id']}")
+                        st.rerun()
+                    else:
+                        st.error(f"❌ Recording failed: {response.error_message}")
+        else:
+            st.info("Register assets first to record metrics.")
 
-    masking_audit = {
-        "COLUMN": ["EMAIL", "PHONE", "SSN", "CC_NUMBER"],
-        "MASKING_TYPE": ["Partial Mask", "Full Mask", "Hash Mask", "Full Mask"],
-        "APPLIED_TO": ["3 tables", "2 tables", "4 tables", "1 table"],
-        "STATUS": ["✅ Active", "✅ Active", "✅ Active", "🟡 Testing"]
-    }
+    with col_metrics:
+        st.markdown("### Quality Dashboard")
 
-    st.dataframe(masking_audit, width="stretch", hide_index=True)
+        metrics = services['quality_repo'].find_all()
 
-# ============================================================================
-# TAB 6: ROLE ACCESS CONTROL BY FUNCTION
-# ============================================================================
+        if metrics:
+            # Create asset dict for lookups
+            assets = services['list_assets_uc'].execute()
+            assets_dict = {a.asset_id: {"asset_name": a.asset_name} for a in assets}
 
-with tabs[5]:
-    st.header("Functional Role Templates")
+            table = QualityMetricsTable(metrics, assets_dict)
+            table.render()
 
-    functional_roles = {
-        "Data Engineer": {
-            "access": "BRONZE/SILVER (full), GOLD (read)",
-            "warehouses": ["WH_DEV", "WH_ETL"],
-            "privileges": ["SELECT", "INSERT", "UPDATE", "DELETE"]
-        },
-        "Data Analyst": {
-            "access": "SILVER/GOLD (read), BRONZE (limited)",
-            "warehouses": ["WH_ANALYTICS", "WH_BI"],
-            "privileges": ["SELECT"]
-        },
-        "Business User": {
-            "access": "GOLD (read-only)",
-            "warehouses": ["WH_BI"],
-            "privileges": ["SELECT"]
-        },
-        "Finance": {
-            "access": "GOLD Finance tables + salary masking",
-            "warehouses": ["WH_ANALYTICS"],
-            "privileges": ["SELECT"]
-        },
-        "Marketing": {
-            "access": "GOLD Customer tables + PII masking",
-            "warehouses": ["WH_ANALYTICS"],
-            "privileges": ["SELECT"]
-        }
-    }
+            # Quality trends
+            st.markdown("---")
+            st.markdown("#### Quality Distribution")
 
-    selected_role = st.selectbox("Select Functional Role", options=list(functional_roles.keys()))
+            quality_counts = {
+                "EXCELLENT": len([m for m in metrics if m.status == "EXCELLENT"]),
+                "GOOD": len([m for m in metrics if m.status == "GOOD"]),
+                "FAIR": len([m for m in metrics if m.status == "FAIR"]),
+                "POOR": len([m for m in metrics if m.status == "POOR"]),
+            }
 
-    role_config = functional_roles[selected_role]
+            col1, col2, col3, col4 = st.columns(4)
 
-    col1, col2 = st.columns(2)
+            with col1:
+                st.metric("🟢 Excellent", quality_counts["EXCELLENT"])
 
-    with col1:
-        st.write(f"**Access**: {role_config['access']}")
-        st.write(f"**Warehouses**: {', '.join(role_config['warehouses'])}")
-        st.write(f"**Privileges**: {', '.join(role_config['privileges'])}")
+            with col2:
+                st.metric("🟡 Good", quality_counts["GOOD"])
 
-    with col2:
-        if st.button("✅ Create Role", key=f"create_role_{selected_role}"):
-            st.success(f"✅ {selected_role} role created and configured")
+            with col3:
+                st.metric("🟠 Fair", quality_counts["FAIR"])
+
+            with col4:
+                st.metric("🔴 Poor", quality_counts["POOR"])
+        else:
+            st.info("No quality metrics recorded yet.")
 
 # ============================================================================
-# TAB 7: DATA RETENTION & ARCHIVAL POLICIES
+# TAB 4: SENSITIVITY ASSESSMENT
 # ============================================================================
 
-with tabs[6]:
-    st.header("Data Retention & Archival Policies")
+with tab_sensitivity:
+    st.subheader("Data Sensitivity & Compliance Assessment")
 
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.subheader("Retention Policy Templates")
-
-        retention_policies = {
-            "Short-term (90 days)": "Logs, temporary data",
-            "Medium-term (1 year)": "Transactional data, raw ingestion",
-            "Long-term (7 years)": "Regulatory/financial records",
-            "Permanent": "Audit logs, compliance records"
-        }
-
-        for policy_name, description in retention_policies.items():
-            st.write(f"**{policy_name}**: {description}")
-
-    with col2:
-        st.subheader("Archival Status")
-
-        st.metric("Data Archived", "2.5 TB", help="Total archived data")
-        st.metric("Archive Jobs", "12", help="Completed this month")
-        st.metric("Restore Tests", "✅ Passed", help="Monthly restore validation")
-
-    st.divider()
-
-    if st.button("🚀 Enable Automated Archival", key="enable_archival"):
-        st.success("✅ Automated archival enabled")
-        st.info("📦 Daily archival job scheduled")
-        st.info("🔄 Monthly restore tests scheduled")
-
-# ============================================================================
-# TAB 8: DISASTER RECOVERY & BUSINESS CONTINUITY
-# ============================================================================
-
-with tabs[7]:
-    st.header("Disaster Recovery & Business Continuity")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.subheader("DR Configuration")
-
-        st.write("**Primary Region**: US-East-1")
-        st.write("**Secondary Region**: US-West-2")
-
-        rto = st.slider("RTO (Recovery Time Objective) - minutes", 5, 120, 60)
-        rpo = st.slider("RPO (Recovery Point Objective) - minutes", 5, 120, 30)
-
-        st.write(f"**Backup Frequency**: Daily")
-
-    with col2:
-        st.subheader("DR Readiness")
-
-        st.metric("Backup Status", "✅ Current", help="Last backup 2 hours ago")
-        st.metric("Restore Tests", "✅ Passed", help="Last tested 1 week ago")
-        st.metric("Failover Ready", "✅ Prepared", help="Secondary region ready")
-
-    st.divider()
-
-    if st.button("🔄 Run DR Simulation", key="dr_simulation"):
-        st.success("✅ DR simulation started")
-        st.info("📋 Failover steps documented")
-        st.info("✓ Validation checks configured")
-        st.info("↩️ Rollback procedure ready")
-
-# ============================================================================
-# TAB 9: DATA GOVERNANCE REPORTING & COMPLIANCE
-# ============================================================================
-
-with tabs[8]:
-    st.header("Data Governance Reporting & Compliance")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        st.metric("Classification Coverage", "93.3%", help="% of columns classified")
-
-    with col2:
-        st.metric("Masking Coverage", "90.5%", help="% of sensitive data masked")
-
-    with col3:
-        st.metric("Access Compliance", "98.2%", help="% users on correct roles")
-
-    st.divider()
-
-    st.subheader("Compliance Reporting")
-
-    compliance_reports = {
-        "FRAMEWORK": ["SOC 2", "HIPAA", "GDPR", "PCI-DSS"],
-        "COVERAGE": ["98%", "95%", "92%", "99%"],
-        "LAST_AUDIT": ["2 weeks ago", "1 month ago", "3 weeks ago", "1 week ago"],
-        "STATUS": ["✅ Compliant", "✅ Compliant", "⚠️ Minor gaps", "✅ Compliant"]
-    }
-
-    st.dataframe(compliance_reports, width="stretch", hide_index=True)
-
-    st.divider()
-
-    if st.button("📄 Export Compliance Report", key="export_compliance"):
-        st.success("✅ Compliance report exported (PDF)")
-        st.info("📋 Includes: classification audit, masking audit, access control audit")
-
-# ============================================================================
-# TAB 10: DATA CATALOG INTEGRATION
-# ============================================================================
-
-with tabs[9]:
-    st.header("Data Catalog Integration")
-
-    st.info("""
-    🗂️ **Data Catalog** automatically tags datasets with business context,
-    links governance policies, and shows data lineage from source to analytics.
+    st.markdown("""
+    This view helps you assess data sensitivity and ensure compliance with data governance policies.
+    Sensitive data (Confidential/Restricted) requires a designated Data Steward.
     """)
 
-    col1, col2 = st.columns(2)
+    assets = services['list_assets_uc'].execute()
 
-    with col1:
-        st.subheader("Data Lineage")
+    if assets:
+        table = SensitivityAssessmentTable(assets)
+        table.render()
 
-        st.write("Source Systems")
-        st.write("↓")
-        st.write("BRONZE Layer (Raw Data)")
-        st.write("↓")
-        st.write("SILVER Layer (Cleansed Data)")
-        st.write("↓")
-        st.write("GOLD Layer (Analytics)")
+        # Compliance summary
+        st.markdown("---")
+        st.markdown("#### Compliance Summary")
 
-    with col2:
-        st.subheader("Catalog Status")
+        sensitive_assets = [a for a in assets if a.classification in {"CONFIDENTIAL", "RESTRICTED"}]
+        compliant_sensitive = [a for a in sensitive_assets if a.steward_email]
+        non_compliant = [a for a in sensitive_assets if not a.steward_email]
 
-        st.metric("Cataloged Assets", "127", help="Tables, views, and procedures")
-        st.metric("Business Tags", "45", help="Applied tags for context")
-        st.metric("Lineage Paths", "89", help="Data flow connections")
+        col1, col2, col3, col4 = st.columns(4)
 
-    st.divider()
+        with col1:
+            st.metric("Total Sensitive Assets", len(sensitive_assets))
 
-    st.subheader("Asset Discovery")
+        with col2:
+            compliance_rate = (len(compliant_sensitive) / len(sensitive_assets) * 100) if sensitive_assets else 100
+            st.metric("Compliance Rate", f"{compliance_rate:.1f}%")
 
-    assets = {
-        "ASSET": ["CUSTOMERS", "ORDERS", "PAYMENTS", "ANALYTICS_VIEW"],
-        "TYPE": ["Table", "Table", "Table", "View"],
-        "OWNER": ["DATA_ENGINEER", "DATA_ENGINEER", "FINANCE", "DATA_ANALYST"],
-        "TAGS": ["PII, CUSTOMER", "BUSINESS, TRANSACTIONAL", "FINANCIAL, PII", "REPORTING"],
-        "LINEAGE": ["Raw", "Raw → Silver", "Raw → Silver → Gold", "Gold"]
-    }
+        with col3:
+            st.metric("✅ Compliant", len(compliant_sensitive))
 
-    st.dataframe(assets, width="stretch", hide_index=True)
+        with col4:
+            st.metric("❌ Non-Compliant", len(non_compliant))
+
+        if non_compliant:
+            st.warning(f"⚠️ {len(non_compliant)} sensitive asset(s) missing Data Steward assignment!")
+
+            with st.expander("View Non-Compliant Assets"):
+                for asset in non_compliant:
+                    st.write(f"- **{asset.asset_name}** ({asset.classification}) - Owner: {asset.owner}")
+    else:
+        st.info("No assets to assess. Register assets first.")
 
 # ============================================================================
-# Footer
+# FOOTER
 # ============================================================================
 
-st.divider()
-st.caption("""
-📊 **Data Governance & Operations** — Holistic data management framework
-All data governance operations logged to GOVERNANCE_AUDIT_LOG for compliance.
+st.markdown("---")
+st.markdown("""
+**Data Governance v2 - Built with SOLID Architecture**
+
+Features:
+- 📚 **Asset Catalog**: Register and manage data assets with classification
+- 🔗 **Lineage Tracking**: Visualize data flow and dependencies
+- 📈 **Quality Metrics**: Monitor data quality over time
+- 🔒 **Sensitivity Assessment**: Ensure compliance with governance policies
+
+For issues or suggestions, contact the Data Governance team.
 """)

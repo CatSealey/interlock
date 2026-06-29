@@ -1,0 +1,265 @@
+"""User Management Service - Orchestrates user and policy workflows"""
+
+from typing import List, Optional
+from uuid import uuid4
+from src.domain.user.models import UserDefinition, AuthenticationPolicy
+from src.domain.contracts.common import Result
+from src.domain.contracts.user import (
+    UserRepository,
+    AuthPolicyRepository,
+    UserValidator,
+    UserDTO,
+    AuthPolicyDTO,
+)
+from src.domain.contracts.common import AuditLogger
+
+
+class UserService:
+    """Service orchestrating user and authentication policy workflows"""
+
+    def __init__(
+        self,
+        user_repository: UserRepository,
+        auth_policy_repository: AuthPolicyRepository,
+        validator: UserValidator,
+        audit_logger: AuditLogger,
+    ):
+        self.user_repo = user_repository
+        self.auth_policy_repo = auth_policy_repository
+        self.validator = validator
+        self.audit_logger = audit_logger
+
+    # =========================================================================
+    # USER MANAGEMENT
+    # =========================================================================
+
+    def create_user(self, user_dto: UserDTO) -> Result[UserDTO]:
+        """Create new user"""
+        try:
+            user = UserDefinition(
+                user_name=user_dto.user_name,
+                user_type=user_dto.user_type,
+                email=user_dto.email,
+                display_name=user_dto.display_name,
+                description=user_dto.description,
+            )
+
+            errors = self.validator.validate_user(user)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="create_user",
+                    resource=user.user_name,
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            saved = self.user_repo.save(user_dto)
+
+            self.audit_logger.log_success(
+                action="create_user",
+                resource=saved.user_name,
+                details=f"{saved.user_type} user",
+            )
+
+            return Result.ok(saved)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="create_user",
+                resource=user_dto.user_name,
+                reason=str(e),
+            )
+            return Result.fail([f"Error creating user: {str(e)}"])
+
+    def update_user(self, user_dto: UserDTO) -> Result[UserDTO]:
+        """Update existing user"""
+        try:
+            user = UserDefinition(
+                user_name=user_dto.user_name,
+                user_type=user_dto.user_type,
+                email=user_dto.email,
+                display_name=user_dto.display_name,
+                description=user_dto.description,
+            )
+
+            errors = self.validator.validate_user(user)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="update_user",
+                    resource=user.user_name,
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            saved = self.user_repo.save(user_dto)
+
+            self.audit_logger.log_success(
+                action="update_user",
+                resource=saved.user_name,
+                details="User updated",
+            )
+
+            return Result.ok(saved)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="update_user",
+                resource=user_dto.user_name,
+                reason=str(e),
+            )
+            return Result.fail([f"Error updating user: {str(e)}"])
+
+    def get_all_users(self) -> Result[List[UserDTO]]:
+        """Get all users"""
+        try:
+            users = self.user_repo.find_all()
+            return Result.ok(users)
+        except Exception as e:
+            return Result.fail([f"Error retrieving users: {str(e)}"])
+
+    def get_user(self, user_name: str) -> Result[Optional[UserDTO]]:
+        """Get user by name"""
+        try:
+            user = self.user_repo.find_by_id(user_name)
+            return Result.ok(user)
+        except Exception as e:
+            return Result.fail([f"Error retrieving user: {str(e)}"])
+
+    def get_users_by_type(self, user_type: str) -> Result[List[UserDTO]]:
+        """Get users by type"""
+        try:
+            users = self.user_repo.find_by_type(user_type)
+            return Result.ok(users)
+        except Exception as e:
+            return Result.fail([f"Error retrieving users: {str(e)}"])
+
+    def disable_user(self, user_name: str) -> Result[None]:
+        """Disable user"""
+        try:
+            user = self.user_repo.find_by_id(user_name)
+            if not user:
+                return Result.fail([f"User '{user_name}' not found"])
+
+            # Update user to disabled status
+            disabled_user = UserDTO(
+                user_name=user.user_name,
+                user_type=user.user_type,
+                email=user.email,
+                display_name=user.display_name,
+                description=user.description,
+                is_enabled=False,
+            )
+
+            self.user_repo.save(disabled_user)
+
+            self.audit_logger.log_success(
+                action="disable_user",
+                resource=user_name,
+                details="User disabled",
+            )
+
+            return Result.ok(None)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="disable_user",
+                resource=user_name,
+                reason=str(e),
+            )
+            return Result.fail([f"Error disabling user: {str(e)}"])
+
+    # =========================================================================
+    # AUTHENTICATION POLICY MANAGEMENT
+    # =========================================================================
+
+    def assign_auth_policy(self, policy_dto: AuthPolicyDTO) -> Result[AuthPolicyDTO]:
+        """Assign authentication policy to user"""
+        try:
+            policy_id = policy_dto.policy_id or str(uuid4())
+
+            policy = AuthenticationPolicy(
+                policy_id=policy_id,
+                user_name=policy_dto.user_name,
+                policy_type=policy_dto.policy_type,
+                description=policy_dto.description,
+                requires_mfa=policy_dto.requires_mfa,
+                requires_sso=policy_dto.requires_sso,
+                ip_restricted=policy_dto.ip_restricted,
+                allowed_ips=policy_dto.allowed_ips,
+            )
+
+            errors = self.validator.validate_policy(policy)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="assign_policy",
+                    resource=f"{policy.user_name}:{policy_id}",
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            # Update DTO with generated ID
+            saved_dto = AuthPolicyDTO(
+                policy_id=policy_id,
+                user_name=policy_dto.user_name,
+                policy_type=policy_dto.policy_type,
+                description=policy_dto.description,
+                requires_mfa=policy_dto.requires_mfa,
+                requires_sso=policy_dto.requires_sso,
+                ip_restricted=policy_dto.ip_restricted,
+                allowed_ips=policy_dto.allowed_ips,
+            )
+
+            saved = self.auth_policy_repo.save(saved_dto)
+
+            self.audit_logger.log_success(
+                action="assign_policy",
+                resource=f"{saved.user_name}:{saved.policy_id}",
+                details=f"Policy assigned: {saved.policy_type}",
+            )
+
+            return Result.ok(saved)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="assign_policy",
+                resource=f"{policy_dto.user_name}:{policy_dto.policy_id}",
+                reason=str(e),
+            )
+            return Result.fail([f"Error assigning policy: {str(e)}"])
+
+    def get_user_policies(self, user_name: str) -> Result[List[AuthPolicyDTO]]:
+        """Get all policies for a user"""
+        try:
+            policies = self.auth_policy_repo.find_by_user(user_name)
+            return Result.ok(policies)
+        except Exception as e:
+            return Result.fail([f"Error retrieving policies: {str(e)}"])
+
+    def get_all_policies(self) -> Result[List[AuthPolicyDTO]]:
+        """Get all authentication policies"""
+        try:
+            policies = self.auth_policy_repo.find_all()
+            return Result.ok(policies)
+        except Exception as e:
+            return Result.fail([f"Error retrieving policies: {str(e)}"])
+
+    def remove_policy(self, policy_id: str) -> Result[None]:
+        """Remove authentication policy"""
+        try:
+            deleted = self.auth_policy_repo.delete(policy_id)
+            if deleted:
+                self.audit_logger.log_success(
+                    action="remove_policy",
+                    resource=policy_id,
+                    details="Policy removed",
+                )
+                return Result.ok(None)
+            else:
+                return Result.fail([f"Policy '{policy_id}' not found"])
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="remove_policy",
+                resource=policy_id,
+                reason=str(e),
+            )
+            return Result.fail([f"Error removing policy: {str(e)}"])

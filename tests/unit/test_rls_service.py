@@ -1,0 +1,216 @@
+"""Unit tests for RLS service"""
+
+import pytest
+from src.domain.rls.services import RLSService
+from src.domain.rls.validators import RLSValidator
+from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+
+
+class MockRLSPolicyRepository:
+    """Mock policy repository for testing"""
+
+    def __init__(self):
+        self.policies = {}
+
+    def save(self, policy: RLSPolicyDTO) -> RLSPolicyDTO:
+        self.policies[policy.policy_name] = policy
+        return policy
+
+    def find_all(self):
+        return list(self.policies.values())
+
+    def find_by_id(self, policy_name: str):
+        return self.policies.get(policy_name)
+
+    def find_by_table(self, table_name: str):
+        return [p for p in self.policies.values() if p.table_name == table_name]
+
+    def delete(self, policy_name: str):
+        if policy_name in self.policies:
+            del self.policies[policy_name]
+            return True
+        return False
+
+
+class MockRLSAssignmentRepository:
+    """Mock assignment repository for testing"""
+
+    def __init__(self):
+        self.assignments = {}
+
+    def save(self, assignment: RLSAssignmentDTO) -> RLSAssignmentDTO:
+        self.assignments[assignment.assignment_id] = assignment
+        return assignment
+
+    def find_all(self):
+        return list(self.assignments.values())
+
+    def find_by_policy(self, policy_name: str):
+        return [a for a in self.assignments.values() if a.policy_name == policy_name]
+
+    def find_by_grantee(self, grantee_name: str):
+        return [a for a in self.assignments.values() if a.grantee_name == grantee_name]
+
+    def delete(self, assignment_id: str):
+        if assignment_id in self.assignments:
+            del self.assignments[assignment_id]
+            return True
+        return False
+
+
+class MockAuditLogger:
+    """Mock audit logger"""
+
+    def __init__(self):
+        self.logs = []
+
+    def log(self, action: str, resource: str, details: str = None):
+        self.logs.append((action, resource, details))
+
+    def log_success(self, action: str, resource: str, details: str = None):
+        self.logs.append(("success", action, resource, details))
+
+    def log_failure(self, action: str, resource: str, reason: str = None):
+        self.logs.append(("failure", action, resource, reason))
+
+    def get_recent(self, limit: int = 10):
+        return self.logs[-limit:]
+
+
+@pytest.fixture
+def rls_service():
+    """Create RLS service with mocks"""
+    return RLSService(
+        policy_repository=MockRLSPolicyRepository(),
+        assignment_repository=MockRLSAssignmentRepository(),
+        validator=RLSValidator(),
+        audit_logger=MockAuditLogger(),
+    )
+
+
+class TestRLSService:
+    """Tests for RLSService"""
+
+    def test_create_policy_success(self, rls_service):
+        """Test creating policy"""
+        policy_dto = RLSPolicyDTO(
+            policy_name="MASK_EMAIL",
+            table_name="CUSTOMERS",
+            policy_type="MASKING",
+            expression="current_role() != 'ADMIN'",
+        )
+
+        result = rls_service.create_policy(policy_dto)
+
+        assert result.is_success()
+        assert result.value.policy_name == "MASK_EMAIL"
+
+    def test_create_invalid_policy_fails(self, rls_service):
+        """Test creating invalid policy fails"""
+        policy_dto = RLSPolicyDTO(
+            policy_name="",
+            table_name="CUSTOMERS",
+            policy_type="MASKING",
+            expression="true",
+        )
+
+        result = rls_service.create_policy(policy_dto)
+
+        assert not result.is_success()
+        assert result.errors
+
+    def test_get_all_policies(self, rls_service):
+        """Test retrieving all policies"""
+        p1 = RLSPolicyDTO(
+            policy_name="POLICY_1",
+            table_name="TABLE_1",
+            policy_type="MASKING",
+            expression="true",
+        )
+        p2 = RLSPolicyDTO(
+            policy_name="POLICY_2",
+            table_name="TABLE_2",
+            policy_type="ROW_ACCESS",
+            expression="true",
+            schema_name="PUBLIC",
+        )
+
+        rls_service.create_policy(p1)
+        rls_service.create_policy(p2)
+
+        result = rls_service.get_all_policies()
+
+        assert result.is_success()
+        assert len(result.value) == 2
+
+    def test_assign_policy_success(self, rls_service):
+        """Test assigning policy"""
+        # Create policy first
+        policy_dto = RLSPolicyDTO(
+            policy_name="MASK_EMAIL",
+            table_name="CUSTOMERS",
+            policy_type="MASKING",
+            expression="true",
+        )
+        rls_service.create_policy(policy_dto)
+
+        # Assign it
+        assignment_dto = RLSAssignmentDTO(
+            assignment_id="",
+            policy_name="MASK_EMAIL",
+            grantee_type="USER",
+            grantee_name="john@company.com",
+        )
+
+        result = rls_service.assign_policy(assignment_dto)
+
+        assert result.is_success()
+        assert result.value.grantee_name == "john@company.com"
+
+    def test_get_assignments_by_policy(self, rls_service):
+        """Test getting assignments for a policy"""
+        assignment_dto = RLSAssignmentDTO(
+            assignment_id="assign_1",
+            policy_name="MASK_EMAIL",
+            grantee_type="USER",
+            grantee_name="john@company.com",
+        )
+
+        rls_service.assign_policy(assignment_dto)
+
+        result = rls_service.get_assignments_by_policy("MASK_EMAIL")
+
+        assert result.is_success()
+        assert len(result.value) == 1
+
+    def test_revoke_assignment(self, rls_service):
+        """Test revoking assignment"""
+        assignment_dto = RLSAssignmentDTO(
+            assignment_id="assign_123",
+            policy_name="MASK_EMAIL",
+            grantee_type="USER",
+            grantee_name="john@company.com",
+        )
+
+        rls_service.assign_policy(assignment_dto)
+        result = rls_service.revoke_assignment("assign_123")
+
+        assert result.is_success()
+
+    def test_audit_logging(self, rls_service):
+        """Test audit logging"""
+        policy_dto = RLSPolicyDTO(
+            policy_name="MASK_EMAIL",
+            table_name="CUSTOMERS",
+            policy_type="MASKING",
+            expression="true",
+        )
+
+        rls_service.create_policy(policy_dto)
+        logs = rls_service.audit_logger.get_recent()
+
+        assert len(logs) > 0
+
+
+if __name__ == "__main__":
+    pytest.main([__file__, "-v"])
