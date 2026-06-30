@@ -12,6 +12,7 @@ import streamlit as st
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
+from utils.theme_detector import detect_theme
 
 # ============================================================================
 # PAGE CONFIGURATION
@@ -24,68 +25,16 @@ st.set_page_config(
     initial_sidebar_state='expanded'
 )
 
-# Initialize theme state
-if "app_theme" not in st.session_state:
-    st.session_state.app_theme = None
-
-
 # ============================================================================
 # THEME DETECTION & LOGO SWITCHING
 # ============================================================================
 
-# Inject script to detect the actual DOM theme by checking computed styles
-theme_script = """
-<script>
-function detectTheme() {
-    // Get the actual background color from the page
-    const bgColor = window.getComputedStyle(document.body).backgroundColor;
-    // Parse RGB values
-    const rgbMatch = bgColor.match(/rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)/);
-    if (rgbMatch) {
-        const r = parseInt(rgbMatch[1]);
-        const g = parseInt(rgbMatch[2]);
-        const b = parseInt(rgbMatch[3]);
-        // If background is dark (low values), it's dark mode
-        const isDark = (r + g + b) / 3 < 128;
-        return isDark ? 'dark' : 'light';
-    }
-    // Fallback to system preference
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
+logo_path = detect_theme()
+st.logo(logo_path, size='large')
 
-// Get initial theme
-let currentTheme = detectTheme();
-window.streamlitTheme = currentTheme;
-
-// Watch for theme changes - Streamlit changes the class on html element
-const observer = new MutationObserver(() => {
-    const newTheme = detectTheme();
-    if (newTheme !== currentTheme) {
-        currentTheme = newTheme;
-        window.streamlitTheme = newTheme;
-        // Force page reload to apply new logo
-        window.location.reload();
-    }
-});
-
-observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class', 'style']
-});
-
-// Also watch the body
-observer.observe(document.body, {
-    attributes: true,
-    attributeFilter: ['class', 'style']
-});
-</script>
-"""
-
-st.markdown(theme_script, unsafe_allow_html=True)
-
-# Use the theme detection from JavaScript via window object
-# Set logo based on detected theme - default to colour, use white in dark mode
-st.logo('assets/InterWorksColour.png', size='large')
+# ============================================================================
+# INITIALIZATION
+# ============================================================================
 
 # ============================================================================
 # INITIALIZATION
@@ -93,7 +42,12 @@ st.logo('assets/InterWorksColour.png', size='large')
 
 container = get_application_container()
 
-st.title('🏛️ InterLock')
+col1, col2, col3 = st.columns([1, 2, 1])
+with col1:
+    from PIL import Image
+    logo_image = Image.open(logo_path)
+    st.image(logo_image, width=350)
+
 st.markdown("""
 **Comprehensive Snowflake Governance Platform**
 
@@ -233,13 +187,3 @@ Select a governance feature from the sidebar to begin:
 **For help or questions, check the Knowledge Base page (page 12) for documentation and guides.**
 """)
 
-# ============================================================================
-# FOOTER
-# ============================================================================
-
-st.markdown("---")
-st.markdown("""
-**InterLock v2.0** - Built with Clean Architecture & SOLID Principles
-
-For more information, see the Knowledge Base page or review the source code at `src/`.
-""")
