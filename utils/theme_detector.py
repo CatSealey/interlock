@@ -4,7 +4,7 @@ import streamlit as st
 from streamlit_theme import st_theme
 
 
-def detect_background_brightness():
+def detect_theme():
     """Detects theme and returns the appropriate logo path safely."""
     
     # 1. Use st_theme without a static string key to prevent multi-page collisions.
