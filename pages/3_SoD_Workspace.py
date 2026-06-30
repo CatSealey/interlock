@@ -1,5 +1,5 @@
 """
-GovSphere SoD Workspace - Segregation of Duties Management
+InterLock SoD Workspace - Segregation of Duties Management
 
 This module identifies, tracks, and mitigates toxic combinations of permissions:
 1. Conflict Matrix Modeler - Define conflicting role pairs with risk levels
@@ -17,6 +17,7 @@ import logging
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
 from src.utils.mock_mode import is_mock_mode_enabled
+from utils.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -36,13 +37,24 @@ st.caption("Segregation of Duties - Conflict Detection & Exception Management")
 if is_mock_mode_enabled():
     st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
-# Main tabs
-tabs = st.tabs([
-    "📋 Conflict Matrix",
-    "🔍 Violation Scanner",
-    "🔓 Break-Glass Exceptions",
-    "✅ Exception Audit"
-])
+# Guide toggle button
+if st.button("📖 Guide", use_container_width=False, key="guide_btn"):
+    st.session_state.show_sod_guide = not st.session_state.get("show_sod_guide", False)
+
+# Create layout with guide on right if enabled
+show_guide = st.session_state.get("show_sod_guide", False)
+
+# Always create columns to preserve tab state
+main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+
+# Create tabs in left column
+with main_col:
+    tabs = st.tabs([
+        "📋 Conflict Matrix",
+        "🔍 Violation Scanner",
+        "🔓 Break-Glass Exceptions",
+        "✅ Exception Audit"
+    ])
 
 # ============================================================================
 # TAB 1: CONFLICT MATRIX MODELER
@@ -441,6 +453,10 @@ with tabs[3]:
 
     except Exception as e:
         st.warning(f"Could not fetch audit trail: {str(e)}")
+
+# Show guide in right column if enabled
+with guide_col:
+    render_guide_sidebar("src/domain/documentation/guides/sod_guide_healthcare.md", show_guide)
 
 # ============================================================================
 # Footer

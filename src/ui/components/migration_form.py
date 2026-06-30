@@ -21,7 +21,7 @@ class MigrationPlanForm(BaseForm):
 
             plan_name = st.text_input(
                 "Plan Name",
-                placeholder="Legacy RBAC to GovSphere",
+                placeholder="Legacy RBAC to InterLock",
                 help="Name of the migration plan",
                 key=self._get_key("name"),
             )
@@ -38,7 +38,7 @@ class MigrationPlanForm(BaseForm):
 
             target_system = st.text_input(
                 "Target System",
-                placeholder="GovSphere",
+                placeholder="InterLock",
                 help="Name of the target system",
                 key=self._get_key("target"),
             )

@@ -1,6 +1,6 @@
-# GovSphere: Snowflake Governance Platform
+# InterLock: Snowflake Governance Platform
 
-GovSphere is a comprehensive Streamlit-based governance platform for Snowflake that provides role-based access control (RBAC), row-level security (RLS), segregation of duties (SoD), and drift detection. Deploy as a multi-tenant SaaS product to manage governance across hundreds of Snowflake client environments.
+InterLock is a comprehensive Streamlit-based governance platform for Snowflake that provides role-based access control (RBAC), row-level security (RLS), segregation of duties (SoD), and drift detection. Deploy as a multi-tenant SaaS product to manage governance across hundreds of Snowflake client environments.
 
 ## Key Features
 
@@ -41,7 +41,7 @@ GovSphere is a comprehensive Streamlit-based governance platform for Snowflake t
 .
 ├── config.py                          # Configuration and constants
 ├── requirements.txt                   # Python dependencies
-├── streamlit_app.py                   # Main application entry point
+├── interlock.py                   # Main application entry point
 ├── pages/                             # 12 governance workspace pages
 │   ├── 0_Home.py
 │   ├── 1_RBAC_Designer.py
@@ -80,7 +80,7 @@ pip install -r requirements.txt
 ### 2. Run with Mock Data (No Snowflake Account Needed)
 ```bash
 export MOCK_SNOWFLAKE=true
-streamlit run streamlit_app.py
+streamlit run interlock.py
 ```
 
 Open [http://localhost:8501](http://localhost:8501) to test all UI workflows with simulated governance data.
@@ -88,7 +88,7 @@ Open [http://localhost:8501](http://localhost:8501) to test all UI workflows wit
 ### 3. Run with Real Snowflake Connection
 ```bash
 # Configure credentials in .streamlit/secrets.toml first
-streamlit run streamlit_app.py
+streamlit run interlock.py
 ```
 
 The app degrades gracefully when a Snowflake session is unavailable—all UI pages remain accessible for testing.
@@ -96,7 +96,7 @@ The app degrades gracefully when a Snowflake session is unavailable—all UI pag
 ## Testing
 
 **Without a Snowflake Account:**
-- Mock mode (5 min setup): `export MOCK_SNOWFLAKE=true && streamlit run streamlit_app.py`
+- Mock mode (5 min setup): `export MOCK_SNOWFLAKE=true && streamlit run interlock.py`
 - Returns simulated RBAC roles, RLS policies, SoD conflicts, and audit logs
 - Test all 85+ UI tabs and workflows
 
@@ -133,7 +133,7 @@ See [Documentation/TESTING_WITHOUT_SNOWFLAKE.md](Documentation/TESTING_WITHOUT_S
 
 ## Multi-Tenant SaaS Deployment
 
-Deploy GovSphere to hundreds of clients with a single containerized instance:
+Deploy InterLock to hundreds of clients with a single containerized instance:
 
 **Architecture:**
 - Single Streamlit app hosts multiple tenant workspaces
@@ -163,7 +163,7 @@ See [Documentation/SAAS_DEPLOYMENT_STRATEGY.md](Documentation/SAAS_DEPLOYMENT_ST
 **Local Development:**
 ```bash
 export MOCK_SNOWFLAKE=true
-streamlit run streamlit_app.py
+streamlit run interlock.py
 ```
 
 **Run Tests:**

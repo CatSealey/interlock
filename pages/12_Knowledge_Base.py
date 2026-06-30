@@ -17,7 +17,7 @@ from src.domain.documentation import DocumentationLoader
 
 st.title("📚 Knowledge Base")
 st.markdown("""
-Browse governance documentation, policies, and best practices for the GovSphere platform.
+Browse governance documentation, policies, and best practices for the InterLock platform.
 """)
 
 # ============================================================================

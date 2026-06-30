@@ -1,4 +1,4 @@
-"""Shared project configuration for the GovSphere prototype."""
+"""Shared project configuration for the InterLock prototype."""
 
 GOVERNANCE_DATABASE = "GOVERNANCE_DB"
 GOVERNANCE_SCHEMA = "CONTROL_LAYER"

@@ -11,7 +11,9 @@ from datetime import datetime, timedelta
 
 from src.application.container import get_application_container
 from src.domain.rbac.models import RoleDefinition, RoleScope
+from src.domain.contracts.rbac import RoleDefinitionDTO
 from src.domain.user.models import UserDefinition
+from src.domain.contracts.user import UserDTO
 
 # ============================================================================
 # PAGE CONFIGURATION
@@ -19,7 +21,7 @@ from src.domain.user.models import UserDefinition
 
 st.title("🧪 Testing Dashboard")
 st.markdown("""
-Mock testing environment for GovSphere governance features.
+Mock testing environment for InterLock governance features.
 Use this page to test functionality when there's no live Snowflake session.
 """)
 
@@ -64,7 +66,7 @@ with tab_overview:
     ### What is the Testing Dashboard?
 
     This dashboard provides a **mock testing environment** for developing and testing
-    GovSphere features without requiring a live Snowflake connection.
+    InterLock features without requiring a live Snowflake connection.
 
     **Use Cases:**
     - 🎭 Generate mock data for testing
@@ -107,14 +109,15 @@ with tab_mock_data:
             created = 0
             for role_data in roles_data:
                 try:
-                    role = RoleDefinition(
+                    # Convert domain model to DTO
+                    role_dto = RoleDefinitionDTO(
                         role_name=role_data['role_name'],
-                        role_scope=role_data['role_scope'],
+                        role_scope=role_data['role_scope'].value,
                         database_name=role_data.get('database_name'),
                         schema_name=role_data.get('schema_name'),
                         business_owner="test@example.com",
                     )
-                    result = rbac_service.create_role(role)
+                    result = rbac_service.create_role(role_dto)
                     if result.success:
                         created += 1
                 except Exception as e:
@@ -136,12 +139,13 @@ with tab_mock_data:
             created = 0
             for user_data in users_data:
                 try:
-                    user = UserDefinition(
+                    # Convert to DTO
+                    user_dto = UserDTO(
                         user_name=user_data['user_name'],
                         user_type=user_data['user_type'],
                         email=user_data['email'],
                     )
-                    result = user_service.create_user(user)
+                    result = user_service.create_user(user_dto)
                     if result.success:
                         created += 1
                 except Exception as e:
@@ -165,16 +169,17 @@ with tab_mock_data:
         sod_service = container.get('sod_service')
         user_service = container.get('user_service')
 
-        # Count entities
+        # Count entities - handle both list and Result return types
         roles = rbac_service.get_all_roles()
-        users = user_service.get_all_users()
-        policies = rls_service.get_all_policies()
-        constraints = sod_service.get_all_constraints()
+        users_result = user_service.get_all_users()
+        policies_result = rls_service.get_all_policies()
+        constraints_result = sod_service.get_all_constraints()
 
-        roles_count = len(roles.value) if roles.success and roles.value else 0
-        users_count = len(users.value) if users.success and users.value else 0
-        policies_count = len(policies.value) if policies.success and policies.value else 0
-        constraints_count = len(constraints.value) if constraints.success and constraints.value else 0
+        # Extract counts (some return lists, some return Result objects)
+        roles_count = len(roles) if roles else 0
+        users_count = len(users_result.value) if hasattr(users_result, 'value') and users_result.value else 0
+        policies_count = len(policies_result.value) if hasattr(policies_result, 'value') and policies_result.value else 0
+        constraints_count = len(constraints_result.value) if hasattr(constraints_result, 'value') and constraints_result.value else 0
 
         data_summary = pd.DataFrame({
             'Entity Type': ['Roles', 'Users', 'RLS Policies', 'SoD Constraints'],
@@ -206,25 +211,22 @@ with tab_feature_test:
             st.markdown("**List All Roles**")
             if st.button("Fetch Roles"):
                 rbac_service = container.get('rbac_service')
-                result = rbac_service.get_all_roles()
-                if result.success:
-                    if result.value:
-                        st.dataframe(
-                            pd.DataFrame([
-                                {
-                                    'Role Name': r.role_name,
-                                    'Scope': r.role_scope,
-                                    'Access Level': r.access_level,
-                                    'Owner': r.business_owner
-                                }
-                                for r in result.value
-                            ]),
-                            width='stretch'
-                        )
-                    else:
-                        st.info("No roles found. Generate mock data first.")
+                roles = rbac_service.get_all_roles()
+                if roles:
+                    st.dataframe(
+                        pd.DataFrame([
+                            {
+                                'Role Name': r.role_name,
+                                'Scope': r.role_scope,
+                                'Access Level': r.access_level,
+                                'Owner': r.business_owner
+                            }
+                            for r in roles
+                        ]),
+                        width='stretch'
+                    )
                 else:
-                    st.error(f"Error: {result.errors}")
+                    st.info("No roles found. Generate mock data first.")
 
         with col2:
             st.markdown("**Create New Role**")
@@ -234,12 +236,13 @@ with tab_feature_test:
             if st.button("Create Role", key="create_rbac_role"):
                 rbac_service = container.get('rbac_service')
                 try:
-                    role = RoleDefinition(
+                    # Convert to DTO
+                    role_dto = RoleDefinitionDTO(
                         role_name=role_name,
-                        role_scope=RoleScope(scope_str),
+                        role_scope=scope_str,
                         business_owner="test@example.com",
                     )
-                    result = rbac_service.create_role(role)
+                    result = rbac_service.create_role(role_dto)
                     if result.success:
                         st.success(f"✅ Created role: {role_name}")
                     else:

@@ -1,5 +1,5 @@
 """
-GovSphere External Integrations Framework
+InterLock External Integrations Framework
 
 This module provides secure credential management and integration setup for 11+ external systems:
 1. Notification System Integrations - Slack, Teams, Email

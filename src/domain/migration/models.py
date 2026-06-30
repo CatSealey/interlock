@@ -98,10 +98,10 @@ class AssessmentResult:
 
 @dataclass
 class LegacyRoleMapping:
-    """Mapping between legacy and GovSphere roles"""
+    """Mapping between legacy and InterLock roles"""
     legacy_role_name: str
-    govsphere_role_name: str
-    govsphere_type: str
+    interlock_role_name: str
+    interlock_type: str
     parent_role: Optional[str] = None
     naming_conflict: bool = False
     created_at: datetime = field(default_factory=datetime.utcnow)
@@ -111,8 +111,8 @@ class LegacyRoleMapping:
         errors = []
         if not self.legacy_role_name:
             errors.append("Legacy role name is required")
-        if not self.govsphere_role_name:
-            errors.append("GovSphere role name is required")
+        if not self.interlock_role_name:
+            errors.append("InterLock role name is required")
         return errors
 
 

@@ -145,8 +145,8 @@ class RoleMappingTable(BaseTable):
         df = pd.DataFrame([
             {
                 "Legacy Role": m.get("legacy_role_name", ""),
-                "GovSphere Role": m.get("govsphere_role_name", ""),
-                "Type": m.get("govsphere_type", ""),
+                "InterLock Role": m.get("interlock_role_name", ""),
+                "Type": m.get("interlock_type", ""),
                 "Parent Role": m.get("parent_role", "-"),
                 "Conflict": "Yes" if m.get("naming_conflict") else "No",
             }

@@ -1,5 +1,5 @@
 """
-GovSphere User Lifecycle & Identity Management
+InterLock User Lifecycle & Identity Management
 
 This module manages the complete user lifecycle across 5 distinct user types:
 1. User Type Support & Provisioning - 5 user types with different workflows

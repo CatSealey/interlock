@@ -1,5 +1,5 @@
 """
-GovSphere RLS Planner - Row-Level Security & Column Masking Management
+InterLock RLS Planner - Row-Level Security & Column Masking Management
 
 This module acts as the centralized manager for Row-Level Security (RLS) and Column Masking Policies:
 1. Declarative Row-Level Security Planner - Create RLS policies with dimension filtering
@@ -17,6 +17,7 @@ import logging
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
 from src.utils.mock_mode import is_mock_mode_enabled
+from utils.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -37,13 +38,24 @@ st.caption("Row-Level Security & Column Masking Policies Management")
 if is_mock_mode_enabled():
     st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
-# Main tabs
-tabs = st.tabs([
-    "📋 Row-Level Security",
-    "🔐 Column Masking",
-    "🏷️ Tag-Based Policies",
-    "📊 Policy Sandbox"
-])
+# Guide toggle button
+if st.button("📖 Guide", use_container_width=False, key="guide_btn"):
+    st.session_state.show_rls_guide = not st.session_state.get("show_rls_guide", False)
+
+# Create layout with guide on right if enabled
+show_guide = st.session_state.get("show_rls_guide", False)
+
+# Always create columns to preserve tab state
+main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+
+# Create tabs in left column
+with main_col:
+    tabs = st.tabs([
+        "📋 Row-Level Security",
+        "🔐 Column Masking",
+        "🏷️ Tag-Based Policies",
+        "📊 Policy Sandbox"
+    ])
 
 # ============================================================================
 # TAB 1: DECLARATIVE ROW-LEVEL SECURITY PLANNER
@@ -470,6 +482,10 @@ with tabs[3]:
 
                 except Exception as e:
                     st.error(f"❌ Error previewing data: {str(e)}")
+
+# Show guide in right column if enabled
+with guide_col:
+    render_guide_sidebar("src/domain/documentation/guides/rls_governance_guide_healthcare.md", show_guide)
 
 # ============================================================================
 # Footer

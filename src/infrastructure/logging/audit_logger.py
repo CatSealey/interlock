@@ -11,7 +11,7 @@ class StreamlitAuditLogger(AuditLogger):
 
     TABLE_NAME = "GOVERNANCE_AUDIT_LOG"
 
-    def __init__(self, namespace: str = "govsphere"):
+    def __init__(self, namespace: str = "interlock"):
         self.namespace = namespace
         self._init_table()
 

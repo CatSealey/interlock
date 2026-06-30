@@ -1,5 +1,5 @@
 """
-GovSphere Health Checks v2 - Continuous Posture Auditing (Refactored SOLID Architecture)
+InterLock Health Checks v2 - Continuous Posture Auditing (Refactored SOLID Architecture)
 
 This module continuously audits governance health across 5 dimensions:
 1. Inactive Identity & Dormancy Sweeper - Identify stale users & orphaned roles

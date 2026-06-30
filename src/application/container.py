@@ -80,7 +80,7 @@ class ApplicationContainer:
         # =====================================================================
 
         def create_state_store():
-            return StreamlitStateStore(namespace="govsphere")
+            return StreamlitStateStore(namespace="interlock")
 
         def create_audit_logger():
             return StreamlitAuditLogger()
