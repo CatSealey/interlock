@@ -29,12 +29,12 @@ st.set_page_config(
 # THEME DETECTION & LOGO SWITCHING
 # ============================================================================
 
-logo_path = detect_theme()
-st.logo(logo_path, size='large')
+logos = detect_theme()
+logo_path = logos["small"]
+logo_path_large = logos["large"]
+logo_path_shield = logos["shield"]
 
-# ============================================================================
-# INITIALIZATION
-# ============================================================================
+st.logo(logo_path_large, size='large')
 
 # ============================================================================
 # INITIALIZATION
@@ -42,11 +42,12 @@ st.logo(logo_path, size='large')
 
 container = get_application_container()
 
+from PIL import Image
+
 col1, col2, col3 = st.columns([1, 2, 1])
 with col1:
-    from PIL import Image
     logo_image = Image.open(logo_path)
-    st.image(logo_image, width=350)
+    st.image(logo_image, width=300)
 
 st.markdown("""
 **Comprehensive Snowflake Governance Platform**
