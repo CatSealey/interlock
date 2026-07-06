@@ -9,16 +9,13 @@ Features:
 """
 
 import streamlit as st
-import pandas as pd
-from datetime import datetime
-from uuid import uuid4
+from datetime import datetime, timedelta  # noqa: F401 - may be used in governance timestamps
 
 # ============================================================================
 # IMPORTS
 # ============================================================================
 
 # Domain layer
-from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
 from src.domain.data_governance.validators import DataGovernanceValidator
 from src.domain.data_governance.services import DataGovernanceService
 
@@ -44,12 +41,12 @@ from src.application.data_governance_use_cases import (
 )
 
 # UI components
-from src.ui.components.data_governance_form import (
+from src.ui.components.domains.governance.forms import (
     AssetRegistrationForm,
     LineageTrackingForm,
     QualityMetricForm,
 )
-from src.ui.components.data_governance_table import (
+from src.ui.components.domains.governance.tables import (
     AssetCatalogTable,
     LineageVisualizationTable,
     QualityMetricsTable,

@@ -1,7 +1,7 @@
 """RBAC Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from enum import Enum
 
 
@@ -147,7 +147,7 @@ class RoleDefinition:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'ROLE_NAME': self.role_name,
@@ -164,7 +164,7 @@ class RoleDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'RoleDefinition':
+    def from_dict(cls, data: Dict[str, Any]) -> 'RoleDefinition':
         """Create from dictionary"""
         return cls(
             role_name=data['ROLE_NAME'],
@@ -215,7 +215,11 @@ class RoleBinding:
         except ValueError:
             return False
 
-    def to_dict(self) -> dict:
+    # ============================================================================
+    # SERIALIZATION
+    # ============================================================================
+
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'ROLE_NAME': self.role_name,
@@ -228,7 +232,7 @@ class RoleBinding:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'RoleBinding':
+    def from_dict(cls, data: Dict[str, Any]) -> 'RoleBinding':
         """Create from dictionary"""
         return cls(
             role_name=data['ROLE_NAME'],

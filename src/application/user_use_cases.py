@@ -25,7 +25,7 @@ class CreateUserResponse:
     """DTO for create user response"""
     success: bool
     user: Optional[UserDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -49,7 +49,7 @@ class AssignAuthPolicyResponse:
     """DTO for assign auth policy response"""
     success: bool
     policy: Optional[AuthPolicyDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -63,7 +63,7 @@ class AssignAuthPolicyResponse:
 class CreateUserUseCase:
     """Use case for creating user"""
 
-    def __init__(self, user_service: UserService):
+    def __init__(self, user_service: UserService) -> None:
         self.user_service = user_service
 
     def execute(self, request: CreateUserRequest) -> CreateUserResponse:
@@ -109,7 +109,7 @@ class CreateUserUseCase:
 class AssignAuthPolicyUseCase:
     """Use case for assigning authentication policy"""
 
-    def __init__(self, user_service: UserService):
+    def __init__(self, user_service: UserService) -> None:
         self.user_service = user_service
 
     def execute(self, request: AssignAuthPolicyRequest) -> AssignAuthPolicyResponse:
@@ -158,7 +158,7 @@ class AssignAuthPolicyUseCase:
 class DisableUserUseCase:
     """Use case for disabling user"""
 
-    def __init__(self, user_service: UserService):
+    def __init__(self, user_service: UserService) -> None:
         self.user_service = user_service
 
     def execute(self, user_name: str) -> CreateUserResponse:

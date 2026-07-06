@@ -1,7 +1,7 @@
 """SoD (Separation of Duties) Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from datetime import datetime
 from enum import Enum
 
@@ -26,6 +26,10 @@ class SoDConstraintDefinition:
     enforced_on: Optional[str] = None  # Database, Schema, or Table
     created_at: datetime = field(default_factory=datetime.utcnow)
     created_by: Optional[str] = None
+
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
 
     def validate(self) -> List[str]:
         """Validate constraint against business rules"""
@@ -59,7 +63,11 @@ class SoDConstraintDefinition:
 
         return errors
 
-    def to_dict(self) -> dict:
+    # ============================================================================
+    # SERIALIZATION
+    # ============================================================================
+
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'constraint_name': self.constraint_name,
@@ -75,7 +83,7 @@ class SoDConstraintDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'SoDConstraintDefinition':
+    def from_dict(cls, data: Dict[str, Any]) -> 'SoDConstraintDefinition':
         """Deserialize from dictionary"""
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
@@ -110,6 +118,10 @@ class SoDViolation:
     is_resolved: bool = False
     resolution_notes: Optional[str] = None
 
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
+
     def validate(self) -> List[str]:
         """Validate violation"""
         errors = []
@@ -128,7 +140,11 @@ class SoDViolation:
 
         return errors
 
-    def to_dict(self) -> dict:
+    # ============================================================================
+    # SERIALIZATION
+    # ============================================================================
+
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'violation_id': self.violation_id,
@@ -144,7 +160,7 @@ class SoDViolation:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'SoDViolation':
+    def from_dict(cls, data: Dict[str, Any]) -> 'SoDViolation':
         """Deserialize from dictionary"""
         if isinstance(data.get('detected_at'), str):
             detected_at = datetime.fromisoformat(data['detected_at'])

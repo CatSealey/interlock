@@ -1,10 +1,8 @@
 """RLS Repository Implementations"""
 
-from typing import List, Optional, Dict, Any
+from typing import List, Dict, Any
 from src.infrastructure.persistence.base_repository import BaseRepository
 from src.domain.contracts.rls import (
-    RLSPolicyRepository,
-    RLSAssignmentRepository,
     RLSPolicyDTO,
     RLSAssignmentDTO,
 )
@@ -14,7 +12,7 @@ from src.infrastructure.persistence.streamlit_state_store import StateStore
 class RLSPolicyRepositoryImpl(BaseRepository[RLSPolicyDTO]):
     """RLS Policy Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "rls_policies")
 
     def _to_dict(self, entity: RLSPolicyDTO) -> Dict[str, Any]:
@@ -58,7 +56,7 @@ class RLSPolicyRepositoryImpl(BaseRepository[RLSPolicyDTO]):
 class RLSAssignmentRepositoryImpl(BaseRepository[RLSAssignmentDTO]):
     """RLS Assignment Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "rls_assignments")
 
     def _to_dict(self, entity: RLSAssignmentDTO) -> Dict[str, Any]:

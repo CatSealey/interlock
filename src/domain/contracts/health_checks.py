@@ -1,6 +1,6 @@
 """Health Checks-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Any, Dict, List, Optional, Protocol
 from dataclasses import dataclass
 
 
@@ -26,7 +26,7 @@ class ViolationDTO:
     scan_id: str
     violation_type: str
     severity: str
-    details: dict
+    details: Dict[str, Any]
     remediation: Optional[str] = None
 
 

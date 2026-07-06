@@ -9,21 +9,15 @@ Refactored Monitoring & Observability Framework - v2
 """
 
 import streamlit as st
-from datetime import datetime, timedelta
-from uuid import uuid4
+from datetime import datetime, timedelta  # noqa: F401 - may be used in monitoring displays
 
 from src.application.container import get_application_container
 from src.application.monitoring_use_cases import (
     CollectMetricsUseCase,
-    CollectMetricsRequest,
     CreateAlertUseCase,
-    CreateAlertRequest,
     AcknowledgeAlertUseCase,
-    AcknowledgeAlertRequest,
     ResolveAlertUseCase,
-    ResolveAlertRequest,
     GetHealthScoreUseCase,
-    GetHealthScoreRequest,
 )
 
 import logging

@@ -1,18 +1,14 @@
 """Health Checks Service - Business logic orchestration"""
 
 from typing import List, Optional
-from datetime import datetime, timedelta
 from src.domain.health_checks.models import (
-    HealthScanDefinition,
     InactivityViolation,
     PrivilegeViolation,
-    FutureGrantsViolation,
     NetworkViolation,
     ResourceViolation,
     HealthScanResult,
     ScanStatus,
     ViolationSeverity,
-    ScanType,
 )
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.health_checks import (
@@ -36,7 +32,7 @@ class HealthCheckService:
         violation_repository: ViolationRepository,
         validator: HealthCheckValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.scan_repo = scan_repository
         self.violation_repo = violation_repository
         self.validator = validator

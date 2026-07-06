@@ -1,8 +1,7 @@
 """RBAC Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional
-from src.domain.contracts.common import Result
+from typing import Optional, List
 from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
 
@@ -29,7 +28,7 @@ class CreateRoleResponse:
     """DTO for create role response"""
     success: bool
     role: Optional[RoleDefinitionDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -52,7 +51,7 @@ class GrantRoleResponse:
     """DTO for grant role response"""
     success: bool
     binding: Optional[RoleBindingDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -66,7 +65,7 @@ class GrantRoleResponse:
 class CreateRoleUseCase:
     """Use case for creating a role"""
 
-    def __init__(self, rbac_service: RBACService):
+    def __init__(self, rbac_service: RBACService) -> None:
         self.rbac_service = rbac_service
 
     def execute(self, request: CreateRoleRequest) -> CreateRoleResponse:
@@ -112,7 +111,7 @@ class CreateRoleUseCase:
 class GrantRoleUseCase:
     """Use case for granting a role"""
 
-    def __init__(self, rbac_service: RBACService):
+    def __init__(self, rbac_service: RBACService) -> None:
         self.rbac_service = rbac_service
 
     def execute(self, request: GrantRoleRequest) -> GrantRoleResponse:
@@ -159,7 +158,7 @@ class GrantRoleUseCase:
 class RevokeRoleUseCase:
     """Use case for revoking a role"""
 
-    def __init__(self, rbac_service: RBACService):
+    def __init__(self, rbac_service: RBACService) -> None:
         self.rbac_service = rbac_service
 
     def execute(self, role_name: str, grantee_name: str) -> GrantRoleResponse:

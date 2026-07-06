@@ -15,11 +15,9 @@ This module provides secure credential management and integration setup for 11+ 
 """
 
 import streamlit as st
-from datetime import datetime, timedelta
-from uuid import uuid4
+from datetime import datetime, timedelta  # noqa: F401 - may be used in integration timestamps
 import logging
 
-from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
 from src.utils.mock_mode import is_mock_mode_enabled
 

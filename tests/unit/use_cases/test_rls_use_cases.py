@@ -18,7 +18,7 @@ from tests.unit.test_rls_service import (
 
 
 @pytest.fixture
-def rls_service():
+def rls_service() -> RLSService:
     """Create RLS service with mocks"""
     return RLSService(
         policy_repository=MockRLSPolicyRepository(),
@@ -29,19 +29,19 @@ def rls_service():
 
 
 @pytest.fixture
-def create_policy_use_case(rls_service):
+def create_policy_use_case(rls_service: RLSService) -> CreatePolicyUseCase:
     """Create policy use case"""
     return CreatePolicyUseCase(rls_service)
 
 
 @pytest.fixture
-def assign_policy_use_case(rls_service):
+def assign_policy_use_case(rls_service: RLSService) -> AssignPolicyUseCase:
     """Assign policy use case"""
     return AssignPolicyUseCase(rls_service)
 
 
 @pytest.fixture
-def revoke_assignment_use_case(rls_service):
+def revoke_assignment_use_case(rls_service: RLSService) -> RevokeAssignmentUseCase:
     """Revoke assignment use case"""
     return RevokeAssignmentUseCase(rls_service)
 
@@ -49,9 +49,9 @@ def revoke_assignment_use_case(rls_service):
 class TestCreatePolicyUseCase:
     """Tests for CreatePolicyUseCase"""
 
-    def test_create_policy_success(self, create_policy_use_case):
+    def test_create_policy_success(self, create_policy_use_case: CreatePolicyUseCase) -> None:
         """Test creating policy through use case"""
-        request = CreatePolicyRequest(
+        request: CreatePolicyRequest = CreatePolicyRequest(
             policy_name="MASK_EMAIL",
             table_name="CUSTOMERS",
             policy_type="MASKING",
@@ -64,9 +64,9 @@ class TestCreatePolicyUseCase:
         assert response.policy is not None
         assert response.policy.policy_name == "MASK_EMAIL"
 
-    def test_create_policy_missing_name(self, create_policy_use_case):
+    def test_create_policy_missing_name(self, create_policy_use_case: CreatePolicyUseCase) -> None:
         """Test creating policy without name"""
-        request = CreatePolicyRequest(
+        request: CreatePolicyRequest = CreatePolicyRequest(
             policy_name="",
             table_name="CUSTOMERS",
             policy_type="MASKING",
@@ -78,9 +78,9 @@ class TestCreatePolicyUseCase:
         assert not response.success
         assert response.errors
 
-    def test_create_policy_missing_table(self, create_policy_use_case):
+    def test_create_policy_missing_table(self, create_policy_use_case: CreatePolicyUseCase) -> None:
         """Test creating policy without table"""
-        request = CreatePolicyRequest(
+        request: CreatePolicyRequest = CreatePolicyRequest(
             policy_name="MASK_EMAIL",
             table_name="",
             policy_type="MASKING",
@@ -96,9 +96,9 @@ class TestCreatePolicyUseCase:
 class TestAssignPolicyUseCase:
     """Tests for AssignPolicyUseCase"""
 
-    def test_assign_policy_success(self, assign_policy_use_case, rls_service):
+    def test_assign_policy_success(self, assign_policy_use_case: AssignPolicyUseCase) -> None:
         """Test assigning policy"""
-        request = AssignPolicyRequest(
+        request: AssignPolicyRequest = AssignPolicyRequest(
             policy_name="MASK_EMAIL",
             grantee_type="USER",
             grantee_name="john@company.com",
@@ -109,9 +109,9 @@ class TestAssignPolicyUseCase:
 
         assert isinstance(response.success, bool)
 
-    def test_assign_policy_missing_fields(self, assign_policy_use_case):
+    def test_assign_policy_missing_fields(self, assign_policy_use_case: AssignPolicyUseCase) -> None:
         """Test assign with missing fields"""
-        request = AssignPolicyRequest(
+        request: AssignPolicyRequest = AssignPolicyRequest(
             policy_name="",
             grantee_type="USER",
             grantee_name="john@company.com",
@@ -126,14 +126,14 @@ class TestAssignPolicyUseCase:
 class TestRevokeAssignmentUseCase:
     """Tests for RevokeAssignmentUseCase"""
 
-    def test_revoke_missing_id(self, revoke_assignment_use_case):
+    def test_revoke_missing_id(self, revoke_assignment_use_case: RevokeAssignmentUseCase) -> None:
         """Test revoke with missing ID"""
         response = revoke_assignment_use_case.execute("")
 
         assert not response.success
         assert response.errors
 
-    def test_revoke_success(self, revoke_assignment_use_case):
+    def test_revoke_success(self, revoke_assignment_use_case: RevokeAssignmentUseCase) -> None:
         """Test revoking with valid ID"""
         response = revoke_assignment_use_case.execute("assign_123")
 

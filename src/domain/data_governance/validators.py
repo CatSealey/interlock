@@ -1,6 +1,6 @@
 """Data Governance Validators - Business rule enforcement"""
 
-from typing import List, Optional
+from typing import List
 from src.domain.data_governance.models import (
     DataAsset,
     LineageFlow,

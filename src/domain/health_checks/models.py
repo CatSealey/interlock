@@ -1,7 +1,7 @@
 """Health Checks Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from enum import Enum
 from datetime import datetime
 
@@ -125,7 +125,7 @@ class InactivityViolation:
     severity: ViolationSeverity
     days_inactive: int
     last_activity: Optional[datetime]
-    details: dict = field(default_factory=dict)
+    details: Dict[str, Any] = field(default_factory=dict)
     remediation: Optional[str] = None
     discovered_at: datetime = field(default_factory=datetime.now)
 
@@ -197,7 +197,7 @@ class FutureGrantsViolation:
     configured_grants_count: int
     expected_grants_count: int
     severity: ViolationSeverity
-    details: dict = field(default_factory=dict)
+    details: Dict[str, Any] = field(default_factory=dict)
     remediation: Optional[str] = None
     discovered_at: datetime = field(default_factory=datetime.now)
 

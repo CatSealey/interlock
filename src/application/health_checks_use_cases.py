@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.common import Result
 from src.domain.contracts.health_checks import HealthScanDefinitionDTO
 from src.domain.health_checks.services import HealthCheckService
 
@@ -28,7 +27,9 @@ class StartScanResponse:
 
     @property
     def error_message(self) -> str:
-        return " | ".join(self.errors or [])
+        if self.errors is None:
+            return ""
+        return " | ".join(self.errors)
 
 
 @dataclass
@@ -47,7 +48,9 @@ class ReviewViolationResponse:
 
     @property
     def error_message(self) -> str:
-        return " | ".join(self.errors or [])
+        if self.errors is None:
+            return ""
+        return " | ".join(self.errors)
 
 
 @dataclass
@@ -68,7 +71,9 @@ class HealthScoreResponse:
 
     @property
     def error_message(self) -> str:
-        return " | ".join(self.errors or [])
+        if self.errors is None:
+            return ""
+        return " | ".join(self.errors)
 
 
 # ============================================================================
@@ -78,7 +83,7 @@ class HealthScoreResponse:
 class ScanHealthUseCase:
     """Use case for starting a health scan"""
 
-    def __init__(self, health_check_service: HealthCheckService):
+    def __init__(self, health_check_service: HealthCheckService) -> None:
         self.health_check_service = health_check_service
 
     def execute(self, request: StartScanRequest) -> StartScanResponse:
@@ -102,15 +107,18 @@ class ScanHealthUseCase:
             # Execute business logic
             result = self.health_check_service.create_scan(scan_dto)
 
-            if result.is_success():
+            if result and result.is_success():
+                if result.value is None:
+                    return StartScanResponse(success=False, errors=["Scan creation returned no value"])
                 return StartScanResponse(
                     success=True,
                     scan_id=result.value.scan_id,
                 )
             else:
+                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
                 return StartScanResponse(
                     success=False,
-                    errors=result.errors,
+                    errors=error_list,
                 )
 
         except Exception as e:
@@ -123,7 +131,7 @@ class ScanHealthUseCase:
 class ReviewViolationUseCase:
     """Use case for reviewing and acknowledging violations"""
 
-    def __init__(self, health_check_service: HealthCheckService):
+    def __init__(self, health_check_service: HealthCheckService) -> None:
         self.health_check_service = health_check_service
 
     def execute(self, request: ReviewViolationRequest) -> ReviewViolationResponse:
@@ -139,12 +147,15 @@ class ReviewViolationUseCase:
                 request.notes,
             )
 
-            if result.is_success():
+            if result and result.is_success():
+                if result.value is None:
+                    return ReviewViolationResponse(success=False, errors=["Violation acknowledgement returned no value"])
                 return ReviewViolationResponse(success=True)
             else:
+                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
                 return ReviewViolationResponse(
                     success=False,
-                    errors=result.errors,
+                    errors=error_list,
                 )
 
         except Exception as e:
@@ -157,7 +168,7 @@ class ReviewViolationUseCase:
 class GetHealthScoreUseCase:
     """Use case for retrieving health score"""
 
-    def __init__(self, health_check_service: HealthCheckService):
+    def __init__(self, health_check_service: HealthCheckService) -> None:
         self.health_check_service = health_check_service
 
     def execute(self, request: HealthScoreRequest) -> HealthScoreResponse:
@@ -170,19 +181,22 @@ class GetHealthScoreUseCase:
             # Execute business logic
             result = self.health_check_service.calculate_health_score(request.scan_id)
 
-            if result.is_success():
+            if result and result.is_success():
                 score = result.value
+                if score is None:
+                    return HealthScoreResponse(success=False, errors=["Health score calculation returned no value"])
                 return HealthScoreResponse(
                     success=True,
-                    health_score=score.health_score,
-                    total_violations=score.total_violations,
-                    critical_count=score.critical_count,
-                    high_count=score.high_count,
+                    health_score=score.health_score if score else None,
+                    total_violations=score.total_violations if score else None,
+                    critical_count=score.critical_count if score else None,
+                    high_count=score.high_count if score else None,
                 )
             else:
+                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
                 return HealthScoreResponse(
                     success=False,
-                    errors=result.errors,
+                    errors=error_list,
                 )
 
         except Exception as e:

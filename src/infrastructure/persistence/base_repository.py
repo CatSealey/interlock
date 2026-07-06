@@ -38,7 +38,7 @@ class BaseRepository(ABC, Generic[T]):
     Subclasses implement specific persistence logic.
     """
 
-    def __init__(self, state_store: StateStore, table_name: str):
+    def __init__(self, state_store: StateStore, table_name: str) -> None:
         self.state_store = state_store
         self.table_name = table_name
 

@@ -16,9 +16,9 @@ from src.domain.column_level_security.models import (
 class TestCLSColumnDefinition:
     """Tests for CLSColumnDefinition model."""
 
-    def test_create_column(self):
+    def test_create_column(self) -> None:
         """Test creating column definition."""
-        col = CLSColumnDefinition(
+        col: CLSColumnDefinition = CLSColumnDefinition(
             table_name="USERS",
             column_name="email",
             data_type="VARCHAR",
@@ -30,9 +30,9 @@ class TestCLSColumnDefinition:
         assert col.sensitivity_level == SensitivityLevel.INTERNAL.value
         assert col.contains_pii is True
 
-    def test_public_column(self):
+    def test_public_column(self) -> None:
         """Test creating public (non-sensitive) column."""
-        col = CLSColumnDefinition(
+        col: CLSColumnDefinition = CLSColumnDefinition(
             table_name="PRODUCTS",
             column_name="product_name",
             data_type="VARCHAR",
@@ -45,9 +45,9 @@ class TestCLSColumnDefinition:
 class TestCLSMaskingRule:
     """Tests for CLSMaskingRule model."""
 
-    def test_create_partial_mask_rule(self):
+    def test_create_partial_mask_rule(self) -> None:
         """Test creating PARTIAL_MASK masking rule."""
-        rule = CLSMaskingRule(
+        rule: CLSMaskingRule = CLSMaskingRule(
             rule_id="rule_123",
             column_id="email",
             strategy=MaskingStrategy.PARTIAL_MASK.value,
@@ -57,9 +57,9 @@ class TestCLSMaskingRule:
         assert rule.strategy == MaskingStrategy.PARTIAL_MASK.value
         assert rule.parameters["show_first"] == 2
 
-    def test_create_hash_rule(self):
+    def test_create_hash_rule(self) -> None:
         """Test creating HASH masking rule."""
-        rule = CLSMaskingRule(
+        rule: CLSMaskingRule = CLSMaskingRule(
             rule_id="rule_456",
             column_id="password",
             strategy=MaskingStrategy.HASH.value,
@@ -68,9 +68,9 @@ class TestCLSMaskingRule:
 
         assert rule.strategy == MaskingStrategy.HASH.value
 
-    def test_masking_rule_validation(self):
+    def test_masking_rule_validation(self) -> None:
         """Test masking rule validation."""
-        rule = CLSMaskingRule(
+        rule: CLSMaskingRule = CLSMaskingRule(
             rule_id="rule_789",
             column_id="email",
             strategy=MaskingStrategy.PARTIAL_MASK.value,
@@ -80,9 +80,9 @@ class TestCLSMaskingRule:
         errors = rule.validate()
         assert len(errors) == 0
 
-    def test_partial_mask_requires_parameters(self):
+    def test_partial_mask_requires_parameters(self) -> None:
         """Test PARTIAL_MASK requires parameters."""
-        rule = CLSMaskingRule(
+        rule: CLSMaskingRule = CLSMaskingRule(
             rule_id="rule_123",
             column_id="email",
             strategy=MaskingStrategy.PARTIAL_MASK.value,
@@ -93,9 +93,9 @@ class TestCLSMaskingRule:
         assert len(errors) > 0
         assert any("PARTIAL_MASK" in e for e in errors)
 
-    def test_rule_serialization(self):
+    def test_rule_serialization(self) -> None:
         """Test rule to/from dict."""
-        rule = CLSMaskingRule(
+        rule: CLSMaskingRule = CLSMaskingRule(
             rule_id="rule_123",
             column_id="email",
             strategy=MaskingStrategy.PARTIAL_MASK.value,
@@ -110,9 +110,9 @@ class TestCLSMaskingRule:
 class TestCLSColumnPermission:
     """Tests for CLSColumnPermission model."""
 
-    def test_create_allow_permission(self):
+    def test_create_allow_permission(self) -> None:
         """Test creating ALLOW permission."""
-        perm = CLSColumnPermission(
+        perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",
             column_id="email",
             grantee_type="ROLE",
@@ -122,9 +122,9 @@ class TestCLSColumnPermission:
 
         assert perm.permission_type == ColumnPermissionType.ALLOW.value
 
-    def test_create_masked_permission(self):
+    def test_create_masked_permission(self) -> None:
         """Test creating MASKED permission."""
-        perm = CLSColumnPermission(
+        perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_456",
             column_id="ssn",
             grantee_type="ROLE",
@@ -136,9 +136,9 @@ class TestCLSColumnPermission:
         assert perm.permission_type == ColumnPermissionType.MASKED.value
         assert perm.masking_rule_id == "rule_123"
 
-    def test_create_deny_permission(self):
+    def test_create_deny_permission(self) -> None:
         """Test creating DENY permission."""
-        perm = CLSColumnPermission(
+        perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_789",
             column_id="password",
             grantee_type="ROLE",
@@ -148,9 +148,9 @@ class TestCLSColumnPermission:
 
         assert perm.permission_type == ColumnPermissionType.DENY.value
 
-    def test_masked_requires_masking_rule(self):
+    def test_masked_requires_masking_rule(self) -> None:
         """Test MASKED permission requires masking rule."""
-        perm = CLSColumnPermission(
+        perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",
             column_id="email",
             grantee_type="ROLE",
@@ -163,12 +163,12 @@ class TestCLSColumnPermission:
         assert len(errors) > 0
         assert any("masking rule" in e.lower() for e in errors)
 
-    def test_permission_with_expiration(self):
+    def test_permission_with_expiration(self) -> None:
         """Test permission with expiration date."""
         from datetime import datetime, timedelta
 
         expires_at = datetime.utcnow() + timedelta(days=30)
-        perm = CLSColumnPermission(
+        perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",
             column_id="email",
             grantee_type="ROLE",
@@ -179,9 +179,9 @@ class TestCLSColumnPermission:
 
         assert perm.expires_at is not None
 
-    def test_permission_serialization(self):
+    def test_permission_serialization(self) -> None:
         """Test permission to/from dict."""
-        perm = CLSColumnPermission(
+        perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",
             column_id="email",
             grantee_type="ROLE",
@@ -198,9 +198,9 @@ class TestCLSColumnPermission:
 class TestCLSPolicy:
     """Tests for CLSPolicy model."""
 
-    def test_create_policy(self):
+    def test_create_policy(self) -> None:
         """Test creating CLS policy."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -210,9 +210,9 @@ class TestCLSPolicy:
         assert policy.policy_name == "user_security"
         assert policy.is_enabled is True
 
-    def test_policy_validation(self):
+    def test_policy_validation(self) -> None:
         """Test policy validation."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -221,16 +221,16 @@ class TestCLSPolicy:
         errors = policy.validate()
         assert len(errors) == 0
 
-    def test_policy_with_columns(self):
+    def test_policy_with_columns(self) -> None:
         """Test policy with columns."""
-        col = CLSColumnDefinition(
+        col: CLSColumnDefinition = CLSColumnDefinition(
             table_name="USERS",
             column_name="email",
             data_type="VARCHAR",
             sensitivity_level=SensitivityLevel.INTERNAL.value,
         )
 
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -243,9 +243,9 @@ class TestCLSPolicy:
     # NEW TESTS - Workflow State
     # =========================================================================
 
-    def test_policy_default_workflow_state(self):
+    def test_policy_default_workflow_state(self) -> None:
         """Test policy has DRAFT as default workflow state."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -253,9 +253,9 @@ class TestCLSPolicy:
 
         assert policy.workflow_state == WorkflowState.DRAFT.value
 
-    def test_policy_with_pending_approval_state(self):
+    def test_policy_with_pending_approval_state(self) -> None:
         """Test policy in PENDING_APPROVAL state."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -264,9 +264,9 @@ class TestCLSPolicy:
 
         assert policy.workflow_state == WorkflowState.PENDING_APPROVAL.value
 
-    def test_policy_with_approval_fields(self):
+    def test_policy_with_approval_fields(self) -> None:
         """Test policy with approval information."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -278,9 +278,9 @@ class TestCLSPolicy:
         assert policy.approved_by == "manager@company.com"
         assert policy.approval_comment == "Approved for deployment"
 
-    def test_policy_disabled_state(self):
+    def test_policy_disabled_state(self) -> None:
         """Test policy in DISABLED state."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",
@@ -291,9 +291,9 @@ class TestCLSPolicy:
         assert policy.workflow_state == WorkflowState.DISABLED.value
         assert policy.is_enabled is False
 
-    def test_workflow_state_in_serialization(self):
+    def test_workflow_state_in_serialization(self) -> None:
         """Test workflow state preserved in serialization."""
-        policy = CLSPolicy(
+        policy: CLSPolicy = CLSPolicy(
             policy_id="cls_123",
             table_name="USERS",
             policy_name="user_security",

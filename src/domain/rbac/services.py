@@ -1,7 +1,6 @@
 """RBAC Service - Business logic orchestration"""
 
-from typing import List, Optional
-from src.domain.rbac.models import RoleDefinition, RoleBinding
+from typing import Any, Dict, List, Optional
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO
 
@@ -19,7 +18,7 @@ class RBACService:
         binding_repository: RoleBindingRepository,
         validator: RoleValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.role_repo = role_repository
         self.binding_repo = binding_repository
         self.validator = validator
@@ -60,7 +59,7 @@ class RBACService:
 
         return Result.ok(saved)
 
-    def update_role(self, role_name: str, updates: dict) -> Result[RoleDefinitionDTO]:
+    def update_role(self, role_name: str, updates: Dict[str, Any]) -> Result[RoleDefinitionDTO]:
         """Update existing role"""
         # Step 1: Retrieve current
         current = self.role_repo.find_by_name(role_name)

@@ -1,13 +1,13 @@
 """Builder pattern for creating test objects - follows SOLID principles."""
 
 from datetime import datetime
-from typing import List, Optional, Dict
+from typing import Any, List, Optional, Dict
 
 
 class RLSPolicyBuilder:
     """Builder pattern for creating RLS policies in tests."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.policy_name = "TEST_POLICY"
         self.table_name = "TEST_TABLE"
         self.policy_type = "ROW_ACCESS"
@@ -26,62 +26,62 @@ class RLSPolicyBuilder:
         self.created_by = "test_user"
         self.created_at = datetime.utcnow()
 
-    def with_policy_name(self, name: str):
+    def with_policy_name(self, name: str) -> "RLSPolicyBuilder":
         self.policy_name = name
         return self
 
-    def with_table_name(self, table: str):
+    def with_table_name(self, table: str) -> "RLSPolicyBuilder":
         self.table_name = table
         return self
 
-    def with_policy_type(self, ptype: str):
+    def with_policy_type(self, ptype: str) -> "RLSPolicyBuilder":
         self.policy_type = ptype
         return self
 
-    def with_expression(self, expr: str):
+    def with_expression(self, expr: str) -> "RLSPolicyBuilder":
         self.expression = expr
         return self
 
-    def with_schema_name(self, schema: str):
+    def with_schema_name(self, schema: str) -> "RLSPolicyBuilder":
         self.schema_name = schema
         return self
 
-    def with_database_name(self, db: str):
+    def with_database_name(self, db: str) -> "RLSPolicyBuilder":
         self.database_name = db
         return self
 
-    def with_columns_affected(self, *columns):
+    def with_columns_affected(self, *columns: Any) -> "RLSPolicyBuilder":
         self.columns_affected = list(columns) if columns else []
         return self
 
-    def with_description(self, desc: str):
+    def with_description(self, desc: str) -> "RLSPolicyBuilder":
         self.description = desc
         return self
 
-    def with_enabled(self, enabled: bool):
+    def with_enabled(self, enabled: bool) -> "RLSPolicyBuilder":
         self.is_enabled = enabled
         return self
 
-    def with_roles(self, *roles):
+    def with_roles(self, *roles: Any) -> "RLSPolicyBuilder":
         self.roles = list(roles) if roles else []
         return self
 
-    def with_column_filters(self, *filters):
+    def with_column_filters(self, *filters: Any) -> "RLSPolicyBuilder":
         self.column_filters = list(filters) if filters else []
         return self
 
-    def with_workflow_state(self, state: str):
+    def with_workflow_state(self, state: str) -> "RLSPolicyBuilder":
         self.workflow_state = state
         return self
 
-    def with_approval(self, approved_by: str, comment: str = None):
+    def with_approval(self, approved_by: str, comment: Optional[str] = None) -> "RLSPolicyBuilder":
         self.approved_by = approved_by
         self.approval_comment = comment
         self.workflow_state = "ACTIVE"
         self.approved_at = datetime.utcnow()
         return self
 
-    def build(self):
+    def build(self) -> Any:
         """Build the RLS policy."""
         from src.domain.rls.models import RLSPolicyDefinition
 
@@ -109,7 +109,7 @@ class RLSPolicyBuilder:
 class CLSPolicyBuilder:
     """Builder pattern for creating CLS policies in tests."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.policy_id = "cls_test_123"
         self.table_name = "TEST_TABLE"
         self.policy_name = "TEST_CLS_POLICY"
@@ -125,46 +125,46 @@ class CLSPolicyBuilder:
         self.created_by = "test_user"
         self.created_at = datetime.utcnow()
 
-    def with_table_name(self, table: str):
+    def with_table_name(self, table: str) -> "CLSPolicyBuilder":
         self.table_name = table
         return self
 
-    def with_policy_name(self, name: str):
+    def with_policy_name(self, name: str) -> "CLSPolicyBuilder":
         self.policy_name = name
         return self
 
-    def with_description(self, desc: str):
+    def with_description(self, desc: str) -> "CLSPolicyBuilder":
         self.description = desc
         return self
 
-    def with_columns(self, *columns):
+    def with_columns(self, *columns: Any) -> "CLSPolicyBuilder":
         self.columns = list(columns) if columns else []
         return self
 
-    def with_masking_rules(self, *rules):
+    def with_masking_rules(self, *rules: Any) -> "CLSPolicyBuilder":
         self.masking_rules = list(rules) if rules else []
         return self
 
-    def with_permissions(self, *permissions):
+    def with_permissions(self, *permissions: Any) -> "CLSPolicyBuilder":
         self.permissions = list(permissions) if permissions else []
         return self
 
-    def with_enabled(self, enabled: bool):
+    def with_enabled(self, enabled: bool) -> "CLSPolicyBuilder":
         self.is_enabled = enabled
         return self
 
-    def with_workflow_state(self, state: str):
+    def with_workflow_state(self, state: str) -> "CLSPolicyBuilder":
         self.workflow_state = state
         return self
 
-    def with_approval(self, approved_by: str, comment: str = None):
+    def with_approval(self, approved_by: str, comment: Optional[str] = None) -> "CLSPolicyBuilder":
         self.approved_by = approved_by
         self.approval_comment = comment
         self.workflow_state = "ACTIVE"
         self.approved_at = datetime.utcnow()
         return self
 
-    def build(self):
+    def build(self) -> Any:
         """Build the CLS policy."""
         from src.domain.column_level_security.models import CLSPolicy
 
@@ -189,7 +189,7 @@ class CLSPolicyBuilder:
 class RBACRoleBuilder:
     """Builder pattern for creating RBAC roles in tests."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.role_name = "TEST__ROLE"
         self.role_scope = "ACCOUNT"
         self.access_level = "READER"
@@ -198,32 +198,32 @@ class RBACRoleBuilder:
         self.business_owner = None
         self.is_protected = False
 
-    def with_role_name(self, name: str):
+    def with_role_name(self, name: str) -> "RBACRoleBuilder":
         self.role_name = name
         return self
 
-    def with_scope(self, scope: str):
+    def with_scope(self, scope: str) -> "RBACRoleBuilder":
         self.role_scope = scope
         return self
 
-    def with_access_level(self, level: str):
+    def with_access_level(self, level: str) -> "RBACRoleBuilder":
         self.access_level = level
         return self
 
-    def with_database_name(self, db: str):
+    def with_database_name(self, db: str) -> "RBACRoleBuilder":
         self.database_name = db
         return self
 
-    def with_business_owner(self, owner: str):
+    def with_business_owner(self, owner: str) -> "RBACRoleBuilder":
         self.business_owner = owner
         self.is_bespoke = True
         return self
 
-    def with_bespoke(self, is_bespoke: bool):
+    def with_bespoke(self, is_bespoke: bool) -> "RBACRoleBuilder":
         self.is_bespoke = is_bespoke
         return self
 
-    def build(self):
+    def build(self) -> Any:
         """Build the RBAC role."""
         from src.domain.rbac.models import RoleDefinition
 
@@ -240,7 +240,7 @@ class RBACRoleBuilder:
 class SoDConstraintBuilder:
     """Builder pattern for creating SoD constraints in tests."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.constraint_name = "TEST_CONSTRAINT"
         self.constraint_type = "MUTUAL_EXCLUSION"
         self.role_or_function_a = "ROLE_A"
@@ -250,36 +250,36 @@ class SoDConstraintBuilder:
         self.enforced_on = None
         self.is_enabled = True
 
-    def with_constraint_name(self, name: str):
+    def with_constraint_name(self, name: str) -> "SoDConstraintBuilder":
         self.constraint_name = name
         return self
 
-    def with_constraint_type(self, ctype: str):
+    def with_constraint_type(self, ctype: str) -> "SoDConstraintBuilder":
         self.constraint_type = ctype
         return self
 
-    def with_roles(self, role_a: str, role_b: str):
+    def with_roles(self, role_a: str, role_b: str) -> "SoDConstraintBuilder":
         self.role_or_function_a = role_a
         self.role_or_function_b = role_b
         return self
 
-    def with_description(self, desc: str):
+    def with_description(self, desc: str) -> "SoDConstraintBuilder":
         self.description = desc
         return self
 
-    def with_severity(self, severity: str):
+    def with_severity(self, severity: str) -> "SoDConstraintBuilder":
         self.severity = severity
         return self
 
-    def with_enforced_on(self, enforced_on: str):
+    def with_enforced_on(self, enforced_on: str) -> "SoDConstraintBuilder":
         self.enforced_on = enforced_on
         return self
 
-    def with_enabled(self, enabled: bool):
+    def with_enabled(self, enabled: bool) -> "SoDConstraintBuilder":
         self.is_enabled = enabled
         return self
 
-    def build(self):
+    def build(self) -> Any:
         """Build the SoD constraint."""
         from src.domain.sod.models import SoDConstraintDefinition
 

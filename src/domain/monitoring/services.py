@@ -1,6 +1,6 @@
 """Monitoring Service - Business logic orchestration"""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from src.domain.monitoring.models import MonitoringMetric, Alert, AnomalyDetection
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.monitoring import (
@@ -21,7 +21,7 @@ class MonitoringService:
         alert_repository: MonitoringRepository,
         anomaly_repository: MonitoringRepository,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.metric_repo = metric_repository
         self.alert_repo = alert_repository
         self.anomaly_repo = anomaly_repository
@@ -227,7 +227,7 @@ class MonitoringService:
                 'detected_at': anomaly.detected_at,
                 'anomaly_score': anomaly.anomaly_score,
             }
-            saved = self.anomaly_repo.save(anomaly_dto)
+            self.anomaly_repo.save(anomaly_dto)
         except Exception as e:
             error_msg = f"Failed to save anomaly: {str(e)}"
             self.audit.log_failure("RECORD_ANOMALY", anomaly.anomaly_id, [error_msg])
@@ -280,7 +280,7 @@ class MonitoringService:
 
         return (healthy_count / len(metrics)) * 100.0 if metrics else 100.0
 
-    def get_critical_health_issues(self) -> dict:
+    def get_critical_health_issues(self) -> Dict[str, Any]:
         """Get summary of critical health issues"""
         return {
             "unhealthy_metrics": len(self.get_unhealthy_metrics()),

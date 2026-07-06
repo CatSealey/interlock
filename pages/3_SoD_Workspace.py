@@ -11,10 +11,8 @@ This module identifies, tracks, and mitigates toxic combinations of permissions:
 import streamlit as st
 from datetime import datetime, timedelta
 from uuid import uuid4
-import json
 import logging
 
-from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
 from src.utils.mock_mode import is_mock_mode_enabled
 from utils.guide_renderer import render_guide_sidebar

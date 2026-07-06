@@ -1,35 +1,31 @@
 """Detect the currently selected theme and return theme-aware logo paths."""
 
-import streamlit as st
-from streamlit_theme import st_theme
+from typing import Any, Dict
+
+from streamlit_theme import st_theme 
+
+# Light theme logos
+LIGHT_LOGO: str = "assets/InterLockColour.png"
+LIGHT_LOGO_LARGE: str = "assets/InterLockLargeColour.png"
+LIGHT_LOGO_SHIELD: str = "assets/InterLockShieldColour.png"
+
+# Dark theme logos
+DARK_LOGO: str = "assets/InterLockWhite.png"
+DARK_LOGO_LARGE: str = "assets/InterLockLargeWhite.png"
+DARK_LOGO_SHIELD: str = "assets/InterLockShieldWhite.png"
 
 
-def detect_theme():
-    """Detects theme and returns both logo paths safely."""
+def detect_theme() -> Dict[str, str]:
+    """Detect current theme and return theme-aware logo paths.
 
-    theme = st_theme(key="theme_detector")
-
-    # Small logos
-    LIGHT_LOGO = "assets/InterLockColour.png"
-    DARK_LOGO = "assets/InterLockWhite.png"
-
-    # Large logos
-    LIGHT_LOGO_LARGE = "assets/InterLockLargeColour.png"
-    DARK_LOGO_LARGE = "assets/InterLockLargeWhite.png"
-
-    # Shield logos
-    LIGHT_LOGO_SHIELD = "assets/InterLockShieldColour.png"
-    DARK_LOGO_SHIELD = "assets/InterLockShieldWhite.png"
-
-    if not theme or theme.get("base", "dark") == "dark":
-        return {
-            "small": DARK_LOGO,
-            "large": DARK_LOGO_LARGE,
-            "shield": DARK_LOGO_SHIELD
-        }
+    Returns:
+        dict: Logo paths with keys 'small', 'large', 'shield' for current theme.
+    """
+    theme: Any = st_theme(key="theme_detector")
+    is_dark: bool = not theme or theme.get("base", "dark") == "dark"
 
     return {
-        "small": LIGHT_LOGO,
-        "large": LIGHT_LOGO_LARGE,
-        "shield": LIGHT_LOGO_SHIELD
+        "small": DARK_LOGO if is_dark else LIGHT_LOGO,
+        "large": DARK_LOGO_LARGE if is_dark else LIGHT_LOGO_LARGE,
+        "shield": DARK_LOGO_SHIELD if is_dark else LIGHT_LOGO_SHIELD,
     }

@@ -2,14 +2,15 @@
 InterLock - Config page for the Streamlit application.
 """
 
-import os
 import glob
+import os
+from typing import Any, List
+
 import streamlit as st
 
 from src.application.container import get_application_container
 from utils.theme_detector import detect_theme
 from utils.theme_styler import inject_custom_theme
-from PIL import Image
 
 # ============================================================================
 # 1. PAGE CONFIGURATION
@@ -45,22 +46,32 @@ container = get_application_container()
 # ============================================================================
 # 4. DYNAMIC MULTI-PAGE ROUTING (Must be the LAST thing executed)
 # ============================================================================
-page_files = glob.glob("pages/*.py")
+page_files: List[str] = glob.glob("pages/*.py")
 
-def get_page_number(filepath):
-    filename = os.path.basename(filepath)
-    prefix = filename.split("_")[0]
+
+def get_page_number(filepath: str) -> int:
+    """Extract page number from filepath for sorting.
+
+    Args:
+        filepath: Path to page file
+
+    Returns:
+        Page number parsed from filename, or 999 if not numeric
+    """
+    filename: str = os.path.basename(filepath)
+    prefix: str = filename.split("_")[0]
     try:
         return int(prefix)
     except ValueError:
-        return 999  
+        return 999
+
 
 page_files.sort(key=get_page_number)
 
-pages_list = []
+pages_list: List[Any] = []
 for filepath in page_files:
-    filename = os.path.basename(filepath)
-    clean_title = filename.replace(".py", "").split("_", 1)[-1].replace("_", " ")
+    filename: str = os.path.basename(filepath)
+    clean_title: str = filename.replace(".py", "").split("_", 1)[-1].replace("_", " ")
     pages_list.append(st.Page(filepath, title=clean_title))
 
 pg = st.navigation(pages_list)

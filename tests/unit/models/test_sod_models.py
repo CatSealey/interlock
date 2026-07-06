@@ -1,5 +1,6 @@
 """Unit tests for SoD domain models"""
 
+from typing import List
 import pytest
 from src.domain.sod.models import SoDConstraintDefinition, SoDViolation, ConstraintType
 
@@ -7,9 +8,9 @@ from src.domain.sod.models import SoDConstraintDefinition, SoDViolation, Constra
 class TestSoDConstraintDefinition:
     """Tests for SoDConstraintDefinition model"""
 
-    def test_create_mutual_exclusion_constraint(self):
+    def test_create_mutual_exclusion_constraint(self) -> None:
         """Test creating mutual exclusion constraint"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
             constraint_type=ConstraintType.MUTUAL_EXCLUSION.value,
             role_or_function_a="APPROVER",
@@ -20,9 +21,9 @@ class TestSoDConstraintDefinition:
         assert constraint.constraint_type == ConstraintType.MUTUAL_EXCLUSION.value
         assert not constraint.validate()
 
-    def test_create_temporal_constraint(self):
+    def test_create_temporal_constraint(self) -> None:
         """Test creating temporal constraint"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="CANNOT_REQUEST_AND_APPROVE",
             constraint_type=ConstraintType.TEMPORAL.value,
             role_or_function_a="REQUESTER",
@@ -34,45 +35,45 @@ class TestSoDConstraintDefinition:
         assert constraint.enforced_on == "Database"
         assert not constraint.validate()
 
-    def test_missing_constraint_name(self):
+    def test_missing_constraint_name(self) -> None:
         """Test constraint without name fails validation"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="",
             constraint_type=ConstraintType.MUTUAL_EXCLUSION.value,
             role_or_function_a="APPROVER",
             role_or_function_b="EXECUTOR",
         )
 
-        errors = constraint.validate()
+        errors: List[str] = constraint.validate()
         assert any("Constraint name" in e for e in errors)
 
-    def test_invalid_constraint_type(self):
+    def test_invalid_constraint_type(self) -> None:
         """Test invalid constraint type"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="TEST",
             constraint_type="INVALID_TYPE",
             role_or_function_a="APPROVER",
             role_or_function_b="EXECUTOR",
         )
 
-        errors = constraint.validate()
+        errors: List[str] = constraint.validate()
         assert any("constraint type" in e.lower() for e in errors)
 
-    def test_same_role_both_sides_fails(self):
+    def test_same_role_both_sides_fails(self) -> None:
         """Test constraint with same role on both sides fails"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="INVALID",
             constraint_type=ConstraintType.MUTUAL_EXCLUSION.value,
             role_or_function_a="APPROVER",
             role_or_function_b="APPROVER",
         )
 
-        errors = constraint.validate()
+        errors: List[str] = constraint.validate()
         assert any("same role" in e.lower() for e in errors)
 
-    def test_invalid_severity(self):
+    def test_invalid_severity(self) -> None:
         """Test invalid severity level"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="TEST",
             constraint_type=ConstraintType.MUTUAL_EXCLUSION.value,
             role_or_function_a="APPROVER",
@@ -80,12 +81,12 @@ class TestSoDConstraintDefinition:
             severity="INVALID",
         )
 
-        errors = constraint.validate()
+        errors: List[str] = constraint.validate()
         assert any("severity" in e.lower() for e in errors)
 
-    def test_constraint_serialization(self):
+    def test_constraint_serialization(self) -> None:
         """Test constraint to/from dict"""
-        constraint = SoDConstraintDefinition(
+        constraint: SoDConstraintDefinition = SoDConstraintDefinition(
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
             constraint_type=ConstraintType.MUTUAL_EXCLUSION.value,
             role_or_function_a="APPROVER",
@@ -95,7 +96,7 @@ class TestSoDConstraintDefinition:
         )
 
         constraint_dict = constraint.to_dict()
-        restored = SoDConstraintDefinition.from_dict(constraint_dict)
+        restored: SoDConstraintDefinition = SoDConstraintDefinition.from_dict(constraint_dict)
 
         assert restored.constraint_name == constraint.constraint_name
         assert restored.severity == constraint.severity
@@ -105,9 +106,9 @@ class TestSoDConstraintDefinition:
 class TestSoDViolation:
     """Tests for SoDViolation model"""
 
-    def test_create_user_violation(self):
+    def test_create_user_violation(self) -> None:
         """Test creating user violation"""
-        violation = SoDViolation(
+        violation: SoDViolation = SoDViolation(
             violation_id="vio_123",
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
             user_or_role="john@company.com",
@@ -120,9 +121,9 @@ class TestSoDViolation:
         assert violation.violation_type == "USER"
         assert not violation.validate()
 
-    def test_create_role_violation(self):
+    def test_create_role_violation(self) -> None:
         """Test creating role violation"""
-        violation = SoDViolation(
+        violation: SoDViolation = SoDViolation(
             violation_id="vio_456",
             constraint_name="CANNOT_REQUEST_AND_APPROVE",
             user_or_role="COMBINED_ROLE",
@@ -135,9 +136,9 @@ class TestSoDViolation:
         assert violation.violation_type == "ROLE"
         assert not violation.validate()
 
-    def test_missing_constraint_name(self):
+    def test_missing_constraint_name(self) -> None:
         """Test violation without constraint name"""
-        violation = SoDViolation(
+        violation: SoDViolation = SoDViolation(
             violation_id="vio_789",
             constraint_name="",
             user_or_role="john@company.com",
@@ -147,12 +148,12 @@ class TestSoDViolation:
             severity="HIGH",
         )
 
-        errors = violation.validate()
+        errors: List[str] = violation.validate()
         assert any("Constraint name" in e for e in errors)
 
-    def test_invalid_violation_type(self):
+    def test_invalid_violation_type(self) -> None:
         """Test invalid violation type"""
-        violation = SoDViolation(
+        violation: SoDViolation = SoDViolation(
             violation_id="vio_999",
             constraint_name="TEST",
             user_or_role="john@company.com",
@@ -162,12 +163,12 @@ class TestSoDViolation:
             severity="HIGH",
         )
 
-        errors = violation.validate()
+        errors: List[str] = violation.validate()
         assert any("violation type" in e.lower() for e in errors)
 
-    def test_missing_roles(self):
+    def test_missing_roles(self) -> None:
         """Test violation without both roles"""
-        violation = SoDViolation(
+        violation: SoDViolation = SoDViolation(
             violation_id="vio_111",
             constraint_name="TEST",
             user_or_role="john@company.com",
@@ -177,12 +178,12 @@ class TestSoDViolation:
             severity="HIGH",
         )
 
-        errors = violation.validate()
+        errors: List[str] = violation.validate()
         assert any("conflicting roles" in e.lower() for e in errors)
 
-    def test_violation_serialization(self):
+    def test_violation_serialization(self) -> None:
         """Test violation to/from dict"""
-        violation = SoDViolation(
+        violation: SoDViolation = SoDViolation(
             violation_id="vio_222",
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
             user_or_role="jane@company.com",
@@ -195,7 +196,7 @@ class TestSoDViolation:
         )
 
         vio_dict = violation.to_dict()
-        restored = SoDViolation.from_dict(vio_dict)
+        restored: SoDViolation = SoDViolation.from_dict(vio_dict)
 
         assert restored.violation_id == violation.violation_id
         assert restored.severity == violation.severity

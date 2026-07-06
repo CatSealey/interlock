@@ -1,10 +1,8 @@
 """User Management Repository Implementations"""
 
-from typing import List, Optional, Dict, Any
+from typing import List, Dict, Any
 from src.infrastructure.persistence.base_repository import BaseRepository
 from src.domain.contracts.user import (
-    UserRepository,
-    AuthPolicyRepository,
     UserDTO,
     AuthPolicyDTO,
 )
@@ -14,7 +12,7 @@ from src.infrastructure.persistence.streamlit_state_store import StateStore
 class UserRepositoryImpl(BaseRepository[UserDTO]):
     """User Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "users")
 
     def _to_dict(self, entity: UserDTO) -> Dict[str, Any]:
@@ -56,7 +54,7 @@ class UserRepositoryImpl(BaseRepository[UserDTO]):
 class AuthPolicyRepositoryImpl(BaseRepository[AuthPolicyDTO]):
     """Authentication Policy Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "auth_policies")
 
     def _to_dict(self, entity: AuthPolicyDTO) -> Dict[str, Any]:

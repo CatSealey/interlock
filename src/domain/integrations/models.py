@@ -1,7 +1,7 @@
 """Integrations Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from datetime import datetime
 from enum import Enum
 
@@ -59,7 +59,7 @@ class IntegrationDefinition:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'integration_name': self.integration_name,
@@ -75,7 +75,7 @@ class IntegrationDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'IntegrationDefinition':
+    def from_dict(cls, data: Dict[str, Any]) -> 'IntegrationDefinition':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
@@ -127,7 +127,7 @@ class IntegrationLog:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'log_id': self.log_id,
@@ -140,7 +140,7 @@ class IntegrationLog:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'IntegrationLog':
+    def from_dict(cls, data: Dict[str, Any]) -> 'IntegrationLog':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):

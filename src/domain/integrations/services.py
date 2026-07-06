@@ -23,7 +23,7 @@ class IntegrationService:
         log_repository: IntegrationLogRepository,
         validator: IntegrationValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.integration_repo = integration_repository
         self.log_repo = log_repository
         self.validator = validator

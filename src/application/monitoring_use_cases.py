@@ -1,12 +1,11 @@
 """Monitoring Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from uuid import uuid4
-from datetime import datetime
+from datetime import datetime  # noqa: F401 - used in execute methods
 
-from src.domain.contracts.common import Result
-from src.domain.contracts.monitoring import MetricDTO, AlertDTO, AnomalyDTO
+from src.domain.contracts.monitoring import MetricDTO, AlertDTO
 from src.domain.monitoring.services import MonitoringService
 
 
@@ -101,7 +100,7 @@ class GetHealthScoreResponse:
     success: bool
     health_score: Optional[float] = None
     health_status: Optional[str] = None
-    critical_issues: Optional[dict] = None
+    critical_issues: Optional[Dict[str, Any]] = None
     errors: Optional[List[str]] = None
 
 
@@ -112,7 +111,7 @@ class GetHealthScoreResponse:
 class CollectMetricsUseCase:
     """Use case for collecting monitoring metrics"""
 
-    def __init__(self, monitoring_service: MonitoringService):
+    def __init__(self, monitoring_service: MonitoringService) -> None:
         self.monitoring_service = monitoring_service
 
     def execute(self, request: CollectMetricsRequest) -> CollectMetricsResponse:
@@ -157,7 +156,7 @@ class CollectMetricsUseCase:
 class CreateAlertUseCase:
     """Use case for creating alerts"""
 
-    def __init__(self, monitoring_service: MonitoringService):
+    def __init__(self, monitoring_service: MonitoringService) -> None:
         self.monitoring_service = monitoring_service
 
     def execute(self, request: CreateAlertRequest) -> CreateAlertResponse:
@@ -203,7 +202,7 @@ class CreateAlertUseCase:
 class AcknowledgeAlertUseCase:
     """Use case for acknowledging alerts"""
 
-    def __init__(self, monitoring_service: MonitoringService):
+    def __init__(self, monitoring_service: MonitoringService) -> None:
         self.monitoring_service = monitoring_service
 
     def execute(self, request: AcknowledgeAlertRequest) -> AcknowledgeAlertResponse:
@@ -235,7 +234,7 @@ class AcknowledgeAlertUseCase:
 class ResolveAlertUseCase:
     """Use case for resolving alerts"""
 
-    def __init__(self, monitoring_service: MonitoringService):
+    def __init__(self, monitoring_service: MonitoringService) -> None:
         self.monitoring_service = monitoring_service
 
     def execute(self, request: ResolveAlertRequest) -> ResolveAlertResponse:
@@ -267,7 +266,7 @@ class ResolveAlertUseCase:
 class GetHealthScoreUseCase:
     """Use case for getting governance health score"""
 
-    def __init__(self, monitoring_service: MonitoringService):
+    def __init__(self, monitoring_service: MonitoringService) -> None:
         self.monitoring_service = monitoring_service
 
     def execute(self, request: GetHealthScoreRequest) -> GetHealthScoreResponse:

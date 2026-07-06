@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from enum import Enum
 
 
@@ -78,7 +78,7 @@ class TemplateSection:
     is_required: bool = True
     guidance: Optional[str] = None
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'section_id': self.section_id,
@@ -90,7 +90,7 @@ class TemplateSection:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'TemplateSection':
+    def from_dict(cls, data: Dict[str, Any]) -> 'TemplateSection':
         """Create from dictionary"""
         return cls(
             section_id=data['section_id'],
@@ -196,7 +196,7 @@ class GovernanceTemplate:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'template_id': self.template_id,
@@ -216,7 +216,7 @@ class GovernanceTemplate:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'GovernanceTemplate':
+    def from_dict(cls, data: Dict[str, Any]) -> 'GovernanceTemplate':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
@@ -269,7 +269,7 @@ class ComplianceDocument:
     file_path: Optional[str] = None
     is_archived: bool = False
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'document_id': self.document_id,
@@ -284,7 +284,7 @@ class ComplianceDocument:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'ComplianceDocument':
+    def from_dict(cls, data: Dict[str, Any]) -> 'ComplianceDocument':
         """Create from dictionary"""
         generated_at = data.get('generated_at')
         if isinstance(generated_at, str):
@@ -322,10 +322,10 @@ class AuditTrailEntry:
     timestamp: datetime = field(default_factory=datetime.utcnow)
     user_id: Optional[str] = None
     details: Optional[str] = None
-    changes: Optional[dict] = None
+    changes: Optional[Dict[str, Any]] = None
     ip_address: Optional[str] = None
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'trail_id': self.trail_id,
@@ -340,7 +340,7 @@ class AuditTrailEntry:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'AuditTrailEntry':
+    def from_dict(cls, data: Dict[str, Any]) -> 'AuditTrailEntry':
         """Create from dictionary"""
         timestamp = data.get('timestamp')
         if isinstance(timestamp, str):

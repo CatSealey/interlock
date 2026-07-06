@@ -23,7 +23,7 @@ class UserService:
         auth_policy_repository: AuthPolicyRepository,
         validator: UserValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.user_repo = user_repository
         self.auth_policy_repo = auth_policy_repository
         self.validator = validator

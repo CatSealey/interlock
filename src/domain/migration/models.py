@@ -1,7 +1,7 @@
 """Migration Domain Models - Core business logic for migration workflows"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from datetime import datetime
 from enum import Enum
 

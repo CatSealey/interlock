@@ -1,10 +1,8 @@
 """Integrations Repository Implementations"""
 
-from typing import List, Optional, Dict, Any
+from typing import List, Dict, Any
 from src.infrastructure.persistence.base_repository import BaseRepository
 from src.domain.contracts.integrations import (
-    IntegrationRepository,
-    IntegrationLogRepository,
     IntegrationDTO,
     IntegrationLogDTO,
 )
@@ -14,7 +12,7 @@ from src.infrastructure.persistence.streamlit_state_store import StateStore
 class IntegrationRepositoryImpl(BaseRepository[IntegrationDTO]):
     """Integration Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "integrations")
 
     def _to_dict(self, entity: IntegrationDTO) -> Dict[str, Any]:
@@ -54,7 +52,7 @@ class IntegrationRepositoryImpl(BaseRepository[IntegrationDTO]):
 class IntegrationLogRepositoryImpl(BaseRepository[IntegrationLogDTO]):
     """Integration Log Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "integration_logs")
 
     def _to_dict(self, entity: IntegrationLogDTO) -> Dict[str, Any]:

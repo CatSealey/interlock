@@ -7,12 +7,11 @@ when there is no live Snowflake session. Use this to test features with syntheti
 
 import streamlit as st
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta  # noqa: F401 - may be used in future testing
 
 from src.application.container import get_application_container
-from src.domain.rbac.models import RoleDefinition, RoleScope
+from src.domain.rbac.models import RoleScope
 from src.domain.contracts.rbac import RoleDefinitionDTO
-from src.domain.user.models import UserDefinition
 from src.domain.contracts.user import UserDTO
 
 # ============================================================================
@@ -187,7 +186,7 @@ with tab_mock_data:
         })
 
         st.dataframe(data_summary, width='stretch', hide_index=True)
-    except Exception as e:
+    except Exception:
         st.info("Initialize services to see data summary")
 
 # ============================================================================

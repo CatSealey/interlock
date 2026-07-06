@@ -1,7 +1,7 @@
 """SoD Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, List
 from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
 from src.domain.sod.services import SoDService
 
@@ -27,7 +27,7 @@ class CreateConstraintResponse:
     """DTO for create constraint response"""
     success: bool
     constraint: Optional[SoDConstraintDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -50,7 +50,7 @@ class ReportViolationResponse:
     """DTO for report violation response"""
     success: bool
     violation: Optional[SoDViolationDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -61,7 +61,7 @@ class ReportViolationResponse:
 class ResolveViolationResponse:
     """DTO for resolve violation response"""
     success: bool
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -75,7 +75,7 @@ class ResolveViolationResponse:
 class CreateConstraintUseCase:
     """Use case for creating SoD constraint"""
 
-    def __init__(self, sod_service: SoDService):
+    def __init__(self, sod_service: SoDService) -> None:
         self.sod_service = sod_service
 
     def execute(self, request: CreateConstraintRequest) -> CreateConstraintResponse:
@@ -126,7 +126,7 @@ class CreateConstraintUseCase:
 class ReportViolationUseCase:
     """Use case for reporting SoD violation"""
 
-    def __init__(self, sod_service: SoDService):
+    def __init__(self, sod_service: SoDService) -> None:
         self.sod_service = sod_service
 
     def execute(self, request: ReportViolationRequest) -> ReportViolationResponse:
@@ -174,7 +174,7 @@ class ReportViolationUseCase:
 class ResolveViolationUseCase:
     """Use case for resolving SoD violation"""
 
-    def __init__(self, sod_service: SoDService):
+    def __init__(self, sod_service: SoDService) -> None:
         self.sod_service = sod_service
 
     def execute(self, violation_id: str, notes: str = "") -> ResolveViolationResponse:

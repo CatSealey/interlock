@@ -1,7 +1,7 @@
 """Integrations Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, List
 from src.domain.contracts.integrations import IntegrationDTO, IntegrationLogDTO
 from src.domain.integrations.services import IntegrationService
 
@@ -26,7 +26,7 @@ class CreateIntegrationResponse:
     """DTO for create integration response"""
     success: bool
     integration: Optional[IntegrationDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -48,7 +48,7 @@ class LogActivityResponse:
     """DTO for log activity response"""
     success: bool
     log: Optional[IntegrationLogDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -62,7 +62,7 @@ class LogActivityResponse:
 class CreateIntegrationUseCase:
     """Use case for creating integration"""
 
-    def __init__(self, integration_service: IntegrationService):
+    def __init__(self, integration_service: IntegrationService) -> None:
         self.integration_service = integration_service
 
     def execute(self, request: CreateIntegrationRequest) -> CreateIntegrationResponse:
@@ -115,7 +115,7 @@ class CreateIntegrationUseCase:
 class LogIntegrationActivityUseCase:
     """Use case for logging integration activity"""
 
-    def __init__(self, integration_service: IntegrationService):
+    def __init__(self, integration_service: IntegrationService) -> None:
         self.integration_service = integration_service
 
     def execute(self, request: LogActivityRequest) -> LogActivityResponse:
@@ -162,7 +162,7 @@ class LogIntegrationActivityUseCase:
 class DeleteIntegrationUseCase:
     """Use case for deleting integration"""
 
-    def __init__(self, integration_service: IntegrationService):
+    def __init__(self, integration_service: IntegrationService) -> None:
         self.integration_service = integration_service
 
     def execute(self, integration_name: str) -> CreateIntegrationResponse:

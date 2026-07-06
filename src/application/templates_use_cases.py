@@ -1,9 +1,8 @@
 """Templates Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+from typing import Optional, List, Dict
 from uuid import uuid4
-from src.domain.contracts.common import Result
 from src.domain.contracts.templates import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
 from src.domain.templates.services import TemplateService
 
@@ -20,10 +19,10 @@ class CreateTemplateRequest:
     category: str
     content: str
     description: Optional[str] = None
-    sectors: List[str] = None
-    frameworks: List[str] = None
+    sectors: Optional[List[str]] = None
+    frameworks: Optional[List[str]] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.sectors is None:
             self.sectors = []
         if self.frameworks is None:
@@ -36,7 +35,7 @@ class CreateTemplateResponse:
     success: bool
     template_id: Optional[str] = None
     template: Optional[TemplateDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -50,10 +49,10 @@ class GenerateTemplateRequest:
     template_type: str
     category: str
     description: Optional[str] = None
-    sectors: List[str] = None
-    frameworks: List[str] = None
+    sectors: Optional[List[str]] = None
+    frameworks: Optional[List[str]] = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.sectors is None:
             self.sectors = []
         if self.frameworks is None:
@@ -101,7 +100,7 @@ class GetAuditTrailRequest:
 class GetAuditTrailResponse:
     """Response from audit trail retrieval"""
     success: bool
-    entries: List[AuditTrailDTO] = None
+    entries: Optional[List[AuditTrailDTO]] = None
     total_count: int = 0
     error_message: Optional[str] = None
 
@@ -113,7 +112,7 @@ class GetAuditTrailResponse:
 class CreateTemplateUseCase:
     """Use case for creating a template"""
 
-    def __init__(self, template_service: TemplateService):
+    def __init__(self, template_service: TemplateService) -> None:
         self.service = template_service
 
     def execute(self, request: CreateTemplateRequest) -> CreateTemplateResponse:
@@ -127,8 +126,8 @@ class CreateTemplateUseCase:
                 category=request.category,
                 content=request.content,
                 description=request.description,
-                sectors=request.sectors,
-                frameworks=request.frameworks,
+                sectors=request.sectors or [],
+                frameworks=request.frameworks or [],
             )
 
             # Execute via service
@@ -155,7 +154,7 @@ class CreateTemplateUseCase:
 class GenerateTemplateUseCase:
     """Use case for generating templates"""
 
-    def __init__(self, template_service: TemplateService):
+    def __init__(self, template_service: TemplateService) -> None:
         self.service = template_service
 
     def execute(self, request: GenerateTemplateRequest) -> GenerateTemplateResponse:
@@ -172,8 +171,8 @@ class GenerateTemplateUseCase:
                 category=request.category,
                 content=content,
                 description=request.description,
-                sectors=request.sectors,
-                frameworks=request.frameworks,
+                sectors=request.sectors or [],
+                frameworks=request.frameworks or [],
             )
 
             # Execute via service
@@ -188,7 +187,7 @@ class GenerateTemplateUseCase:
             else:
                 return GenerateTemplateResponse(
                     success=False,
-                    error_message=" | ".join(result.errors),
+                    error_message=" | ".join(result.errors or []),
                 )
 
         except Exception as e:
@@ -199,7 +198,7 @@ class GenerateTemplateUseCase:
 
     def _generate_template_content(self, template_type: str) -> str:
         """Generate base template content"""
-        content_map = {
+        content_map: Dict[str, str] = {
             "RBAC_DESIGN": "# RBAC Design Guide\n\n## Overview\n...",
             "RLS_IMPLEMENTATION": "# RLS Implementation Guide\n\n## Overview\n...",
             "SOD_FRAMEWORK": "# Separation of Duties Framework\n\n## Overview\n...",
@@ -214,7 +213,7 @@ class GenerateTemplateUseCase:
 class ExportDocumentUseCase:
     """Use case for exporting compliance documents"""
 
-    def __init__(self, template_service: TemplateService):
+    def __init__(self, template_service: TemplateService) -> None:
         self.service = template_service
 
     def execute(self, request: ExportDocumentRequest) -> ExportDocumentResponse:
@@ -230,6 +229,7 @@ class ExportDocumentUseCase:
 
             if result.is_success():
                 document = result.value
+                assert document is not None
                 return ExportDocumentResponse(
                     success=True,
                     document_id=document.document_id,
@@ -239,7 +239,7 @@ class ExportDocumentUseCase:
             else:
                 return ExportDocumentResponse(
                     success=False,
-                    error_message=" | ".join(result.errors),
+                    error_message=" | ".join(result.errors or []),
                 )
 
         except Exception as e:
@@ -252,29 +252,29 @@ class ExportDocumentUseCase:
 class GetTemplatesUseCase:
     """Use case for retrieving templates"""
 
-    def __init__(self, template_service: TemplateService):
+    def __init__(self, template_service: TemplateService) -> None:
         self.service = template_service
 
     def execute_all(self) -> List[TemplateDTO]:
         """Get all templates"""
         result = self.service.get_all_templates()
-        return result.value if result.is_success() else []
+        return result.value or [] if result.is_success() else []
 
     def execute_by_type(self, template_type: str) -> List[TemplateDTO]:
         """Get templates by type"""
         result = self.service.get_templates_by_type(template_type)
-        return result.value if result.is_success() else []
+        return result.value or [] if result.is_success() else []
 
     def execute_by_sector(self, sector: str) -> List[TemplateDTO]:
         """Get templates by sector"""
         result = self.service.get_templates_by_sector(sector)
-        return result.value if result.is_success() else []
+        return result.value or [] if result.is_success() else []
 
 
 class GetAuditTrailUseCase:
     """Use case for retrieving audit trail"""
 
-    def __init__(self, template_service: TemplateService):
+    def __init__(self, template_service: TemplateService) -> None:
         self.service = template_service
 
     def execute(self, request: GetAuditTrailRequest) -> GetAuditTrailResponse:
@@ -284,6 +284,7 @@ class GetAuditTrailUseCase:
 
             if result.is_success():
                 entries = result.value
+                assert entries is not None
                 # Apply limit
                 limited_entries = entries[:request.limit]
                 return GetAuditTrailResponse(
@@ -294,7 +295,7 @@ class GetAuditTrailUseCase:
             else:
                 return GetAuditTrailResponse(
                     success=False,
-                    error_message=" | ".join(result.errors),
+                    error_message=" | ".join(result.errors or []),
                 )
 
         except Exception as e:
@@ -307,7 +308,7 @@ class GetAuditTrailUseCase:
 class ExportAuditTrailUseCase:
     """Use case for exporting audit trail"""
 
-    def __init__(self, template_service: TemplateService):
+    def __init__(self, template_service: TemplateService) -> None:
         self.service = template_service
 
     def execute(self, format: str = "JSON") -> GetAuditTrailResponse:
@@ -317,6 +318,7 @@ class ExportAuditTrailUseCase:
 
             if result.is_success():
                 data = result.value
+                assert data is not None
                 return GetAuditTrailResponse(
                     success=True,
                     entries=data.get("entries", []),
@@ -324,7 +326,7 @@ class ExportAuditTrailUseCase:
             else:
                 return GetAuditTrailResponse(
                     success=False,
-                    error_message=" | ".join(result.errors),
+                    error_message=" | ".join(result.errors or []),
                 )
 
         except Exception as e:

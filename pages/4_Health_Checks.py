@@ -14,8 +14,7 @@ from datetime import datetime
 import logging
 
 from src.application.container import get_application_container
-from src.ui.components.health_checks_form import ScanConfigurationForm
-from src.ui.components.health_checks_table import HealthScanResultsTable, ViolationTable
+from src.ui.components.domains.health.forms import ScanConfigurationForm
 
 logger = logging.getLogger(__name__)
 

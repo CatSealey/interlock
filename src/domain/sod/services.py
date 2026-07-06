@@ -23,7 +23,7 @@ class SoDService:
         violation_repository: SoDViolationRepository,
         validator: SoDValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.constraint_repo = constraint_repository
         self.violation_repo = violation_repository
         self.validator = validator

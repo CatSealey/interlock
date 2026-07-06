@@ -1,6 +1,6 @@
 """Migration Validators - Business rule validation"""
 
-from typing import List
+from typing import Any, Dict, List
 from src.domain.migration.models import MigrationPlan, MigrationPhase, AssessmentResult
 
 
@@ -78,13 +78,13 @@ class MigrationValidator:
         return len(parts) >= 2 and all(part.strip() for part in parts)
 
     @staticmethod
-    def detect_cycles(roles_mapping: dict) -> List[str]:
+    def detect_cycles(roles_mapping: Dict[str, Any]) -> List[str]:
         """Detect cyclic dependencies in role hierarchy"""
         errors = []
         visited = set()
         rec_stack = set()
 
-        def has_cycle(role, visited, rec_stack):
+        def has_cycle(role, visited, rec_stack) -> bool:
             visited.add(role)
             rec_stack.add(role)
 
@@ -107,7 +107,7 @@ class MigrationValidator:
         return errors
 
     @staticmethod
-    def validate_privilege_conflicts(user_roles: dict) -> List[str]:
+    def validate_privilege_conflicts(user_roles: Dict[str, Any]) -> List[str]:
         """Detect privilege conflicts in user role assignments"""
         errors = []
 

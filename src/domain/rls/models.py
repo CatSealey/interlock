@@ -1,7 +1,7 @@
 """RLS (Row-Level Security) Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from datetime import datetime
 from enum import Enum
 
@@ -26,6 +26,10 @@ class RLSPolicyDefinition:
     is_enabled: bool = True
     created_at: datetime = field(default_factory=datetime.utcnow)
     created_by: Optional[str] = None
+
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
 
     def validate(self) -> List[str]:
         """Validate policy against business rules"""
@@ -53,7 +57,11 @@ class RLSPolicyDefinition:
 
         return errors
 
-    def to_dict(self) -> dict:
+    # ============================================================================
+    # SERIALIZATION
+    # ============================================================================
+
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'policy_name': self.policy_name,
@@ -70,7 +78,7 @@ class RLSPolicyDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'RLSPolicyDefinition':
+    def from_dict(cls, data: Dict[str, Any]) -> 'RLSPolicyDefinition':
         """Deserialize from dictionary"""
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
@@ -105,6 +113,10 @@ class RLSPolicyAssignment:
     created_at: datetime = field(default_factory=datetime.utcnow)
     is_active: bool = True
 
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
+
     def validate(self) -> List[str]:
         """Validate assignment"""
         errors = []
@@ -124,7 +136,11 @@ class RLSPolicyAssignment:
 
         return errors
 
-    def to_dict(self) -> dict:
+    # ============================================================================
+    # SERIALIZATION
+    # ============================================================================
+
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'assignment_id': self.assignment_id,
@@ -139,7 +155,7 @@ class RLSPolicyAssignment:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'RLSPolicyAssignment':
+    def from_dict(cls, data: Dict[str, Any]) -> 'RLSPolicyAssignment':
         """Deserialize from dictionary"""
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])

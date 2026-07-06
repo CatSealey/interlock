@@ -1,10 +1,8 @@
 """SoD Repository Implementations"""
 
-from typing import List, Optional, Dict, Any
+from typing import List, Dict, Any
 from src.infrastructure.persistence.base_repository import BaseRepository
 from src.domain.contracts.sod import (
-    SoDConstraintRepository,
-    SoDViolationRepository,
     SoDConstraintDTO,
     SoDViolationDTO,
 )
@@ -14,7 +12,7 @@ from src.infrastructure.persistence.streamlit_state_store import StateStore
 class SoDConstraintRepositoryImpl(BaseRepository[SoDConstraintDTO]):
     """SoD Constraint Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "sod_constraints")
 
     def _to_dict(self, entity: SoDConstraintDTO) -> Dict[str, Any]:
@@ -56,7 +54,7 @@ class SoDConstraintRepositoryImpl(BaseRepository[SoDConstraintDTO]):
 class SoDViolationRepositoryImpl(BaseRepository[SoDViolationDTO]):
     """SoD Violation Repository using Streamlit session state"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "sod_violations")
 
     def _to_dict(self, entity: SoDViolationDTO) -> Dict[str, Any]:

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from enum import Enum
 
 
@@ -141,7 +141,7 @@ class DataAsset:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'asset_id': self.asset_id,
@@ -157,7 +157,7 @@ class DataAsset:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'DataAsset':
+    def from_dict(cls, data: Dict[str, Any]) -> 'DataAsset':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
@@ -228,7 +228,7 @@ class LineageFlow:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'lineage_id': self.lineage_id,
@@ -240,7 +240,7 @@ class LineageFlow:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'LineageFlow':
+    def from_dict(cls, data: Dict[str, Any]) -> 'LineageFlow':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
@@ -292,7 +292,7 @@ class Classification:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'classification_id': self.classification_id,
@@ -305,7 +305,7 @@ class Classification:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'Classification':
+    def from_dict(cls, data: Dict[str, Any]) -> 'Classification':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
@@ -377,7 +377,7 @@ class QualityMetric:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'metric_id': self.metric_id,
@@ -391,7 +391,7 @@ class QualityMetric:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'QualityMetric':
+    def from_dict(cls, data: Dict[str, Any]) -> 'QualityMetric':
         """Create from dictionary"""
         measured_at = data.get('measured_at')
         if isinstance(measured_at, str):

@@ -1,7 +1,7 @@
 """Auth/Network Security contracts - Interfaces and DTOs"""
 
-from typing import Protocol, List, Optional
-from dataclasses import dataclass
+from typing import Any, Protocol, List, Optional, Union
+from dataclasses import dataclass, field
 
 
 # ============================================================================
@@ -16,15 +16,9 @@ class NetworkPolicyDTO:
     policy_type: str
     description: Optional[str] = None
     is_enabled: bool = True
-    ip_whitelist_entries: List[str] = None
-    vpc_rules: List[str] = None
+    ip_whitelist_entries: List[str] = field(default_factory=list)
+    vpc_rules: List[str] = field(default_factory=list)
     created_by: Optional[str] = None
-
-    def __post_init__(self):
-        if self.ip_whitelist_entries is None:
-            object.__setattr__(self, 'ip_whitelist_entries', [])
-        if self.vpc_rules is None:
-            object.__setattr__(self, 'vpc_rules', [])
 
 
 @dataclass(frozen=True)
@@ -36,13 +30,9 @@ class AuthenticationPolicyDTO:
     requires_mfa: bool = False
     requires_sso: bool = False
     ip_restricted: bool = False
-    allowed_auth_methods: List[str] = None
+    allowed_auth_methods: List[str] = field(default_factory=list)
     created_by: Optional[str] = None
     is_enabled: bool = True
-
-    def __post_init__(self):
-        if self.allowed_auth_methods is None:
-            object.__setattr__(self, 'allowed_auth_methods', [])
 
 
 @dataclass(frozen=True)
@@ -65,17 +55,9 @@ class ComplianceValidationDTO:
     is_compliant: bool
     compliance_score: float
     framework: str
-    failed_rules: List[str] = None
-    passed_rules: List[str] = None
-    remediation_required: List[str] = None
-
-    def __post_init__(self):
-        if self.failed_rules is None:
-            object.__setattr__(self, 'failed_rules', [])
-        if self.passed_rules is None:
-            object.__setattr__(self, 'passed_rules', [])
-        if self.remediation_required is None:
-            object.__setattr__(self, 'remediation_required', [])
+    failed_rules: List[str] = field(default_factory=list)
+    passed_rules: List[str] = field(default_factory=list)
+    remediation_required: List[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -101,15 +83,15 @@ class AuthNetworkSecurityRepository(Protocol):
     Contract for persistence operations.
     """
 
-    def save(self, policy) -> any:
+    def save(self, policy: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> Union[NetworkPolicyDTO, AuthenticationPolicyDTO]:
         """Persist policy (network or authentication)"""
         ...
 
-    def find_all(self) -> List:
+    def find_all(self) -> List[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]]:
         """Retrieve all policies"""
         ...
 
-    def find_by_id(self, policy_id: str) -> Optional[any]:
+    def find_by_id(self, policy_id: str) -> Optional[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]]:
         """Retrieve policy by ID"""
         ...
 
@@ -119,6 +101,22 @@ class AuthNetworkSecurityRepository(Protocol):
 
     def find_compliance_rules(self, framework: str) -> List[ComplianceRuleDTO]:
         """Retrieve compliance rules for framework"""
+        ...
+
+    def find_all_network_policies(self) -> List[NetworkPolicyDTO]:
+        """Retrieve all network policies"""
+        ...
+
+    def find_network_policy_by_id(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
+        """Retrieve network policy by ID"""
+        ...
+
+    def find_all_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
+        """Retrieve all authentication policies"""
+        ...
+
+    def find_authentication_policy_by_id(self, policy_id: str) -> Optional[AuthenticationPolicyDTO]:
+        """Retrieve authentication policy by ID"""
         ...
 
 

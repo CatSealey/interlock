@@ -28,7 +28,7 @@ class CreatePolicyResponse:
     """DTO for create policy response"""
     success: bool
     policy: Optional[RLSPolicyDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -51,7 +51,7 @@ class AssignPolicyResponse:
     """DTO for assign policy response"""
     success: bool
     assignment: Optional[RLSAssignmentDTO] = None
-    errors: Optional[list] = None
+    errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
@@ -65,7 +65,7 @@ class AssignPolicyResponse:
 class CreatePolicyUseCase:
     """Use case for creating RLS policy"""
 
-    def __init__(self, rls_service: RLSService):
+    def __init__(self, rls_service: RLSService) -> None:
         self.rls_service = rls_service
 
     def execute(self, request: CreatePolicyRequest) -> CreatePolicyResponse:
@@ -114,7 +114,7 @@ class CreatePolicyUseCase:
 class AssignPolicyUseCase:
     """Use case for assigning RLS policy"""
 
-    def __init__(self, rls_service: RLSService):
+    def __init__(self, rls_service: RLSService) -> None:
         self.rls_service = rls_service
 
     def execute(self, request: AssignPolicyRequest) -> AssignPolicyResponse:
@@ -162,7 +162,7 @@ class AssignPolicyUseCase:
 class RevokeAssignmentUseCase:
     """Use case for revoking RLS assignment"""
 
-    def __init__(self, rls_service: RLSService):
+    def __init__(self, rls_service: RLSService) -> None:
         self.rls_service = rls_service
 
     def execute(self, assignment_id: str) -> AssignPolicyResponse:

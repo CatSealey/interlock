@@ -14,7 +14,7 @@ from tests.unit.test_rbac_service import MockRoleRepository, MockBindingReposito
 
 
 @pytest.fixture
-def rbac_service():
+def rbac_service() -> RBACService:
     """Create RBAC service with mocks"""
     return RBACService(
         role_repository=MockRoleRepository(),
@@ -25,19 +25,19 @@ def rbac_service():
 
 
 @pytest.fixture
-def create_role_use_case(rbac_service):
+def create_role_use_case(rbac_service: RBACService) -> CreateRoleUseCase:
     """Create use case"""
     return CreateRoleUseCase(rbac_service)
 
 
 @pytest.fixture
-def grant_role_use_case(rbac_service):
+def grant_role_use_case(rbac_service: RBACService) -> GrantRoleUseCase:
     """Grant use case"""
     return GrantRoleUseCase(rbac_service)
 
 
 @pytest.fixture
-def revoke_role_use_case(rbac_service):
+def revoke_role_use_case(rbac_service: RBACService) -> RevokeRoleUseCase:
     """Revoke use case"""
     return RevokeRoleUseCase(rbac_service)
 
@@ -45,9 +45,9 @@ def revoke_role_use_case(rbac_service):
 class TestCreateRoleUseCase:
     """Tests for CreateRoleUseCase"""
 
-    def test_create_role_success(self, create_role_use_case):
+    def test_create_role_success(self, create_role_use_case: CreateRoleUseCase) -> None:
         """Test creating role through use case"""
-        request = CreateRoleRequest(
+        request: CreateRoleRequest = CreateRoleRequest(
             role_name="DATA__ANALYST",
             role_scope="ACCOUNT",
             access_level="READER",
@@ -59,9 +59,9 @@ class TestCreateRoleUseCase:
         assert response.role is not None
         assert response.role.role_name == "DATA__ANALYST"
 
-    def test_create_role_missing_name(self, create_role_use_case):
+    def test_create_role_missing_name(self, create_role_use_case: CreateRoleUseCase) -> None:
         """Test creating role without name"""
-        request = CreateRoleRequest(
+        request: CreateRoleRequest = CreateRoleRequest(
             role_name="",
             role_scope="ACCOUNT",
         )
@@ -71,9 +71,9 @@ class TestCreateRoleUseCase:
         assert not response.success
         assert response.errors
 
-    def test_create_protected_role_fails(self, create_role_use_case):
+    def test_create_protected_role_fails(self, create_role_use_case: CreateRoleUseCase) -> None:
         """Test creating protected role fails"""
-        request = CreateRoleRequest(
+        request: CreateRoleRequest = CreateRoleRequest(
             role_name="ACCOUNTADMIN",
             role_scope="ACCOUNT",
         )
@@ -81,15 +81,15 @@ class TestCreateRoleUseCase:
         response = create_role_use_case.execute(request)
 
         assert not response.success
-        assert any("protected" in e.lower() for e in response.errors)
+        assert response.errors is not None and any("protected" in e.lower() for e in response.errors)
 
 
 class TestGrantRoleUseCase:
     """Tests for GrantRoleUseCase"""
 
-    def test_grant_role_success(self, grant_role_use_case, rbac_service):
+    def test_grant_role_success(self, grant_role_use_case: GrantRoleUseCase) -> None:
         """Test granting role with valid request"""
-        request = GrantRoleRequest(
+        request: GrantRoleRequest = GrantRoleRequest(
             role_name="DATA__ANALYST",
             grantee_type="USER",
             grantee_name="john@company.com",
@@ -101,9 +101,9 @@ class TestGrantRoleUseCase:
         # Should succeed or fail gracefully
         assert isinstance(response.success, bool)
 
-    def test_grant_missing_fields(self, grant_role_use_case):
+    def test_grant_missing_fields(self, grant_role_use_case: GrantRoleUseCase) -> None:
         """Test grant with missing fields"""
-        request = GrantRoleRequest(
+        request: GrantRoleRequest = GrantRoleRequest(
             role_name="",
             grantee_type="USER",
             grantee_name="john@company.com",
@@ -118,14 +118,14 @@ class TestGrantRoleUseCase:
 class TestRevokeRoleUseCase:
     """Tests for RevokeRoleUseCase"""
 
-    def test_revoke_missing_fields(self, revoke_role_use_case):
+    def test_revoke_missing_fields(self, revoke_role_use_case: RevokeRoleUseCase) -> None:
         """Test revoke with missing fields"""
         response = revoke_role_use_case.execute("", "")
 
         assert not response.success
         assert response.errors
 
-    def test_revoke_success(self, revoke_role_use_case):
+    def test_revoke_success(self, revoke_role_use_case: RevokeRoleUseCase) -> None:
         """Test revoking role with valid fields"""
         response = revoke_role_use_case.execute("DATA__ANALYST", "john@company.com")
 

@@ -1,6 +1,6 @@
 """Auth/Network Security Repository - Policy persistence"""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from src.domain.contracts.auth_network import (
     AuthNetworkSecurityRepository,
     NetworkPolicyDTO,
@@ -15,13 +15,13 @@ from src.infrastructure.persistence.base_repository import BaseRepository, State
 class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurityRepository):
     """Repository for storing and retrieving security policies"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "AUTH_NETWORK_POLICIES")
         self._network_policies_key = "NETWORK_POLICIES"
         self._auth_policies_key = "AUTHENTICATION_POLICIES"
         self._compliance_rules_key = "COMPLIANCE_RULES"
 
-    def _to_dict(self, entity: NetworkPolicyDTO) -> dict:
+    def _to_dict(self, entity: NetworkPolicyDTO) -> Dict[str, Any]:
         """Convert policy to dict"""
         return {
             'policy_id': entity.policy_id,
@@ -34,7 +34,7 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
             'created_by': entity.created_by,
         }
 
-    def _from_dict(self, data: dict) -> NetworkPolicyDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> NetworkPolicyDTO:
         """Convert dict to policy"""
         return NetworkPolicyDTO(
             policy_id=data.get('policy_id'),
@@ -174,7 +174,7 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
     # PROTOCOL METHODS (for AuthNetworkSecurityRepository)
     # ============================================================================
 
-    def save(self, policy) -> any:
+    def save(self, policy) -> NetworkPolicyDTO:
         """Generic save method"""
         if isinstance(policy, NetworkPolicyDTO):
             return self.save_network_policy(policy)
@@ -182,11 +182,11 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
             return self.save_auth_policy(policy)
         raise ValueError(f"Unsupported policy type: {type(policy)}")
 
-    def find_all(self) -> List:
+    def find_all(self) -> List[NetworkPolicyDTO]:
         """Generic find all method"""
         return self.find_all_network_policies()
 
-    def find_by_id(self, policy_id: str) -> Optional[any]:
+    def find_by_id(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
         """Generic find by ID method"""
         policy = self.find_network_policy(policy_id)
         if policy:
@@ -203,11 +203,11 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
 class IPWhitelistRepositoryImpl(BaseRepository[IPWhitelistEntryDTO], IPWhitelistRepository):
     """Repository for storing and retrieving IP whitelist entries"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "IP_WHITELIST_ENTRIES")
         self._entries_key = "IP_WHITELIST"
 
-    def _to_dict(self, entity: IPWhitelistEntryDTO) -> dict:
+    def _to_dict(self, entity: IPWhitelistEntryDTO) -> Dict[str, Any]:
         """Convert entry to dict"""
         return {
             'entry_id': entity.entry_id,
@@ -219,7 +219,7 @@ class IPWhitelistRepositoryImpl(BaseRepository[IPWhitelistEntryDTO], IPWhitelist
             'is_active': entity.is_active,
         }
 
-    def _from_dict(self, data: dict) -> IPWhitelistEntryDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> IPWhitelistEntryDTO:
         """Convert dict to entry"""
         return IPWhitelistEntryDTO(
             entry_id=data.get('entry_id'),

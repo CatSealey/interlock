@@ -1,5 +1,6 @@
 """Integration tests for CLS workflows - end-to-end scenarios."""
 
+from typing import Any
 import pytest
 from datetime import datetime, timedelta
 from src.domain.column_level_security.models import (
@@ -13,7 +14,7 @@ from src.domain.column_level_security.models import (
 class TestCLSMaskingRuleLifecycle:
     """End-to-end tests for masking rule lifecycle."""
 
-    def test_complete_masking_rule_workflow(self, cls_service, audit_logger):
+    def test_complete_masking_rule_workflow(self, cls_service: Any, audit_logger: Any) -> None:
         """Test full lifecycle: create, update, delete masking rule."""
         # Create policy
         policy_result = cls_service.create_policy(
@@ -66,7 +67,7 @@ class TestCLSMaskingRuleLifecycle:
         final_policy = cls_service.get_policy(policy_id)
         assert len(final_policy.value.masking_rules) == 0
 
-    def test_multiple_masking_rules_same_policy(self, cls_service):
+    def test_multiple_masking_rules_same_policy(self, cls_service: Any) -> None:
         """Test managing multiple masking rules in same policy."""
         # Create policy
         policy_result = cls_service.create_policy(
@@ -118,7 +119,7 @@ class TestCLSMaskingRuleLifecycle:
 class TestCLSPermissionExpirationWorkflow:
     """End-to-end tests for permission expiration management."""
 
-    def test_permission_with_expiration_lifecycle(self, cls_service):
+    def test_permission_with_expiration_lifecycle(self, cls_service: Any) -> None:
         """Test creating, updating, and managing permission expiration."""
         # Create policy and column
         policy_result = cls_service.create_policy(
@@ -177,7 +178,7 @@ class TestCLSPermissionExpirationWorkflow:
         assert update3.is_success
         assert update3.value.expires_at is None
 
-    def test_temporary_contractor_access(self, cls_service):
+    def test_temporary_contractor_access(self, cls_service: Any) -> None:
         """Test realistic scenario: contractor gets temporary access then revoked."""
         # Create policy
         policy_result = cls_service.create_policy(
@@ -221,7 +222,7 @@ class TestCLSPermissionExpirationWorkflow:
 class TestCLSCompleteWorkflow:
     """End-to-end integration test combining multiple CLS features."""
 
-    def test_complete_cls_governance_workflow(self, cls_service):
+    def test_complete_cls_governance_workflow(self, cls_service: Any) -> None:
         """Test complete workflow: policy → columns → rules → permissions → analysis."""
         # Step 1: Create security policy
         policy_result = cls_service.create_policy(

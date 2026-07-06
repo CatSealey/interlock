@@ -1,7 +1,6 @@
 """Templates Repository - Template persistence implementation"""
 
-from typing import List, Optional
-from uuid import uuid4
+from typing import Any, Dict, List
 from datetime import datetime
 from src.domain.contracts.templates import (
     TemplateDTO,
@@ -17,14 +16,14 @@ from src.infrastructure.persistence.base_repository import BaseRepository, State
 class TemplateRepositoryImpl(BaseRepository[TemplateDTO], TemplateRepository):
     """Repository for storing and retrieving governance templates"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "TEMPLATES_GOVERNANCE_TEMPLATES")
 
-    def _to_dict(self, entity: TemplateDTO) -> dict:
+    def _to_dict(self, entity: TemplateDTO) -> Dict[str, Any]:
         """Convert template to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> TemplateDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> TemplateDTO:
         """Convert dict to template"""
         return TemplateDTO(**data)
 
@@ -55,14 +54,14 @@ class TemplateRepositoryImpl(BaseRepository[TemplateDTO], TemplateRepository):
 class ComplianceDocumentRepositoryImpl(BaseRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
     """Repository for storing and retrieving compliance documents"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "TEMPLATES_COMPLIANCE_DOCUMENTS")
 
-    def _to_dict(self, entity: ComplianceDocumentDTO) -> dict:
+    def _to_dict(self, entity: ComplianceDocumentDTO) -> Dict[str, Any]:
         """Convert document to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> ComplianceDocumentDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> ComplianceDocumentDTO:
         """Convert dict to document"""
         return ComplianceDocumentDTO(**data)
 
@@ -101,14 +100,14 @@ class ComplianceDocumentRepositoryImpl(BaseRepository[ComplianceDocumentDTO], Co
 class AuditRepositoryImpl(BaseRepository[AuditTrailDTO], AuditRepository):
     """Repository for storing and retrieving audit trail entries"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "TEMPLATES_AUDIT_TRAIL")
 
-    def _to_dict(self, entity: AuditTrailDTO) -> dict:
+    def _to_dict(self, entity: AuditTrailDTO) -> Dict[str, Any]:
         """Convert entry to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> AuditTrailDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> AuditTrailDTO:
         """Convert dict to entry"""
         return AuditTrailDTO(**data)
 
@@ -161,7 +160,7 @@ class AuditRepositoryImpl(BaseRepository[AuditTrailDTO], AuditRepository):
         except ValueError:
             return []
 
-    def get_summary(self) -> dict:
+    def get_summary(self) -> Dict[str, Any]:
         """Get audit trail summary statistics"""
         all_entries = self.find_all()
         return {

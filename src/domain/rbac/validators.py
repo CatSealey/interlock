@@ -1,7 +1,7 @@
 """RBAC Validators - Encapsulate validation logic"""
 
 from typing import List
-from src.domain.rbac.models import RoleDefinition, RoleBinding, PROTECTED_ROLES, RoleScope
+from src.domain.rbac.models import RoleDefinition, PROTECTED_ROLES, RoleScope
 from src.domain.contracts.rbac import RoleValidator, RoleDefinitionDTO, RoleBindingDTO
 
 

@@ -1,7 +1,6 @@
 """Guide content renderer with consistent styling"""
 
 import streamlit as st
-from pathlib import Path
 
 
 GUIDE_STYLES = """

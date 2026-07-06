@@ -1,6 +1,6 @@
 """Health Checks Repository - Health scan and violation persistence"""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from src.domain.contracts.health_checks import (
     HealthScanRepository,
     ViolationRepository,
@@ -13,14 +13,14 @@ from src.infrastructure.persistence.base_repository import BaseRepository, State
 class HealthScanRepositoryImpl(BaseRepository[HealthScanDefinitionDTO], HealthScanRepository):
     """Repository for storing and retrieving health scan definitions"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "HEALTH_CHECKS_SCAN_DEFINITIONS")
 
-    def _to_dict(self, entity: HealthScanDefinitionDTO) -> dict:
+    def _to_dict(self, entity: HealthScanDefinitionDTO) -> Dict[str, Any]:
         """Convert scan to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> HealthScanDefinitionDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> HealthScanDefinitionDTO:
         """Convert dict to scan"""
         return HealthScanDefinitionDTO(**data)
 
@@ -46,14 +46,14 @@ class HealthScanRepositoryImpl(BaseRepository[HealthScanDefinitionDTO], HealthSc
 class ViolationRepositoryImpl(BaseRepository[ViolationDTO], ViolationRepository):
     """Repository for storing and retrieving violations"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "HEALTH_CHECKS_VIOLATIONS")
 
-    def _to_dict(self, entity: ViolationDTO) -> dict:
+    def _to_dict(self, entity: ViolationDTO) -> Dict[str, Any]:
         """Convert violation to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> ViolationDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> ViolationDTO:
         """Convert dict to violation"""
         return ViolationDTO(**data)
 

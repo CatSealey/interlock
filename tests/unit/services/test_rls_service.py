@@ -1,5 +1,7 @@
 """Unit tests for RLS service"""
 
+from typing import Any, List, Optional
+
 import pytest
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
@@ -9,23 +11,23 @@ from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
 class MockRLSPolicyRepository:
     """Mock policy repository for testing"""
 
-    def __init__(self):
-        self.policies = {}
+    def __init__(self) -> None:
+        self.policies: dict[str, RLSPolicyDTO] = {}
 
     def save(self, policy: RLSPolicyDTO) -> RLSPolicyDTO:
         self.policies[policy.policy_name] = policy
         return policy
 
-    def find_all(self):
+    def find_all(self) -> List[RLSPolicyDTO]:
         return list(self.policies.values())
 
-    def find_by_id(self, policy_name: str):
+    def find_by_id(self, policy_name: str) -> Optional[RLSPolicyDTO]:
         return self.policies.get(policy_name)
 
-    def find_by_table(self, table_name: str):
+    def find_by_table(self, table_name: str) -> List[RLSPolicyDTO]:
         return [p for p in self.policies.values() if p.table_name == table_name]
 
-    def delete(self, policy_name: str):
+    def delete(self, policy_name: str) -> bool:
         if policy_name in self.policies:
             del self.policies[policy_name]
             return True
@@ -35,23 +37,23 @@ class MockRLSPolicyRepository:
 class MockRLSAssignmentRepository:
     """Mock assignment repository for testing"""
 
-    def __init__(self):
-        self.assignments = {}
+    def __init__(self) -> None:
+        self.assignments: dict[str, RLSAssignmentDTO] = {}
 
     def save(self, assignment: RLSAssignmentDTO) -> RLSAssignmentDTO:
         self.assignments[assignment.assignment_id] = assignment
         return assignment
 
-    def find_all(self):
+    def find_all(self) -> List[RLSAssignmentDTO]:
         return list(self.assignments.values())
 
-    def find_by_policy(self, policy_name: str):
+    def find_by_policy(self, policy_name: str) -> List[RLSAssignmentDTO]:
         return [a for a in self.assignments.values() if a.policy_name == policy_name]
 
-    def find_by_grantee(self, grantee_name: str):
+    def find_by_grantee(self, grantee_name: str) -> List[RLSAssignmentDTO]:
         return [a for a in self.assignments.values() if a.grantee_name == grantee_name]
 
-    def delete(self, assignment_id: str):
+    def delete(self, assignment_id: str) -> bool:
         if assignment_id in self.assignments:
             del self.assignments[assignment_id]
             return True
@@ -61,24 +63,24 @@ class MockRLSAssignmentRepository:
 class MockAuditLogger:
     """Mock audit logger"""
 
-    def __init__(self):
-        self.logs = []
+    def __init__(self) -> None:
+        self.logs: list[dict[str, Any]] = []
 
-    def log(self, action: str, resource: str, details: str = None):
-        self.logs.append((action, resource, details))
+    def log(self, action: str, target: str, details: dict[str, Any]) -> None:
+        self.logs.append({"action": action, "target": target, "details": details})
 
-    def log_success(self, action: str, resource: str, details: str = None):
-        self.logs.append(("success", action, resource, details))
+    def log_success(self, action: str, target: str, details: Optional[dict[str, Any]] = None) -> None:
+        self.logs.append({"event": "success", "action": action, "target": target, "details": details})
 
-    def log_failure(self, action: str, resource: str, reason: str = None):
-        self.logs.append(("failure", action, resource, reason))
+    def log_failure(self, action: str, target: str, errors: list[str]) -> None:
+        self.logs.append({"event": "failure", "action": action, "target": target, "errors": errors})
 
-    def get_recent(self, limit: int = 10):
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         return self.logs[-limit:]
 
 
 @pytest.fixture
-def rls_service():
+def rls_service() -> RLSService:
     """Create RLS service with mocks"""
     return RLSService(
         policy_repository=MockRLSPolicyRepository(),
@@ -91,7 +93,7 @@ def rls_service():
 class TestRLSService:
     """Tests for RLSService"""
 
-    def test_create_policy_success(self, rls_service):
+    def test_create_policy_success(self, rls_service: RLSService) -> None:
         """Test creating policy"""
         policy_dto = RLSPolicyDTO(
             policy_name="MASK_EMAIL",
@@ -105,7 +107,7 @@ class TestRLSService:
         assert result.is_success()
         assert result.value.policy_name == "MASK_EMAIL"
 
-    def test_create_invalid_policy_fails(self, rls_service):
+    def test_create_invalid_policy_fails(self, rls_service: RLSService) -> None:
         """Test creating invalid policy fails"""
         policy_dto = RLSPolicyDTO(
             policy_name="",
@@ -119,7 +121,7 @@ class TestRLSService:
         assert not result.is_success()
         assert result.errors
 
-    def test_get_all_policies(self, rls_service):
+    def test_get_all_policies(self, rls_service: RLSService) -> None:
         """Test retrieving all policies"""
         p1 = RLSPolicyDTO(
             policy_name="POLICY_1",
@@ -143,7 +145,7 @@ class TestRLSService:
         assert result.is_success()
         assert len(result.value) == 2
 
-    def test_assign_policy_success(self, rls_service):
+    def test_assign_policy_success(self, rls_service: RLSService) -> None:
         """Test assigning policy"""
         # Create policy first
         policy_dto = RLSPolicyDTO(
@@ -167,7 +169,7 @@ class TestRLSService:
         assert result.is_success()
         assert result.value.grantee_name == "john@company.com"
 
-    def test_get_assignments_by_policy(self, rls_service):
+    def test_get_assignments_by_policy(self, rls_service: RLSService) -> None:
         """Test getting assignments for a policy"""
         assignment_dto = RLSAssignmentDTO(
             assignment_id="assign_1",
@@ -183,7 +185,7 @@ class TestRLSService:
         assert result.is_success()
         assert len(result.value) == 1
 
-    def test_revoke_assignment(self, rls_service):
+    def test_revoke_assignment(self, rls_service: RLSService) -> None:
         """Test revoking assignment"""
         assignment_dto = RLSAssignmentDTO(
             assignment_id="assign_123",
@@ -197,7 +199,7 @@ class TestRLSService:
 
         assert result.is_success()
 
-    def test_audit_logging(self, rls_service):
+    def test_audit_logging(self, rls_service: RLSService) -> None:
         """Test audit logging"""
         policy_dto = RLSPolicyDTO(
             policy_name="MASK_EMAIL",

@@ -1,8 +1,7 @@
 """Templates-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Protocol, List, Optional, Dict, Any
 from dataclasses import dataclass, field
-from datetime import datetime
 
 
 @dataclass(frozen=True)
@@ -43,7 +42,7 @@ class AuditTrailDTO:
     timestamp: str
     user_id: Optional[str] = None
     details: Optional[str] = None
-    changes: Optional[dict] = None
+    changes: Optional[Dict[str, Any]] = None
 
 
 # ============================================================================

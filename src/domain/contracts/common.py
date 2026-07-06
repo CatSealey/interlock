@@ -1,9 +1,11 @@
 """Common interfaces/protocols (contracts) used across the application"""
 
-from typing import Protocol, TypeVar, Generic, List, Optional, Any
+from typing import Any, Dict, Generic, List, Optional, Protocol, TypeVar
 from dataclasses import dataclass
 
 T = TypeVar('T')
+T_co = TypeVar('T_co', covariant=True)
+T_contra = TypeVar('T_contra', contravariant=True)
 
 
 # ============================================================================
@@ -23,8 +25,8 @@ class Result(Generic[T]):
         return Result(success=True, value=value, errors=None)
 
     @staticmethod
-    def fail(errors: List[str]) -> 'Result':
-        """Create failed result"""
+    def fail(errors: List[str]) -> 'Result[Any]':
+        """Create failed result - returns untyped Result, let caller specify type"""
         return Result(success=False, value=None, errors=errors)
 
     def is_success(self) -> bool:
@@ -36,6 +38,11 @@ class Result(Generic[T]):
     @property
     def error_message(self) -> str:
         return " | ".join(self.errors or [])
+
+    @property
+    def data(self) -> Optional[T]:
+        """Alias for value to support .data accessor"""
+        return self.value
 
 
 # ============================================================================
@@ -81,7 +88,7 @@ class Gateway(Protocol):
 class SnowflakeGateway(Protocol):
     """Contract for Snowflake operations"""
 
-    def execute_sql(self, sql: str) -> List[dict]:
+    def execute_sql(self, sql: str) -> List[Dict[str, Any]]:
         """Execute SQL and return results"""
         ...
 
@@ -97,11 +104,11 @@ class SnowflakeGateway(Protocol):
 class AuditLogger(Protocol):
     """Contract for audit logging"""
 
-    def log(self, action: str, target: str, details: dict) -> None:
+    def log(self, action: str, target: str, details: Dict[str, Any]) -> None:
         """Log an action"""
         ...
 
-    def log_success(self, action: str, target: str, details: dict = None) -> None:
+    def log_success(self, action: str, target: str, details: Optional[Dict[str, Any]] = None) -> None:
         """Log successful action"""
         ...
 
@@ -109,7 +116,7 @@ class AuditLogger(Protocol):
         """Log failed action"""
         ...
 
-    def get_recent(self, limit: int = 100) -> List[dict]:
+    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
         """Get recent audit events"""
         ...
 
@@ -118,10 +125,10 @@ class AuditLogger(Protocol):
 # VALIDATOR
 # ============================================================================
 
-class Validator(Protocol[T]):
+class Validator(Protocol[T_contra]):
     """Contract for entity validation"""
 
-    def validate(self, entity: T) -> List[str]:
+    def validate(self, entity: T_contra) -> List[str]:
         """Validate entity, return list of errors (empty if valid)"""
         ...
 
@@ -137,7 +144,7 @@ class Service(Protocol[T]):
         """Create new entity"""
         ...
 
-    def update(self, entity_id: str, updates: dict) -> Result[T]:
+    def update(self, entity_id: str, updates: Dict[str, Any]) -> Result[T]:
         """Update entity"""
         ...
 

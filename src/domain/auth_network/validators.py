@@ -1,6 +1,6 @@
 """Auth/Network Security Validators - Domain-level business rule validation"""
 
-from typing import List
+from typing import List, Set
 from src.domain.contracts.auth_network import (
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
@@ -28,7 +28,7 @@ class AuthNetworkValidator:
         - Policy type must be valid
         - At least one rule (IP or VPC) must be specified
         """
-        errors = []
+        errors: List[str] = []
 
         if not policy.policy_id or not policy.policy_id.strip():
             errors.append("Policy ID is required and cannot be empty")
@@ -61,7 +61,7 @@ class AuthNetworkValidator:
         - At least one auth method must be specified
         - MFA/SSO requirements must be consistent
         """
-        errors = []
+        errors: List[str] = []
 
         if not policy.policy_id or not policy.policy_id.strip():
             errors.append("Policy ID is required and cannot be empty")
@@ -94,7 +94,7 @@ class AuthNetworkValidator:
         - Framework must be valid
         - Severity level must be valid
         """
-        errors = []
+        errors: List[str] = []
 
         if not rule.rule_id or not rule.rule_id.strip():
             errors.append("Rule ID is required and cannot be empty")
@@ -126,13 +126,13 @@ class AuthNetworkValidator:
         - All policies must be individually valid
         - Must have coverage across different policy types
         """
-        errors = []
+        errors: List[str] = []
 
         if not policies:
             errors.append("At least one policy must be defined for compliance")
             return errors
 
-        policy_types = set()
+        policy_types: Set[str] = set()
         for policy in policies:
             policy_errors = self.validate_network_policy(policy)
             errors.extend(policy_errors)

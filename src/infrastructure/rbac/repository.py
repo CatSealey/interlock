@@ -1,6 +1,6 @@
 """RBAC Repository - Role persistence"""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RoleDefinitionDTO, RoleBindingDTO
 from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
 
@@ -8,14 +8,14 @@ from src.infrastructure.persistence.base_repository import BaseRepository, State
 class RoleRepositoryImpl(BaseRepository[RoleDefinitionDTO], RoleRepository):
     """Repository for storing and retrieving role definitions"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "RBAC_ROLE_DEFINITIONS")
 
-    def _to_dict(self, entity: RoleDefinitionDTO) -> dict:
+    def _to_dict(self, entity: RoleDefinitionDTO) -> Dict[str, Any]:
         """Convert role to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> RoleDefinitionDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> RoleDefinitionDTO:
         """Convert dict to role"""
         return RoleDefinitionDTO(**data)
 
@@ -40,14 +40,14 @@ class RoleRepositoryImpl(BaseRepository[RoleDefinitionDTO], RoleRepository):
 class RoleBindingRepositoryImpl(BaseRepository[RoleBindingDTO], RoleBindingRepository):
     """Repository for storing and retrieving role bindings"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "RBAC_ROLE_BINDINGS")
 
-    def _to_dict(self, entity: RoleBindingDTO) -> dict:
+    def _to_dict(self, entity: RoleBindingDTO) -> Dict[str, Any]:
         """Convert binding to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> RoleBindingDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> RoleBindingDTO:
         """Convert dict to binding"""
         return RoleBindingDTO(**data)
 

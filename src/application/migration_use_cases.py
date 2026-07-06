@@ -3,15 +3,15 @@
 from dataclasses import dataclass
 from typing import List, Optional
 from uuid import uuid4
-from datetime import datetime, timedelta
+from datetime import datetime, timezone
 
 from src.domain.migration.models import (
-    MigrationPlan, MigrationPhase, AssessmentResult, DryRunResult,
+    MigrationPlan, AssessmentResult,
     ValidationResult, NormalizationResult, MigrationStatus, PhaseStatus,
-    ValidationCheckType, AssessmentType, AssessmentFinding, MigrationStatus
+    ValidationCheckType, AssessmentType
 )
 from src.domain.migration.validators import MigrationValidator
-from src.domain.contracts.common import Result
+from src.domain.migration.services import MigrationService
 
 
 # ============================================================================
@@ -111,7 +111,7 @@ class ValidateMigrationResponse:
 class CreateMigrationPlanUseCase:
     """Use case for creating migration plans"""
 
-    def __init__(self, migration_service):
+    def __init__(self, migration_service: MigrationService) -> None:
         self.service = migration_service
 
     def execute(self, request: CreatePlanRequest) -> CreatePlanResponse:
@@ -133,7 +133,7 @@ class CreateMigrationPlanUseCase:
             if result.is_success():
                 return CreatePlanResponse(success=True, plan_id=plan.plan_id)
             else:
-                return CreatePlanResponse(success=False, error_message=" | ".join(result.errors))
+                return CreatePlanResponse(success=False, error_message=" | ".join(result.errors or []))
 
         except Exception as e:
             return CreatePlanResponse(success=False, error_message=f"Unexpected error: {str(e)}")
@@ -142,7 +142,7 @@ class CreateMigrationPlanUseCase:
 class AssessEnvironmentUseCase:
     """Use case for assessing legacy environment"""
 
-    def __init__(self, migration_service):
+    def __init__(self, migration_service: MigrationService) -> None:
         self.service = migration_service
 
     def execute(self, request: AssessEnvironmentRequest) -> AssessEnvironmentResponse:
@@ -152,10 +152,11 @@ class AssessEnvironmentUseCase:
             if not result.is_success():
                 return AssessEnvironmentResponse(
                     success=False,
-                    error_message=" | ".join(result.errors)
+                    error_message=" | ".join(result.errors or [])
                 )
 
             plan = result.data
+            assert plan is not None
 
             # Create assessment result
             assessment = AssessmentResult(
@@ -190,7 +191,7 @@ class AssessEnvironmentUseCase:
             else:
                 return AssessEnvironmentResponse(
                     success=False,
-                    error_message=" | ".join(update_result.errors)
+                    error_message=" | ".join(update_result.errors or [])
                 )
 
         except Exception as e:
@@ -203,7 +204,7 @@ class AssessEnvironmentUseCase:
 class ImportAndNormalizeUseCase:
     """Use case for importing and normalizing roles"""
 
-    def __init__(self, migration_service):
+    def __init__(self, migration_service: MigrationService) -> None:
         self.service = migration_service
 
     def execute(self, request: ImportAndNormalizeRequest) -> ImportAndNormalizeResponse:
@@ -213,10 +214,11 @@ class ImportAndNormalizeUseCase:
             if not result.is_success():
                 return ImportAndNormalizeResponse(
                     success=False,
-                    error_message=" | ".join(result.errors)
+                    error_message=" | ".join(result.errors or [])
                 )
 
             plan = result.data
+            assert plan is not None
 
             # Create normalization result
             normalization = NormalizationResult(
@@ -251,7 +253,7 @@ class ImportAndNormalizeUseCase:
             else:
                 return ImportAndNormalizeResponse(
                     success=False,
-                    error_message=" | ".join(update_result.errors)
+                    error_message=" | ".join(update_result.errors or [])
                 )
 
         except Exception as e:
@@ -264,7 +266,7 @@ class ImportAndNormalizeUseCase:
 class ExecuteMigrationUseCase:
     """Use case for executing migration phase"""
 
-    def __init__(self, migration_service):
+    def __init__(self, migration_service: MigrationService) -> None:
         self.service = migration_service
 
     def execute(self, request: ExecuteMigrationRequest) -> ExecuteMigrationResponse:
@@ -277,10 +279,11 @@ class ExecuteMigrationUseCase:
             if not can_execute_result.is_success():
                 return ExecuteMigrationResponse(
                     success=False,
-                    error_message=" | ".join(can_execute_result.errors)
+                    error_message=" | ".join(can_execute_result.errors or [])
                 )
 
-            if not can_execute_result.data:
+            can_execute = can_execute_result.data
+            if not can_execute:
                 return ExecuteMigrationResponse(
                     success=False,
                     error_message=f"Phase {request.phase_number} cannot be executed at this time"
@@ -289,6 +292,7 @@ class ExecuteMigrationUseCase:
             # Get plan and phase
             plan_result = self.service.get_plan(request.plan_id)
             plan = plan_result.data
+            assert plan is not None
 
             phase = plan.get_phase_by_number(request.phase_number)
             if not phase:
@@ -300,7 +304,7 @@ class ExecuteMigrationUseCase:
             # Update phase status
             phase.status = PhaseStatus.COMPLETED
             phase.rollback_point = str(uuid4())
-            phase.end_date = datetime.utcnow()
+            phase.end_date = datetime.now(timezone.utc)
 
             # Update plan status
             if plan.completion_percentage() == 100:
@@ -318,7 +322,7 @@ class ExecuteMigrationUseCase:
             else:
                 return ExecuteMigrationResponse(
                     success=False,
-                    error_message=" | ".join(update_result.errors)
+                    error_message=" | ".join(update_result.errors or [])
                 )
 
         except Exception as e:
@@ -331,7 +335,7 @@ class ExecuteMigrationUseCase:
 class ValidateMigrationUseCase:
     """Use case for validating migration"""
 
-    def __init__(self, migration_service):
+    def __init__(self, migration_service: MigrationService) -> None:
         self.service = migration_service
 
     def execute(self, request: ValidateMigrationRequest) -> ValidateMigrationResponse:
@@ -341,11 +345,12 @@ class ValidateMigrationUseCase:
             if not plan_result.is_success():
                 return ValidateMigrationResponse(
                     success=False,
-                    error_message=" | ".join(plan_result.errors)
+                    error_message=" | ".join(plan_result.errors or [])
                 )
 
             plan = plan_result.data
-            validation_results = []
+            assert plan is not None
+            validation_results: List[ValidationResult] = []
 
             # Create validation results for each check type
             for check_type in request.check_types:
@@ -364,13 +369,14 @@ class ValidateMigrationUseCase:
                 if not add_result.is_success():
                     return ValidateMigrationResponse(
                         success=False,
-                        error_message=" | ".join(add_result.errors)
+                        error_message=" | ".join(add_result.errors or [])
                     )
 
             # Get summary
             summary_result = self.service.get_validation_summary(request.plan_id)
             if summary_result.is_success():
                 summary = summary_result.data
+                assert summary is not None
                 plan.status = MigrationStatus.VALIDATING
                 self.service.update_plan(plan)
 
@@ -383,7 +389,7 @@ class ValidateMigrationUseCase:
             else:
                 return ValidateMigrationResponse(
                     success=False,
-                    error_message=" | ".join(summary_result.errors)
+                    error_message=" | ".join(summary_result.errors or [])
                 )
 
         except Exception as e:

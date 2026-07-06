@@ -1,8 +1,8 @@
 """Auth/Network Security Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from datetime import datetime
-from typing import Optional, List
+from datetime import datetime, timezone
+from typing import Optional, List, cast
 from enum import Enum
 
 
@@ -54,12 +54,16 @@ class IPWhitelistEntry:
     description: Optional[str] = None
     department: Optional[str] = None
     approved_by: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
+
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
 
     def validate(self) -> List[str]:
         """Validate IP entry business rules"""
-        errors = []
+        errors: List[str] = []
         if not self.entry_id:
             errors.append("IP entry ID is required")
         if not self.ip_address:
@@ -82,14 +86,18 @@ class NetworkSecurityPolicy:
     policy_type: str  # NetworkPolicyType value
     description: Optional[str] = None
     is_enabled: bool = True
-    ip_whitelist_entries: List[str] = field(default_factory=list)
-    vpc_rules: List[str] = field(default_factory=list)
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    ip_whitelist_entries: List[str] = field(default_factory=lambda: cast(List[str], []))
+    vpc_rules: List[str] = field(default_factory=lambda: cast(List[str], []))
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
+
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
 
     def validate(self) -> List[str]:
         """Validate network policy business rules"""
-        errors = []
+        errors: List[str] = []
         if not self.policy_id:
             errors.append("Policy ID is required")
         if not self.policy_name:
@@ -115,14 +123,18 @@ class AuthenticationPolicy:
     requires_mfa: bool = False
     requires_sso: bool = False
     ip_restricted: bool = False
-    allowed_auth_methods: List[str] = field(default_factory=list)  # AuthenticationMethod values
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    allowed_auth_methods: List[str] = field(default_factory=lambda: cast(List[str], []))
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
     is_enabled: bool = True
 
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
+
     def validate(self) -> List[str]:
         """Validate authentication policy business rules"""
-        errors = []
+        errors: List[str] = []
         if not self.policy_id:
             errors.append("Policy ID is required")
         if not self.policy_name:
@@ -150,11 +162,15 @@ class ComplianceRule:
     remediation_steps: Optional[str] = None
     severity: str = "MEDIUM"  # LOW, MEDIUM, HIGH, CRITICAL
     is_mandatory: bool = True
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
 
     def validate(self) -> List[str]:
         """Validate compliance rule business rules"""
-        errors = []
+        errors: List[str] = []
         if not self.rule_id:
             errors.append("Rule ID is required")
         if not self.rule_name:
@@ -180,14 +196,18 @@ class ComplianceValidationResult:
     is_compliant: bool
     compliance_score: float  # 0-100
     framework: str
-    failed_rules: List[str] = field(default_factory=list)
-    passed_rules: List[str] = field(default_factory=list)
-    remediation_required: List[str] = field(default_factory=list)
-    validated_at: datetime = field(default_factory=datetime.utcnow)
+    failed_rules: List[str] = field(default_factory=lambda: cast(List[str], []))
+    passed_rules: List[str] = field(default_factory=lambda: cast(List[str], []))
+    remediation_required: List[str] = field(default_factory=lambda: cast(List[str], []))
+    validated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+
+    # ============================================================================
+    # VALIDATION
+    # ============================================================================
 
     def validate(self) -> List[str]:
         """Validate compliance result"""
-        errors = []
+        errors: List[str] = []
         if not self.validation_id:
             errors.append("Validation ID is required")
         if not (0 <= self.compliance_score <= 100):

@@ -1,5 +1,6 @@
 """Integration tests for RLS workflows - end-to-end scenarios."""
 
+from typing import Any
 import pytest
 from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
 
@@ -7,7 +8,7 @@ from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
 class TestRLSMultiRoleWorkflow:
     """End-to-end tests for multi-role RLS policies."""
 
-    def test_create_and_manage_multi_role_policy(self, rls_service):
+    def test_create_and_manage_multi_role_policy(self, rls_service: Any) -> None:
         """Test creating a policy and adding multiple roles."""
         # Create base policy
         policy_dto = RLSPolicyDTO(
@@ -45,7 +46,7 @@ class TestRLSMultiRoleWorkflow:
         assert len(final.value.roles) == 3
         assert set(final.value.roles) == {"ANALYST", "MANAGER", "ADMIN"}
 
-    def test_add_and_remove_roles_sequentially(self, rls_service):
+    def test_add_and_remove_roles_sequentially(self, rls_service: Any) -> None:
         """Test adding and removing roles from same policy."""
         policy_dto = RLSPolicyDTO(
             policy_name="POLICY",
@@ -71,7 +72,7 @@ class TestRLSMultiRoleWorkflow:
 class TestRLSMultiFilterWorkflow:
     """End-to-end tests for multi-filter RLS policies."""
 
-    def test_create_and_manage_multi_filter_policy(self, rls_service):
+    def test_create_and_manage_multi_filter_policy(self, rls_service: Any) -> None:
         """Test creating a policy with multiple column filters."""
         from src.domain.rls.models import ColumnFilter
 
@@ -114,7 +115,7 @@ class TestRLSMultiFilterWorkflow:
         column_names = [f.column_name for f in final.value.column_filters]
         assert set(column_names) == {"region", "year", "status"}
 
-    def test_remove_specific_filter(self, rls_service):
+    def test_remove_specific_filter(self, rls_service: Any) -> None:
         """Test removing a specific filter while keeping others."""
         from src.domain.rls.models import ColumnFilter
 
@@ -147,7 +148,7 @@ class TestRLSMultiFilterWorkflow:
 class TestRLSCombinedRoleAndFilterWorkflow:
     """End-to-end tests combining multiple roles and filters."""
 
-    def test_complete_policy_with_roles_and_filters(self, rls_service):
+    def test_complete_policy_with_roles_and_filters(self, rls_service: Any) -> None:
         """Test creating a complex policy with both multiple roles and filters."""
         from src.domain.rls.models import ColumnFilter
 
@@ -186,7 +187,7 @@ class TestRLSCombinedRoleAndFilterWorkflow:
             "status",
         }
 
-    def test_policy_modification_workflow(self, rls_service):
+    def test_policy_modification_workflow(self, rls_service: Any) -> None:
         """Test realistic workflow of modifying policy over time."""
         policy_dto = RLSPolicyDTO(
             policy_name="EVOLVING",
@@ -232,7 +233,7 @@ class TestRLSCombinedRoleAndFilterWorkflow:
 class TestRLSAssignmentWithMultiRole:
     """Tests for RLS assignments with multi-role policies."""
 
-    def test_assign_policy_with_multiple_roles(self, rls_service):
+    def test_assign_policy_with_multiple_roles(self, rls_service: Any) -> None:
         """Test assigning a multi-role policy to users."""
         policy_dto = RLSPolicyDTO(
             policy_name="MULTI_ROLE_POLICY",
@@ -260,7 +261,7 @@ class TestRLSAssignmentWithMultiRole:
         assert result.is_success()
         assert result.value.policy_name == "MULTI_ROLE_POLICY"
 
-    def test_multiple_users_same_multi_role_policy(self, rls_service):
+    def test_multiple_users_same_multi_role_policy(self, rls_service: Any) -> None:
         """Test assigning same multi-role policy to multiple users."""
         policy_dto = RLSPolicyDTO(
             policy_name="SHARED_POLICY",

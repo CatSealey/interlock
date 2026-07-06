@@ -1,5 +1,7 @@
 """Unit tests for SoD service"""
 
+from typing import Any, List, Optional
+
 import pytest
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
@@ -9,23 +11,23 @@ from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
 class MockSoDConstraintRepository:
     """Mock constraint repository for testing"""
 
-    def __init__(self):
-        self.constraints = {}
+    def __init__(self) -> None:
+        self.constraints: dict[str, SoDConstraintDTO] = {}
 
     def save(self, constraint: SoDConstraintDTO) -> SoDConstraintDTO:
         self.constraints[constraint.constraint_name] = constraint
         return constraint
 
-    def find_all(self):
+    def find_all(self) -> List[SoDConstraintDTO]:
         return list(self.constraints.values())
 
-    def find_by_id(self, constraint_name: str):
+    def find_by_id(self, constraint_name: str) -> Optional[SoDConstraintDTO]:
         return self.constraints.get(constraint_name)
 
-    def find_by_severity(self, severity: str):
+    def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
         return [c for c in self.constraints.values() if c.severity == severity]
 
-    def delete(self, constraint_name: str):
+    def delete(self, constraint_name: str) -> bool:
         if constraint_name in self.constraints:
             del self.constraints[constraint_name]
             return True
@@ -35,23 +37,23 @@ class MockSoDConstraintRepository:
 class MockSoDViolationRepository:
     """Mock violation repository for testing"""
 
-    def __init__(self):
-        self.violations = {}
+    def __init__(self) -> None:
+        self.violations: dict[str, SoDViolationDTO] = {}
 
     def save(self, violation: SoDViolationDTO) -> SoDViolationDTO:
         self.violations[violation.violation_id] = violation
         return violation
 
-    def find_all(self):
+    def find_all(self) -> List[SoDViolationDTO]:
         return list(self.violations.values())
 
-    def find_by_constraint(self, constraint_name: str):
+    def find_by_constraint(self, constraint_name: str) -> List[SoDViolationDTO]:
         return [v for v in self.violations.values() if v.constraint_name == constraint_name]
 
-    def find_unresolved(self):
+    def find_unresolved(self) -> List[SoDViolationDTO]:
         return [v for v in self.violations.values() if not v.is_resolved]
 
-    def delete(self, violation_id: str):
+    def delete(self, violation_id: str) -> bool:
         if violation_id in self.violations:
             del self.violations[violation_id]
             return True
@@ -61,18 +63,24 @@ class MockSoDViolationRepository:
 class MockAuditLogger:
     """Mock audit logger"""
 
-    def __init__(self):
-        self.logs = []
+    def __init__(self) -> None:
+        self.logs: list[dict[str, Any]] = []
 
-    def log_success(self, action: str, resource: str, details: str = None):
-        self.logs.append(("success", action, resource))
+    def log(self, action: str, target: str, details: dict[str, Any]) -> None:
+        self.logs.append({"action": action, "target": target, "details": details})
 
-    def log_failure(self, action: str, resource: str, reason: str = None):
-        self.logs.append(("failure", action, resource))
+    def log_success(self, action: str, target: str, details: Optional[dict[str, Any]] = None) -> None:
+        self.logs.append({"event": "success", "action": action, "target": target, "details": details})
+
+    def log_failure(self, action: str, target: str, errors: list[str]) -> None:
+        self.logs.append({"event": "failure", "action": action, "target": target, "errors": errors})
+
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
+        return self.logs[-limit:]
 
 
 @pytest.fixture
-def sod_service():
+def sod_service() -> SoDService:
     """Create SoD service with mocks"""
     return SoDService(
         constraint_repository=MockSoDConstraintRepository(),
@@ -85,7 +93,7 @@ def sod_service():
 class TestSoDService:
     """Tests for SoDService"""
 
-    def test_create_constraint_success(self, sod_service):
+    def test_create_constraint_success(self, sod_service: SoDService) -> None:
         """Test creating constraint"""
         constraint_dto = SoDConstraintDTO(
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
@@ -99,7 +107,7 @@ class TestSoDService:
         assert result.is_success()
         assert result.value.constraint_name == "CANNOT_BOTH_APPROVE_AND_EXECUTE"
 
-    def test_create_invalid_constraint_fails(self, sod_service):
+    def test_create_invalid_constraint_fails(self, sod_service: SoDService) -> None:
         """Test creating invalid constraint fails"""
         constraint_dto = SoDConstraintDTO(
             constraint_name="",
@@ -113,7 +121,7 @@ class TestSoDService:
         assert not result.is_success()
         assert result.errors
 
-    def test_get_all_constraints(self, sod_service):
+    def test_get_all_constraints(self, sod_service: SoDService) -> None:
         """Test retrieving all constraints"""
         c1 = SoDConstraintDTO(
             constraint_name="CONSTRAINT_1",
@@ -136,7 +144,7 @@ class TestSoDService:
         assert result.is_success()
         assert len(result.value) == 2
 
-    def test_get_constraints_by_severity(self, sod_service):
+    def test_get_constraints_by_severity(self, sod_service: SoDService) -> None:
         """Test getting constraints by severity"""
         constraint_dto = SoDConstraintDTO(
             constraint_name="CRITICAL_CONSTRAINT",
@@ -153,7 +161,7 @@ class TestSoDService:
         assert result.is_success()
         assert len(result.value) == 1
 
-    def test_report_violation_success(self, sod_service):
+    def test_report_violation_success(self, sod_service: SoDService) -> None:
         """Test reporting violation"""
         violation_dto = SoDViolationDTO(
             violation_id="",
@@ -170,7 +178,7 @@ class TestSoDService:
         assert result.is_success()
         assert result.value.user_or_role == "john@company.com"
 
-    def test_get_unresolved_violations(self, sod_service):
+    def test_get_unresolved_violations(self, sod_service: SoDService) -> None:
         """Test getting unresolved violations"""
         violation_dto = SoDViolationDTO(
             violation_id="vio_1",
@@ -189,7 +197,7 @@ class TestSoDService:
         assert result.is_success()
         assert len(result.value) == 1
 
-    def test_resolve_violation(self, sod_service):
+    def test_resolve_violation(self, sod_service: SoDService) -> None:
         """Test resolving violation"""
         violation_dto = SoDViolationDTO(
             violation_id="vio_123",
@@ -206,7 +214,7 @@ class TestSoDService:
 
         assert result.is_success()
 
-    def test_audit_logging(self, sod_service):
+    def test_audit_logging(self, sod_service: SoDService) -> None:
         """Test audit logging"""
         constraint_dto = SoDConstraintDTO(
             constraint_name="TEST_CONSTRAINT",

@@ -2,13 +2,11 @@
 
 from typing import List
 from src.domain.health_checks.models import (
-    HealthScanDefinition,
     InactivityViolation,
     PrivilegeViolation,
     FutureGrantsViolation,
     NetworkViolation,
     ResourceViolation,
-    ScanType,
 )
 from src.domain.contracts.health_checks import (
     HealthCheckValidator,

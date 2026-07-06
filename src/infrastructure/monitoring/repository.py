@@ -1,6 +1,6 @@
 """Monitoring Repository - Metric and alert persistence"""
 
-from typing import List, Optional
+from typing import Any, Dict, List
 from src.domain.contracts.monitoring import (
     MonitoringRepository, MetricDTO, AlertDTO, AnomalyDTO
 )
@@ -10,14 +10,14 @@ from src.infrastructure.persistence.base_repository import BaseRepository, State
 class MetricRepositoryImpl(BaseRepository[MetricDTO], MonitoringRepository):
     """Repository for storing and retrieving monitoring metrics"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "MONITORING_METRICS")
 
-    def _to_dict(self, entity: MetricDTO) -> dict:
+    def _to_dict(self, entity: MetricDTO) -> Dict[str, Any]:
         """Convert metric to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> MetricDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> MetricDTO:
         """Convert dict to metric"""
         return MetricDTO(**data)
 
@@ -65,14 +65,14 @@ class MetricRepositoryImpl(BaseRepository[MetricDTO], MonitoringRepository):
 class AlertRepositoryImpl(BaseRepository[AlertDTO], MonitoringRepository):
     """Repository for storing and retrieving monitoring alerts"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "MONITORING_ALERTS")
 
-    def _to_dict(self, entity: AlertDTO) -> dict:
+    def _to_dict(self, entity: AlertDTO) -> Dict[str, Any]:
         """Convert alert to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> AlertDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> AlertDTO:
         """Convert dict to alert"""
         return AlertDTO(**data)
 
@@ -115,7 +115,7 @@ class AlertRepositoryImpl(BaseRepository[AlertDTO], MonitoringRepository):
         """Find all resolved alerts"""
         return self.find_by_status("RESOLVED")
 
-    def count_active_by_severity(self) -> dict:
+    def count_active_by_severity(self) -> Dict[str, Any]:
         """Count active alerts by severity level"""
         active_alerts = self.find_active_alerts()
         counts = {
@@ -136,14 +136,14 @@ class AlertRepositoryImpl(BaseRepository[AlertDTO], MonitoringRepository):
 class AnomalyRepositoryImpl(BaseRepository[AnomalyDTO], MonitoringRepository):
     """Repository for storing and retrieving anomalies"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "MONITORING_ANOMALIES")
 
-    def _to_dict(self, entity: AnomalyDTO) -> dict:
+    def _to_dict(self, entity: AnomalyDTO) -> Dict[str, Any]:
         """Convert anomaly to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: dict) -> AnomalyDTO:
+    def _from_dict(self, data: Dict[str, Any]) -> AnomalyDTO:
         """Convert dict to anomaly"""
         return AnomalyDTO(**data)
 
@@ -180,7 +180,7 @@ class AnomalyRepositoryImpl(BaseRepository[AnomalyDTO], MonitoringRepository):
         all_anomalies = self.find_all()
         return [a for a in all_anomalies if a.anomaly_score >= threshold]
 
-    def count_by_severity(self) -> dict:
+    def count_by_severity(self) -> Dict[str, Any]:
         """Count anomalies by severity"""
         all_anomalies = self.find_all()
         counts = {

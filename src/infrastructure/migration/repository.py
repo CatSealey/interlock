@@ -1,6 +1,6 @@
 """Migration Repository - Plan and assessment persistence"""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from src.domain.contracts.migration import MigrationRepository
 from src.domain.migration.models import MigrationPlan, AssessmentResult
 from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
@@ -9,10 +9,10 @@ from src.infrastructure.persistence.base_repository import BaseRepository, State
 class PlanRepositoryImpl(BaseRepository[MigrationPlan], MigrationRepository):
     """Repository for storing and retrieving migration plans"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "MIGRATION_PLANS")
 
-    def _to_dict(self, entity: MigrationPlan) -> dict:
+    def _to_dict(self, entity: MigrationPlan) -> Dict[str, Any]:
         """Convert plan to dict"""
         return {
             "plan_id": entity.plan_id,
@@ -27,7 +27,7 @@ class PlanRepositoryImpl(BaseRepository[MigrationPlan], MigrationRepository):
             "updated_by": entity.updated_by,
         }
 
-    def _from_dict(self, data: dict) -> MigrationPlan:
+    def _from_dict(self, data: Dict[str, Any]) -> MigrationPlan:
         """Convert dict to plan"""
         return MigrationPlan(
             plan_id=data["plan_id"],
@@ -63,10 +63,10 @@ class PlanRepositoryImpl(BaseRepository[MigrationPlan], MigrationRepository):
 class AssessmentRepositoryImpl(BaseRepository[AssessmentResult], MigrationRepository):
     """Repository for storing and retrieving assessments"""
 
-    def __init__(self, state_store: StateStore):
+    def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "MIGRATION_ASSESSMENTS")
 
-    def _to_dict(self, entity: AssessmentResult) -> dict:
+    def _to_dict(self, entity: AssessmentResult) -> Dict[str, Any]:
         """Convert assessment to dict"""
         return {
             "assessment_id": entity.assessment_id,
@@ -78,7 +78,7 @@ class AssessmentRepositoryImpl(BaseRepository[AssessmentResult], MigrationReposi
             "status": entity.status,
         }
 
-    def _from_dict(self, data: dict) -> AssessmentResult:
+    def _from_dict(self, data: Dict[str, Any]) -> AssessmentResult:
         """Convert dict to assessment"""
         return AssessmentResult(
             assessment_id=data["assessment_id"],

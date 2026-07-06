@@ -1,6 +1,6 @@
 """Audit Logger - Track all governance actions"""
 
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 from datetime import datetime
 import streamlit as st
 from src.domain.contracts.common import AuditLogger
@@ -26,7 +26,7 @@ class StreamlitAuditLogger(AuditLogger):
         key = f"{self.namespace}:{self.TABLE_NAME}"
         return st.session_state[key]
 
-    def log(self, action: str, target: str, details: dict) -> None:
+    def log(self, action: str, target: str, details: Dict[str, Any]) -> None:
         """Log an action"""
         entry = {
             'TIMESTAMP': datetime.now().isoformat(),
@@ -37,7 +37,7 @@ class StreamlitAuditLogger(AuditLogger):
         }
         self._get_table().append(entry)
 
-    def log_success(self, action: str, target: str, details: dict = None) -> None:
+    def log_success(self, action: str, target: str, details: Dict[str, Any] = None) -> None:
         """Log successful action"""
         entry = {
             'TIMESTAMP': datetime.now().isoformat(),

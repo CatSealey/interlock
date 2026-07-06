@@ -1,17 +1,13 @@
 """Migration Service - Orchestrates all migration workflows"""
 
-from typing import List, Optional
-from uuid import uuid4
+from typing import Dict, List, Optional
 from src.domain.migration.models import (
-    MigrationPlan, MigrationPhase, AssessmentResult, DryRunResult,
-    ValidationResult, NormalizationResult, MigrationStatus, PhaseStatus,
-    ValidationCheckType
+    MigrationPlan, MigrationPhase, ValidationResult
 )
 from src.domain.migration.validators import MigrationValidator
 from src.domain.contracts.common import Result
 from src.domain.contracts.migration import (
-    MigrationRepository, MigrationValidator as MigrationValidatorContract,
-    MigrationPlanDTO, AssessmentDTO
+    MigrationRepository, MigrationValidator as MigrationValidatorContract
 )
 from src.domain.contracts.common import AuditLogger
 
@@ -24,7 +20,7 @@ class MigrationService:
         plan_repository: MigrationRepository,
         validator: MigrationValidatorContract,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.plan_repo = plan_repository
         self.validator = validator
         self.audit_logger = audit_logger
@@ -154,7 +150,7 @@ class MigrationService:
         except Exception as e:
             return Result.fail([f"Failed to add validation result: {str(e)}"])
 
-    def get_validation_summary(self, plan_id: str) -> Result[dict]:
+    def get_validation_summary(self, plan_id: str) -> Result[Dict[str, int]]:
         """Get validation summary for plan"""
         try:
             result = self.get_plan(plan_id)

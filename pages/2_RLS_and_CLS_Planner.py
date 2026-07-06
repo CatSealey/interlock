@@ -29,12 +29,9 @@ import logging
 import pandas as pd
 import json
 from typing import Dict, List, Tuple
-from io import StringIO
 
-from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
 from src.utils.mock_mode import is_mock_mode_enabled
-from utils.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -143,7 +140,6 @@ def generate_alter_masking_policy_sql(rule: Dict, column_info: Dict) -> str:
     """Generate Snowflake SQL for altering masking policy"""
     policy_name = f"{column_info['column_name'].upper()}_MASK"
     column_name = column_info['column_name']
-    data_type = column_info['data_type']
 
     strategy = rule['strategy']
     params = rule.get('parameters', {})
@@ -262,8 +258,7 @@ def validate_expression(expr: str) -> Tuple[bool, str]:
     if expr.count('(') != expr.count(')'):
         return False, "Unbalanced parentheses"
 
-    expr_upper = expr.upper()
-    has_comparison = any(op in expr for op in ["=", "<", ">", "LIKE", "IN", "BETWEEN"])
+    has_comparison = any(op in expr.upper() for op in ["=", "<", ">", "LIKE", "IN", "BETWEEN"])
     if not has_comparison:
         return False, "Expression must contain at least one comparison operator"
 

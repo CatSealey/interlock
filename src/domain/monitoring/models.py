@@ -1,7 +1,7 @@
 """Monitoring Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+from typing import Any, Dict, List, Optional
 from enum import Enum
 from datetime import datetime
 
@@ -133,7 +133,7 @@ class MonitoringMetric:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'METRIC_ID': self.metric_id,
@@ -149,7 +149,7 @@ class MonitoringMetric:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'MonitoringMetric':
+    def from_dict(cls, data: Dict[str, Any]) -> 'MonitoringMetric':
         """Create from dictionary"""
         return cls(
             metric_id=data['METRIC_ID'],
@@ -255,7 +255,7 @@ class Alert:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'ALERT_ID': self.alert_id,
@@ -274,7 +274,7 @@ class Alert:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'Alert':
+    def from_dict(cls, data: Dict[str, Any]) -> 'Alert':
         """Create from dictionary"""
         return cls(
             alert_id=data['ALERT_ID'],
@@ -348,7 +348,7 @@ class AnomalyDetection:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
         return {
             'ANOMALY_ID': self.anomaly_id,
@@ -363,7 +363,7 @@ class AnomalyDetection:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'AnomalyDetection':
+    def from_dict(cls, data: Dict[str, Any]) -> 'AnomalyDetection':
         """Create from dictionary"""
         return cls(
             anomaly_id=data['ANOMALY_ID'],

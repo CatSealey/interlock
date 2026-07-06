@@ -29,25 +29,25 @@ from tests.mocks.mock_validators import (
 # =========================================================================
 
 @pytest.fixture
-def rls_policy_builder():
+def rls_policy_builder() -> RLSPolicyBuilder:
     """Provide RLS policy builder."""
     return RLSPolicyBuilder()
 
 
 @pytest.fixture
-def cls_policy_builder():
+def cls_policy_builder() -> CLSPolicyBuilder:
     """Provide CLS policy builder."""
     return CLSPolicyBuilder()
 
 
 @pytest.fixture
-def rbac_role_builder():
+def rbac_role_builder() -> RBACRoleBuilder:
     """Provide RBAC role builder."""
     return RBACRoleBuilder()
 
 
 @pytest.fixture
-def sod_constraint_builder():
+def sod_constraint_builder() -> SoDConstraintBuilder:
     """Provide SoD constraint builder."""
     return SoDConstraintBuilder()
 

@@ -22,7 +22,7 @@ class DataGovernanceService:
         quality_repo: QualityMetricRepository,
         validator: DataGovernanceValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.asset_repo = asset_repo
         self.lineage_repo = lineage_repo
         self.classification_repo = classification_repo

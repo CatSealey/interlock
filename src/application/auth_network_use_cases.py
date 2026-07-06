@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.common import Result
 from src.domain.contracts.auth_network import (
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
@@ -107,7 +106,7 @@ class GetComplianceRulesResponse:
 class CreateNetworkPolicyUseCase:
     """Use case for creating a network security policy"""
 
-    def __init__(self, service: AuthNetworkSecurityService):
+    def __init__(self, service: AuthNetworkSecurityService) -> None:
         self.service = service
 
     def execute(
@@ -163,7 +162,7 @@ class CreateNetworkPolicyUseCase:
 class CreateAuthenticationPolicyUseCase:
     """Use case for creating an authentication policy"""
 
-    def __init__(self, service: AuthNetworkSecurityService):
+    def __init__(self, service: AuthNetworkSecurityService) -> None:
         self.service = service
 
     def execute(
@@ -220,7 +219,7 @@ class CreateAuthenticationPolicyUseCase:
 class ValidateComplianceUseCase:
     """Use case for validating compliance against a framework"""
 
-    def __init__(self, service: AuthNetworkSecurityService):
+    def __init__(self, service: AuthNetworkSecurityService) -> None:
         self.service = service
 
     def execute(
@@ -265,7 +264,7 @@ class ValidateComplianceUseCase:
 class GetComplianceRulesUseCase:
     """Use case for retrieving compliance rules for a framework"""
 
-    def __init__(self, service: AuthNetworkSecurityService):
+    def __init__(self, service: AuthNetworkSecurityService) -> None:
         self.service = service
 
     def execute(

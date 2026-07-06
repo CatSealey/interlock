@@ -23,7 +23,7 @@ class RLSService:
         assignment_repository: RLSAssignmentRepository,
         validator: RLSValidator,
         audit_logger: AuditLogger,
-    ):
+    ) -> None:
         self.policy_repo = policy_repository
         self.assignment_repo = assignment_repository
         self.validator = validator

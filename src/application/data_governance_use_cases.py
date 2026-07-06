@@ -3,8 +3,7 @@
 from dataclasses import dataclass
 from typing import Optional, List
 from uuid import uuid4
-from src.domain.contracts.common import Result
-from src.domain.contracts.data_governance import AssetDTO, LineageDTO, ClassificationDTO, QualityMetricDTO
+from src.domain.contracts.data_governance import AssetDTO, QualityMetricDTO
 from src.domain.data_governance.services import DataGovernanceService
 
 
@@ -87,7 +86,7 @@ class RecordQualityMetricResponse:
 class RegisterAssetUseCase:
     """Use case for registering data assets"""
 
-    def __init__(self, service: DataGovernanceService):
+    def __init__(self, service: DataGovernanceService) -> None:
         self.service = service
 
     def execute(self, request: RegisterAssetRequest) -> RegisterAssetResponse:
@@ -120,32 +119,34 @@ class RegisterAssetUseCase:
             # Execute business logic
             result = self.service.register_asset(asset)
 
-            if result.is_success():
+            if result and result.is_success() and result.value is not None:
+                asset_value = result.value
                 return RegisterAssetResponse(
                     success=True,
-                    asset_id=result.value.asset_id,
+                    asset_id=asset_value.asset_id,
                     asset=AssetDTO(
-                        asset_id=result.value.asset_id,
-                        asset_name=result.value.asset_name,
-                        asset_type=result.value.asset_type,
-                        classification=result.value.classification,
-                        owner=result.value.owner,
-                        description=result.value.description,
-                        tags=result.value.tags,
-                        steward_email=result.value.steward_email,
+                        asset_id=asset_value.asset_id,
+                        asset_name=asset_value.asset_name,
+                        asset_type=asset_value.asset_type,
+                        classification=asset_value.classification,
+                        owner=asset_value.owner,
+                        description=asset_value.description,
+                        tags=asset_value.tags,
+                        steward_email=asset_value.steward_email,
                     ),
                 )
             else:
-                return RegisterAssetResponse(success=False, errors=result.errors)
+                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                return RegisterAssetResponse(success=False, errors=error_list)
 
-        except Exception as e:
-            return RegisterAssetResponse(success=False, errors=[f"Unexpected error: {str(e)}"])
+        except Exception:
+            return RegisterAssetResponse(success=False, errors=[f"Unexpected error occurred"])
 
 
 class TrackLineageUseCase:
     """Use case for tracking data lineage"""
 
-    def __init__(self, service: DataGovernanceService):
+    def __init__(self, service: DataGovernanceService) -> None:
         self.service = service
 
     def execute(self, request: TrackLineageRequest) -> TrackLineageResponse:
@@ -173,22 +174,23 @@ class TrackLineageUseCase:
             # Execute business logic
             result = self.service.track_lineage(lineage)
 
-            if result.is_success():
+            if result and result.is_success() and result.value is not None:
                 return TrackLineageResponse(
                     success=True,
                     lineage_id=result.value.lineage_id,
                 )
             else:
-                return TrackLineageResponse(success=False, errors=result.errors)
+                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                return TrackLineageResponse(success=False, errors=error_list)
 
-        except Exception as e:
-            return TrackLineageResponse(success=False, errors=[f"Unexpected error: {str(e)}"])
+        except Exception:
+            return TrackLineageResponse(success=False, errors=[f"Unexpected error occurred"])
 
 
 class RecordQualityMetricUseCase:
     """Use case for recording quality metrics"""
 
-    def __init__(self, service: DataGovernanceService):
+    def __init__(self, service: DataGovernanceService) -> None:
         self.service = service
 
     def execute(self, request: RecordQualityMetricRequest) -> RecordQualityMetricResponse:
@@ -217,22 +219,23 @@ class RecordQualityMetricUseCase:
             # Execute business logic
             result = self.service.record_quality_metric(metric)
 
-            if result.is_success():
+            if result and result.is_success() and result.value is not None:
                 return RecordQualityMetricResponse(
                     success=True,
                     metric_id=result.value.metric_id,
                 )
             else:
-                return RecordQualityMetricResponse(success=False, errors=result.errors)
+                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                return RecordQualityMetricResponse(success=False, errors=error_list)
 
-        except Exception as e:
-            return RecordQualityMetricResponse(success=False, errors=[f"Unexpected error: {str(e)}"])
+        except Exception:
+            return RecordQualityMetricResponse(success=False, errors=[f"Unexpected error occurred"])
 
 
 class ListAssetsUseCase:
     """Use case for listing all data assets"""
 
-    def __init__(self, service: DataGovernanceService):
+    def __init__(self, service: DataGovernanceService) -> None:
         self.service = service
 
     def execute(self) -> List[AssetDTO]:
@@ -254,14 +257,14 @@ class ListAssetsUseCase:
                 )
                 for a in assets
             ]
-        except Exception as e:
+        except Exception:
             return []
 
 
 class GetAssetQualityUseCase:
     """Use case for retrieving asset quality metrics"""
 
-    def __init__(self, service: DataGovernanceService):
+    def __init__(self, service: DataGovernanceService) -> None:
         self.service = service
 
     def execute(self, asset_id: str) -> List[QualityMetricDTO]:
@@ -281,5 +284,5 @@ class GetAssetQualityUseCase:
                 )
                 for m in metrics
             ]
-        except Exception as e:
+        except Exception:
             return []

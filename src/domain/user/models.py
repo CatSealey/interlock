@@ -1,8 +1,8 @@
 """User Management Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List
-from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional
+from datetime import datetime
 from enum import Enum
 
 
@@ -68,7 +68,7 @@ class UserDefinition:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'user_name': self.user_name,
@@ -85,7 +85,7 @@ class UserDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'UserDefinition':
+    def from_dict(cls, data: Dict[str, Any]) -> 'UserDefinition':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
@@ -147,7 +147,7 @@ class AuthenticationPolicy:
 
         return errors
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'policy_id': self.policy_id,
@@ -163,7 +163,7 @@ class AuthenticationPolicy:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> 'AuthenticationPolicy':
+    def from_dict(cls, data: Dict[str, Any]) -> 'AuthenticationPolicy':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):

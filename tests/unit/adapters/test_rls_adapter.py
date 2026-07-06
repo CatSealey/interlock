@@ -1,11 +1,17 @@
 """Unit tests for RLS adapter - API endpoint integration."""
 
+from typing import Any
 import pytest
 from src.domain_services.rls_adapter import RLSServiceAdapter
 
 
 @pytest.fixture
-def rls_adapter(rls_policy_repo, rls_assignment_repo, rls_validator, audit_logger):
+def rls_adapter(
+    rls_policy_repo: Any,
+    rls_assignment_repo: Any,
+    rls_validator: Any,
+    audit_logger: Any,
+) -> RLSServiceAdapter:
     """Create RLS adapter with mocked dependencies."""
     adapter = RLSServiceAdapter(db=None, connector_id=1, workspace_id=1)
     # Wire up mocks to service
@@ -19,13 +25,13 @@ def rls_adapter(rls_policy_repo, rls_assignment_repo, rls_validator, audit_logge
 class TestRLSAdapterBasic:
     """Tests for basic RLS adapter functionality."""
 
-    def test_adapter_creation(self, rls_adapter):
+    def test_adapter_creation(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test adapter is properly initialized."""
         assert rls_adapter is not None
         assert rls_adapter.connector_id == 1
         assert rls_adapter.workspace_id == 1
 
-    def test_validate_policy(self, rls_adapter, rls_validator):
+    def test_validate_policy(self, rls_adapter: RLSServiceAdapter, rls_validator: Any) -> None:
         """Test policy validation."""
         rls_validator.set_validation_result(True)
         policy_data = {
@@ -43,7 +49,7 @@ class TestRLSAdapterBasic:
 class TestRLSAdapterMultiRole:
     """Tests for multi-role endpoint support - NEW FUNCTIONALITY."""
 
-    def test_add_role_to_policy_success(self, rls_adapter, audit_logger):
+    def test_add_role_to_policy_success(self, rls_adapter: RLSServiceAdapter, audit_logger: Any) -> None:
         """Test adding role to policy via adapter."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -68,7 +74,7 @@ class TestRLSAdapterMultiRole:
         assert "ANALYST" in result["policy"]["roles"]
         assert audit_logger.was_called("log_success")
 
-    def test_add_multiple_roles(self, rls_adapter):
+    def test_add_multiple_roles(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test adding multiple roles to policy."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -89,7 +95,7 @@ class TestRLSAdapterMultiRole:
         assert result2["success"] is True
         assert "MANAGER" in result2["policy"]["roles"]
 
-    def test_add_role_policy_not_found(self, rls_adapter):
+    def test_add_role_policy_not_found(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test adding role to non-existent policy fails."""
         result = rls_adapter.add_role_to_policy(
             policy_name="NONEXISTENT",
@@ -99,7 +105,7 @@ class TestRLSAdapterMultiRole:
         assert result["success"] is False
         assert "error" in result
 
-    def test_add_duplicate_role_fails(self, rls_adapter):
+    def test_add_duplicate_role_fails(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test adding same role twice fails."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -121,7 +127,7 @@ class TestRLSAdapterMultiRole:
         assert result["success"] is False
         assert "already in policy" in result.get("error", "").lower()
 
-    def test_remove_role_from_policy(self, rls_adapter, audit_logger):
+    def test_remove_role_from_policy(self, rls_adapter: RLSServiceAdapter, audit_logger: Any) -> None:
         """Test removing role from policy via adapter."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -145,7 +151,7 @@ class TestRLSAdapterMultiRole:
         assert "MANAGER" in result["policy"]["roles"]
         assert audit_logger.was_called("log_success")
 
-    def test_remove_nonexistent_role_fails(self, rls_adapter):
+    def test_remove_nonexistent_role_fails(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test removing role that doesn't exist fails."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -170,7 +176,7 @@ class TestRLSAdapterMultiRole:
 class TestRLSAdapterMultiFilter:
     """Tests for multi-filter endpoint support - NEW FUNCTIONALITY."""
 
-    def test_add_filter_to_policy(self, rls_adapter, audit_logger):
+    def test_add_filter_to_policy(self, rls_adapter: RLSServiceAdapter, audit_logger: Any) -> None:
         """Test adding column filter to policy."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -195,7 +201,7 @@ class TestRLSAdapterMultiFilter:
         assert len(result["policy"]["column_filters"]) == 1
         assert audit_logger.was_called("log_success")
 
-    def test_add_multiple_filters(self, rls_adapter):
+    def test_add_multiple_filters(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test adding multiple filters to policy."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -217,7 +223,7 @@ class TestRLSAdapterMultiFilter:
         assert result2["success"] is True
         assert len(result2["policy"]["column_filters"]) == 2
 
-    def test_add_filter_different_operators(self, rls_adapter):
+    def test_add_filter_different_operators(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test adding filters with different operators."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -242,7 +248,7 @@ class TestRLSAdapterMultiFilter:
             )
             assert result["success"] is True
 
-    def test_remove_filter_from_policy(self, rls_adapter, audit_logger):
+    def test_remove_filter_from_policy(self, rls_adapter: RLSServiceAdapter, audit_logger: Any) -> None:
         """Test removing filter from policy."""
         from src.domain.contracts.rls import RLSPolicyDTO
         from src.domain.rls.models import ColumnFilter
@@ -269,7 +275,7 @@ class TestRLSAdapterMultiFilter:
         assert len(result["policy"]["column_filters"]) == 1
         assert audit_logger.was_called("log_success")
 
-    def test_remove_nonexistent_filter_fails(self, rls_adapter):
+    def test_remove_nonexistent_filter_fails(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test removing filter that doesn't exist fails."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
@@ -294,7 +300,7 @@ class TestRLSAdapterMultiFilter:
 class TestRLSAdapterCombined:
     """Tests for combined role and filter operations."""
 
-    def test_policy_with_multiple_roles_and_filters(self, rls_adapter):
+    def test_policy_with_multiple_roles_and_filters(self, rls_adapter: RLSServiceAdapter) -> None:
         """Test creating policy with both multiple roles and filters."""
         from src.domain.contracts.rls import RLSPolicyDTO
 
