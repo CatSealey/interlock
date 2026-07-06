@@ -44,7 +44,7 @@ if is_mock_mode_enabled():
     st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Guide toggle button
-if st.button("📖 Guide", use_container_width=False, key="guide_btn"):
+if st.button("📖 Guide", width='content', key="guide_btn"):
     st.session_state.show_rbac_guide = not st.session_state.get("show_rbac_guide", False)
 
 # Create layout with guide on right if enabled

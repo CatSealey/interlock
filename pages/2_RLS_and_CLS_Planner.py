@@ -556,7 +556,7 @@ if is_mock_mode_enabled() and not st.session_state.get("mock_data_initialized"):
     st.session_state.mock_data_initialized = True
 
 # Guide toggle button
-if st.button("📖 Guide", use_container_width=False, key="guide_btn"):
+if st.button("📖 Guide", width='content', key="guide_btn"):
     st.session_state.show_guide = not st.session_state.get("show_guide", False)
 
 show_guide = st.session_state.get("show_guide", False)
@@ -669,7 +669,7 @@ with main_col:
                 )
 
                 st.divider()
-                submitted = st.form_submit_button("✅ Create RLS Policy", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create RLS Policy", width='stretch')
 
                 if submitted:
                     if all([policy_name, target_table, filter_column, roles_list]):
@@ -793,7 +793,7 @@ ADD ROW ACCESS POLICY {} ON ({});
                         st.subheader("Actions")
 
                         # Toggle enable/disable
-                        if st.button("🔀 Toggle Status", key=f"toggle_{rls_id}", use_container_width=True):
+                        if st.button("🔀 Toggle Status", key=f"toggle_{rls_id}", width='stretch'):
                             st.session_state.rls_policies[rls_id]['is_active'] = not st.session_state.rls_policies[rls_id]['is_active']
                             new_state = "ACTIVE" if st.session_state.rls_policies[rls_id]['is_active'] else "DISABLED"
                             st.session_state.rls_policies[rls_id]['workflow_state'] = new_state
@@ -807,11 +807,11 @@ ADD ROW ACCESS POLICY {} ON ({});
                             st.rerun()
 
                         # Edit button
-                        if st.button("✏️ Edit", key=f"edit_{rls_id}", use_container_width=True):
+                        if st.button("✏️ Edit", key=f"edit_{rls_id}", width='stretch'):
                             st.session_state[f"edit_rls_{rls_id}"] = True
 
                         # Clone button
-                        if st.button("📋 Clone", key=f"clone_{rls_id}", use_container_width=True):
+                        if st.button("📋 Clone", key=f"clone_{rls_id}", width='stretch'):
                             # Create a copy with new name
                             clone_id = f"rls_{uuid4().hex[:12]}"
                             cloned_policy = policy.copy()
@@ -830,12 +830,12 @@ ADD ROW ACCESS POLICY {} ON ({});
                             st.rerun()
 
                         # Delete button
-                        if st.button("🗑️ Delete", key=f"delete_{rls_id}", use_container_width=True):
+                        if st.button("🗑️ Delete", key=f"delete_{rls_id}", width='stretch'):
                             st.session_state[f"confirm_delete_rls_{rls_id}"] = True
 
                         # Approval workflow
                         if policy['workflow_state'] == "PENDING_APPROVAL":
-                            if st.button("✅ Approve", key=f"approve_{rls_id}", use_container_width=True):
+                            if st.button("✅ Approve", key=f"approve_{rls_id}", width='stretch'):
                                 st.session_state.rls_policies[rls_id]['workflow_state'] = "ACTIVE"
                                 st.session_state.rls_policies[rls_id]['is_active'] = True
                                 st.session_state.rls_policies[rls_id]['approved_by'] = "current_user"
@@ -856,7 +856,7 @@ ADD ROW ACCESS POLICY {} ON ({});
                         col_del_a, col_del_b = st.columns(2)
 
                         with col_del_a:
-                            if st.button("🗑️ Yes, Delete", key=f"confirm_del_{rls_id}", use_container_width=True):
+                            if st.button("🗑️ Yes, Delete", key=f"confirm_del_{rls_id}", width='stretch'):
                                 del st.session_state.rls_policies[rls_id]
                                 st.session_state.audit_log.append({
                                     "timestamp": datetime.now().isoformat(),
@@ -869,7 +869,7 @@ ADD ROW ACCESS POLICY {} ON ({});
                                 st.rerun()
 
                         with col_del_b:
-                            if st.button("❌ Cancel", key=f"cancel_del_{rls_id}", use_container_width=True):
+                            if st.button("❌ Cancel", key=f"cancel_del_{rls_id}", width='stretch'):
                                 st.session_state[f"confirm_delete_rls_{rls_id}"] = False
                                 st.rerun()
 
@@ -891,7 +891,7 @@ ADD ROW ACCESS POLICY {} ON ({});
 
                             col_save, col_cancel = st.columns(2)
                             with col_save:
-                                if st.form_submit_button("✅ Save Changes", use_container_width=True):
+                                if st.form_submit_button("✅ Save Changes", width='stretch'):
                                     st.session_state.rls_policies[rls_id]['policy_name'] = edit_name
                                     st.session_state.rls_policies[rls_id]['filter_column'] = edit_filter_col
                                     st.session_state.rls_policies[rls_id]['filter_value'] = edit_filter_val
@@ -909,7 +909,7 @@ ADD ROW ACCESS POLICY {} ON ({});
                                     st.rerun()
 
                             with col_cancel:
-                                if st.form_submit_button("❌ Cancel", use_container_width=True):
+                                if st.form_submit_button("❌ Cancel", width='stretch'):
                                     st.session_state[f"edit_rls_{rls_id}"] = False
                                     st.rerun()
 
@@ -1058,7 +1058,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                         st.code(perm_sql, language="sql")
 
                 st.divider()
-                submitted = st.form_submit_button("✅ Add Column with Protection", use_container_width=True)
+                submitted = st.form_submit_button("✅ Add Column with Protection", width='stretch')
 
                 if submitted:
                     if column_name and column_table:
@@ -1176,14 +1176,14 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                             col_btn_a, col_btn_b, col_btn_c = st.columns(3)
                             with col_btn_a:
-                                if st.button("🔀 Toggle", key=f"toggle_col_{col_id}", use_container_width=True):
+                                if st.button("🔀 Toggle", key=f"toggle_col_{col_id}", width='stretch'):
                                     st.session_state.cls_columns[col_id]['is_active'] = not st.session_state.cls_columns[col_id]['is_active']
                                     st.rerun()
                             with col_btn_b:
-                                if st.button("✏️ Edit", key=f"edit_col_{col_id}", use_container_width=True):
+                                if st.button("✏️ Edit", key=f"edit_col_{col_id}", width='stretch'):
                                     st.session_state[f"edit_col_{col_id}"] = True
                             with col_btn_c:
-                                if st.button("🗑️ Delete", key=f"del_col_{col_id}", use_container_width=True):
+                                if st.button("🗑️ Delete", key=f"del_col_{col_id}", width='stretch'):
                                     st.session_state[f"del_col_{col_id}"] = True
 
                         # Edit mode
@@ -1200,7 +1200,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                                 col_save, col_cancel = st.columns(2)
                                 with col_save:
-                                    if st.form_submit_button("✅ Save", use_container_width=True):
+                                    if st.form_submit_button("✅ Save", width='stretch'):
                                         st.session_state.cls_columns[col_id]['sensitivity_level'] = new_sensitivity
                                         st.session_state.cls_columns[col_id]['description'] = new_description
                                         st.session_state[f"edit_col_{col_id}"] = False
@@ -1213,7 +1213,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                         })
                                         st.rerun()
                                 with col_cancel:
-                                    if st.form_submit_button("❌ Cancel", use_container_width=True):
+                                    if st.form_submit_button("❌ Cancel", width='stretch'):
                                         st.session_state[f"edit_col_{col_id}"] = False
                                         st.rerun()
 
@@ -1230,7 +1230,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                             col_del_a, col_del_b = st.columns(2)
                             with col_del_a:
-                                if st.button("🗑️ Yes, Delete All", key=f"confirm_del_col_{col_id}", use_container_width=True):
+                                if st.button("🗑️ Yes, Delete All", key=f"confirm_del_col_{col_id}", width='stretch'):
                                     # Delete column
                                     del st.session_state.cls_columns[col_id]
                                     # Delete dependent rules
@@ -1250,7 +1250,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                     st.success("✅ Column and all related configurations deleted")
                                     st.rerun()
                             with col_del_b:
-                                if st.button("❌ Cancel", key=f"cancel_del_col_{col_id}", use_container_width=True):
+                                if st.button("❌ Cancel", key=f"cancel_del_col_{col_id}", width='stretch'):
                                     st.session_state[f"del_col_{col_id}"] = False
                                     st.rerun()
 
@@ -1280,10 +1280,10 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                 with col_rule_b:
                                     col_rule_btn_a, col_rule_btn_b = st.columns(2)
                                     with col_rule_btn_a:
-                                        if st.button("✏️ Edit Rule", key=f"edit_rule_{rule['rule_id']}", use_container_width=True):
+                                        if st.button("✏️ Edit Rule", key=f"edit_rule_{rule['rule_id']}", width='stretch'):
                                             st.session_state[f"edit_rule_{rule['rule_id']}"] = True
                                     with col_rule_btn_b:
-                                        if st.button("🗑️ Delete Rule", key=f"del_rule_{rule['rule_id']}", use_container_width=True):
+                                        if st.button("🗑️ Delete Rule", key=f"del_rule_{rule['rule_id']}", width='stretch'):
                                             st.session_state[f"del_rule_{rule['rule_id']}"] = True
 
                                 # Edit rule form
@@ -1298,7 +1298,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                                         col_rule_save, col_rule_cancel = st.columns(2)
                                         with col_rule_save:
-                                            if st.form_submit_button("✅ Save", use_container_width=True):
+                                            if st.form_submit_button("✅ Save", width='stretch'):
                                                 st.session_state.cls_rules[rule['rule_id']]['strategy'] = new_strategy
                                                 st.session_state.cls_rules[rule['rule_id']]['description'] = new_rule_desc
                                                 st.session_state[f"edit_rule_{rule['rule_id']}"] = False
@@ -1311,7 +1311,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                                 })
                                                 st.rerun()
                                         with col_rule_cancel:
-                                            if st.form_submit_button("❌ Cancel", use_container_width=True):
+                                            if st.form_submit_button("❌ Cancel", width='stretch'):
                                                 st.session_state[f"edit_rule_{rule['rule_id']}"] = False
                                                 st.rerun()
 
@@ -1321,7 +1321,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                     st.warning("⚠️ Delete Masking Rule?")
                                     col_del_rule_a, col_del_rule_b = st.columns(2)
                                     with col_del_rule_a:
-                                        if st.button("🗑️ Yes, Delete", key=f"confirm_del_rule_{rule['rule_id']}", use_container_width=True):
+                                        if st.button("🗑️ Yes, Delete", key=f"confirm_del_rule_{rule['rule_id']}", width='stretch'):
                                             del st.session_state.cls_rules[rule['rule_id']]
                                             st.session_state.audit_log.append({
                                                 "timestamp": datetime.now().isoformat(),
@@ -1332,7 +1332,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                             })
                                             st.rerun()
                                     with col_del_rule_b:
-                                        if st.button("❌ Cancel", key=f"cancel_del_rule_{rule['rule_id']}", use_container_width=True):
+                                        if st.button("❌ Cancel", key=f"cancel_del_rule_{rule['rule_id']}", width='stretch'):
                                             st.session_state[f"del_rule_{rule['rule_id']}"] = False
                                             st.rerun()
 
@@ -1375,10 +1375,10 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                     with col_perm_b:
                                         col_perm_btn_a, col_perm_btn_b = st.columns(2)
                                         with col_perm_btn_a:
-                                            if st.button("✏️ Edit", key=f"edit_perm_{perm['perm_id']}", use_container_width=True):
+                                            if st.button("✏️ Edit", key=f"edit_perm_{perm['perm_id']}", width='stretch'):
                                                 st.session_state[f"edit_perm_{perm['perm_id']}"] = True
                                         with col_perm_btn_b:
-                                            if st.button("🔐 Revoke", key=f"revoke_perm_{perm['perm_id']}", use_container_width=True):
+                                            if st.button("🔐 Revoke", key=f"revoke_perm_{perm['perm_id']}", width='stretch'):
                                                 st.session_state[f"revoke_perm_{perm['perm_id']}"] = True
 
                                     # Edit permission
@@ -1393,7 +1393,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                                             col_perm_save, col_perm_cancel = st.columns(2)
                                             with col_perm_save:
-                                                if st.form_submit_button("✅ Save", use_container_width=True):
+                                                if st.form_submit_button("✅ Save", width='stretch'):
                                                     st.session_state.cls_permissions[perm['perm_id']]['permission_type'] = new_perm_type
                                                     st.session_state.cls_permissions[perm['perm_id']]['reason'] = new_reason
                                                     st.session_state[f"edit_perm_{perm['perm_id']}"] = False
@@ -1406,7 +1406,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                                     })
                                                     st.rerun()
                                             with col_perm_cancel:
-                                                if st.form_submit_button("❌ Cancel", use_container_width=True):
+                                                if st.form_submit_button("❌ Cancel", width='stretch'):
                                                     st.session_state[f"edit_perm_{perm['perm_id']}"] = False
                                                     st.rerun()
 
@@ -1416,7 +1416,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                         st.warning(f"⚠️ Revoke permission for {perm['grantee_name']}?")
                                         col_revoke_a, col_revoke_b = st.columns(2)
                                         with col_revoke_a:
-                                            if st.button("🔐 Yes, Revoke", key=f"confirm_revoke_{perm['perm_id']}", use_container_width=True):
+                                            if st.button("🔐 Yes, Revoke", key=f"confirm_revoke_{perm['perm_id']}", width='stretch'):
                                                 del st.session_state.cls_permissions[perm['perm_id']]
                                                 st.session_state.audit_log.append({
                                                     "timestamp": datetime.now().isoformat(),
@@ -1427,12 +1427,12 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                                 })
                                                 st.rerun()
                                         with col_revoke_b:
-                                            if st.button("❌ Cancel", key=f"cancel_revoke_{perm['perm_id']}", use_container_width=True):
+                                            if st.button("❌ Cancel", key=f"cancel_revoke_{perm['perm_id']}", width='stretch'):
                                                 st.session_state[f"revoke_perm_{perm['perm_id']}"] = False
                                                 st.rerun()
 
                         # Add new permission button
-                        if st.button("➕ Add Permission", key=f"add_perm_{col_id}", use_container_width=True):
+                        if st.button("➕ Add Permission", key=f"add_perm_{col_id}", width='stretch'):
                             st.session_state[f"new_perm_{col_id}"] = True
 
                         # New permission form
@@ -1455,7 +1455,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                                 col_new_save, col_new_cancel = st.columns(2)
                                 with col_new_save:
-                                    if st.form_submit_button("✅ Grant", use_container_width=True):
+                                    if st.form_submit_button("✅ Grant", width='stretch'):
                                         if new_grantee:
                                             new_perm_id = f"perm_{uuid4().hex[:12]}"
                                             st.session_state.cls_permissions[new_perm_id] = {
@@ -1483,7 +1483,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                         else:
                                             st.error("Grantee name is required")
                                 with col_new_cancel:
-                                    if st.form_submit_button("❌ Cancel", use_container_width=True):
+                                    if st.form_submit_button("❌ Cancel", width='stretch'):
                                         st.session_state[f"new_perm_{col_id}"] = False
                                         st.rerun()
 
@@ -1526,7 +1526,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                     options=list(WORKFLOW_STATES.keys()),
                     format_func=lambda x: WORKFLOW_STATES[x])
 
-                if st.form_submit_button("✅ Enable Tag-Based Rule", use_container_width=True):
+                if st.form_submit_button("✅ Enable Tag-Based Rule", width='stretch'):
                     if tag_name and tag_value:
                         tag_id = f"tag_{uuid4().hex[:12]}"
                         st.session_state.tag_rules[tag_id] = {
@@ -1575,14 +1575,14 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                         with col_tag_b:
                             col_tag_btn_a, col_tag_btn_b, col_tag_btn_c = st.columns(3)
                             with col_tag_btn_a:
-                                if st.button("🔀 Toggle", key=f"toggle_tag_{tag_id}", use_container_width=True):
+                                if st.button("🔀 Toggle", key=f"toggle_tag_{tag_id}", width='stretch'):
                                     st.session_state.tag_rules[tag_id]['is_active'] = not st.session_state.tag_rules[tag_id]['is_active']
                                     st.rerun()
                             with col_tag_btn_b:
-                                if st.button("✏️ Edit", key=f"edit_tag_{tag_id}", use_container_width=True):
+                                if st.button("✏️ Edit", key=f"edit_tag_{tag_id}", width='stretch'):
                                     st.session_state[f"edit_tag_{tag_id}"] = True
                             with col_tag_btn_c:
-                                if st.button("🗑️ Delete", key=f"del_tag_{tag_id}", use_container_width=True):
+                                if st.button("🗑️ Delete", key=f"del_tag_{tag_id}", width='stretch'):
                                     st.session_state[f"del_tag_{tag_id}"] = True
 
                         # Edit mode
@@ -1597,13 +1597,13 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                                 col_tag_save, col_tag_cancel = st.columns(2)
                                 with col_tag_save:
-                                    if st.form_submit_button("✅ Save", use_container_width=True):
+                                    if st.form_submit_button("✅ Save", width='stretch'):
                                         st.session_state.tag_rules[tag_id]['masking_strategy'] = edit_tag_strategy
                                         st.session_state.tag_rules[tag_id]['description'] = edit_tag_desc
                                         st.session_state[f"edit_tag_{tag_id}"] = False
                                         st.rerun()
                                 with col_tag_cancel:
-                                    if st.form_submit_button("❌ Cancel", use_container_width=True):
+                                    if st.form_submit_button("❌ Cancel", width='stretch'):
                                         st.session_state[f"edit_tag_{tag_id}"] = False
                                         st.rerun()
 
@@ -1613,7 +1613,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                             st.warning("⚠️ Delete this tag rule?")
                             col_tag_del_a, col_tag_del_b = st.columns(2)
                             with col_tag_del_a:
-                                if st.button("🗑️ Yes, Delete", key=f"confirm_del_tag_{tag_id}", use_container_width=True):
+                                if st.button("🗑️ Yes, Delete", key=f"confirm_del_tag_{tag_id}", width='stretch'):
                                     del st.session_state.tag_rules[tag_id]
                                     st.session_state.audit_log.append({
                                         "timestamp": datetime.now().isoformat(),
@@ -1624,7 +1624,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                                     })
                                     st.rerun()
                             with col_tag_del_b:
-                                if st.button("❌ Cancel", key=f"cancel_del_tag_{tag_id}", use_container_width=True):
+                                if st.button("❌ Cancel", key=f"cancel_del_tag_{tag_id}", width='stretch'):
                                     st.session_state[f"del_tag_{tag_id}"] = False
                                     st.rerun()
             else:
@@ -1892,7 +1892,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
                     }
                     for log in reversed(st.session_state.audit_log[-50:])
                 ])
-                st.dataframe(audit_df, use_container_width=True)
+                st.dataframe(audit_df, width='stretch')
             else:
                 st.info("ℹ️ No audit log entries yet")
 
@@ -1924,7 +1924,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                     if complexity_data:
                         df_complexity = pd.DataFrame(complexity_data)
-                        st.dataframe(df_complexity, use_container_width=True)
+                        st.dataframe(df_complexity, width='stretch')
 
                         st.divider()
                         avg_complexity = df_complexity['Complexity'].mean()
@@ -1976,7 +1976,7 @@ ADD MASKING POLICY {policy_name} ON ({column_name});
 
                 export_format = st.radio("Export Format", options=["JSON", "SQL"], horizontal=True, key="export_fmt")
 
-                if st.button("📥 Export", use_container_width=True, key="export_btn"):
+                if st.button("📥 Export", width='stretch', key="export_btn"):
                     if export_format == "JSON":
                         export_content = export_policies_as_json()
                         filename = f"rls_cls_policies_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
@@ -2043,7 +2043,7 @@ CREATE OR REPLACE ROW ACCESS POLICY {policy['policy_name']} AS (
             st.header("🔍 Auto-Discovery")
             st.write("Scan tables for untagged columns and apply security recommendations")
 
-            if st.button("🔎 Scan for Untagged Columns", use_container_width=True, key="discovery_btn"):
+            if st.button("🔎 Scan for Untagged Columns", width='stretch', key="discovery_btn"):
                 with st.spinner("Scanning tables..."):
                     discoveries = [
                         {
@@ -2093,12 +2093,12 @@ CREATE OR REPLACE ROW ACCESS POLICY {policy['policy_name']} AS (
                     })
 
                 df_discoveries = pd.DataFrame(discovery_data)
-                st.dataframe(df_discoveries, use_container_width=True)
+                st.dataframe(df_discoveries, width='stretch')
 
                 st.divider()
                 st.caption("**Apply Recommendations**")
 
-                if st.button("✅ Apply All Recommendations", use_container_width=True, key="apply_discovery"):
+                if st.button("✅ Apply All Recommendations", width='stretch', key="apply_discovery"):
                     for disc in discoveries:
                         col_id = f"col_{uuid4().hex[:12]}"
 
@@ -2193,7 +2193,7 @@ CREATE OR REPLACE ROW ACCESS POLICY {policy['policy_name']} AS (
                 st.write("")
                 st.caption("**Export Report**")
 
-                if st.button("📥 Generate JSON Report", use_container_width=True, key="gen_report"):
+                if st.button("📥 Generate JSON Report", width='stretch', key="gen_report"):
                     report_content = json.dumps(report, indent=2)
                     filename = f"compliance_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
 
