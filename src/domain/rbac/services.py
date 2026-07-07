@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO
+from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RBACExecutionGateway
 
 
 class RBACService:
@@ -18,11 +18,13 @@ class RBACService:
         binding_repository: RoleBindingRepository,
         validator: RoleValidator,
         audit_logger: AuditLogger,
+        executor: Optional[RBACExecutionGateway] = None,
     ) -> None:
         self.role_repo = role_repository
         self.binding_repo = binding_repository
         self.validator = validator
         self.audit = audit_logger
+        self.executor = executor
 
     # ============================================================================
     # ROLE MANAGEMENT
@@ -50,6 +52,22 @@ class RBACService:
             error_msg = f"Failed to save role: {str(e)}"
             self.audit.log_failure("CREATE_ROLE", role_def.role_name, [error_msg])
             return Result.fail([error_msg])
+
+        # Step 2b: Execute in Snowflake (if executor available)
+        if self.executor:
+            try:
+                success = self.executor.create_account_role(
+                    role_name=role_def.role_name,
+                    comment=f"InterLock managed role - {role_def.role_scope}"
+                )
+                if not success:
+                    error_msg = f"Failed to create role in Snowflake"
+                    self.audit.log_failure("CREATE_ROLE_SNOWFLAKE", role_def.role_name, [error_msg])
+                    return Result.fail([error_msg])
+            except Exception as e:
+                error_msg = f"Failed to execute role creation in Snowflake: {str(e)}"
+                self.audit.log_failure("CREATE_ROLE_SNOWFLAKE", role_def.role_name, [error_msg])
+                return Result.fail([error_msg])
 
         # Step 3: Audit
         self.audit.log_success("CREATE_ROLE", role_def.role_name, {
@@ -142,6 +160,31 @@ class RBACService:
             self.audit.log_failure("GRANT_ROLE", binding_def.role_name, [msg])
             return Result.fail([msg])
 
+        # Step 3b: Execute in Snowflake (if executor available)
+        if self.executor:
+            try:
+                if binding_def.grantee_type == "USER":
+                    success = self.executor.grant_role_to_user(
+                        role_name=binding_def.role_name,
+                        user_name=binding_def.grantee_name,
+                    )
+                elif binding_def.grantee_type == "ROLE":
+                    success = self.executor.grant_role_to_role(
+                        parent_role=binding_def.grantee_name,
+                        child_role=binding_def.role_name,
+                    )
+                else:
+                    success = False
+
+                if not success:
+                    msg = f"Failed to grant role in Snowflake"
+                    self.audit.log_failure("GRANT_ROLE_SNOWFLAKE", binding_def.role_name, [msg])
+                    return Result.fail([msg])
+            except Exception as e:
+                msg = f"Failed to execute role grant in Snowflake: {str(e)}"
+                self.audit.log_failure("GRANT_ROLE_SNOWFLAKE", binding_def.role_name, [msg])
+                return Result.fail([msg])
+
         # Step 4: Audit
         target = f"{binding_def.role_name} → {binding_def.grantee_name}"
         self.audit.log_success("GRANT_ROLE", target, {
@@ -157,6 +200,22 @@ class RBACService:
             deleted = self.binding_repo.delete(role_name, grantee_name)
 
             if deleted:
+                # Execute in Snowflake (if executor available)
+                if self.executor:
+                    try:
+                        success = self.executor.revoke_role_from_user(
+                            role_name=role_name,
+                            user_name=grantee_name,
+                        )
+                        if not success:
+                            msg = f"Failed to revoke role in Snowflake"
+                            self.audit.log_failure("REVOKE_ROLE_SNOWFLAKE", role_name, [msg])
+                            return Result.fail([msg])
+                    except Exception as e:
+                        msg = f"Failed to execute role revocation in Snowflake: {str(e)}"
+                        self.audit.log_failure("REVOKE_ROLE_SNOWFLAKE", role_name, [msg])
+                        return Result.fail([msg])
+
                 target = f"{role_name} ← {grantee_name}"
                 self.audit.log_success("REVOKE_ROLE", target, {})
                 return Result.ok(True)
