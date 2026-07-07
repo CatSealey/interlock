@@ -4,6 +4,7 @@ from typing import Dict, Callable, Any
 import streamlit as st
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
+from src.domain.rbac.offboarding import OffboardingService
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
 from src.domain.sod.services import SoDService
@@ -48,7 +49,7 @@ from src.infrastructure.migration.repository import PlanRepositoryImpl, Assessme
 from src.infrastructure.logging.audit_logger import StreamlitAuditLogger
 from src.infrastructure.snowflake.rbac_execution_gateway import SnowflakeRBACExecutor
 from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
-from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase
+from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
 from src.application.user_use_cases import CreateUserUseCase, AssignAuthPolicyUseCase, DisableUserUseCase
@@ -264,6 +265,13 @@ class ApplicationContainer:
                 executor=self.get('rbac_executor'),
             )
 
+        def create_offboarding_service() -> OffboardingService:
+            return OffboardingService(
+                binding_repository=self.get('binding_repository'),
+                executor=self.get('rbac_executor'),
+                audit_logger=self.get('audit_logger'),
+            )
+
         def create_auth_network_service() -> AuthNetworkSecurityService:
             return AuthNetworkSecurityService(
                 policy_repository=self.get('auth_network_policy_repository'),
@@ -347,6 +355,7 @@ class ApplicationContainer:
 
         self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
+        self.register('offboarding_service', create_offboarding_service, singleton=True)
         self.register('rls_service', create_rls_service, singleton=True)
         self.register('sod_service', create_sod_service, singleton=True)
         self.register('user_service', create_user_service, singleton=True)
@@ -382,6 +391,9 @@ class ApplicationContainer:
 
         def revoke_role_use_case() -> RevokeRoleUseCase:
             return RevokeRoleUseCase(self.get('rbac_service'))
+
+        def offboard_user_use_case() -> OffboardUserUseCase:
+            return OffboardUserUseCase(self.get('offboarding_service'))
 
         def create_policy_use_case() -> CreatePolicyUseCase:
             return CreatePolicyUseCase(self.get('rls_service'))
@@ -422,6 +434,7 @@ class ApplicationContainer:
         self.register('create_role_use_case', create_role_use_case, singleton=True)
         self.register('grant_role_use_case', grant_role_use_case, singleton=True)
         self.register('revoke_role_use_case', revoke_role_use_case, singleton=True)
+        self.register('offboard_user_use_case', offboard_user_use_case, singleton=True)
         self.register('create_policy_use_case', create_policy_use_case, singleton=True)
         self.register('assign_policy_use_case', assign_policy_use_case, singleton=True)
         self.register('revoke_assignment_use_case', revoke_assignment_use_case, singleton=True)

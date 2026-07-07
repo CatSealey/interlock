@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
+from src.domain.rbac.offboarding import OffboardingService
 
 
 # ============================================================================
@@ -182,6 +183,78 @@ class RevokeRoleUseCase:
 
         except Exception as e:
             return GrantRoleResponse(
+                success=False,
+                errors=[f"Unexpected error: {str(e)}"],
+            )
+
+
+# ============================================================================
+# OFFBOARDING USE CASES
+# ============================================================================
+
+@dataclass
+class OffboardUserRequest:
+    """DTO for offboard user request"""
+    user_name: str
+    grace_period_days: int = 0
+    reason: str = ""
+
+
+@dataclass
+class OffboardUserResponse:
+    """DTO for offboard user response"""
+    success: bool
+    user_name: Optional[str] = None
+    revoked_count: int = 0
+    scheduled_count: int = 0
+    revocation_date: Optional[str] = None
+    grace_period_days: int = 0
+    errors: Optional[List[str]] = None
+
+    @property
+    def error_message(self) -> str:
+        return " | ".join(self.errors or [])
+
+
+class OffboardUserUseCase:
+    """Use case for offboarding a user"""
+
+    def __init__(self, offboarding_service: OffboardingService) -> None:
+        self.offboarding_service = offboarding_service
+
+    def execute(self, request: OffboardUserRequest) -> OffboardUserResponse:
+        """Execute user offboarding"""
+        try:
+            if not request.user_name:
+                return OffboardUserResponse(
+                    success=False,
+                    errors=["User name required"],
+                )
+
+            result = self.offboarding_service.offboard_user(
+                user_name=request.user_name,
+                grace_period_days=request.grace_period_days,
+                reason=request.reason,
+            )
+
+            if result.is_success():
+                data = result.value
+                return OffboardUserResponse(
+                    success=True,
+                    user_name=data.get("user_name"),
+                    revoked_count=data.get("revoked_count", 0),
+                    scheduled_count=data.get("scheduled_count", 0),
+                    revocation_date=data.get("revocation_date"),
+                    grace_period_days=data.get("grace_period_days", 0),
+                )
+            else:
+                return OffboardUserResponse(
+                    success=False,
+                    errors=result.errors,
+                )
+
+        except Exception as e:
+            return OffboardUserResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
             )
