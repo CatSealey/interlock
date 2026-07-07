@@ -1,12 +1,16 @@
 """RBAC Validators - Encapsulate validation logic"""
 
-from typing import List
+from typing import List, Optional, Set
 from src.domain.rbac.models import RoleDefinition, PROTECTED_ROLES, RoleScope
-from src.domain.contracts.rbac import RoleValidator, RoleDefinitionDTO, RoleBindingDTO
+from src.domain.contracts.rbac import RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RoleRepository
 
 
 class RBACValidator(RoleValidator):
     """RBAC validation logic"""
+
+    def __init__(self, role_repository: Optional[RoleRepository] = None):
+        """Initialize with optional role repository for hierarchy validation"""
+        self.role_repo = role_repository
 
     def validate_definition(self, role: RoleDefinitionDTO) -> List[str]:
         """Validate role definition"""
@@ -44,6 +48,57 @@ class RBACValidator(RoleValidator):
             errors.append("Grantee name cannot be empty")
 
         return errors
+
+    def validate_hierarchy(self, parent_role: str, child_role: str) -> List[str]:
+        """Validate role hierarchy before granting (no cycles, roles exist)"""
+        errors = []
+
+        if not self.role_repo:
+            # If no repository available, skip hierarchy validation
+            return errors
+
+        # Check if parent role exists
+        parent = self.role_repo.find_by_name(parent_role)
+        if not parent:
+            errors.append(f"Parent role not found: {parent_role}")
+
+        # Check if child role exists
+        child = self.role_repo.find_by_name(child_role)
+        if not child:
+            errors.append(f"Child role not found: {child_role}")
+
+        # Check for circular dependency
+        if self._would_create_cycle(parent_role, child_role):
+            errors.append(f"Circular dependency detected: {parent_role} → {child_role} creates a cycle")
+
+        return errors
+
+    def _would_create_cycle(self, parent_role: str, child_role: str) -> bool:
+        """Check if granting child_role to parent_role would create a cycle"""
+        if not self.role_repo:
+            return False
+
+        # Get all roles in the system
+        all_roles = self.role_repo.find_all()
+        role_parents = {r.role_name: r.parent_role_name for r in all_roles}
+
+        # Traverse from child_role upward to see if we reach parent_role
+        visited: Set[str] = set()
+        current = child_role
+
+        while current:
+            if current == parent_role:
+                # If child_role → ... → parent_role, then parent_role → child_role would create cycle
+                return True
+
+            if current in visited:
+                # Already visited this node in this path; stop traversal
+                break
+
+            visited.add(current)
+            current = role_parents.get(current)
+
+        return False
 
     def check_naming_convention(self, role_name: str) -> bool:
         """Check if role name follows naming convention"""

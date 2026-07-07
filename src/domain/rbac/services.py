@@ -152,6 +152,16 @@ class RBACService:
             self.audit.log_failure("GRANT_ROLE", binding_def.role_name, errors)
             return Result.fail(errors)
 
+        # Step 2b: Validate hierarchy if granting role to role
+        if binding_def.grantee_type == "ROLE":
+            hierarchy_errors = self.validator.validate_hierarchy(
+                parent_role=binding_def.grantee_name,
+                child_role=binding_def.role_name,
+            )
+            if hierarchy_errors:
+                self.audit.log_failure("GRANT_ROLE_HIERARCHY", binding_def.role_name, hierarchy_errors)
+                return Result.fail(hierarchy_errors)
+
         # Step 3: Persist
         try:
             saved = self.binding_repo.save(binding_def)

@@ -46,6 +46,8 @@ from src.infrastructure.data_governance.repository import (
 )
 from src.infrastructure.migration.repository import PlanRepositoryImpl, AssessmentRepositoryImpl
 from src.infrastructure.logging.audit_logger import StreamlitAuditLogger
+from src.infrastructure.snowflake.rbac_execution_gateway import SnowflakeRBACExecutor
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
@@ -198,7 +200,7 @@ class ApplicationContainer:
         # =====================================================================
 
         def create_rbac_validator() -> RBACValidator:
-            return RBACValidator()
+            return RBACValidator(role_repository=self.get('role_repository'))
 
         def create_auth_network_validator() -> AuthNetworkValidator:
             return AuthNetworkValidator()
@@ -246,12 +248,20 @@ class ApplicationContainer:
         # DOMAIN SERVICES SINGLETONS
         # =====================================================================
 
+        def create_rbac_executor() -> SnowflakeRBACExecutor:
+            snowflake_client = SnowflakeClient()
+            return SnowflakeRBACExecutor(
+                session=snowflake_client,
+                role_repo=self.get('role_repository'),
+            )
+
         def create_rbac_service() -> RBACService:
             return RBACService(
                 role_repository=self.get('role_repository'),
                 binding_repository=self.get('binding_repository'),
                 validator=self.get('rbac_validator'),
                 audit_logger=self.get('audit_logger'),
+                executor=self.get('rbac_executor'),
             )
 
         def create_auth_network_service() -> AuthNetworkSecurityService:
@@ -335,6 +345,7 @@ class ApplicationContainer:
                 audit_logger=self.get('audit_logger'),
             )
 
+        self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
         self.register('rls_service', create_rls_service, singleton=True)
         self.register('sod_service', create_sod_service, singleton=True)

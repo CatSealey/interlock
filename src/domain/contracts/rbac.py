@@ -96,6 +96,10 @@ class RoleValidator(Protocol):
         """Validate role binding"""
         ...
 
+    def validate_hierarchy(self, parent_role: str, child_role: str) -> List[str]:
+        """Validate role hierarchy before granting (no cycles, roles exist)"""
+        ...
+
     def check_naming_convention(self, role_name: str) -> bool:
         """Check if name follows convention"""
         ...
