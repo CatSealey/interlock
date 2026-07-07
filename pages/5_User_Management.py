@@ -17,6 +17,8 @@ import logging
 
 from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.application.container import get_application_container
+from src.application.rbac_use_cases import OffboardUserRequest
+from src.domain.contracts.rbac import RoleBindingDTO
 from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
@@ -59,6 +61,7 @@ if is_mock_mode_enabled():
 # Main tabs
 tabs = st.tabs([
     "➕ User Provisioning",
+    "🔐 Role Assignment",
     "➖ User Offboarding",
     "🔐 Authentication Policies",
     "🌐 Network Policies",
@@ -322,7 +325,125 @@ with tabs[0]:
 # TAB 2: USER DEPROVISIONING & OFFBOARDING PORTAL
 # ============================================================================
 
+# ============================================================================
+# TAB 2: ROLE ASSIGNMENT
+# ============================================================================
+
 with tabs[1]:
+    st.header("👤 Role Assignment & Management")
+    st.markdown("Grant or revoke roles for users. Manage user access directly from here.")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.subheader("Assign Role to User")
+
+        # Get list of users and roles
+        try:
+            rbac_service = container.get('rbac_service')
+            available_roles = rbac_service.get_all_roles()
+            role_names = [r.role_name for r in available_roles] if available_roles else []
+
+            user_name = st.text_input(
+                "User to Assign Role To",
+                placeholder="john.doe@company.com",
+                key="role_user_input"
+            )
+
+            if role_names:
+                role_to_assign = st.selectbox(
+                    "Role to Assign",
+                    options=role_names,
+                    key="role_select_assign"
+                )
+            else:
+                role_to_assign = st.text_input(
+                    "Role to Assign",
+                    placeholder="ANALYTICS__DATA_ENG",
+                    key="role_text_assign"
+                )
+
+            binding_reason = st.text_area(
+                "Why is this role needed?",
+                placeholder="User needs access to analytics database",
+                key="role_reason"
+            )
+
+            if st.button("✅ Grant Role", key="grant_role_button"):
+                try:
+                    if not all([user_name, role_to_assign]):
+                        st.error("❌ User name and role are required")
+                    else:
+                        binding_dto = RoleBindingDTO(
+                            role_name=role_to_assign,
+                            grantee_type="USER",
+                            grantee_name=user_name,
+                            binding_reason=binding_reason if binding_reason else None,
+                        )
+
+                        result = rbac_service.grant_role(binding_dto)
+
+                        if result.is_success():
+                            st.success(f"✅ Role `{role_to_assign}` granted to user `{user_name}`")
+                            st.rerun()
+                        else:
+                            st.error(f"❌ Error granting role: {', '.join(result.errors)}")
+
+                except Exception as e:
+                    st.error(f"❌ Error granting role: {str(e)}")
+                    logger.exception("Grant role error")
+
+        except Exception as e:
+            st.error(f"❌ Error loading roles: {str(e)}")
+            logger.exception("Load roles error")
+
+    with col2:
+        st.subheader("Current User Role Assignments")
+
+        try:
+            rbac_service = container.get('rbac_service')
+            all_bindings = rbac_service.get_all_role_bindings() if hasattr(rbac_service, 'get_all_role_bindings') else []
+
+            if all_bindings:
+                # Filter to USER type bindings only
+                user_bindings = [b for b in all_bindings if b.grantee_type == "USER"]
+
+                if user_bindings:
+                    st.markdown(f"**{len(user_bindings)} Total Assignments**")
+
+                    # Expandable list by user
+                    users = sorted(set(b.grantee_name for b in user_bindings))
+                    for user in users:
+                        user_roles = [b for b in user_bindings if b.grantee_name == user]
+                        with st.expander(f"👤 {user} ({len(user_roles)} roles)"):
+                            for binding in user_roles:
+                                col1, col2 = st.columns([0.8, 0.2])
+                                with col1:
+                                    st.write(f"• {binding.role_name}")
+                                    if binding.binding_reason:
+                                        st.caption(f"  Reason: {binding.binding_reason}")
+                                with col2:
+                                    if st.button("Revoke", key=f"revoke_{binding.role_name}_{user}"):
+                                        revoke_result = rbac_service.revoke_role(binding.role_name, user)
+                                        if revoke_result.is_success():
+                                            st.success(f"✅ Revoked {binding.role_name}")
+                                            st.rerun()
+                                        else:
+                                            st.error(f"❌ Error: {', '.join(revoke_result.errors)}")
+                else:
+                    st.info("No user role assignments yet.")
+            else:
+                st.info("No role assignments exist yet.")
+
+        except Exception as e:
+            st.info("Role assignments will appear here once assigned.")
+            logger.exception("Load bindings error")
+
+# ============================================================================
+# TAB 3: USER OFFBOARDING
+# ============================================================================
+
+with tabs[2]:
     st.header("User Offboarding Portal")
 
     st.warning("⚠️ This operation is irreversible. All access will be revoked immediately.")
@@ -413,7 +534,7 @@ with tabs[1]:
 # TAB 3: AUTHENTICATION POLICY ASSIGNMENT
 # ============================================================================
 
-with tabs[2]:
+with tabs[3]:
     st.header("Authentication Policy Assignment")
 
     col1, col2 = st.columns(2)
@@ -479,7 +600,7 @@ with tabs[2]:
 # TAB 4: NETWORK POLICY & ACCESS RESTRICTION MANAGEMENT
 # ============================================================================
 
-with tabs[3]:
+with tabs[4]:
     st.header("Network Policy Management")
 
     col1, col2 = st.columns(2)
@@ -532,7 +653,7 @@ with tabs[3]:
 # TAB 5: CREDENTIAL MANAGEMENT & ROTATION
 # ============================================================================
 
-with tabs[4]:
+with tabs[5]:
     st.header("Credential Management & Rotation")
 
     credential_type = st.selectbox(
@@ -608,7 +729,7 @@ with tabs[4]:
 # TAB 6: CONTRACTOR & PARTNER ACCESS MANAGEMENT
 # ============================================================================
 
-with tabs[5]:
+with tabs[6]:
     st.header("Contractor & Partner Access Management")
 
     st.info("""

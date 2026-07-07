@@ -5,6 +5,10 @@ import streamlit as st
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
 from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.reconciliation import ReconciliationService
+from src.domain.rbac.template_service import TemplateService
+from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rbac.expiration_service import ExpirationService
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
 from src.domain.sod.services import SoDService
@@ -15,7 +19,7 @@ from src.domain.integrations.services import IntegrationService
 from src.domain.integrations.validators import IntegrationValidator
 from src.domain.auth_network.services import AuthNetworkSecurityService
 from src.domain.auth_network.validators import AuthNetworkValidator
-from src.domain.templates.services import TemplateService
+from src.domain.templates.services import TemplateService as TemplateServiceDataGovernance
 from src.domain.templates.validators import TemplateValidator
 from src.domain.monitoring.services import MonitoringService
 from src.domain.monitoring.validators import MetricValidator
@@ -49,7 +53,7 @@ from src.infrastructure.migration.repository import PlanRepositoryImpl, Assessme
 from src.infrastructure.logging.audit_logger import StreamlitAuditLogger
 from src.infrastructure.snowflake.rbac_execution_gateway import SnowflakeRBACExecutor
 from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
-from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase
+from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase, DeployTemplateUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
 from src.application.user_use_cases import CreateUserUseCase, AssignAuthPolicyUseCase, DisableUserUseCase
@@ -272,6 +276,31 @@ class ApplicationContainer:
                 audit_logger=self.get('audit_logger'),
             )
 
+        def create_reconciliation_service() -> ReconciliationService:
+            return ReconciliationService(
+                role_repository=self.get('role_repository'),
+                executor=self.get('rbac_executor'),
+            )
+
+        def create_template_service() -> TemplateService:
+            return TemplateService(
+                role_repository=self.get('role_repository'),
+                executor=self.get('rbac_executor'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_hierarchy_visualization_service() -> HierarchyVisualizationService:
+            return HierarchyVisualizationService(
+                role_repository=self.get('role_repository'),
+            )
+
+        def create_expiration_service() -> ExpirationService:
+            return ExpirationService(
+                binding_repository=self.get('binding_repository'),
+                executor=self.get('rbac_executor'),
+                audit_logger=self.get('audit_logger'),
+            )
+
         def create_auth_network_service() -> AuthNetworkSecurityService:
             return AuthNetworkSecurityService(
                 policy_repository=self.get('auth_network_policy_repository'),
@@ -311,8 +340,8 @@ class ApplicationContainer:
                 audit_logger=self.get('audit_logger'),
             )
 
-        def create_template_service() -> TemplateService:
-            return TemplateService(
+        def create_template_service_data_governance() -> TemplateServiceDataGovernance:
+            return TemplateServiceDataGovernance(
                 template_repo=self.get('template_repository'),
                 document_repo=self.get('document_repository'),
                 audit_repo=self.get('audit_repository'),
@@ -356,12 +385,16 @@ class ApplicationContainer:
         self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
         self.register('offboarding_service', create_offboarding_service, singleton=True)
+        self.register('reconciliation_service', create_reconciliation_service, singleton=True)
+        self.register('template_service', create_template_service, singleton=True)
+        self.register('hierarchy_visualization_service', create_hierarchy_visualization_service, singleton=True)
+        self.register('expiration_service', create_expiration_service, singleton=True)
         self.register('rls_service', create_rls_service, singleton=True)
         self.register('sod_service', create_sod_service, singleton=True)
         self.register('user_service', create_user_service, singleton=True)
         self.register('integration_service', create_integration_service, singleton=True)
         self.register('auth_network_service', create_auth_network_service, singleton=True)
-        self.register('template_service', create_template_service, singleton=True)
+        self.register('template_service_data_governance', create_template_service_data_governance, singleton=True)
         self.register('monitoring_service', create_monitoring_service, singleton=True)
         self.register('health_check_service', create_health_check_service, singleton=True)
         self.register('data_governance_service', create_data_governance_service, singleton=True)
@@ -394,6 +427,9 @@ class ApplicationContainer:
 
         def offboard_user_use_case() -> OffboardUserUseCase:
             return OffboardUserUseCase(self.get('offboarding_service'))
+
+        def deploy_template_use_case() -> DeployTemplateUseCase:
+            return DeployTemplateUseCase(self.get('template_service'))
 
         def create_policy_use_case() -> CreatePolicyUseCase:
             return CreatePolicyUseCase(self.get('rls_service'))
@@ -435,6 +471,7 @@ class ApplicationContainer:
         self.register('grant_role_use_case', grant_role_use_case, singleton=True)
         self.register('revoke_role_use_case', revoke_role_use_case, singleton=True)
         self.register('offboard_user_use_case', offboard_user_use_case, singleton=True)
+        self.register('deploy_template_use_case', deploy_template_use_case, singleton=True)
         self.register('create_policy_use_case', create_policy_use_case, singleton=True)
         self.register('assign_policy_use_case', assign_policy_use_case, singleton=True)
         self.register('revoke_assignment_use_case', revoke_assignment_use_case, singleton=True)

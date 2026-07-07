@@ -14,6 +14,7 @@ from datetime import datetime, timedelta  # noqa: F401 - may be used in future d
 import logging
 
 from src.application.container import get_application_container
+from src.application.rbac_use_cases import OffboardUserRequest, DeployTemplateRequest
 from src.utils.mock_mode import is_mock_mode_enabled
 from utils.guide_renderer import render_guide_sidebar
 
@@ -54,18 +55,114 @@ main_col, guide_col = st.columns([0.6, 0.4], gap="small")
 # Create tabs in left column
 with main_col:
     tabs = st.tabs([
+        "📦 Quick Start Templates",
         "🚀 Lifecycle Provisioning",
-        "👥 User-to-Role Assignment",
         "🔧 Role Mutation Studio",
         "📊 Reconciliation & Drift",
         "⚙️ Auto-Revoke & Guardrails"
     ])
 
 # ============================================================================
-# TAB 1: UNIFIED LIFECYCLE PROVISIONING
+# TAB 0: QUICK START TEMPLATES
 # ============================================================================
 
 with tabs[0]:
+    st.header("📦 Quick Start with RBAC Templates")
+    st.markdown("Deploy pre-built role structures in seconds. Choose a template, review, and deploy.")
+
+    try:
+        template_use_case = container.get('deploy_template_use_case')
+        available_templates = template_use_case.get_available_templates()
+
+        if not available_templates:
+            st.warning("No templates available")
+        else:
+            # Template selection
+            col1, col2 = st.columns([0.6, 0.4])
+
+            with col1:
+                st.subheader("Available Templates")
+                template_choice = st.radio(
+                    "Select a template to deploy",
+                    options=list(available_templates.keys()),
+                    format_func=lambda x: f"📋 {available_templates[x]['name']}",
+                    label_visibility="collapsed"
+                )
+
+                if template_choice:
+                    template_info = available_templates[template_choice]
+                    st.markdown(f"### {template_info['name']}")
+                    st.markdown(f"**Description**: {template_info['description']}")
+
+                    with st.expander("📖 Full Documentation"):
+                        st.markdown(template_info['documentation'])
+
+                    st.markdown("**Use Cases**:")
+                    for use_case in template_info.get('use_cases', []):
+                        st.write(f"  • {use_case}")
+
+            with col2:
+                st.subheader("Deployment Preview")
+                if template_choice:
+                    preview = template_use_case.get_deployment_preview(template_choice)
+                    if preview:
+                        st.metric("Roles to Create", preview['total_roles'])
+                        st.metric("Grants to Apply", preview['total_grants'])
+
+                        with st.expander("📋 Role Details"):
+                            for role in preview['roles_to_create']:
+                                st.write(f"**{role['name']}** ({role['scope']})")
+                                st.write(f"  {role['description']}")
+
+                        with st.expander("🔗 Grant Details"):
+                            for grant in preview['grants_to_apply']:
+                                st.write(f"{grant['parent']} → {grant['child']}")
+                                st.write(f"  {grant['reason']}")
+
+            st.divider()
+
+            # Deploy button
+            if template_choice:
+                col1, col2, col3 = st.columns([0.3, 0.35, 0.35])
+
+                with col1:
+                    if st.button("🚀 Deploy Template", key="deploy_template", use_container_width=True):
+                        with st.spinner(f"Deploying {available_templates[template_choice]['name']}..."):
+                            try:
+                                request = DeployTemplateRequest(template_type=template_choice)
+                                response = template_use_case.execute(request)
+
+                                if response.success:
+                                    st.success(f"✅ Template deployed successfully!")
+                                    st.markdown("### Deployment Summary")
+                                    col1, col2 = st.columns(2)
+                                    with col1:
+                                        st.metric("Roles Created", response.roles_created)
+                                    with col2:
+                                        st.metric("Grants Applied", response.grants_applied)
+
+                                    if response.role_names:
+                                        st.markdown("**Created Roles**:")
+                                        for role_name in response.role_names:
+                                            st.write(f"  ✓ {role_name}")
+
+                                    st.rerun()
+                                else:
+                                    st.error(f"❌ Deployment failed: {response.error_message}")
+
+                            except Exception as e:
+                                st.error(f"❌ Error deploying template: {str(e)}")
+                                logger.exception("Template deployment error")
+
+    except Exception as e:
+        st.error(f"❌ Error loading templates: {str(e)}")
+        logger.exception("Template loading error")
+
+# ============================================================================
+# TAB 1: UNIFIED LIFECYCLE PROVISIONING
+# ============================================================================
+
+with tabs[1]:
     st.header("Create & Manage Roles with Enforced Naming Rules")
 
     col1, col2 = st.columns(2)
@@ -180,138 +277,141 @@ with tabs[0]:
                 except Exception as e:
                     st.error(f"❌ Error creating role: {str(e)}")
 
-# ============================================================================
-# TAB 2: USER-TO-ROLE ASSIGNMENT & OFFBOARDING
-# ============================================================================
+    st.divider()
 
-with tabs[1]:
-    st.header("Assign/Revoke Roles & One-Click Offboarding")
+    # ========================================================================
+    # ROLE HIERARCHY VISUALIZATION
+    # ========================================================================
+    st.subheader("🌳 Role Hierarchy Visualization")
 
-    subtab1, subtab2 = st.tabs(["Assign Roles", "Offboarding"])
+    try:
+        hierarchy_service = container.get('hierarchy_visualization_service')
 
-    with subtab1:
-        col1, col2 = st.columns(2)
+        # Tabs for different views
+        viz_tabs = st.tabs(["Tree View", "Hierarchy Stats", "Role Family", "Search"])
 
-        with col1:
-            st.subheader("Grant Role to User/Role")
+        with viz_tabs[0]:
+            st.markdown("**Complete role hierarchy tree** - Shows all roles and their parent→child relationships")
 
-            grantee_type = st.radio("Grantee Type", options=["USER", "ROLE"])
-
-            # Get list of available roles to grant
-            try:
-                rbac_service = container.get('rbac_service')
-                available_roles = rbac_service.get_all_roles()
-                role_names = [r.role_name for r in available_roles] if available_roles else []
-
-                role_to_assign = st.selectbox(
-                    "Role to Assign",
-                    options=role_names if role_names else ["No roles created yet"],
-                    disabled=not role_names
-                )
-
-                # Grantee name as text input (would need user/role directory in production)
-                grantee_name = st.text_input(
-                    f"{grantee_type} Name",
-                    placeholder="john.doe@company.com" if grantee_type == "USER" else "PARENT_ROLE"
-                )
-            except:
-                role_to_assign = st.text_input(
-                    "Role to Assign",
-                    placeholder="ANALYTICS__DATA_ENG"
-                )
-                grantee_name = st.text_input(
-                    f"{grantee_type} Name",
-                    placeholder="john.doe@company.com" if grantee_type == "USER" else "PARENT_ROLE"
-                )
-
-            binding_reason = st.text_area("Binding Reason", placeholder="Why is this role needed?")
-
-            expires_at = st.date_input("Expires At (optional)", value=None)
-
-            if st.button("✅ Grant Role"):
-                try:
-                    from src.domain.contracts.rbac import RoleBindingDTO
-
-                    if not all([grantee_name, role_to_assign]):
-                        st.error("❌ Grantee name and role are required")
-                    elif role_to_assign in PROTECTED_ROLES:
-                        st.error(f"🛑 Cannot grant protected role: {role_to_assign}")
-                    else:
-                        # Use container service to grant role (works in mock mode)
-                        rbac_service = container.get('rbac_service')
-
-                        binding_dto = RoleBindingDTO(
-                            role_name=role_to_assign,
-                            grantee_type=grantee_type,
-                            grantee_name=grantee_name,
-                            binding_reason=binding_reason if binding_reason else None,
-                        )
-
-                        result = rbac_service.grant_role(binding_dto)
-
-                        if result.success:
-                            st.success(f"✅ Role `{role_to_assign}` granted to {grantee_type} `{grantee_name}`")
-                            st.rerun()
-                        else:
-                            st.error(f"❌ Error granting role: {', '.join(result.errors)}")
-
-                except Exception as e:
-                    st.error(f"❌ Error granting role: {str(e)}")
-
-        with col2:
-            st.subheader("Current Role Assignments")
-            st.info("💡 Tip: Grant roles using the form on the left to see assignments here")
-
-    with subtab2:
-        st.subheader("🚨 One-Click Offboarding")
-
-        user_to_offboard = st.text_input(
-            "User to Offboard",
-            placeholder="john.doe@company.com"
-        )
-
-        offboarding_reason = st.text_area(
-            "Offboarding Reason",
-            placeholder="Employee terminated, transfer to another team, etc."
-        )
-
-        grace_period = st.radio(
-            "Grace Period",
-            options=["Immediate", "30-day staged"],
-            help="Immediate revokes all access now. 30-day allows time for handoff."
-        )
-
-        if st.button("🚨 Initiate Offboarding"):
-            if not user_to_offboard:
-                st.error("❌ User name required")
+            tree_nodes = hierarchy_service.build_hierarchy_tree()
+            if tree_nodes:
+                # Display hierarchy as expandable tree
+                st.markdown("### Hierarchy Overview")
+                for root in tree_nodes:
+                    _display_hierarchy_node(root)
             else:
-                try:
-                    # In mock mode, show what would be revoked
-                    st.info(f"""
-                    🚨 **Offboarding Plan for {user_to_offboard}**
+                st.info("No roles created yet. Create some roles above to see the hierarchy.")
 
-                    **Grace Period**: {grace_period}
-                    **Reason**: {offboarding_reason if offboarding_reason else 'Not specified'}
+        with viz_tabs[1]:
+            st.markdown("**Hierarchy statistics** - Overview of your role structure")
+            stats = hierarchy_service.get_hierarchy_stats()
 
-                    **Actions to be taken:**
-                    1. Revoke all active role assignments
-                    2. Disable any service accounts
-                    3. Log offboarding event to audit trail
-                    4. Notify managers and compliance team
+            if stats:
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    st.metric("Total Roles", stats.get("total_roles", 0))
+                    st.metric("Root Roles", stats.get("root_roles", 0))
+                with col2:
+                    st.metric("Leaf Roles", stats.get("leaf_roles", 0))
+                    st.metric("Max Depth", stats.get("max_depth", 0))
+                with col3:
+                    st.metric("Avg Depth", f"{stats.get('avg_depth', 0):.1f}")
 
-                    In production with Snowflake connection:
-                    - All roles would be revoked immediately (or staged over 30 days)
-                    - Access to data would be removed
-                    - Audit event would be recorded
-                    """)
+                if stats.get("by_scope"):
+                    st.markdown("**Roles by Scope**:")
+                    for scope, count in stats["by_scope"].items():
+                        st.write(f"  • {scope}: {count} roles")
+            else:
+                st.info("No hierarchy stats available yet.")
 
-                    st.success(f"✅ Offboarding initiated for {user_to_offboard} (mock mode)")
+        with viz_tabs[2]:
+            st.markdown("**Role family tree** - See a role's parent chain and all children")
 
-                except Exception as e:
-                    st.error(f"❌ Error initiating offboarding: {str(e)}")
+            rbac_service = container.get('rbac_service')
+            all_roles = rbac_service.get_all_roles()
+            role_names = [r.role_name for r in all_roles] if all_roles else []
+
+            if role_names:
+                selected_role = st.selectbox(
+                    "Select a role to view its family",
+                    options=role_names,
+                    key="hierarchy_role_select"
+                )
+
+                if selected_role:
+                    family = hierarchy_service.get_role_family(selected_role)
+                    if family:
+                        # Display ancestors
+                        if family["ancestors"]:
+                            st.markdown("**Parent Chain (Ancestors):**")
+                            for i, ancestor in enumerate(family["ancestors"]):
+                                st.write(f"{'  ' * i}↑ {ancestor['name']} ({ancestor['scope']})")
+                            st.write(f"{'  ' * len(family['ancestors'])}↑ **{selected_role}** (Current)")
+                        else:
+                            st.write(f"**{selected_role}** (Root - no parent)")
+
+                        # Display children
+                        if family["direct_children"]:
+                            st.markdown("**Direct Children (Direct Reports):**")
+                            for child in family["direct_children"]:
+                                st.write(f"  ↓ {child['name']} ({child['scope']})")
+                        else:
+                            st.write("No direct children (Leaf role)")
+
+                        # Display all descendants
+                        if family["all_descendants"]:
+                            st.markdown(f"**All Descendants ({len(family['all_descendants'])} total):**")
+                            st.write(f"  {', '.join(family['all_descendants'])}")
+            else:
+                st.info("No roles created yet.")
+
+        with viz_tabs[3]:
+            st.markdown("**Search hierarchy** - Find roles by name or owner")
+
+            search_term = st.text_input("Search roles", placeholder="e.g., ANALYTICS, john.doe")
+
+            if search_term:
+                results = hierarchy_service.search_hierarchy(search_term)
+                if results:
+                    st.markdown(f"**Found {len(results)} role(s):**")
+                    for result in results:
+                        col1, col2, col3 = st.columns(3)
+                        with col1:
+                            st.write(f"**{result['name']}**")
+                        with col2:
+                            st.write(f"Parent: {result['parent']}")
+                        with col3:
+                            st.write(f"Owner: {result['owner']}")
+                else:
+                    st.info(f"No roles found matching '{search_term}'")
+
+        # Check for circular dependencies
+        circular_deps = hierarchy_service.find_circular_dependencies()
+        if circular_deps:
+            st.warning("⚠️ Circular dependencies detected!")
+            for issue in circular_deps:
+                st.write(issue)
+
+    except Exception as e:
+        st.error(f"❌ Error displaying hierarchy: {str(e)}")
+        logger.exception("Hierarchy visualization error")
+
+
+def _display_hierarchy_node(node, prefix: str = ""):
+    """Recursively display hierarchy node in Streamlit"""
+    scope_icon = {"ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
+    if node.is_root:
+        st.write(f"📦 **{scope_icon} {node.role_name}** (root)")
+    else:
+        st.write(f"{prefix}└─ {scope_icon} {node.role_name}")
+
+    for i, child in enumerate(node.children):
+        is_last = i == len(node.children) - 1
+        child_prefix = prefix + ("   " if is_last else "│  ")
+        _display_hierarchy_node(child, child_prefix)
 
 # ============================================================================
-# TAB 3: LIVE ROLE MUTATION STUDIO
+# TAB 2: LIVE ROLE MUTATION STUDIO
 # ============================================================================
 
 with tabs[2]:
@@ -375,8 +475,14 @@ with tabs[2]:
                         if st.button("✅ Update Parent"):
                             try:
                                 parent_value = None if new_parent == "None (root role)" else new_parent
-                                st.info(f"Parent role update would be applied to {selected_role}")
-                                st.success(f"✅ Parent role updated (mock mode)")
+                                rbac_service = container.get('rbac_service')
+                                result = rbac_service.update_role_parent(selected_role, parent_value)
+
+                                if result.success:
+                                    st.success(f"✅ Parent role updated for {selected_role}")
+                                    st.rerun()
+                                else:
+                                    st.error(f"❌ Error: {', '.join(result.errors)}")
                             except Exception as e:
                                 st.error(f"❌ Error: {str(e)}")
 
@@ -385,8 +491,17 @@ with tabs[2]:
 
                         if st.button("✅ Update Owner"):
                             try:
-                                st.info(f"Business owner update would be applied to {selected_role}")
-                                st.success(f"✅ Business owner updated (mock mode)")
+                                if not new_owner:
+                                    st.error("❌ Business owner email is required")
+                                else:
+                                    rbac_service = container.get('rbac_service')
+                                    result = rbac_service.update_role_owner(selected_role, new_owner)
+
+                                    if result.success:
+                                        st.success(f"✅ Business owner updated for {selected_role}")
+                                        st.rerun()
+                                    else:
+                                        st.error(f"❌ Error: {', '.join(result.errors)}")
                             except Exception as e:
                                 st.error(f"❌ Error: {str(e)}")
 
@@ -399,7 +514,7 @@ with tabs[2]:
             st.warning(f"Could not load roles: {str(e)}")
 
 # ============================================================================
-# TAB 4: BASELINE RECONCILIATION & AUDITING
+# TAB 3: BASELINE RECONCILIATION & AUDITING
 # ============================================================================
 
 with tabs[3]:
@@ -408,35 +523,53 @@ with tabs[3]:
     if st.button("🔍 Run Reconciliation"):
         with st.spinner("Scanning roles for drift..."):
             try:
-                rbac_service = container.get('rbac_service')
-                all_roles = rbac_service.get_all_roles()
-                control_roles = set([r.role_name for r in all_roles]) if all_roles else set()
+                # Get reconciliation service
+                recon_service = container.get('reconciliation_service')
+                result = recon_service.check_drift()
 
-                st.info("""
-                **Reconciliation Results** (Mock Mode)
-
-                In production with Snowflake connection:
-                - Compare control table (RBAC_ROLE_DEFINITIONS) with actual Snowflake roles
-                - Detect missing roles (defined but not created)
-                - Detect rogue roles (created but not controlled)
-                - Calculate compliance score
-                """)
-
+                # Display metrics
                 col1, col2, col3 = st.columns(3)
-                col1.metric("Control Roles", len(control_roles))
-                col2.metric("Drift Found", 0)
-                col3.metric("Compliance Score", "100%")
+                col1.metric("Control Roles", result.total_control)
+                col2.metric("Actual Roles", result.total_actual)
+                col3.metric("Compliance Score", f"{result.compliance_score:.1f}%")
 
-                if control_roles:
-                    st.success("✅ All controlled roles are accounted for")
+                # Display results
+                st.markdown("### Reconciliation Details")
+
+                if result.missing_roles:
+                    st.warning(f"⚠️ Missing Roles ({len(result.missing_roles)})")
+                    st.markdown("Defined in control layer but not in Snowflake:")
+                    for role in result.missing_roles:
+                        st.write(f"  • {role}")
+
+                if result.rogue_roles:
+                    st.error(f"❌ Rogue Roles ({len(result.rogue_roles)})")
+                    st.markdown("In Snowflake but not in control layer:")
+                    for role in result.rogue_roles:
+                        st.write(f"  • {role}")
+
+                if result.aligned_roles:
+                    st.success(f"✅ Aligned Roles ({len(result.aligned_roles)})")
+                    if len(result.aligned_roles) <= 10:
+                        for role in result.aligned_roles:
+                            st.write(f"  • {role}")
+                    else:
+                        st.write(f"All {len(result.aligned_roles)} roles are in sync")
+
+                # Overall status
+                if result.compliance_score == 100:
+                    st.success("✅ Complete alignment - no drift detected")
+                elif result.compliance_score >= 80:
+                    st.warning(f"⚠️ Minor drift detected - {result.compliance_score:.1f}% aligned")
                 else:
-                    st.info("No roles defined yet")
+                    st.error(f"❌ Significant drift - only {result.compliance_score:.1f}% aligned")
 
             except Exception as e:
                 st.error(f"❌ Error running reconciliation: {str(e)}")
+                logger.exception("Reconciliation error")
 
 # ============================================================================
-# TAB 5: AUTONOMOUS AUTO-REVOKE & GUARDRAILS
+# TAB 4: AUTONOMOUS AUTO-REVOKE & GUARDRAILS
 # ============================================================================
 
 with tabs[4]:

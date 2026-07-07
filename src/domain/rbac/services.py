@@ -246,6 +246,10 @@ class RBACService:
         """Get all roles assigned to a grantee"""
         return self.binding_repo.find_by_grantee(grantee_name)
 
+    def get_all_role_bindings(self) -> List[RoleBindingDTO]:
+        """Get all role bindings"""
+        return self.binding_repo.find_all()
+
     # ============================================================================
     # UTILITY
     # ============================================================================
@@ -253,3 +257,83 @@ class RBACService:
     def is_protected_role(self, role_name: str) -> bool:
         """Check if role is system-protected"""
         return self.validator.is_protected_role(role_name)
+
+    def update_role_parent(self, role_name: str, new_parent_name: Optional[str]) -> Result[RoleDefinitionDTO]:
+        """Update a role's parent (for hierarchy changes)"""
+        try:
+            # Retrieve current role
+            current = self.role_repo.find_by_name(role_name)
+            if not current:
+                msg = f"Role '{role_name}' not found"
+                self.audit.log_failure("UPDATE_ROLE_PARENT", role_name, [msg])
+                return Result.fail([msg])
+
+            # Check for circular dependency if new parent is specified
+            if new_parent_name:
+                hierarchy_errors = self.validator.validate_hierarchy(
+                    parent_role=new_parent_name,
+                    child_role=role_name,
+                )
+                if hierarchy_errors:
+                    self.audit.log_failure("UPDATE_ROLE_PARENT_HIERARCHY", role_name, hierarchy_errors)
+                    return Result.fail(hierarchy_errors)
+
+            # Update the role
+            updated = RoleDefinitionDTO(
+                role_name=current.role_name,
+                role_scope=current.role_scope,
+                access_level=current.access_level,
+                database_name=current.database_name,
+                schema_name=current.schema_name,
+                parent_role_name=new_parent_name,
+                is_bespoke=current.is_bespoke,
+                is_enabled=current.is_enabled,
+                business_owner=current.business_owner,
+            )
+
+            saved = self.role_repo.save(updated)
+            self.audit.log_success("UPDATE_ROLE_PARENT", role_name, {
+                "old_parent": current.parent_role_name,
+                "new_parent": new_parent_name,
+            })
+            return Result.ok(saved)
+
+        except Exception as e:
+            msg = f"Failed to update role parent: {str(e)}"
+            self.audit.log_failure("UPDATE_ROLE_PARENT", role_name, [msg])
+            return Result.fail([msg])
+
+    def update_role_owner(self, role_name: str, new_owner: str) -> Result[RoleDefinitionDTO]:
+        """Update a role's business owner"""
+        try:
+            # Retrieve current role
+            current = self.role_repo.find_by_name(role_name)
+            if not current:
+                msg = f"Role '{role_name}' not found"
+                self.audit.log_failure("UPDATE_ROLE_OWNER", role_name, [msg])
+                return Result.fail([msg])
+
+            # Update the role
+            updated = RoleDefinitionDTO(
+                role_name=current.role_name,
+                role_scope=current.role_scope,
+                access_level=current.access_level,
+                database_name=current.database_name,
+                schema_name=current.schema_name,
+                parent_role_name=current.parent_role_name,
+                is_bespoke=current.is_bespoke,
+                is_enabled=current.is_enabled,
+                business_owner=new_owner,
+            )
+
+            saved = self.role_repo.save(updated)
+            self.audit.log_success("UPDATE_ROLE_OWNER", role_name, {
+                "old_owner": current.business_owner,
+                "new_owner": new_owner,
+            })
+            return Result.ok(saved)
+
+        except Exception as e:
+            msg = f"Failed to update role owner: {str(e)}"
+            self.audit.log_failure("UPDATE_ROLE_OWNER", role_name, [msg])
+            return Result.fail([msg])

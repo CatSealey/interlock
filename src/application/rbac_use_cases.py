@@ -5,6 +5,8 @@ from typing import Optional, List
 from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.template_service import TemplateService
+from src.domain.rbac.templates import TemplateType
 
 
 # ============================================================================
@@ -255,6 +257,113 @@ class OffboardUserUseCase:
 
         except Exception as e:
             return OffboardUserResponse(
+                success=False,
+                errors=[f"Unexpected error: {str(e)}"],
+            )
+
+
+# ============================================================================
+# TEMPLATE DEPLOYMENT USE CASES
+# ============================================================================
+
+@dataclass
+class DeployTemplateRequest:
+    """DTO for template deployment request"""
+    template_type: str
+
+
+@dataclass
+class DeployTemplateResponse:
+    """DTO for template deployment response"""
+    success: bool
+    template_name: Optional[str] = None
+    roles_created: int = 0
+    grants_applied: int = 0
+    role_names: Optional[List[str]] = None
+    errors: Optional[List[str]] = None
+
+    @property
+    def error_message(self) -> str:
+        return " | ".join(self.errors or [])
+
+
+class DeployTemplateUseCase:
+    """Use case for deploying RBAC templates"""
+
+    def __init__(self, template_service: TemplateService) -> None:
+        self.template_service = template_service
+
+    def get_available_templates(self) -> dict:
+        """Get all available templates with descriptions"""
+        templates = self.template_service.get_available_templates()
+        return {
+            template_type: {
+                "name": template.name,
+                "description": template.description,
+                "documentation": template.documentation,
+                "role_count": template.role_count,
+                "grant_count": template.grant_count,
+                "use_cases": template.use_cases,
+            }
+            for template_type, template in templates.items()
+        }
+
+    def get_deployment_preview(self, template_type: str) -> Optional[dict]:
+        """Get preview of what will be deployed"""
+        try:
+            template_enum = TemplateType(template_type)
+            template = self.template_service.get_template_info(template_enum)
+            if template:
+                return self.template_service.get_deployment_preview(template)
+        except (ValueError, KeyError):
+            pass
+        return None
+
+    def execute(self, request: DeployTemplateRequest) -> DeployTemplateResponse:
+        """Execute template deployment"""
+        try:
+            if not request.template_type:
+                return DeployTemplateResponse(
+                    success=False,
+                    errors=["Template type required"],
+                )
+
+            # Get template
+            try:
+                template_enum = TemplateType(request.template_type)
+            except ValueError:
+                return DeployTemplateResponse(
+                    success=False,
+                    errors=[f"Unknown template type: {request.template_type}"],
+                )
+
+            template = self.template_service.get_template_info(template_enum)
+            if not template:
+                return DeployTemplateResponse(
+                    success=False,
+                    errors=[f"Template not found: {request.template_type}"],
+                )
+
+            # Deploy
+            result = self.template_service.deploy_template(template)
+
+            if result.is_success():
+                data = result.value
+                return DeployTemplateResponse(
+                    success=True,
+                    template_name=data.get("template_name"),
+                    roles_created=data.get("roles_created", 0),
+                    grants_applied=data.get("grants_applied", 0),
+                    role_names=data.get("role_names"),
+                )
+            else:
+                return DeployTemplateResponse(
+                    success=False,
+                    errors=result.errors,
+                )
+
+        except Exception as e:
+            return DeployTemplateResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
             )

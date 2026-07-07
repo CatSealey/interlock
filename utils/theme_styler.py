@@ -42,10 +42,15 @@ def inject_custom_theme(logo_path_large: str):
     }}
 
     /* Global canvas frames */
-    div[data-testid="stAppViewContainer"], 
+    div[data-testid="stAppViewContainer"],
     div[data-testid="stApp"],
     header[data-testid="stHeader"] {{
         background-color: {colors['bg']} !important;
+    }}
+
+    /* Reduce top gap on pages */
+    .block-container {{
+        padding-top: 1rem;
     }}
     
     div[data-testid="stSidebar"] {{

@@ -1,5 +1,8 @@
 """
 InterLock - Config page for the Streamlit application.
+
+Running as Snowflake Native App.
+Setup handled automatically by setup_script.sql on installation.
 """
 
 import glob

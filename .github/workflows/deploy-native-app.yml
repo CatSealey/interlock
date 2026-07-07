@@ -1,0 +1,84 @@
+name: Deploy InterLock Native App
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install Snowflake CLI
+      run: |
+        pip install --upgrade snowflake-cli-labs
+    
+    - name: Configure Snowflake CLI
+      env:
+        SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+        SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+        SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+        SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+        SNOWFLAKE_ROLE: accountadmin
+      run: |
+        snow connection add \
+          --account $SNOWFLAKE_ACCOUNT \
+          --user $SNOWFLAKE_USER \
+          --password $SNOWFLAKE_PASSWORD \
+          --warehouse $SNOWFLAKE_WAREHOUSE \
+          --role $SNOWFLAKE_ROLE \
+          --default \
+          --force
+    
+    - name: Get version from manifest
+      id: version
+      run: |
+        VERSION=$(grep "version:" manifest.yml | grep -oP '\d+\.\d+\.\d+')
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+    
+    - name: Upload app files to provider account
+      run: |
+        snow app upload \
+          --force \
+          --source app/ \
+          --destination /interlock_app/
+    
+    - name: Create app version
+      run: |
+        snow app version create \
+          --name interlock \
+          --version ${{ steps.version.outputs.version }} \
+          --patch 0
+    
+    - name: Create app release
+      run: |
+        snow app release create \
+          --name interlock \
+          --version ${{ steps.version.outputs.version }} \
+          --patch 0 \
+          --default
+      continue-on-error: true  # Skip if already released
+    
+    - name: Post to Slack (Optional)
+      if: success()
+      uses: slackapi/slack-github-action@v1.24.0
+      with:
+        payload: |
+          {
+            "text": "✅ InterLock Native App deployed successfully!",
+            "blocks": [
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "*InterLock Native App Deployment*\n*Version:* ${{ steps.version.outputs.version }}\n*Status:* ✅ Success"
+                }
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
