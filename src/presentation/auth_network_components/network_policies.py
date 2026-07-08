@@ -112,7 +112,7 @@ class NetworkPoliciesTab(StreamlitComponent):
         st.divider()
         st.subheader("Active Network Policies")
 
-        network_df = pd.DataFrame({
+        network_df: pd.DataFrame = pd.DataFrame({
             "POLICY_NAME": ["Corporate_Office", "Admin_VPN_Only", "Partner_Restricted"],
             "TYPE": ["Corporate Network", "Admin-only", "Partner Network"],
             "CIDR_BLOCKS": ["10.0.0.0/8, 172.16.0.0/12", "203.0.113.0/24", "198.51.100.0/24"],
@@ -121,4 +121,4 @@ class NetworkPoliciesTab(StreamlitComponent):
             "STATUS": ["✅ Active", "✅ Active", "✅ Active"]
         })
 
-        st.dataframe(network_df, width="stretch", hide_index=True)
+        st.dataframe(network_df, width="stretch", hide_index=True)  

@@ -1,13 +1,13 @@
 """Streamlit rendering helpers - Common UI patterns used across domains."""
 
 import streamlit as st
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, Literal, Optional
 
 
 def render_metric_row(
     metrics: Dict[str, Any],
     columns: int = 3,
-    gap: str = "small",
+    gap: Literal["small", "medium", "large"] = "small",
 ) -> None:
     """Render metrics in a row layout.
 
@@ -60,8 +60,8 @@ def render_empty_state(
 
 
 def render_table_actions(
-    actions: Dict[str, callable],
-    columns: int = None,
+    actions: Dict[str, Callable[[], None]],
+    columns: Optional[int] = None,
     horizontal: bool = True,
 ) -> Optional[str]:
     """Render action buttons for table items.
@@ -153,7 +153,7 @@ def render_filter_bar(
     return selected
 
 
-def render_tabs(tabs: Dict[str, callable]) -> None:
+def render_tabs(tabs: Dict[str, Callable[[], None]]) -> None:
     """Render tabs with content callbacks.
 
     Args:
@@ -167,7 +167,7 @@ def render_tabs(tabs: Dict[str, callable]) -> None:
 
 def render_expandable_section(
     title: str,
-    content_callback: callable,
+    content_callback: Callable[[], None],
     expanded: bool = False,
 ) -> None:
     """Render an expandable section."""

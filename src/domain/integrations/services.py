@@ -1,6 +1,6 @@
 """Integrations Service - Orchestrates integration workflows"""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.integrations.models import IntegrationDefinition, IntegrationLog
 from src.domain.contracts.common import Result
@@ -59,7 +59,7 @@ class IntegrationService:
             self.audit_logger.log_success(
                 action="create_integration",
                 resource=saved.integration_name,
-                details=f"{saved.integration_type} integration",
+                details={"message": f"{saved.integration_type} integration"},
             )
 
             return Result.ok(saved)
@@ -98,7 +98,7 @@ class IntegrationService:
             self.audit_logger.log_success(
                 action="update_integration",
                 resource=saved.integration_name,
-                details="Integration updated",
+                details={"message": "Integration updated"},
             )
 
             return Result.ok(saved)
@@ -143,7 +143,7 @@ class IntegrationService:
                 self.audit_logger.log_success(
                     action="delete_integration",
                     resource=integration_name,
-                    details="Integration deleted",
+                    details={"message": "Integration deleted"},
                 )
                 return Result.ok(None)
             else:

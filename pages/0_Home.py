@@ -47,7 +47,7 @@ def get_status() -> Dict[str, Any]:
         setup_service = get_setup_service()
         if setup_service:
             return setup_service.check_all_stages()
-    except Exception as e:
+    except Exception:
         logger.exception("Error getting setup status")
 
     # Return mock status if service unavailable

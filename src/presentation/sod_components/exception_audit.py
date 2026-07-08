@@ -1,7 +1,6 @@
 """Exception Audit tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 

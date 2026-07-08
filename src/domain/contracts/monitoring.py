@@ -1,6 +1,6 @@
 """Monitoring contracts - Protocols and DTOs for monitoring domain"""
 
-from typing import Protocol, List, Optional
+from typing import Any, Protocol, List, Optional
 from dataclasses import dataclass
 
 
@@ -60,15 +60,15 @@ class AnomalyDTO:
 class MonitoringRepository(Protocol):
     """Repository protocol for monitoring data persistence"""
 
-    def save(self, item) -> any:
+    def save(self, item: Any) -> Any:
         """Save monitoring item"""
         ...
 
-    def find_all(self) -> List:
+    def find_all(self) -> List[Any]:
         """Find all monitoring items"""
         ...
 
-    def find_by_id(self, id: str) -> Optional[any]:
+    def find_by_id(self, id: str) -> Optional[Any]:
         """Find monitoring item by ID"""
         ...
 
@@ -84,6 +84,6 @@ class MonitoringRepository(Protocol):
 class MonitoringValidator(Protocol):
     """Validator protocol for monitoring"""
 
-    def validate_metric(self, metric) -> List[str]:
+    def validate_metric(self, metric: 'MetricDTO') -> List[str]:
         """Validate metric"""
         ...

@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List
+from typing import Optional, Any, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.roles.transformers import (
@@ -66,7 +66,7 @@ class RoleTable(BaseComponent):
             and (show_disabled or r.is_enabled)
         ]
 
-    def render(self, roles: List[RoleDefinitionDTO] = None) -> None:
+    def render(self, roles: Optional[List[RoleDefinitionDTO]] = None) -> None:
         """Render table of RBAC roles."""
         if not roles:
             st.info("No roles defined yet")
@@ -146,7 +146,7 @@ class RoleBindingTable(BaseComponent):
             and b.grantee_type in type_filter
         ]
 
-    def render(self, bindings: List[RoleBindingDTO] = None) -> None:
+    def render(self, bindings: Optional[List[RoleBindingDTO]] = None) -> None:
         """Render table of role bindings."""
         if not bindings:
             st.info("No role bindings yet")

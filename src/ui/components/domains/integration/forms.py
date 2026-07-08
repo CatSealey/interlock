@@ -10,7 +10,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import Optional
+from typing import Any, Optional
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.integration.renderers import (

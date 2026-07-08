@@ -2,12 +2,11 @@
 
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 import streamlit as st
 
-from config import GOVERNANCE_DATABASE, GOVERNANCE_SCHEMA
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.presentation.user_management_components.shared import USER_TYPES
 
@@ -62,7 +61,7 @@ class UserProvisioningTab(StreamlitComponent):
             start_date = st.date_input("Start Date", value=datetime.now(), key="standard_start_date_input")
 
             if st.button("✅ Provision Standard User", key="provision_standard_btn"):
-                self._provision_standard_user(email, first_name, last_name, department, manager_email, start_date)
+                self._provision_standard_user(email, first_name, last_name, department, manager_email, datetime.combine(start_date, datetime.min.time()))
 
         with col2:
             st.subheader("Preview")
@@ -86,7 +85,7 @@ class UserProvisioningTab(StreamlitComponent):
                 st.error("❌ Email, first name, last name, and department are required")
                 return
 
-            user_id = str(uuid4())
+            _ = str(uuid4())
             # In production, this would use the actual database connection
             st.success(f"✅ User {email} provisioned as Standard User")
             logger.info(f"Provisioned standard user: {email}")
@@ -141,7 +140,7 @@ class UserProvisioningTab(StreamlitComponent):
                 st.error("❌ App name and client ID are required")
                 return
 
-            user_id = str(uuid4())
+            _ = str(uuid4())
             st.success(f"✅ Service Principal {app_name} provisioned")
             logger.info(f"Provisioned service principal: {app_name}")
 
@@ -187,7 +186,7 @@ class UserProvisioningTab(StreamlitComponent):
                 st.error("❌ Email, reason, and approval chain are required")
                 return
 
-            user_id = str(uuid4())
+            _ = str(uuid4())
             st.warning(f"⚠️ Admin user {email} requires approval before activation")
             logger.warning(f"Admin user provisioning requested: {email}")
 
@@ -266,7 +265,7 @@ class UserProvisioningTab(StreamlitComponent):
             auto_revoke = st.checkbox("Auto-Revoke at Contract End", value=True, key="partner_auto_revoke_check")
 
             if st.button("✅ Provision Partner Access", key="provision_partner_btn"):
-                self._provision_partner_contractor(company_name, contact_email, access_level, contract_end_date)
+                self._provision_partner_contractor(company_name, contact_email, access_level, datetime.combine(contract_end_date, datetime.min.time()))
 
         with col2:
             st.subheader("Preview")

@@ -1,7 +1,7 @@
 """Templates rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Union
 import streamlit as st
 
 

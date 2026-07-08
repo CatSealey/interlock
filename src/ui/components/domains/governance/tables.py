@@ -83,7 +83,7 @@ class AssetCatalogTable(BaseComponent):
             return sorted(assets, key=lambda a: a.created_at or "")
         return assets
 
-    def render(self, assets: List[AssetDTO] = None) -> None:
+    def render(self, assets: Optional[List[AssetDTO]] = None) -> None:
         """Render table of assets."""
         if not assets:
             st.info("No data assets registered yet")
@@ -174,7 +174,7 @@ class LineageVisualizationTable(BaseComponent):
             and l.relationship_type in relationship_filter
         ]
 
-    def render(self, lineages: List[LineageDTO] = None) -> None:
+    def render(self, lineages: Optional[List[LineageDTO]] = None) -> None:
         """Render table of lineage relationships."""
         if not lineages:
             st.info("No lineage relationships tracked yet")
@@ -258,7 +258,7 @@ class QualityMetricsTable(BaseComponent):
             and m.status in status_filter
         ]
 
-    def render(self, metrics: List[QualityMetricDTO] = None) -> None:
+    def render(self, metrics: Optional[List[QualityMetricDTO]] = None) -> None:
         """Render table of quality metrics."""
         if not metrics:
             st.info("No quality metrics recorded yet")
@@ -340,7 +340,7 @@ class SensitivityAssessmentTable(BaseComponent):
 
         return filtered_assets
 
-    def render(self, assets: List[AssetDTO] = None) -> None:
+    def render(self, assets: Optional[List[AssetDTO]] = None) -> None:
         """Render table of sensitivity assessment."""
         if not assets:
             st.info("No assets to assess")

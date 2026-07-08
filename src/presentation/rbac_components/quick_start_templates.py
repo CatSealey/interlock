@@ -1,7 +1,7 @@
 """Quick Start Templates tab component"""
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 
 import streamlit as st
 
@@ -100,7 +100,7 @@ class QuickStartTemplatesTab(StreamlitComponent):
         template_choice: Optional[str] = st.session_state.get("selected_template")
 
         if template_choice:
-            col1, col2, col3 = st.columns([0.3, 0.35, 0.35])
+            col1, _, _ = st.columns([0.3, 0.35, 0.35])
 
             with col1:
                 if st.button("🚀 Deploy Template", key="deploy_template", use_container_width=True):

@@ -1,7 +1,7 @@
 """SoD rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Union
+from typing import Optional, Any, Dict, List, Union
 import streamlit as st
 from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
 
@@ -207,7 +207,7 @@ class SoDConstraintFormRenderer(FormRenderer):
 class SoDViolationFormRenderer(FormRenderer):
     """Render SoD violation reporting form."""
 
-    def render_form(self, available_constraints: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_constraints: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render violation form fields."""
         st.subheader("Report SoD Violation")
 

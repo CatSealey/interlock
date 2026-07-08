@@ -6,7 +6,7 @@ This eliminates manual setup for new clients.
 """
 
 import logging
-from typing import Tuple, List
+from typing import Any, Tuple, List
 from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.snowflake.bootstrap_validator import BootstrapValidator
 

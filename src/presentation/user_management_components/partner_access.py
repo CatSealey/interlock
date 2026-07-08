@@ -39,7 +39,7 @@ class PartnerAccessTab(StreamlitComponent):
 
         try:
             user_service = self.container.get("user_service")
-            partnerships = user_service.get_active_partnerships() if user_service else []
+            partnerships: list[Any] = user_service.get_active_partnerships() if user_service else []
 
             if partnerships:
                 for partnership in partnerships:
@@ -50,7 +50,7 @@ class PartnerAccessTab(StreamlitComponent):
                         st.caption(f"Contact: {partnership.get('contact_email', 'N/A')}")
 
                     with col2:
-                        status = partnership.get("status", "active")
+                        _ = partnership.get("status", "active")
                         st.metric("Access Level", partnership.get("access_level", "N/A"))
 
                     with col3:
@@ -117,14 +117,22 @@ class PartnerAccessTab(StreamlitComponent):
                 key="new_partner_end_input",
             )
 
-        auto_revoke = st.checkbox(
+        _ = st.checkbox(
             "Automatically revoke access on end date",
             value=True,
             key="new_partner_auto_revoke_check",
         )
 
         if st.button("✅ Create Partnership", key="create_partnership_btn"):
-            self._create_partnership(company_name, contact_email, contact_name, access_level, start_date, end_date)
+            from datetime import datetime as dt
+            self._create_partnership(
+                company_name,
+                contact_email,
+                contact_name,
+                access_level,
+                dt.combine(start_date, dt.min.time()),
+                dt.combine(end_date, dt.min.time())
+            )
 
     def _render_access_review(self) -> None:
         """Render access review"""

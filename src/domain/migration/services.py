@@ -1,6 +1,6 @@
 """Migration Service - Orchestrates all migration workflows"""
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from src.domain.migration.models import (
     MigrationPlan, MigrationPhase, ValidationResult
 )
@@ -43,7 +43,7 @@ class MigrationService:
             # Log action
             self.audit_logger.log(
                 action="MIGRATION_PLAN_CREATED",
-                details=f"Plan {plan.plan_name} ({plan.plan_id}) created",
+                details={"message": f"Plan {plan.plan_name} ({plan.plan_id}) created"},
                 user=plan.created_by or "SYSTEM"
             )
 
@@ -84,7 +84,7 @@ class MigrationService:
             # Log action
             self.audit_logger.log(
                 action="MIGRATION_PLAN_UPDATED",
-                details=f"Plan {plan.plan_name} ({plan.plan_id}) updated",
+                details={"message": f"Plan {plan.plan_name} ({plan.plan_id}) updated"},
                 user=plan.updated_by or "SYSTEM"
             )
 

@@ -35,21 +35,19 @@ class PrivilegeFootprintTab(StreamlitComponent):
         """Scan privilege distribution"""
         try:
             health_service = self.container.get("health_check_service")
+            accountadmin_limit = st.session_state.get("privilege_accountadmin_limit", 5)
 
             with st.spinner("Scanning privilege distribution..."):
-                result = health_service.scan_privilege_footprint()
+                result = health_service.scan_privilege_footprint(scan_id="privilege_check", accountadmin_limit=accountadmin_limit)
 
-                col1, col2, col3 = st.columns(3)
+                if result.is_success() and result.value:
+                    violations = result.value
+                    st.warning(f"⚠️ Found {len(violations)} privilege violations")
+                    for violation in violations:
+                        st.write(f"  • {violation}")
+                else:
+                    st.success("✅ No privilege violations found")
 
-                with col1:
-                    st.metric("ACCOUNTADMIN Users", result.accountadmin_count)
-
-                with col2:
-                    st.metric("High-Privilege Roles", result.high_privilege_count)
-
-                with col3:
-                    st.metric("Risk Score", f"{result.risk_score}/100")
-
-        except Exception as e:
-            st.error(f"❌ Error scanning: {str(e)}")
+        except Exception:
+            st.error("❌ Error scanning privilege distribution")
             logger.exception("Privilege footprint scan error")

@@ -1,6 +1,6 @@
 """Template Service - Deploy pre-built RBAC structures"""
 
-from typing import List, Optional, Dict
+from typing import Any, List, Optional, Dict
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.rbac import RoleRepository, RBACExecutionGateway, RoleDefinitionDTO
 from src.domain.rbac.templates import RBACTemplate, TemplateType
@@ -50,7 +50,7 @@ class TemplateService:
 
         return errors
 
-    def deploy_template(self, template: RBACTemplate) -> Result[dict]:
+    def deploy_template(self, template: RBACTemplate) -> Result[Dict[str, Any]]:
         """
         Deploy a template: create all roles and grants atomically.
 
@@ -128,10 +128,11 @@ class TemplateService:
                     saved_role = self.role_repo.save(updated_child)
                     # Debug: Verify parent_role_name was persisted
                     retrieved = self.role_repo.find_by_name(saved_role.role_name)
-                    print(f"    Verified: {retrieved.role_name} now has parent={retrieved.parent_role_name}")
-                    if not retrieved or retrieved.parent_role_name != grant.parent_role_name:
-                        print(f"    ⚠️  ERROR: parent_role_name mismatch!")
-                        print(f"       Expected: {grant.parent_role_name}, Got: {retrieved.parent_role_name if retrieved else 'NOT FOUND'}")
+                    if retrieved:
+                        print(f"    Verified: {retrieved.role_name} now has parent={retrieved.parent_role_name}")
+                        if retrieved.parent_role_name != grant.parent_role_name:
+                            print(f"    ⚠️  ERROR: parent_role_name mismatch!")
+                            print(f"       Expected: {grant.parent_role_name}, Got: {retrieved.parent_role_name}")
 
                     # Execute in Snowflake (if available)
                     if self.executor:
@@ -183,7 +184,7 @@ class TemplateService:
                 self.audit.log_failure("DEPLOY_TEMPLATE", template.name, [msg])
             return Result.fail([msg])
 
-    def get_deployment_preview(self, template: RBACTemplate) -> dict:
+    def get_deployment_preview(self, template: RBACTemplate) -> Dict[str, Any]:
         """
         Get a preview of what will be deployed without actually deploying.
         Useful for confirming before executing.

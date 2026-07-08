@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List
+from typing import Optional, Any, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.sod.transformers import (
@@ -70,7 +70,7 @@ class SoDConstraintTable(BaseComponent):
             and (show_disabled or c.is_enabled)
         ]
 
-    def render(self, constraints: List[SoDConstraintDTO] = None) -> None:
+    def render(self, constraints: Optional[List[SoDConstraintDTO]] = None) -> None:
         """Render table of SoD constraints."""
         if not constraints:
             st.info("No SoD constraints defined yet")
@@ -162,7 +162,7 @@ class SoDViolationTable(BaseComponent):
             and (show_resolved or not v.is_resolved)
         ]
 
-    def render(self, violations: List[SoDViolationDTO] = None) -> None:
+    def render(self, violations: Optional[List[SoDViolationDTO]] = None) -> None:
         """Render table of SoD violations."""
         if not violations:
             st.info("No SoD violations detected")

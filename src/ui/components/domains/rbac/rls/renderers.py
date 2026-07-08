@@ -1,7 +1,7 @@
 """RLS rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Union
+from typing import Optional, Any, Dict, List, Union
 import streamlit as st
 from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
 
@@ -213,7 +213,7 @@ class RLSPolicyFormRenderer(FormRenderer):
 class RLSAssignmentFormRenderer(FormRenderer):
     """Render RLS assignment form."""
 
-    def render_form(self, available_policies: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_policies: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render assignment form fields."""
         st.subheader("Assign Policy to User/Role")
 

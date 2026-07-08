@@ -1,7 +1,7 @@
 """Hierarchy Diagram tab component for interactive visualization"""
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import pandas as pd
 import streamlit as st
@@ -43,11 +43,12 @@ class HierarchyDiagramTab(StreamlitComponent):
         """Render debug information about the role hierarchy"""
         with st.expander("🔍 Debug Info - Role Hierarchy Data", expanded=False):
             st.write(f"Total roles found: {len(all_roles)}")
-            debug_data = [
+            debug_data: List[Dict[str, Any]] = [
                 {"Role": role.role_name, "Parent": role.parent_role_name or "(root)", "Scope": role.role_scope}
                 for role in all_roles
             ]
-            st.dataframe(pd.DataFrame(debug_data), use_container_width=True, hide_index=True)
+            debug_df: pd.DataFrame = pd.DataFrame(debug_data)
+            st.dataframe(debug_df, use_container_width=True, hide_index=True)  
             st.write(f"Root nodes in tree: {len(tree_nodes)}")
             for node in tree_nodes:
                 st.write(f"  - {node.role_name} with {len(node.children)} direct children")
@@ -57,10 +58,10 @@ class HierarchyDiagramTab(StreamlitComponent):
         try:
             from streamlit_echarts import st_echarts
 
-            rbac_data = self._build_echarts_data(tree_nodes)
-            echarts_options = self._build_echarts_options(rbac_data)
+            rbac_data: Dict[str, Any] = self._build_echarts_data(tree_nodes)
+            echarts_options: Dict[str, Any] = self._build_echarts_options(rbac_data)
 
-            st_echarts(options=echarts_options, height="700px")
+            st_echarts(options=echarts_options, height="700px")  
 
             self._render_statistics(hierarchy_service)
             self._render_legend()

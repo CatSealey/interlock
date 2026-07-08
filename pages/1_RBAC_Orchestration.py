@@ -23,6 +23,7 @@ from src.presentation.rbac_components import (
     RoleMutationStudioTab,
 )
 from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.tab_visibility_helper import create_visible_tabs
 from utils.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
@@ -55,38 +56,35 @@ main_col, guide_col = st.columns([0.6, 0.4], gap="small")
 
 # Create tabs in left column
 with main_col:
-    tabs = st.tabs(
-        [
-            "📦 Quick Start Templates",
-            "🚀 Lifecycle Provisioning",
-            "🌳 Role Hierarchy Diagram",
-            "🔧 Role Mutation Studio",
-            "📊 Reconciliation & Drift",
-            "⚙️ Auto-Revoke & Guardrails",
-        ]
-    )
+    all_tabs = [
+        "📦 Quick Start Templates",
+        "🚀 Lifecycle Provisioning",
+        "🌳 Role Hierarchy Diagram",
+        "🔧 Role Mutation Studio",
+        "📊 Reconciliation & Drift",
+        "⚙️ Auto-Revoke & Guardrails",
+    ]
+    tabs, visible_tabs = create_visible_tabs("1_RBAC_Orchestration", all_tabs)
 
 # ============================================================================
 # RENDER TAB COMPONENTS
 # ============================================================================
 
-with tabs[0]:
-    QuickStartTemplatesTab(container).render()
+# Map tab names to components
+tab_components = {
+    "📦 Quick Start Templates": QuickStartTemplatesTab(container),
+    "🚀 Lifecycle Provisioning": LifecycleProvisioningTab(container),
+    "🌳 Role Hierarchy Diagram": HierarchyDiagramTab(container),
+    "🔧 Role Mutation Studio": RoleMutationStudioTab(container),
+    "📊 Reconciliation & Drift": ReconciliationDriftTab(container),
+    "⚙️ Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
+}
 
-with tabs[1]:
-    LifecycleProvisioningTab(container).render()
-
-with tabs[2]:
-    HierarchyDiagramTab(container).render()
-
-with tabs[3]:
-    RoleMutationStudioTab(container).render()
-
-with tabs[4]:
-    ReconciliationDriftTab(container).render()
-
-with tabs[5]:
-    AutoRevokeGuardrailsTab(container).render()
+# Render visible tabs only
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # GUIDE SIDEBAR

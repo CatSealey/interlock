@@ -1,6 +1,6 @@
 """Data Governance Service - Business logic orchestration"""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
 from src.domain.data_governance.validators import DataGovernanceValidator

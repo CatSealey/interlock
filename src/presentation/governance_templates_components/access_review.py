@@ -29,7 +29,7 @@ class AccessReviewTab(StreamlitComponent):
 
         st.markdown("#### Access Review Checklist Items")
 
-        checklist_items = pd.DataFrame({
+        checklist_items: pd.DataFrame = pd.DataFrame({
             "Category": [
                 "User Access",
                 "User Access",
@@ -80,7 +80,7 @@ class AccessReviewTab(StreamlitComponent):
 
         st.markdown("#### Access Review Spreadsheet")
 
-        review_data = pd.DataFrame({
+        review_data: pd.DataFrame = pd.DataFrame({
             "User": ["john.smith", "jane.doe", "bob.johnson", "alice.williams", "charlie.brown"],
             "Department": ["Governance", "Data", "Analytics", "Finance", "IT"],
             "Manager": ["sarah.davis", "david.wilson", "emily.martin", "michael.chen", "laura.johnson"],

@@ -2,6 +2,7 @@
 
 from typing import Dict, Callable, Any
 import streamlit as st
+from src.domain.contracts.rbac import RBACExecutionGateway
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
 from src.domain.rbac.offboarding import OffboardingService
@@ -253,7 +254,7 @@ class ApplicationContainer:
         # DOMAIN SERVICES SINGLETONS
         # =====================================================================
 
-        def create_rbac_executor() -> SnowflakeRBACExecutor:
+        def create_rbac_executor() -> RBACExecutionGateway:
             from src.utils.mock_mode import is_mock_mode_enabled
 
             # Define MockRBACExecutor for use in all non-live modes
@@ -268,6 +269,8 @@ class ApplicationContainer:
                 def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
                     return True
                 def revoke_role_from_role(self, parent_role: str, child_role: str) -> bool:
+                    return True
+                def delete_role(self, role_name: str) -> bool:
                     return True
 
             # In explicit mock mode, return a no-op executor

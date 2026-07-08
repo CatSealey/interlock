@@ -26,4 +26,4 @@ class TrustCenterTab(StreamlitComponent):
             "Status": ["✅ Compliant", "✅ Compliant", "✅ Compliant", "✅ Compliant"],
             "Last Audit": ["Jan 2026", "Mar 2026", "Feb 2026", "Jan 2026"]
         }
-        st.dataframe(compliance, width="stretch", hide_index=True)
+        st.dataframe(compliance, width="stretch", hide_index=True)  

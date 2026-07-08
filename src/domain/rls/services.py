@@ -1,6 +1,6 @@
 """RLS Service - Orchestrates all RLS workflows"""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.rls.models import RLSPolicyDefinition, RLSPolicyAssignment
 from src.domain.contracts.common import Result
@@ -65,7 +65,7 @@ class RLSService:
             self.audit_logger.log_success(
                 action="create_policy",
                 resource=saved.policy_name,
-                details=f"Policy for {saved.table_name}",
+                details={"message": f"Policy for {saved.table_name}"},
             )
 
             return Result.ok(saved)
@@ -106,7 +106,7 @@ class RLSService:
             self.audit_logger.log_success(
                 action="update_policy",
                 resource=saved.policy_name,
-                details="Policy updated",
+                details={"message": "Policy updated"},
             )
 
             return Result.ok(saved)
@@ -151,7 +151,7 @@ class RLSService:
                 self.audit_logger.log_success(
                     action="delete_policy",
                     resource=policy_name,
-                    details="Policy deleted",
+                    details={"message": "Policy deleted"},
                 )
                 return Result.ok(None)
             else:
@@ -209,7 +209,7 @@ class RLSService:
             self.audit_logger.log_success(
                 action="assign_policy",
                 resource=f"{saved.policy_name}→{saved.grantee_name}",
-                details=f"Assigned to {saved.grantee_type}",
+                details={"message": f"Assigned to {saved.grantee_type}"},
             )
 
             return Result.ok(saved)
@@ -258,7 +258,7 @@ class RLSService:
                 self.audit_logger.log_success(
                     action="revoke_assignment",
                     resource=assignment_id,
-                    details="Assignment revoked",
+                    details={"message": "Assignment revoked"},
                 )
                 return Result.ok(None)
             else:

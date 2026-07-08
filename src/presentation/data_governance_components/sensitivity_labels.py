@@ -1,7 +1,9 @@
 """Sensitivity labels tab component"""
 
 import logging
+from typing import Any, Dict
 
+import pandas as pd
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
@@ -31,12 +33,12 @@ class SensitivityLabelsTab(StreamlitComponent):
 
         with col2:
             st.markdown("### Classification Summary")
-            summary = {
+            summary_df: pd.DataFrame = pd.DataFrame({
                 "Level": ["Public", "Internal", "Confidential", "Restricted"],
                 "Assets": [342, 485, 156, 28],
                 "Coverage": ["27%", "39%", "13%", "2%"]
-            }
-            st.dataframe(summary, width="stretch", hide_index=True)
+            })
+            st.dataframe(summary_df, width="stretch", hide_index=True)
 
         st.divider()
 

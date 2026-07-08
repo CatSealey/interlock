@@ -1,7 +1,7 @@
 """Role Assignment tab component"""
 
 import logging
-from typing import Any, Optional
+from typing import Any
 
 import streamlit as st
 
@@ -28,8 +28,8 @@ class RoleAssignmentTab(StreamlitComponent):
                 rbac_service = self.container.get("rbac_service")
                 user_service = self.container.get("user_service")
 
-                users = user_service.get_all_users() if user_service else []
-                user_names = [u.user_name for u in users] if users else []
+                users: list[Any] = user_service.get_all_users() if user_service else []
+                user_names: list[str] = [u.user_name for u in users] if users else []
 
                 if user_names:
                     selected_user = st.selectbox(
@@ -38,8 +38,8 @@ class RoleAssignmentTab(StreamlitComponent):
                         key="role_assignment_user_select",
                     )
 
-                    available_roles = rbac_service.get_all_roles()
-                    role_names = [r.role_name for r in available_roles] if available_roles else []
+                    available_roles: list[Any] = rbac_service.get_all_roles()
+                    role_names: list[str] = [r.role_name for r in available_roles] if available_roles else []
 
                     if role_names:
                         selected_role = st.selectbox(
@@ -49,7 +49,8 @@ class RoleAssignmentTab(StreamlitComponent):
                         )
 
                         if st.button("🔗 Assign Role", key="assign_role_btn"):
-                            self._execute_assignment(selected_user, selected_role, rbac_service)
+                            if selected_user and selected_role:
+                                self._execute_assignment(selected_user, selected_role, rbac_service)
                     else:
                         st.warning("No roles available. Create roles in RBAC Orchestration first.")
                 else:

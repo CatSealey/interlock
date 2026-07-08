@@ -1,6 +1,6 @@
 """RLS-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Any, Protocol, List, Optional
 from dataclasses import dataclass
 
 
@@ -82,10 +82,10 @@ class RLSAssignmentRepository(Protocol):
 class RLSValidator(Protocol):
     """Validator for RLS policies and assignments"""
 
-    def validate_policy(self, policy) -> List[str]:
+    def validate_policy(self, policy: 'RLSPolicyDTO') -> List[str]:
         """Validate policy definition"""
         ...
 
-    def validate_assignment(self, assignment) -> List[str]:
+    def validate_assignment(self, assignment: Any) -> List[str]:
         """Validate policy assignment"""
         ...

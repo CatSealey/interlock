@@ -1,17 +1,10 @@
 """RLS data transformation layer - converts DTOs to displayable formats (SRP)."""
 
 from abc import ABC, abstractmethod
-from typing import List, Dict, Union
+from typing import Any, List, Dict, Union
+from src.ui.components.core.abstractions.transformer import TableDataTransformer
 from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
 
-
-class TableDataTransformer(ABC):
-    """Abstract base for transforming items to table format."""
-
-    @abstractmethod
-    def transform(self, items: Union[List[RLSPolicyDTO], List[RLSAssignmentDTO]]) -> List[Dict[str, str]]:
-        """Transform items to list of dicts for st.dataframe."""
-        pass
 
 
 class RLSPolicyTransformer(TableDataTransformer):

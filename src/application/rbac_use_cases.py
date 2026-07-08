@@ -1,7 +1,7 @@
 """RBAC Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+from typing import Optional, List, Dict, Any
 from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.offboarding import OffboardingService
@@ -240,7 +240,7 @@ class OffboardUserUseCase:
             )
 
             if result.is_success():
-                data = result.value
+                data = result.value or {}
                 return OffboardUserResponse(
                     success=True,
                     user_name=data.get("user_name"),
@@ -293,7 +293,7 @@ class DeployTemplateUseCase:
     def __init__(self, template_service: TemplateService) -> None:
         self.template_service = template_service
 
-    def get_available_templates(self) -> dict:
+    def get_available_templates(self) -> Dict[str, Any]:
         """Get all available templates with descriptions"""
         templates = self.template_service.get_available_templates()
         return {
@@ -308,7 +308,7 @@ class DeployTemplateUseCase:
             for template_type, template in templates.items()
         }
 
-    def get_deployment_preview(self, template_type: str) -> Optional[dict]:
+    def get_deployment_preview(self, template_type: str) -> Optional[Dict[str, Any]]:
         """Get preview of what will be deployed"""
         try:
             template_enum = TemplateType(template_type)
@@ -348,7 +348,7 @@ class DeployTemplateUseCase:
             result = self.template_service.deploy_template(template)
 
             if result.is_success():
-                data = result.value
+                data = result.value or {}
                 return DeployTemplateResponse(
                     success=True,
                     template_name=data.get("template_name"),

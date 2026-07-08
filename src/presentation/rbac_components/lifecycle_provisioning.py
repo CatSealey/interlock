@@ -1,7 +1,7 @@
 """Lifecycle Provisioning tab component"""
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 
 import streamlit as st
 

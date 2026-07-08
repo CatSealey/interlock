@@ -1,6 +1,6 @@
 """Integrations-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Any, Protocol, List, Optional
 from dataclasses import dataclass
 
 
@@ -74,10 +74,10 @@ class IntegrationLogRepository(Protocol):
 class IntegrationValidator(Protocol):
     """Validator for integrations"""
 
-    def validate_integration(self, integration) -> List[str]:
+    def validate_integration(self, integration: Any) -> List[str]:
         """Validate integration definition"""
         ...
 
-    def validate_log(self, log) -> List[str]:
+    def validate_log(self, log: Any) -> List[str]:
         """Validate log entry"""
         ...

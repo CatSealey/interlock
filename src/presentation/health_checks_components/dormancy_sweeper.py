@@ -1,7 +1,6 @@
 """Dormancy Sweeper tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 
@@ -36,7 +35,7 @@ class DormancySweeperTab(StreamlitComponent):
 
         with col2:
             st.subheader("Configuration")
-            inactivity_threshold = st.number_input(
+            st.number_input(
                 "Inactivity Threshold (days)",
                 min_value=30,
                 max_value=365,
@@ -48,17 +47,18 @@ class DormancySweeperTab(StreamlitComponent):
         """Scan for inactive users"""
         try:
             health_service = self.container.get("health_check_service")
+            inactivity_threshold = st.session_state.get("health_inactivity_threshold_input", 90)
 
             with st.spinner("Scanning for inactive users..."):
-                result = health_service.scan_dormant_identities()
+                result = health_service.scan_inactive_users(scan_id="dormancy_check", threshold_days=inactivity_threshold)
 
-                if result.inactive_users:
-                    st.warning(f"⚠️ Found {len(result.inactive_users)} inactive users")
-                    for user in result.inactive_users:
-                        st.write(f"  • {user}")
+                if result.is_success() and result.value:
+                    st.warning(f"⚠️ Found {len(result.value)} inactive users")
+                    for violation in result.value:
+                        st.write(f"  • {violation.user_name if hasattr(violation, 'user_name') else violation}")
                 else:
                     st.success("✅ No inactive users found")
 
-        except Exception as e:
-            st.error(f"❌ Error scanning: {str(e)}")
+        except Exception:
+            st.error("❌ Error scanning for inactive users")
             logger.exception("Dormancy scan error")

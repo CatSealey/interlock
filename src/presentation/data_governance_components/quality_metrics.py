@@ -1,7 +1,9 @@
 """Quality metrics tab component"""
 
 import logging
+from typing import Any, Dict
 
+import pandas as pd
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
@@ -35,10 +37,10 @@ class QualityMetricsTab(StreamlitComponent):
         st.divider()
 
         st.markdown("### Quality Issues")
-        issues = {
+        issues_df: pd.DataFrame = pd.DataFrame({
             "Dataset": ["CUSTOMERS", "TRANSACTIONS", "USERS"],
             "Issue Type": ["Missing Values", "Duplicates", "Out of Range"],
             "Count": [45, 128, 8],
             "Severity": ["🟡 Medium", "🟡 Medium", "🟢 Low"]
-        }
-        st.dataframe(issues, width="stretch", hide_index=True)
+        })
+        st.dataframe(issues_df, width="stretch", hide_index=True)

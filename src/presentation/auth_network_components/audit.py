@@ -173,11 +173,11 @@ class AuditTab(StreamlitComponent):
         st.divider()
         st.subheader("Test History")
 
-        test_df = pd.DataFrame({
+        test_df: pd.DataFrame = pd.DataFrame({
             "POLICY": ["Standard_Employee_SSO", "Admin_Break_Glass", "Service_Account_OAuth"],
             "TEST_SCENARIO": ["Normal Login", "Expired Credentials", "Rate Limit"],
             "RESULT": ["✅ PASS", "✅ PASS", "✅ PASS"],
             "LAST_RUN": ["2026-06-05 14:30", "2026-06-04 09:15", "2026-06-03 16:45"]
         })
 
-        st.dataframe(test_df, width="stretch", hide_index=True)
+        st.dataframe(test_df, width="stretch", hide_index=True)  

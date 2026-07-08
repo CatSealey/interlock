@@ -1,7 +1,7 @@
 """Data transformation layer - converts DTOs to displayable formats (SRP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, List, Dict, TypeVar, Union
+from typing import Any, List, Dict, TypeVar
 from src.domain.contracts.auth_network import (
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
@@ -15,7 +15,7 @@ class TableDataTransformer(ABC):
     """Abstract base for transforming items to table format."""
 
     @abstractmethod
-    def transform(self, items: Union[List[T], Dict]) -> List[Dict[str, str]]:
+    def transform(self, items: Any) -> List[Dict[str, Any]]:
         """Transform items to list of dicts for st.dataframe."""
         pass
 
@@ -23,7 +23,7 @@ class TableDataTransformer(ABC):
 class NetworkPolicyTransformer(TableDataTransformer):
     """Transform network policies to table data."""
 
-    def transform(self, policies: List[NetworkPolicyDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[NetworkPolicyDTO]) -> List[Dict[str, Any]]:
         """Convert policies to table format."""
         return [
             {
@@ -34,14 +34,14 @@ class NetworkPolicyTransformer(TableDataTransformer):
                 "📝 Description": policy.description or "—",
                 "👤 Created By": policy.created_by or "—",
             }
-            for policy in policies
+            for policy in items
         ]
 
 
 class AuthenticationPolicyTransformer(TableDataTransformer):
     """Transform authentication policies to table data."""
 
-    def transform(self, policies: List[AuthenticationPolicyDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[AuthenticationPolicyDTO]) -> List[Dict[str, str]]:
         """Convert policies to table format."""
         return [
             {
@@ -54,14 +54,14 @@ class AuthenticationPolicyTransformer(TableDataTransformer):
                 "📝 Methods": ", ".join(policy.allowed_auth_methods or []),
                 "👤 Created By": policy.created_by or "—",
             }
-            for policy in policies
+            for policy in items
         ]
 
 
 class ComplianceRuleTransformer(TableDataTransformer):
     """Transform compliance rules to table data."""
 
-    def transform(self, rules: List[ComplianceRuleDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[ComplianceRuleDTO]) -> List[Dict[str, str]]:
         """Convert rules to table format."""
         return [
             {
@@ -71,16 +71,16 @@ class ComplianceRuleTransformer(TableDataTransformer):
                 "✅ Mandatory": "Yes" if rule.is_mandatory else "No",
                 "📖 Description": rule.description or "—",
             }
-            for rule in rules
+            for rule in items
         ]
 
 
 class ComplianceScoreTransformer(TableDataTransformer):
     """Transform compliance scores to table data."""
 
-    def transform(self, scores: Dict[str, float]) -> List[Dict[str, Any]]:
+    def transform(self, items: Dict[str, float]) -> List[Dict[str, Any]]:
         """Convert scores to table format."""
         return [
             {"Framework": fw, "Score": score}
-            for fw, score in scores.items()
+            for fw, score in items.items()
         ]

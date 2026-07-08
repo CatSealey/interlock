@@ -106,14 +106,15 @@ class FeatureTestTab(StreamlitComponent):
             if st.button("Run Test", key="test_rls_create"):
                 try:
                     rls_service = self.container.get("rls_service")
-                    from src.domain.contracts.rls import RowAccessPolicyDTO
+                    from src.domain.contracts.rls import RLSPolicyDTO
 
-                    policy_dto = RowAccessPolicyDTO(
+                    policy_dto = RLSPolicyDTO(
                         policy_name="TEST__CUSTOMER_POLICY",
+                        table_name="CUSTOMERS",
+                        policy_type="ROW_ACCESS_POLICY",
+                        expression="CURRENT_USER() = OWNER_ID",
                         database_name="TEST_DB",
                         schema_name="TEST_SCHEMA",
-                        table_name="CUSTOMERS",
-                        policy_expression="CURRENT_USER() = OWNER_ID",
                         description="Test row access policy",
                     )
                     result = rls_service.create_row_access_policy(policy_dto)
@@ -132,7 +133,7 @@ class FeatureTestTab(StreamlitComponent):
                     rls_service = self.container.get("rls_service")
                     result = rls_service.get_all_policies()
 
-                    policies = result.value if hasattr(result, "value") else []
+                    policies: list[Any] = result.value if hasattr(result, "value") else []
                     if policies and len(policies) > 0:
                         st.success(f"✅ Found {len(policies)} policies")
                         for policy in policies[:3]:
@@ -153,13 +154,14 @@ class FeatureTestTab(StreamlitComponent):
             if st.button("Run Test", key="test_sod_create"):
                 try:
                     sod_service = self.container.get("sod_service")
-                    from src.domain.contracts.sod import SeparationOfDutiesDTO
+                    from src.domain.contracts.sod import SoDConstraintDTO
 
-                    constraint_dto = SeparationOfDutiesDTO(
+                    constraint_dto = SoDConstraintDTO(
                         constraint_name="TEST__INCOMPATIBLE_ROLES",
-                        role1="ANALYST__READ_ONLY",
-                        role2="ADMIN__FULL_ACCESS",
-                        reason="Analysts should not have admin access",
+                        constraint_type="INCOMPATIBLE_ROLES",
+                        role_or_function_a="ANALYST__READ_ONLY",
+                        role_or_function_b="ADMIN__FULL_ACCESS",
+                        severity="HIGH",
                     )
                     result = sod_service.create_constraint(constraint_dto)
 
@@ -177,7 +179,7 @@ class FeatureTestTab(StreamlitComponent):
                     sod_service = self.container.get("sod_service")
                     result = sod_service.get_all_constraints()
 
-                    constraints = result.value if hasattr(result, "value") else []
+                    constraints: list[Any] = result.value if hasattr(result, "value") else []
                     if constraints and len(constraints) > 0:
                         st.success(f"✅ Found {len(constraints)} constraints")
                         for constraint in constraints[:3]:
@@ -221,7 +223,7 @@ class FeatureTestTab(StreamlitComponent):
                     user_service = self.container.get("user_service")
                     result = user_service.get_all_users()
 
-                    users = result.value if hasattr(result, "value") else []
+                    users: list[Any] = result.value if hasattr(result, "value") else []
                     if users and len(users) > 0:
                         st.success(f"✅ Found {len(users)} users")
                         for user in users[:3]:

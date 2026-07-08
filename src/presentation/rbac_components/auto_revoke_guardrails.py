@@ -1,7 +1,6 @@
 """Auto-Revoke & Guardrails tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 
@@ -57,7 +56,7 @@ class AutoRevokeGuardrailsTab(StreamlitComponent):
             try:
                 rbac_service = self.container.get("rbac_service")
                 all_roles = rbac_service.get_all_roles()
-                control_roles = set([r.role_name for r in all_roles]) if all_roles else set()
+                control_roles: set[str] = set([r.role_name for r in all_roles]) if all_roles else set()
 
                 st.info(
                     """

@@ -10,7 +10,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import Optional, List
+from typing import Any, Optional, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.roles.renderers import (
@@ -58,14 +58,14 @@ class RoleCreatorForm(BaseComponent):
 
             if submitted and form_data:
                 return RoleDefinitionDTO(
-                    role_name=form_data["role_name"],
-                    role_scope=form_data["role_scope"],
-                    access_level=form_data["access_level"] if form_data["access_level"] else None,
-                    database_name=form_data["database_name"] if form_data["database_name"] else None,
-                    schema_name=form_data["schema_name"] if form_data["schema_name"] else None,
-                    parent_role_name=form_data["parent_role_name"] if form_data["parent_role_name"] != "None" else None,
-                    is_bespoke=form_data["is_bespoke"],
-                    business_owner=form_data["business_owner"],
+                    role_name=str(form_data["role_name"]) if form_data["role_name"] else "",
+                    role_scope=str(form_data["role_scope"]) if form_data["role_scope"] else "",
+                    access_level=str(form_data["access_level"]) if isinstance(form_data["access_level"], str) else None,
+                    database_name=str(form_data["database_name"]) if isinstance(form_data["database_name"], str) else None,
+                    schema_name=str(form_data["schema_name"]) if isinstance(form_data["schema_name"], str) else None,
+                    parent_role_name=str(form_data["parent_role_name"]) if isinstance(form_data["parent_role_name"], str) and form_data["parent_role_name"] != "None" else None,
+                    is_bespoke=bool(form_data["is_bespoke"]) if isinstance(form_data["is_bespoke"], bool) else False,
+                    business_owner=str(form_data["business_owner"]) if isinstance(form_data["business_owner"], str) else None,
                 )
 
         return None
@@ -105,12 +105,12 @@ class RoleBindingForm(BaseComponent):
 
             if submitted and form_data:
                 return RoleBindingDTO(
-                    role_name=form_data["role_name"],
-                    grantee_type=form_data["grantee_type"],
-                    grantee_name=form_data["grantee_name"],
-                    binding_reason=form_data["binding_reason"] if form_data["binding_reason"] else None,
-                    is_exception=form_data["is_exception"],
-                    approved_by=form_data["approved_by"],
+                    role_name=str(form_data["role_name"]) if form_data["role_name"] else "",
+                    grantee_type=str(form_data["grantee_type"]) if form_data["grantee_type"] else "",
+                    grantee_name=str(form_data["grantee_name"]) if form_data["grantee_name"] else "",
+                    binding_reason=str(form_data["binding_reason"]) if isinstance(form_data["binding_reason"], str) else None,
+                    is_exception=bool(form_data["is_exception"]) if isinstance(form_data["is_exception"], bool) else False,
+                    approved_by=str(form_data["approved_by"]) if isinstance(form_data["approved_by"], str) else None,
                 )
 
         return None

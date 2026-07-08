@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List
+from typing import Optional, Any, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.rls.transformers import (
@@ -66,7 +66,7 @@ class RLSPolicyTable(BaseComponent):
             and (show_disabled or p.is_enabled)
         ]
 
-    def render(self, policies: List[RLSPolicyDTO] = None) -> None:
+    def render(self, policies: Optional[List[RLSPolicyDTO]] = None) -> None:
         """Render table of RLS policies."""
         if not policies:
             st.info("No RLS policies defined yet")
@@ -148,7 +148,7 @@ class RLSAssignmentTable(BaseComponent):
             and a.grantee_type in type_filter
         ]
 
-    def render(self, assignments: List[RLSAssignmentDTO] = None) -> None:
+    def render(self, assignments: Optional[List[RLSAssignmentDTO]] = None) -> None:
         """Render table of RLS assignments."""
         if not assignments:
             st.info("No RLS assignments yet")

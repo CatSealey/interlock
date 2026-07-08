@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List, Dict, Any
+from typing import Optional, List, Dict, Any
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.migration.transformers import (
@@ -52,7 +52,7 @@ class MigrationPlanTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or MigrationPlanDetailRenderer()
 
-    def render(self, plans: List[Dict[str, Any]] = None) -> None:
+    def render(self, plans: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render table of migration plans."""
         if not plans:
             st.info("No migration plans found")
@@ -82,7 +82,7 @@ class AssessmentResultsTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or AssessmentDetailRenderer()
 
-    def render(self, assessment: Dict[str, Any] = None) -> None:
+    def render(self, assessment: Optional[Dict[str, Any]] = None) -> None:
         """Render assessment findings."""
         if not assessment:
             st.info("No assessment results available")
@@ -118,7 +118,7 @@ class PhaseProgressTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or PhaseDetailRenderer()
 
-    def render(self, phases: List[Dict[str, Any]] = None) -> None:
+    def render(self, phases: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render table of phase progress."""
         if not phases:
             st.info("No phases found")
@@ -148,7 +148,7 @@ class ValidationResultsTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or ValidationDetailRenderer()
 
-    def render(self, validations: List[Dict[str, Any]] = None) -> None:
+    def render(self, validations: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render table of validation results."""
         if not validations:
             st.info("No validation results available")
@@ -178,7 +178,7 @@ class RoleMappingTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or RoleMappingDetailRenderer()
 
-    def render(self, mappings: List[Dict[str, Any]] = None) -> None:
+    def render(self, mappings: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render table of role mappings."""
         if not mappings:
             st.info("No role mappings available")

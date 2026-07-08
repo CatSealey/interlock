@@ -1,11 +1,12 @@
 """Health Checks Service - Business logic orchestration"""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from src.domain.health_checks.models import (
     InactivityViolation,
     PrivilegeViolation,
     NetworkViolation,
     ResourceViolation,
+    FutureGrantsViolation,
     HealthScanResult,
     ScanStatus,
     ViolationSeverity,
@@ -88,16 +89,10 @@ class HealthCheckService:
         Scan for inactive users beyond threshold.
 
         Flow:
-        1. Retrieve scan definition
-        2. Query for inactive users
-        3. Create violations
-        4. Persist violations
-        5. Audit log
+        1. Query for inactive users
+        2. Create violations
+        3. Audit log
         """
-        scan = self.scan_repo.find_by_id(scan_id)
-        if not scan:
-            return Result.fail([f"Scan '{scan_id}' not found"])
-
         try:
             violations: List[InactivityViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
@@ -119,16 +114,10 @@ class HealthCheckService:
         Scan for dormant roles beyond threshold.
 
         Flow:
-        1. Retrieve scan definition
-        2. Query for dormant roles
-        3. Create violations
-        4. Persist violations
-        5. Audit log
+        1. Query for dormant roles
+        2. Create violations
+        3. Audit log
         """
-        scan = self.scan_repo.find_by_id(scan_id)
-        if not scan:
-            return Result.fail([f"Scan '{scan_id}' not found"])
-
         try:
             violations: List[InactivityViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
@@ -153,17 +142,11 @@ class HealthCheckService:
         Scan for high-privilege distribution violations.
 
         Flow:
-        1. Retrieve scan definition
-        2. Query ACCOUNTADMIN role assignments
-        3. Check high-impact privileges
-        4. Create violations
-        5. Persist violations
-        6. Audit log
+        1. Query ACCOUNTADMIN role assignments
+        2. Check high-impact privileges
+        3. Create violations
+        4. Audit log
         """
-        scan = self.scan_repo.find_by_id(scan_id)
-        if not scan:
-            return Result.fail([f"Scan '{scan_id}' not found"])
-
         try:
             violations: List[PrivilegeViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_USERS/ROLES
@@ -183,22 +166,45 @@ class HealthCheckService:
     # FUTURE GRANTS SCANNING
     # ============================================================================
 
+    def scan_future_grants(self, scan_id: str) -> Result[List[FutureGrantsViolation]]:
+        """
+        Scan for future grants alignment violations.
+
+        Flow:
+        1. Query FUTURE GRANTS configurations
+        2. Check database compliance
+        3. Create violations
+        4. Audit log
+        """
+        try:
+            violations: List[FutureGrantsViolation] = []
+            # In production, query SNOWFLAKE.ACCOUNT_USAGE.DATABASES for FUTURE GRANTS configuration
+
+            self.audit.log_success("SCAN_FUTURE_GRANTS", scan_id, {
+                "violations_found": len(violations)
+            })
+
+            return Result.ok(violations)
+        except Exception as e:
+            error_msg = f"Failed to scan future grants: {str(e)}"
+            self.audit.log_failure("SCAN_FUTURE_GRANTS", scan_id, [error_msg])
+            return Result.fail([error_msg])
+
+    # ============================================================================
+    # NETWORK PERIMETER SCANNING
+    # ============================================================================
+
     def scan_network_perimeter(self, scan_id: str) -> Result[List[NetworkViolation]]:
         """
         Scan network policies and data shares.
 
         Flow:
-        1. Retrieve scan definition
-        2. Query network policies
-        3. Query data shares
-        4. Check external exposures
-        5. Create violations
-        6. Persist violations
-        7. Audit log
+        1. Query network policies
+        2. Query data shares
+        3. Check external exposures
+        4. Create violations
+        5. Audit log
         """
-        scan = self.scan_repo.find_by_id(scan_id)
-        if not scan:
-            return Result.fail([f"Scan '{scan_id}' not found"])
 
         try:
             violations: List[NetworkViolation] = []
@@ -223,17 +229,12 @@ class HealthCheckService:
         Scan compute resource efficiency.
 
         Flow:
-        1. Retrieve scan definition
-        2. Query warehouse metrics
-        3. Calculate efficiency scores
-        4. Identify over-provisioned warehouses
-        5. Create violations
-        6. Persist violations
-        7. Audit log
+        1. Query warehouse metrics
+        2. Calculate efficiency scores
+        3. Identify over-provisioned warehouses
+        4. Create violations
+        5. Audit log
         """
-        scan = self.scan_repo.find_by_id(scan_id)
-        if not scan:
-            return Result.fail([f"Scan '{scan_id}' not found"])
 
         try:
             violations: List[ResourceViolation] = []

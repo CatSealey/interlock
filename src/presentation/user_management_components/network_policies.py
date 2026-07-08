@@ -34,8 +34,8 @@ class NetworkPoliciesTab(StreamlitComponent):
             st.subheader("Assign Network Policy")
             try:
                 user_service = self.container.get("user_service")
-                users = user_service.get_all_users() if user_service else []
-                user_names = [u.user_name for u in users] if users else []
+                users: list[Any] = user_service.get_all_users() if user_service else []
+                user_names: list[str] = [u.user_name for u in users] if users else []
 
                 if user_names:
                     selected_user = st.selectbox(
@@ -60,12 +60,13 @@ class NetworkPoliciesTab(StreamlitComponent):
                         cidr_blocks = None
 
                     if st.button("✅ Apply Network Policy", key="apply_network_policy_btn"):
-                        self._apply_network_policy(selected_user, policy, cidr_blocks)
+                        if selected_user:
+                            self._apply_network_policy(selected_user, policy, cidr_blocks)
                 else:
                     st.info("No users available.")
 
-            except Exception as e:
-                st.warning(f"Error loading users: {str(e)}")
+            except Exception:
+                st.warning("Error loading users")
                 logger.exception("User loading error")
 
     def _apply_network_policy(self, user_name: str, policy: str, cidr_blocks: Optional[str]) -> None:

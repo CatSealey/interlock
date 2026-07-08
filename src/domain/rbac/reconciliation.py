@@ -1,6 +1,6 @@
 """Reconciliation Service - Detect drift between control layer and Snowflake"""
 
-from typing import List, Dict, Optional
+from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
 from src.domain.contracts.rbac import RBACExecutionGateway, RoleRepository
 
@@ -77,7 +77,7 @@ class ReconciliationService:
                 compliance_score=0.0,
             )
 
-    def get_role_hierarchy_drift(self) -> Dict[str, any]:
+    def get_role_hierarchy_drift(self) -> Dict[str, Any]:
         """
         Check for drift in role hierarchy (grants).
 
@@ -87,7 +87,7 @@ class ReconciliationService:
         try:
             # Get expected hierarchy from control layer
             control_roles = self.role_repo.find_all()
-            expected_hierarchy = {}
+            expected_hierarchy: Dict[str, List[str]] = {}
             for role in control_roles:
                 if role.parent_role_name:
                     if role.parent_role_name not in expected_hierarchy:

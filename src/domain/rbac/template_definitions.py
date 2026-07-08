@@ -1,5 +1,6 @@
 """Pre-built RBAC Templates - Common role structures for different industries"""
 
+from typing import Optional
 from src.domain.rbac.templates import RBACTemplate, TemplateRole, TemplateGrant, TemplateType
 
 
@@ -505,7 +506,7 @@ def get_all_templates() -> dict[str, RBACTemplate]:
     }
 
 
-def get_template_by_type(template_type: TemplateType) -> RBACTemplate:
+def get_template_by_type(template_type: TemplateType) -> Optional[RBACTemplate]:
     """Get a specific template by type"""
     templates = get_all_templates()
     return templates.get(template_type.value)

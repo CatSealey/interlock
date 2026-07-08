@@ -29,12 +29,21 @@ class StateStore(ABC):
         """Delete record from store"""
         pass
 
+    def get(self, key: str, default: Any = None) -> Any:
+        """Get value by key (convenience method for simple key-value access)"""
+        record = self.load_record('_default', key)
+        return record if record else default
+
+    def set(self, key: str, value: Any) -> None:
+        """Set value by key (convenience method for simple key-value access)"""
+        self.save_record('_default', key, value if isinstance(value, dict) else {'_value': value})
+
 
 class BaseRepository(ABC, Generic[T]):
     """
     Base repository class implementing the Repository pattern.
 
-    Provides common CRUD operations for any entity type.
+    Provides common CRUD operations for Any entity type.
     Subclasses implement specific persistence logic.
     """
 

@@ -28,7 +28,7 @@ class SnowflakeClient:
         except Exception:
             return False
 
-    def get_missing_credentials(self) -> list:
+    def get_missing_credentials(self) -> list[str]:
         """Return list of missing credentials (empty for Native App)."""
         if not self.is_configured():
             return ["Snowflake Native App context not available"]

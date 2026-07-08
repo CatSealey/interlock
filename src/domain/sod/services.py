@@ -1,6 +1,6 @@
 """SoD Service - Orchestrates all SoD workflows"""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.sod.models import SoDConstraintDefinition, SoDViolation
 from src.domain.contracts.common import Result
@@ -60,7 +60,7 @@ class SoDService:
             self.audit_logger.log_success(
                 action="create_constraint",
                 resource=saved.constraint_name,
-                details=f"{saved.constraint_type} constraint",
+                details={"message": f"{saved.constraint_type} constraint"},
             )
 
             return Result.ok(saved)
@@ -100,7 +100,7 @@ class SoDService:
             self.audit_logger.log_success(
                 action="update_constraint",
                 resource=saved.constraint_name,
-                details="Constraint updated",
+                details={"message": "Constraint updated"},
             )
 
             return Result.ok(saved)
@@ -145,7 +145,7 @@ class SoDService:
                 self.audit_logger.log_success(
                     action="delete_constraint",
                     resource=constraint_name,
-                    details="Constraint deleted",
+                    details={"message": "Constraint deleted"},
                 )
                 return Result.ok(None)
             else:
@@ -202,7 +202,7 @@ class SoDService:
             self.audit_logger.log_success(
                 action="report_violation",
                 resource=violation_id,
-                details=f"Violation for {violation_dto.user_or_role}",
+                details={"message": f"Violation for {violation_dto.user_or_role}"},
             )
 
             return Result.ok(saved)

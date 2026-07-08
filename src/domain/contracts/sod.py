@@ -1,6 +1,6 @@
 """SoD-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Any, Protocol, List, Optional
 from dataclasses import dataclass
 
 
@@ -82,10 +82,10 @@ class SoDViolationRepository(Protocol):
 class SoDValidator(Protocol):
     """Validator for SoD constraints and violations"""
 
-    def validate_constraint(self, constraint) -> List[str]:
+    def validate_constraint(self, constraint: Any) -> List[str]:
         """Validate constraint definition"""
         ...
 
-    def validate_violation(self, violation) -> List[str]:
+    def validate_violation(self, violation: 'SoDViolationDTO') -> List[str]:
         """Validate violation"""
         ...

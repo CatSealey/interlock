@@ -1,6 +1,6 @@
 """User Management Service - Orchestrates user and policy workflows"""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.user.models import UserDefinition, AuthenticationPolicy
 from src.domain.contracts.common import Result
@@ -96,7 +96,7 @@ class UserService:
             self.audit_logger.log_success(
                 action="update_user",
                 resource=saved.user_name,
-                details="User updated",
+                details={"message": "User updated"},
             )
 
             return Result.ok(saved)
@@ -214,7 +214,7 @@ class UserService:
             self.audit_logger.log_success(
                 action="assign_policy",
                 resource=f"{saved.user_name}:{saved.policy_id}",
-                details=f"Policy assigned: {saved.policy_type}",
+                details={"message": f"Policy assigned: {saved.policy_type}"},
             )
 
             return Result.ok(saved)

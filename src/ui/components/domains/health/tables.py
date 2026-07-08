@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List, Dict, Any
+from typing import Optional, List, Dict, Any
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.health.transformers import (
@@ -54,7 +54,7 @@ class HealthScanResultsTable(BaseComponent):
         self.metrics_renderer = metrics_renderer or HealthMetricsRenderer()
         self.detail_renderer = detail_renderer or HealthScanDetailRenderer()
 
-    def render(self, results: List[Dict[str, Any]] = None, title: str = "Health Scan Results") -> None:
+    def render(self, results: Optional[List[Dict[str, Any]]] = None, title: str = "Health Scan Results") -> None:
         """Render health scan results table."""
         if not results:
             st.info("No results available")
@@ -103,7 +103,7 @@ class ViolationTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or ViolationDetailRenderer()
 
-    def render(self, violations: List[Dict[str, Any]] = None, title: str = "Violations") -> None:
+    def render(self, violations: Optional[List[Dict[str, Any]]] = None, title: str = "Violations") -> None:
         """Render violations table."""
         if not violations:
             st.info("No violations found")
@@ -114,7 +114,7 @@ class ViolationTable(BaseComponent):
         table_data = self.transformer.transform(violations)
         self.table_renderer.render_table(table_data)
 
-    def render_severity_filtered(self, violations: List[Dict[str, Any]] = None, severity: str = "") -> None:
+    def render_severity_filtered(self, violations: Optional[List[Dict[str, Any]]] = None, severity: str = "") -> None:
         """Render violations filtered by severity."""
         if not violations:
             st.info(f"No {severity} violations found")
@@ -131,7 +131,7 @@ class ViolationTable(BaseComponent):
         table_data = self.transformer.transform(filtered)
         self.table_renderer.render_table(table_data)
 
-    def render_inactivity_violations(self, violations: List[Dict[str, Any]] = None) -> None:
+    def render_inactivity_violations(self, violations: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render inactivity/dormancy violations."""
         if not violations:
             st.info("No inactivity violations found")
@@ -143,7 +143,7 @@ class ViolationTable(BaseComponent):
         table_data = transformer.transform(violations)
         self.table_renderer.render_table(table_data)
 
-    def render_privilege_violations(self, violations: List[Dict[str, Any]] = None) -> None:
+    def render_privilege_violations(self, violations: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render privilege distribution violations."""
         if not violations:
             st.info("No privilege violations found")
@@ -155,7 +155,7 @@ class ViolationTable(BaseComponent):
         table_data = transformer.transform(violations)
         self.table_renderer.render_table(table_data)
 
-    def render_network_violations(self, violations: List[Dict[str, Any]] = None) -> None:
+    def render_network_violations(self, violations: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render network perimeter violations."""
         if not violations:
             st.info("No network violations found")
@@ -167,7 +167,7 @@ class ViolationTable(BaseComponent):
         table_data = transformer.transform(violations)
         self.table_renderer.render_table(table_data)
 
-    def render_resource_violations(self, violations: List[Dict[str, Any]] = None) -> None:
+    def render_resource_violations(self, violations: Optional[List[Dict[str, Any]]] = None) -> None:
         """Render resource efficiency violations."""
         if not violations:
             st.info("No resource violations found")

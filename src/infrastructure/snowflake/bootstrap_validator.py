@@ -1,6 +1,6 @@
 """Bootstrap validator for checking Snowflake control layer setup."""
 
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 from dataclasses import dataclass
 
 

@@ -1,6 +1,6 @@
 """Offboarding Service - Handle graceful user offboarding with grace periods"""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from datetime import datetime, timedelta
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
@@ -24,7 +24,7 @@ class OffboardingService:
         user_name: str,
         grace_period_days: int = 0,
         reason: str = "",
-    ) -> Result[dict]:
+    ) -> Result[Dict[str, Any]]:
         """
         Offboard a user by revoking all role bindings.
 
@@ -92,9 +92,9 @@ class OffboardingService:
                 self.audit.log_failure("OFFBOARD_USER", user_name, [msg])
             return Result.fail([msg])
 
-    def process_scheduled_revocations(self) -> Result[dict]:
+    def process_scheduled_revocations(self) -> Result[Dict[str, Any]]:
         """
-        Process any scheduled revocations that have expired.
+        Process Any scheduled revocations that have expired.
 
         Returns:
             Result with count of revoked bindings

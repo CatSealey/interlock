@@ -53,7 +53,7 @@ class MockDataTab(StreamlitComponent):
         try:
             rbac_service = self.container.get("rbac_service")
 
-            roles_data = [
+            roles_data: list[dict[str, Any]] = [
                 {"role_name": "ANALYST__READ_ONLY", "role_scope": RoleScope.ACCOUNT},
                 {"role_name": "ENGINEER__DEVELOPER", "role_scope": RoleScope.DATABASE, "database_name": "ANALYTICS_DB"},
                 {"role_name": "ADMIN__GOVERNANCE", "role_scope": RoleScope.ACCOUNT},
@@ -65,7 +65,7 @@ class MockDataTab(StreamlitComponent):
                 try:
                     role_dto = RoleDefinitionDTO(
                         role_name=role_data["role_name"],
-                        role_scope=role_data["role_scope"].value,
+                        role_scope=role_data["role_scope"] if isinstance(role_data["role_scope"], str) else role_data["role_scope"].value,
                         database_name=role_data.get("database_name"),
                         schema_name=role_data.get("schema_name"),
                         business_owner="test@example.com",
@@ -73,8 +73,8 @@ class MockDataTab(StreamlitComponent):
                     result = rbac_service.create_role(role_dto)
                     if result.success:
                         created += 1
-                except Exception as e:
-                    st.warning(f"Note: {str(e)[:100]}")
+                except Exception:
+                    st.warning("Note: Could not create role")
 
             st.success(f"✅ Created {created} sample roles")
 
@@ -141,8 +141,8 @@ class MockDataTab(StreamlitComponent):
                 }
             )
 
-            st.dataframe(data_summary, width="stretch", hide_index=True)
+            st.dataframe(data_summary, width="stretch", hide_index=True)  
 
-        except Exception as e:
+        except Exception:
             st.info("Initialize services to see data summary")
             logger.exception("Error rendering data summary")

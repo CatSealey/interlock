@@ -1,6 +1,6 @@
 """Health Checks Validators - Encapsulate validation logic"""
 
-from typing import List
+from typing import Any, List
 from src.domain.health_checks.models import (
     InactivityViolation,
     PrivilegeViolation,

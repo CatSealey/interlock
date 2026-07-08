@@ -1,6 +1,6 @@
 """Monitoring Validators - Encapsulate validation logic"""
 
-from typing import List
+from typing import Any, List
 from src.domain.monitoring.models import (
     MonitoringMetric, Alert, AnomalyDetection, MetricType, Severity, AlertStatus
 )

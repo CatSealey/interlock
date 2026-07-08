@@ -41,14 +41,14 @@ class ComplianceTab(StreamlitComponent):
 
             st.divider()
 
-            compliance_df = pd.DataFrame({
+            compliance_df: pd.DataFrame = pd.DataFrame({
                 "Policy Type": ["Human Standard", "Human Admin", "Service Principals", "Legacy OAuth"],
                 "Users": [150, 5, 12, 8],
                 "Compliance": ["✅ 100%", "✅ 100%", "✅ 100%", "🔴 DEPRECATED"],
                 "Status": ["Current", "Current", "Current", "Migrate"]
             })
 
-            st.dataframe(compliance_df, width="stretch", hide_index=True)
+            st.dataframe(compliance_df, width="stretch", hide_index=True)  
 
         with col2:
             st.subheader("Migration Workflow")
@@ -66,7 +66,7 @@ class ComplianceTab(StreamlitComponent):
         st.divider()
         st.subheader("Migration History")
 
-        migration_df = pd.DataFrame({
+        migration_df: pd.DataFrame = pd.DataFrame({
             "FROM_POLICY": ["Legacy OAuth", "Old SAML", "API Key Auth"],
             "TO_POLICY": ["Service Principals", "Human Standard", "Human Standard"],
             "USERS_MIGRATED": [8, 12, 5],
@@ -115,7 +115,7 @@ class ComplianceTab(StreamlitComponent):
         st.divider()
         st.subheader("MFA Status & Management")
 
-        mfa_df = pd.DataFrame({
+        mfa_df: pd.DataFrame = pd.DataFrame({
             "USER_EMAIL": ["john.doe@company.com", "jane.smith@company.com", "bob.jones@company.com"],
             "MFA_METHOD": ["TOTP", "U2F Hardware Key", "Email OTP"],
             "ENROLLED_DATE": ["2026-05-01", "2026-04-15", "2026-06-01"],

@@ -27,8 +27,8 @@ class UserOffboardingTab(StreamlitComponent):
             st.subheader("Select User to Offboard")
             try:
                 user_service = self.container.get("user_service")
-                users = user_service.get_all_users() if user_service else []
-                user_names = [u.user_name for u in users] if users else []
+                users: list[Any] = user_service.get_all_users() if user_service else []
+                user_names: list[str] = [u.user_name for u in users] if users else []
 
                 if user_names:
                     selected_user = st.selectbox(
@@ -49,7 +49,8 @@ class UserOffboardingTab(StreamlitComponent):
                     )
 
                     if st.button("🗑️ Initiate Offboarding", key="initiate_offboarding_btn"):
-                        self._execute_offboarding(selected_user, offboarding_date, reason)
+                        if selected_user and reason:
+                            self._execute_offboarding(selected_user, offboarding_date, reason)
                 else:
                     st.info("No users available.")
 

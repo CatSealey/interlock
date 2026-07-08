@@ -10,7 +10,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import Optional, List
+from typing import Any, Optional, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.sod.renderers import (
@@ -53,13 +53,13 @@ class SoDConstraintForm(BaseComponent):
 
             if submitted and form_data:
                 return SoDConstraintDTO(
-                    constraint_name=form_data["constraint_name"],
-                    constraint_type=form_data["constraint_type"],
-                    role_or_function_a=form_data["role_a"],
-                    role_or_function_b=form_data["role_b"],
-                    severity=form_data["severity"],
-                    enforced_on=form_data["enforced_on"] if form_data["enforced_on"] else None,
-                    description=form_data["description"] if form_data["description"] else None,
+                    constraint_name=str(form_data["constraint_name"]) if form_data["constraint_name"] else "",
+                    constraint_type=str(form_data["constraint_type"]) if form_data["constraint_type"] else "",
+                    role_or_function_a=str(form_data["role_a"]) if form_data["role_a"] else "",
+                    role_or_function_b=str(form_data["role_b"]) if form_data["role_b"] else "",
+                    severity=str(form_data["severity"]) if form_data["severity"] else "",
+                    enforced_on=str(form_data["enforced_on"]) if isinstance(form_data["enforced_on"], str) else None,
+                    description=str(form_data["description"]) if isinstance(form_data["description"], str) else None,
                 )
 
         return None
@@ -99,16 +99,18 @@ class SoDViolationForm(BaseComponent):
                 st.form_submit_button("❌ Cancel", use_container_width=True)
 
             if submitted and form_data:
-                violation_id = f"{form_data['user_or_role']}_{form_data['constraint_name']}"
+                constraint_name_val = str(form_data['constraint_name']) if form_data['constraint_name'] else ""
+                user_or_role_val = str(form_data['user_or_role']) if form_data['user_or_role'] else ""
+                violation_id = f"{user_or_role_val}_{constraint_name_val}"
                 return SoDViolationDTO(
                     violation_id=violation_id,
-                    constraint_name=form_data["constraint_name"],
-                    user_or_role=form_data["user_or_role"],
-                    violation_type=form_data["violation_type"],
-                    role_a=form_data["role_a"],
-                    role_b=form_data["role_b"],
-                    severity=form_data["severity"],
-                    resolution_notes=form_data["resolution_notes"] if form_data["resolution_notes"] else None,
+                    constraint_name=constraint_name_val,
+                    user_or_role=user_or_role_val,
+                    violation_type=str(form_data["violation_type"]) if form_data["violation_type"] else "",
+                    role_a=str(form_data["role_a"]) if form_data["role_a"] else "",
+                    role_b=str(form_data["role_b"]) if form_data["role_b"] else "",
+                    severity=str(form_data["severity"]) if form_data["severity"] else "",
+                    resolution_notes=str(form_data["resolution_notes"]) if isinstance(form_data["resolution_notes"], str) else None,
                 )
 
         return None

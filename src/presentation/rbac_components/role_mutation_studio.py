@@ -1,7 +1,7 @@
 """Role Mutation Studio tab component"""
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Any, List
 
 import streamlit as st
 
@@ -45,7 +45,7 @@ class RoleMutationStudioTab(StreamlitComponent):
                     role = rbac_service.get_role(selected_role)
                     if role:
                         st.info("📋 Role Details:")
-                        role_details = {
+                        role_details: dict[str, Any] = {
                             "Role Name": role.role_name,
                             "Scope": role.role_scope,
                             "Parent Role": role.parent_role_name or "None",
@@ -82,7 +82,7 @@ class RoleMutationStudioTab(StreamlitComponent):
                     elif action == "Update Business Owner":
                         self._render_update_owner(selected_role, rbac_service)
 
-                elif selected_role in PROTECTED_ROLES:
+                elif selected_role and selected_role in PROTECTED_ROLES:
                     st.error(f"🛑 Cannot modify protected role: {selected_role}")
             else:
                 st.info("No roles created yet")

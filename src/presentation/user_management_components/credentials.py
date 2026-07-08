@@ -41,11 +41,11 @@ class CredentialsTab(StreamlitComponent):
 
         try:
             user_service = self.container.get("user_service")
-            users = user_service.get_all_users() if user_service else []
-            user_names = [u.user_name for u in users] if users else []
+            users: list[Any] = user_service.get_all_users() if user_service else []
+            user_names: list[str] = [u.user_name for u in users] if users else []
 
             if user_names:
-                selected_user = st.selectbox(
+                _ = st.selectbox(
                     "Select User",
                     options=user_names,
                     key="api_key_user_select",
@@ -58,8 +58,8 @@ class CredentialsTab(StreamlitComponent):
             else:
                 st.info("No users available.")
 
-        except Exception as e:
-            st.warning(f"Error loading users: {str(e)}")
+        except Exception:
+            st.warning("Error loading users")
             logger.exception("User loading error")
 
     def _render_pat_tokens(self) -> None:
@@ -68,11 +68,11 @@ class CredentialsTab(StreamlitComponent):
 
         try:
             user_service = self.container.get("user_service")
-            users = user_service.get_all_users() if user_service else []
-            user_names = [u.user_name for u in users] if users else []
+            users: list[Any] = user_service.get_all_users() if user_service else []
+            user_names: list[str] = [u.user_name for u in users] if users else []
 
             if user_names:
-                selected_user = st.selectbox(
+                _ = st.selectbox(
                     "Select User",
                     options=user_names,
                     key="pat_user_select",
@@ -93,8 +93,8 @@ class CredentialsTab(StreamlitComponent):
             else:
                 st.info("No users available.")
 
-        except Exception as e:
-            st.warning(f"Error loading users: {str(e)}")
+        except Exception:
+            st.warning("Error loading users")
             logger.exception("User loading error")
 
     def _render_scim_tokens(self) -> None:

@@ -1,6 +1,6 @@
 """Unit tests for RBAC domain models"""
 
-from typing import List
+from typing import Any, List
 import pytest
 from src.domain.rbac.models import RoleDefinition, RoleScope, RoleBinding
 
@@ -33,7 +33,7 @@ class TestRoleDefinition:
 
         errors: List[str] = role.validate()
         assert len(errors) > 0
-        assert any("naming convention" in e.lower() for e in errors)
+        assert Any("naming convention" in e.lower() for e in errors)
 
     def test_protected_role_cannot_be_created(self) -> None:
         """Test that protected roles cannot be created"""
@@ -44,7 +44,7 @@ class TestRoleDefinition:
 
         assert role.is_protected()
         errors: List[str] = role.validate()
-        assert any("protected" in e.lower() for e in errors)
+        assert Any("protected" in e.lower() for e in errors)
 
     def test_database_scope_requires_database_name(self) -> None:
         """Test that database scope requires database name"""
@@ -56,7 +56,7 @@ class TestRoleDefinition:
 
         errors: List[str] = role.validate()
         assert len(errors) > 0
-        assert any("database name" in e.lower() for e in errors)
+        assert Any("database name" in e.lower() for e in errors)
 
     def test_bespoke_role_requires_business_owner(self) -> None:
         """Test that bespoke roles require a business owner"""
@@ -69,7 +69,7 @@ class TestRoleDefinition:
 
         errors: List[str] = role.validate()
         assert len(errors) > 0
-        assert any("business owner" in e.lower() for e in errors)
+        assert Any("business owner" in e.lower() for e in errors)
 
     def test_role_serialization(self) -> None:
         """Test role to/from dict conversion"""

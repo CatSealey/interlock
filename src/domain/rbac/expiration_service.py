@@ -1,7 +1,7 @@
 """Role Expiration Service - Handle role binding expiration and auto-revocation"""
 
 from dataclasses import dataclass
-from typing import List, Optional, Dict
+from typing import Any, List, Optional, Dict
 from datetime import datetime, timedelta
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.rbac import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
@@ -222,7 +222,7 @@ class ExpirationService:
                 self.audit.log_failure("EXTEND_BINDING", role_name, [msg])
             return Result.fail([msg])
 
-    def get_expiration_status(self) -> Dict:
+    def get_expiration_status(self) -> Dict[str, Any]:
         """Get overall expiration status"""
         try:
             expiring_soon = self.get_expiring_soon()

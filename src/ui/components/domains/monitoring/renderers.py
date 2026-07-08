@@ -1,7 +1,7 @@
 """Monitoring rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List
+from typing import Optional, Any, Dict, List, Union
 import streamlit as st
 
 
@@ -171,7 +171,7 @@ class FormRenderer(ABC):
 class MetricFormRenderer(FormRenderer):
     """Render metric creation form."""
 
-    def render_form(self, metric_types: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, metric_types: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render metric form fields."""
         if metric_types is None:
             metric_types = ["COUNTER", "GAUGE", "HISTOGRAM", "SUMMARY"]
@@ -250,7 +250,7 @@ class MetricFormRenderer(FormRenderer):
 class AlertFormRenderer(FormRenderer):
     """Render alert creation form."""
 
-    def render_form(self, severities: List[str] = None, metrics: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, severities: Optional[List[str]] = None, metrics: List[str] = None, **kwargs) -> Dict[str, Any]:
         """Render alert form fields."""
         if severities is None:
             severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
@@ -304,7 +304,7 @@ class AlertFormRenderer(FormRenderer):
 class AnomalyFormRenderer(FormRenderer):
     """Render anomaly detection configuration form."""
 
-    def render_form(self, anomaly_types: List[str] = None, severities: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, anomaly_types: Optional[List[str]] = None, severities: List[str] = None, **kwargs) -> Dict[str, Any]:
         """Render anomaly form fields."""
         if anomaly_types is None:
             anomaly_types = ["STATISTICAL", "RULE_BASED", "ML_BASED"]

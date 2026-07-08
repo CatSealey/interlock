@@ -16,7 +16,7 @@ class AssetRepositoryImpl(BaseRepository, AssetRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_ASSETS")
 
-    def _to_dict(self, item) -> Dict[str, Any]:
+    def _to_dict(self, item: Any) -> Dict[str, Any]:
         """Convert asset to dict"""
         return item.to_dict()
 
@@ -25,7 +25,7 @@ class AssetRepositoryImpl(BaseRepository, AssetRepository):
         from src.domain.data_governance.models import DataAsset
         return DataAsset.from_dict(data)
 
-    def _get_id(self, item) -> str:
+    def _get_id(self, item: Any) -> str:
         """Extract ID from asset"""
         return item.asset_id
 
@@ -36,7 +36,7 @@ class LineageRepositoryImpl(BaseRepository, LineageRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_LINEAGE")
 
-    def _to_dict(self, item) -> Dict[str, Any]:
+    def _to_dict(self, item: Any) -> Dict[str, Any]:
         """Convert lineage to dict"""
         return item.to_dict()
 
@@ -45,7 +45,7 @@ class LineageRepositoryImpl(BaseRepository, LineageRepository):
         from src.domain.data_governance.models import LineageFlow
         return LineageFlow.from_dict(data)
 
-    def _get_id(self, item) -> str:
+    def _get_id(self, item: Any) -> str:
         """Extract ID from lineage"""
         return item.lineage_id
 
@@ -70,7 +70,7 @@ class ClassificationRepositoryImpl(BaseRepository, ClassificationRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_CLASSIFICATIONS")
 
-    def _to_dict(self, item) -> Dict[str, Any]:
+    def _to_dict(self, item: Any) -> Dict[str, Any]:
         """Convert classification to dict"""
         return item.to_dict()
 
@@ -79,7 +79,7 @@ class ClassificationRepositoryImpl(BaseRepository, ClassificationRepository):
         from src.domain.data_governance.models import Classification
         return Classification.from_dict(data)
 
-    def _get_id(self, item) -> str:
+    def _get_id(self, item: Any) -> str:
         """Extract ID from classification"""
         return item.classification_id
 
@@ -90,7 +90,7 @@ class QualityMetricRepositoryImpl(BaseRepository, QualityMetricRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_QUALITY_METRICS")
 
-    def _to_dict(self, item) -> Dict[str, Any]:
+    def _to_dict(self, item: Any) -> Dict[str, Any]:
         """Convert metric to dict"""
         return item.to_dict()
 
@@ -99,7 +99,7 @@ class QualityMetricRepositoryImpl(BaseRepository, QualityMetricRepository):
         from src.domain.data_governance.models import QualityMetric
         return QualityMetric.from_dict(data)
 
-    def _get_id(self, item) -> str:
+    def _get_id(self, item: Any) -> str:
         """Extract ID from metric"""
         return item.metric_id
 

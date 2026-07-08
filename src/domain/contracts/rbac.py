@@ -132,6 +132,10 @@ class RBACExecutionGateway(Protocol):
         """Revoke role from user"""
         ...
 
+    def revoke_role_from_role(self, parent_role: str, child_role: str) -> bool:
+        """Revoke role from role"""
+        ...
+
     def delete_role(self, role_name: str) -> bool:
         """Delete role from Snowflake"""
         ...

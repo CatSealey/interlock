@@ -35,7 +35,7 @@ class DocumentationLoader:
 
     def list_documents(self) -> List[Document]:
         """Get all available documents"""
-        documents = []
+        documents: List[Document] = []
 
         if not self.base_path.exists():
             return documents

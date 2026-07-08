@@ -248,7 +248,7 @@ class HierarchyVisualizationService:
             return ""
 
     def find_circular_dependencies(self) -> List[str]:
-        """Find any circular dependencies in the hierarchy (should never exist)"""
+        """Find Any circular dependencies in the hierarchy (should never exist)"""
         try:
             issues: List[str] = []
             all_roles = self.role_repo.find_all()

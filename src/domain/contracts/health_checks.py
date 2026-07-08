@@ -101,23 +101,23 @@ class HealthCheckValidator(Protocol):
         """Validate scan definition"""
         ...
 
-    def validate_inactivity_violation(self, violation) -> List[str]:
+    def validate_inactivity_violation(self, violation: 'ViolationDTO') -> List[str]:
         """Validate inactivity violation"""
         ...
 
-    def validate_privilege_violation(self, violation) -> List[str]:
+    def validate_privilege_violation(self, violation: 'ViolationDTO') -> List[str]:
         """Validate privilege violation"""
         ...
 
-    def validate_future_grants_violation(self, violation) -> List[str]:
+    def validate_future_grants_violation(self, violation: 'ViolationDTO') -> List[str]:
         """Validate future grants violation"""
         ...
 
-    def validate_network_violation(self, violation) -> List[str]:
+    def validate_network_violation(self, violation: 'ViolationDTO') -> List[str]:
         """Validate network violation"""
         ...
 
-    def validate_resource_violation(self, violation) -> List[str]:
+    def validate_resource_violation(self, violation: 'ViolationDTO') -> List[str]:
         """Validate resource violation"""
         ...
 

@@ -36,4 +36,4 @@ class DataIngestionTab(StreamlitComponent):
             "Records": ["450K", "125K", "3.2K"],
             "Time": ["15 min ago", "1 hour ago", "in progress"]
         }
-        st.dataframe(jobs, width="stretch", hide_index=True)
+        st.dataframe(jobs, width="stretch", hide_index=True)  

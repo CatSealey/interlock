@@ -1,6 +1,6 @@
 """Auth/Network Security contracts - Interfaces and DTOs"""
 
-from typing import Any, Protocol, List, Optional, Union
+from typing import Protocol, List, Optional, Union
 from dataclasses import dataclass, field
 
 

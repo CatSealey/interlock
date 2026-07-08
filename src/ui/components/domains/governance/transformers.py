@@ -2,16 +2,9 @@
 
 from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Union
+from src.ui.components.core.abstractions.transformer import TableDataTransformer
 from src.domain.contracts.data_governance import AssetDTO, LineageDTO, QualityMetricDTO
 
-
-class TableDataTransformer(ABC):
-    """Abstract base for transforming items to table format."""
-
-    @abstractmethod
-    def transform(self, items: Union[List[AssetDTO], List[LineageDTO], List[QualityMetricDTO]]) -> List[Dict[str, str]]:
-        """Transform items to list of dicts for st.dataframe."""
-        pass
 
 
 class AssetTransformer(TableDataTransformer):

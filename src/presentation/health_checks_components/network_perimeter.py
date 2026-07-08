@@ -37,21 +37,16 @@ class NetworkPerimeterTab(StreamlitComponent):
             health_service = self.container.get("health_check_service")
 
             with st.spinner("Auditing network exposure..."):
-                result = health_service.scan_network_perimeter()
+                result = health_service.scan_network_perimeter(scan_id="network_check")
 
-                col1, col2 = st.columns(2)
+                if result.is_success() and result.value:
+                    violations = result.value
+                    st.warning(f"⚠️ Found {len(violations)} network exposure issues")
+                    for violation in violations:
+                        st.write(f"  • {violation}")
+                else:
+                    st.success("✅ Network exposure is secure")
 
-                with col1:
-                    st.metric("Public Data Shares", result.public_shares_count)
-
-                with col2:
-                    st.metric("External Accounts", result.external_accounts_count)
-
-                if result.issues:
-                    st.warning("⚠️ Network exposure issues found:")
-                    for issue in result.issues:
-                        st.write(f"  • {issue}")
-
-        except Exception as e:
-            st.error(f"❌ Error auditing: {str(e)}")
+        except Exception:
+            st.error("❌ Error auditing network exposure")
             logger.exception("Network perimeter audit error")

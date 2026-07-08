@@ -1,7 +1,6 @@
 """Features & Navigation component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 
@@ -18,7 +17,16 @@ class FeaturesNavigationComponent(StreamlitComponent):
 
     def render(self) -> None:
         """Render features and navigation"""
+        # Import here to avoid circular imports
+        from src.presentation.home_components.custom_navigation import CustomNavigation
+
         st.markdown("## 📚 Features & Navigation")
+
+        # Show quick navigation
+        nav = CustomNavigation()
+        nav.render_quick_nav()
+
+        st.divider()
 
         col1, col2 = st.columns(2)
 
@@ -65,9 +73,14 @@ class FeaturesNavigationComponent(StreamlitComponent):
             - Export compliance reports
             """)
 
+            if st.button("⚙️ Go to Settings", key="home_settings_btn"):
+                st.switch_page("pages/13_Settings.py")
+
             st.markdown("""
             ### ⚙️ Settings & Admin
             Manage app configuration and user permissions.
+            - Control page visibility
+            - Toggle tabs on/off
             - Connection settings
             - User roles and permissions
             - Notification preferences

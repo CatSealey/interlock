@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List, Dict
+from typing import Optional, Any, List, Dict
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.transformers import (
     NetworkPolicyTransformer,
@@ -54,7 +54,7 @@ class NetworkPolicyTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or NetworkPolicyDetailRenderer()
 
-    def render(self, policies: List[NetworkPolicyDTO] = None) -> None:
+    def render(self, policies: Optional[List[NetworkPolicyDTO]] = None) -> None:
         """Render table of network policies."""
         if not policies:
             import streamlit as st
@@ -84,7 +84,7 @@ class AuthenticationPolicyTable(BaseComponent):
         self.table_renderer = table_renderer or StreamlitTableRenderer()
         self.detail_renderer = detail_renderer or AuthenticationPolicyDetailRenderer()
 
-    def render(self, policies: List[AuthenticationPolicyDTO] = None) -> None:
+    def render(self, policies: Optional[List[AuthenticationPolicyDTO]] = None) -> None:
         """Render table of authentication policies."""
         if not policies:
             import streamlit as st
@@ -112,7 +112,7 @@ class ComplianceRulesTable(BaseComponent):
         self.transformer = transformer or ComplianceRuleTransformer()
         self.table_renderer = table_renderer or StreamlitTableRenderer()
 
-    def render(self, rules: List[ComplianceRuleDTO] = None) -> None:
+    def render(self, rules: Optional[List[ComplianceRuleDTO]] = None) -> None:
         """Render table of compliance rules."""
         if not rules:
             import streamlit as st
@@ -134,7 +134,7 @@ class ComplianceValidationResultsTable(BaseComponent):
         super().__init__(key_prefix)
         self.detail_renderer = detail_renderer or ComplianceValidationRenderer()
 
-    def render(self, validation: ComplianceValidationDTO = None) -> None:
+    def render(self, validation: Optional[ComplianceValidationDTO] = None) -> None:
         """Render compliance validation results."""
         if validation:
             self.detail_renderer.render_detail(validation)

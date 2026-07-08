@@ -1,7 +1,7 @@
 """Setup Wizard component"""
 
 import logging
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import streamlit as st
 
@@ -16,8 +16,23 @@ class SetupWizardComponent(StreamlitComponent):
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
 
-    def render(self, status: Dict[str, Any]) -> None:
+    def render(self, status: Optional[Dict[str, Any]] = None) -> None:
         """Render setup wizard"""
+        default_status: Dict[str, Any] = {
+            'stage_1': {'complete': False},
+            'stage_2': {'complete': False},
+            'stage_3': {'complete': False},
+            'stage_4': {'complete': False},
+            'completion_pct': 0
+        }
+
+        if status is None:
+            # Get status from session state or provide default
+            status = st.session_state.get('setup_status', default_status)
+
+        if status is None:
+            status = default_status
+
         completed_stages = sum(1 for s in ['stage_1', 'stage_2', 'stage_3', 'stage_4']
                                if status[s]['complete'])
         completion_pct = status['completion_pct']
@@ -52,7 +67,7 @@ class SetupWizardComponent(StreamlitComponent):
                     - **Stage 3**: Create 9 control tables
                     - **Stage 4**: Grant permissions for metadata access
 
-                    **Q: Can I skip any stages?**
+                    **Q: Can I skip Any stages?**
                     No, all stages are required.
 
                     **Q: How long does setup take?**
@@ -76,6 +91,7 @@ class SetupWizardComponent(StreamlitComponent):
 
         # Show wizard dialog if active
         if st.session_state.setup_wizard_active:
+            assert status is not None
             self._render_wizard_dialog(status)
 
     def _render_wizard_dialog(self, status: Dict[str, Any]) -> None:

@@ -1,6 +1,6 @@
 """Authentication/Network Security form components"""
 
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 import streamlit as st
 from src.ui.components.core.base import BaseForm
 from src.domain.contracts.auth_network import (

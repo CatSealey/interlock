@@ -1,6 +1,6 @@
 """Data Governance contracts - Interfaces and DTOs"""
 
-from typing import Protocol, List, Optional
+from typing import Protocol, List, Optional, Any
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -67,15 +67,15 @@ class QualityMetricDTO:
 class AssetRepository(Protocol):
     """Repository for data asset persistence"""
 
-    def save(self, asset) -> any:
+    def save(self, asset: 'AssetDTO') -> 'AssetDTO':
         """Persist asset"""
         ...
 
-    def find_all(self) -> List:
+    def find_all(self) -> List['AssetDTO']:
         """Get all assets"""
         ...
 
-    def find_by_id(self, asset_id: str) -> Optional[any]:
+    def find_by_id(self, asset_id: str) -> Optional['AssetDTO']:
         """Get asset by ID"""
         ...
 
@@ -87,23 +87,23 @@ class AssetRepository(Protocol):
 class LineageRepository(Protocol):
     """Repository for lineage flow persistence"""
 
-    def save(self, lineage) -> any:
+    def save(self, lineage: 'LineageDTO') -> 'LineageDTO':
         """Persist lineage"""
         ...
 
-    def find_all(self) -> List:
+    def find_all(self) -> List['LineageDTO']:
         """Get all lineages"""
         ...
 
-    def find_by_id(self, lineage_id: str) -> Optional[any]:
+    def find_by_id(self, lineage_id: str) -> Optional['LineageDTO']:
         """Get lineage by ID"""
         ...
 
-    def find_by_source(self, source_asset_id: str) -> List:
+    def find_by_source(self, source_asset_id: str) -> List['LineageDTO']:
         """Get all lineages from source"""
         ...
 
-    def find_by_target(self, target_asset_id: str) -> List:
+    def find_by_target(self, target_asset_id: str) -> List['LineageDTO']:
         """Get all lineages to target"""
         ...
 
@@ -115,15 +115,15 @@ class LineageRepository(Protocol):
 class ClassificationRepository(Protocol):
     """Repository for classification persistence"""
 
-    def save(self, classification) -> any:
+    def save(self, classification: 'ClassificationDTO') -> 'ClassificationDTO':
         """Persist classification"""
         ...
 
-    def find_all(self) -> List:
+    def find_all(self) -> List['ClassificationDTO']:
         """Get all classifications"""
         ...
 
-    def find_by_id(self, classification_id: str) -> Optional[any]:
+    def find_by_id(self, classification_id: str) -> Optional['ClassificationDTO']:
         """Get classification by ID"""
         ...
 
@@ -135,19 +135,19 @@ class ClassificationRepository(Protocol):
 class QualityMetricRepository(Protocol):
     """Repository for quality metric persistence"""
 
-    def save(self, metric) -> any:
+    def save(self, metric: 'QualityMetricDTO') -> 'QualityMetricDTO':
         """Persist metric"""
         ...
 
-    def find_all(self) -> List:
+    def find_all(self) -> List[Any]:
         """Get all metrics"""
         ...
 
-    def find_by_id(self, metric_id: str) -> Optional[any]:
+    def find_by_id(self, metric_id: str) -> Optional[Any]:
         """Get metric by ID"""
         ...
 
-    def find_by_asset(self, asset_id: str) -> List:
+    def find_by_asset(self, asset_id: str) -> List[Any]:
         """Get all metrics for asset"""
         ...
 
@@ -163,18 +163,18 @@ class QualityMetricRepository(Protocol):
 class DataGovernanceValidator(Protocol):
     """Validator for data governance"""
 
-    def validate_asset(self, asset) -> List[str]:
+    def validate_asset(self, asset: 'AssetDTO') -> List[str]:
         """Validate asset"""
         ...
 
-    def validate_lineage(self, lineage) -> List[str]:
+    def validate_lineage(self, lineage: 'LineageDTO') -> List[str]:
         """Validate lineage"""
         ...
 
-    def validate_classification(self, classification) -> List[str]:
+    def validate_classification(self, classification: 'ClassificationDTO') -> List[str]:
         """Validate classification"""
         ...
 
-    def validate_quality_metric(self, metric) -> List[str]:
+    def validate_quality_metric(self, metric: 'QualityMetricDTO') -> List[str]:
         """Validate quality metric"""
         ...

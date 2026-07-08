@@ -37,11 +37,11 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
     def _from_dict(self, data: Dict[str, Any]) -> NetworkPolicyDTO:
         """Convert dict to policy"""
         return NetworkPolicyDTO(
-            policy_id=data.get('policy_id'),
-            policy_name=data.get('policy_name'),
-            policy_type=data.get('policy_type'),
+            policy_id=str(data.get('policy_id', '')),
+            policy_name=str(data.get('policy_name', '')),
+            policy_type=str(data.get('policy_type', '')),
             description=data.get('description'),
-            is_enabled=data.get('is_enabled', True),
+            is_enabled=bool(data.get('is_enabled', True)),
             ip_whitelist_entries=data.get('ip_whitelist_entries', []),
             vpc_rules=data.get('vpc_rules', []),
             created_by=data.get('created_by'),
@@ -72,6 +72,10 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
         policies = self.state_store.get(self._network_policies_key, {})
         data = policies.get(policy_id)
         return self._from_dict(data) if data else None
+
+    def find_network_policy_by_id(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
+        """Alias for find_network_policy for protocol compliance"""
+        return self.find_network_policy(policy_id)
 
     def delete_network_policy(self, policy_id: str) -> bool:
         """Delete network policy"""
@@ -139,6 +143,14 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
             is_enabled=data.get('is_enabled', True),
         )
 
+    def find_all_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
+        """Alias for find_all_auth_policies for protocol compliance"""
+        return self.find_all_auth_policies()
+
+    def find_authentication_policy_by_id(self, policy_id: str) -> Optional[AuthenticationPolicyDTO]:
+        """Alias for find_auth_policy for protocol compliance"""
+        return self.find_auth_policy(policy_id)
+
     def delete_auth_policy(self, policy_id: str) -> bool:
         """Delete authentication policy"""
         policies = self.state_store.get(self._auth_policies_key, {})
@@ -174,7 +186,7 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
     # PROTOCOL METHODS (for AuthNetworkSecurityRepository)
     # ============================================================================
 
-    def save(self, policy) -> NetworkPolicyDTO:
+    def save(self, policy: 'NetworkPolicyDTO') -> 'NetworkPolicyDTO':
         """Generic save method"""
         if isinstance(policy, NetworkPolicyDTO):
             return self.save_network_policy(policy)
@@ -222,13 +234,13 @@ class IPWhitelistRepositoryImpl(BaseRepository[IPWhitelistEntryDTO], IPWhitelist
     def _from_dict(self, data: Dict[str, Any]) -> IPWhitelistEntryDTO:
         """Convert dict to entry"""
         return IPWhitelistEntryDTO(
-            entry_id=data.get('entry_id'),
-            ip_address=data.get('ip_address'),
+            entry_id=str(data.get('entry_id', '')),
+            ip_address=str(data.get('ip_address', '')),
             cidr_notation=data.get('cidr_notation'),
             description=data.get('description'),
             department=data.get('department'),
             approved_by=data.get('approved_by'),
-            is_active=data.get('is_active', True),
+            is_active=bool(data.get('is_active', True)),
         )
 
     def _get_id(self, entity: IPWhitelistEntryDTO) -> str:

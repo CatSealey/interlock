@@ -33,4 +33,4 @@ class LoginHistoryTab(StreamlitComponent):
             "Status": ["✅ Success", "✅ Success", "✅ Success"],
             "IP": ["10.0.1.50", "10.0.2.75", "10.0.3.100"]
         }
-        st.dataframe(logins, width="stretch", hide_index=True)
+        st.dataframe(logins, width="stretch", hide_index=True)  

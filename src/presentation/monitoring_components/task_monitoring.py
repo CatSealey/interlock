@@ -28,7 +28,7 @@ class TaskMonitoringTab(StreamlitComponent):
                 "Next Run": ["5 min", "30 min", "2 hours"],
                 "Last Run": ["Success", "Success", "Failed"]
             }
-            st.dataframe(active_tasks, width="stretch", hide_index=True)
+            st.dataframe(active_tasks, width="stretch", hide_index=True)  
 
         with col2:
             st.markdown("### Task Statistics")

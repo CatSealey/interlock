@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List
+from typing import Optional, Any, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.users.transformers import (
@@ -76,7 +76,7 @@ class UserTable(BaseComponent):
             and (show_disabled or u.is_enabled)
         ]
 
-    def render(self, users: List[UserDTO] = None) -> None:
+    def render(self, users: Optional[List[UserDTO]] = None) -> None:
         """Render table of users."""
         if not users:
             st.info("No users defined yet")
@@ -173,7 +173,7 @@ class AuthPolicyTable(BaseComponent):
             and (show_inactive or p.is_active)
         ]
 
-    def render(self, policies: List[AuthPolicyDTO] = None) -> None:
+    def render(self, policies: Optional[List[AuthPolicyDTO]] = None) -> None:
         """Render table of authentication policies."""
         if not policies:
             st.info("No authentication policies assigned yet")

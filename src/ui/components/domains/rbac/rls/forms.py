@@ -10,7 +10,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import Optional, List
+from typing import Any, Optional, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.rls.renderers import (
@@ -53,21 +53,22 @@ class RLSPolicyForm(BaseComponent):
                 st.form_submit_button("❌ Cancel", use_container_width=True)
 
             if submitted and form_data:
+                columns_input = form_data.get("columns_input", "")
                 columns_list = (
-                    [c.strip() for c in form_data["columns_input"].split(",") if c.strip()]
-                    if form_data["columns_input"]
+                    [c.strip() for c in str(columns_input).split(",") if c.strip()]
+                    if isinstance(columns_input, str) and columns_input
                     else None
                 )
 
                 return RLSPolicyDTO(
-                    policy_name=form_data["policy_name"],
-                    table_name=form_data["table_name"],
-                    policy_type=form_data["policy_type"],
-                    expression=form_data["expression"],
-                    database_name=form_data["database_name"] if form_data["database_name"] else None,
-                    schema_name=form_data["schema_name"] if form_data["schema_name"] else None,
+                    policy_name=str(form_data["policy_name"]) if form_data["policy_name"] else "",
+                    table_name=str(form_data["table_name"]) if form_data["table_name"] else "",
+                    policy_type=str(form_data["policy_type"]) if form_data["policy_type"] else "",
+                    expression=str(form_data["expression"]) if form_data["expression"] else "",
+                    database_name=str(form_data["database_name"]) if isinstance(form_data["database_name"], str) else None,
+                    schema_name=str(form_data["schema_name"]) if isinstance(form_data["schema_name"], str) else None,
                     columns_affected=columns_list,
-                    description=form_data["description"] if form_data["description"] else None,
+                    description=str(form_data["description"]) if isinstance(form_data["description"], str) else None,
                 )
 
         return None
@@ -106,14 +107,16 @@ class RLSAssignmentForm(BaseComponent):
                 st.form_submit_button("❌ Cancel", use_container_width=True)
 
             if submitted and form_data:
+                grantee_name_val = str(form_data['grantee_name']) if form_data['grantee_name'] else ""
+                policy_name_val = str(form_data['policy_name']) if form_data['policy_name'] else ""
                 return RLSAssignmentDTO(
-                    assignment_id=f"{form_data['grantee_name']}_{form_data['policy_name']}",
-                    policy_name=form_data["policy_name"],
-                    grantee_type=form_data["grantee_type"],
-                    grantee_name=form_data["grantee_name"],
-                    assignment_reason=form_data["assignment_reason"] if form_data["assignment_reason"] else None,
-                    is_exception=form_data["is_exception"],
-                    approved_by=form_data["approved_by"],
+                    assignment_id=f"{grantee_name_val}_{policy_name_val}",
+                    policy_name=policy_name_val,
+                    grantee_type=str(form_data["grantee_type"]) if form_data["grantee_type"] else "",
+                    grantee_name=grantee_name_val,
+                    assignment_reason=str(form_data["assignment_reason"]) if isinstance(form_data["assignment_reason"], str) else None,
+                    is_exception=bool(form_data["is_exception"]) if isinstance(form_data["is_exception"], bool) else False,
+                    approved_by=str(form_data["approved_by"]) if isinstance(form_data["approved_by"], str) else None,
                 )
 
         return None

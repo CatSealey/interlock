@@ -91,7 +91,7 @@ class TestCLSMaskingRule:
 
         errors = rule.validate()
         assert len(errors) > 0
-        assert any("PARTIAL_MASK" in e for e in errors)
+        assert Any("PARTIAL_MASK" in e for e in errors)
 
     def test_rule_serialization(self) -> None:
         """Test rule to/from dict."""
@@ -161,7 +161,7 @@ class TestCLSColumnPermission:
 
         errors = perm.validate()
         assert len(errors) > 0
-        assert any("masking rule" in e.lower() for e in errors)
+        assert Any("masking rule" in e.lower() for e in errors)
 
     def test_permission_with_expiration(self) -> None:
         """Test permission with expiration date."""

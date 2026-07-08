@@ -13,7 +13,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import List
+from typing import Optional, Any, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.integration.transformers import (
@@ -68,7 +68,7 @@ class IntegrationTable(BaseComponent):
 
         return result
 
-    def render(self, integrations: List[IntegrationDTO] = None) -> None:
+    def render(self, integrations: Optional[List[IntegrationDTO]] = None) -> None:
         """Render table of integrations."""
         if not integrations:
             st.info("No integrations defined yet")
@@ -156,7 +156,7 @@ class IntegrationLogTable(BaseComponent):
 
         return result
 
-    def render(self, logs: List[IntegrationLogDTO] = None) -> None:
+    def render(self, logs: Optional[List[IntegrationLogDTO]] = None) -> None:
         """Render table of logs."""
         if not logs:
             st.info("No activity logs available")

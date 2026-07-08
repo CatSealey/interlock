@@ -81,7 +81,7 @@ class ArchitectureTab(StreamlitComponent):
             })
 
         df_services = pd.DataFrame(service_statuses)
-        st.dataframe(df_services, width="stretch", hide_index=True)
+        st.dataframe(df_services, width="stretch", hide_index=True)  
 
         # Summary stats
         available_count = sum(1 for s in service_statuses if "✅" in s["Status"])

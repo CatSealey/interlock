@@ -2,15 +2,8 @@
 
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any
+from src.ui.components.core.abstractions.transformer import TableDataTransformer
 
-
-class TableDataTransformer(ABC):
-    """Abstract base for transforming items to table format."""
-
-    @abstractmethod
-    def transform(self, items: List[Dict[str, Any]]) -> List[Dict[str, str]]:
-        """Transform items to list of dicts for st.dataframe."""
-        pass
 
 
 class TemplateTransformer(TableDataTransformer):

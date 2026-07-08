@@ -2,6 +2,7 @@
 
 import logging
 
+import pandas as pd
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
@@ -34,11 +35,11 @@ class AssetCatalogTab(StreamlitComponent):
         st.divider()
 
         st.markdown("### Recent Assets")
-        assets = {
+        assets_df: pd.DataFrame = pd.DataFrame({
             "Asset Name": ["CUSTOMERS_DB", "TRANSACTIONS_TABLE", "USER_PROFILES_VIEW"],
             "Type": ["Database", "Table", "View"],
             "Owner": ["Data Team", "Finance Team", "Analytics Team"],
             "Classification": ["Public", "Confidential", "Restricted"],
             "Cataloged": ["✅", "✅", "✅"]
-        }
-        st.dataframe(assets, width="stretch", hide_index=True)
+        })
+        st.dataframe(assets_df, width="stretch", hide_index=True)

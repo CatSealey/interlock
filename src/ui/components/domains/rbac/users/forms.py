@@ -10,7 +10,7 @@ Benefits:
 - ✓ Testable: can mock renderers without Streamlit
 """
 
-from typing import Optional, List
+from typing import Any, Optional, List
 import streamlit as st
 from src.ui.components.core.base import BaseComponent
 from src.ui.components.domains.rbac.users.renderers import (
@@ -51,11 +51,11 @@ class UserCreatorForm(BaseComponent):
 
             if submitted and form_data:
                 return UserDTO(
-                    user_name=form_data["user_name"],
-                    user_type=form_data["user_type"],
-                    email=form_data["email"],
-                    display_name=form_data["display_name"] if form_data["display_name"] else None,
-                    description=form_data["description"] if form_data["description"] else None,
+                    user_name=str(form_data["user_name"]) if form_data["user_name"] else "",
+                    user_type=str(form_data["user_type"]) if form_data["user_type"] else "",
+                    email=str(form_data["email"]) if form_data["email"] else "",
+                    display_name=str(form_data["display_name"]) if isinstance(form_data["display_name"], str) else None,
+                    description=str(form_data["description"]) if isinstance(form_data["description"], str) else None,
                 )
 
         return None
@@ -95,15 +95,17 @@ class AuthPolicyForm(BaseComponent):
                 st.form_submit_button("❌ Cancel", use_container_width=True)
 
             if submitted and form_data:
+                user_name_val = str(form_data["user_name"]) if form_data["user_name"] else ""
+                policy_type_val = str(form_data["policy_type"]) if form_data["policy_type"] else ""
                 return AuthPolicyDTO(
-                    policy_id=f"{form_data['user_name']}_{form_data['policy_type']}",
-                    user_name=form_data["user_name"],
-                    policy_type=form_data["policy_type"],
-                    requires_mfa=form_data["requires_mfa"],
-                    requires_sso=form_data["requires_sso"],
-                    ip_restricted=form_data["ip_restricted"],
-                    allowed_ips=form_data["allowed_ips"],
-                    description=form_data["description"] if form_data["description"] else None,
+                    policy_id=f"{user_name_val}_{policy_type_val}",
+                    user_name=user_name_val,
+                    policy_type=policy_type_val,
+                    requires_mfa=bool(form_data["requires_mfa"]) if isinstance(form_data["requires_mfa"], bool) else False,
+                    requires_sso=bool(form_data["requires_sso"]) if isinstance(form_data["requires_sso"], bool) else False,
+                    ip_restricted=bool(form_data["ip_restricted"]) if isinstance(form_data["ip_restricted"], bool) else False,
+                    allowed_ips=str(form_data["allowed_ips"]).split(',') if isinstance(form_data["allowed_ips"], str) else None,
+                    description=str(form_data["description"]) if isinstance(form_data["description"], str) else None,
                 )
 
         return None

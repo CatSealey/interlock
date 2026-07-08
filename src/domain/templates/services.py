@@ -2,7 +2,14 @@
 
 from typing import Any, Dict, List, Optional
 from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.templates import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
+from src.domain.contracts.templates import (
+    TemplateDTO,
+    ComplianceDocumentDTO,
+    AuditTrailDTO,
+    TemplateRepository,
+    ComplianceDocumentRepository,
+    AuditRepository,
+)
 from src.domain.templates.validators import TemplateValidator
 
 
@@ -16,9 +23,9 @@ class TemplateService:
 
     def __init__(
         self,
-        template_repo,
-        document_repo,
-        audit_repo,
+        template_repo: TemplateRepository,
+        document_repo: ComplianceDocumentRepository,
+        audit_repo: AuditRepository,
         validator: TemplateValidator,
         audit_logger: AuditLogger,
     ) -> None:
@@ -48,7 +55,7 @@ class TemplateService:
                 entity_type="Template",
                 action="CREATE",
                 entity_id=saved.template_id,
-                details=f"Created template: {saved.template_name}",
+                details={"message": f"Created template: {saved.template_name}"},
             )
 
             return Result.success(saved)
@@ -76,7 +83,7 @@ class TemplateService:
                 entity_type="Template",
                 action="UPDATE",
                 entity_id=template_id,
-                details=f"Updated template: {template_dto.template_name}",
+                details={"message": f"Updated template: {template_dto.template_name}"},
             )
 
             return Result.success(updated)
@@ -134,7 +141,7 @@ class TemplateService:
                 entity_type="Template",
                 action="DELETE",
                 entity_id=template_id,
-                details=f"Deleted template: {existing.template_name}",
+                details={"message": f"Deleted template: {existing.template_name}"},
             )
 
             return Result.success({"deleted": template_id})
@@ -180,7 +187,7 @@ class TemplateService:
                 entity_type="Document",
                 action="EXPORT",
                 entity_id=saved_doc.document_id,
-                details=f"Generated {document_type} from template {template_id}",
+                details={"message": f"Generated {document_type} from template {template_id}"},
             )
 
             return Result.success(saved_doc)

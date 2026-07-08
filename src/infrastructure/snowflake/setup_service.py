@@ -4,7 +4,7 @@ Setup Service - Handles real setup status checks and operations
 Performs actual Snowflake checks and setup operations.
 """
 
-from typing import Dict, Tuple
+from typing import Any, Dict, Tuple
 import logging
 from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
@@ -17,7 +17,7 @@ class SetupService:
     def __init__(self, client: SnowflakeClient):
         self.client = client
 
-    def check_all_stages(self) -> Dict:
+    def check_all_stages(self) -> Dict[str, Any]:
         """
         Check all setup stages and return comprehensive status.
         
@@ -53,7 +53,7 @@ class SetupService:
 
         return results
 
-    def _check_credentials(self) -> Dict:
+    def _check_credentials(self) -> Dict[str, Any]:
         """Check if Snowflake credentials are configured."""
         try:
             success, msg = self.client.test_connection()
@@ -76,7 +76,7 @@ class SetupService:
                 'account': None,
             }
 
-    def _check_database_schema(self) -> Dict:
+    def _check_database_schema(self) -> Dict[str, Any]:
         """Check if GOVERNANCE_DB and CONTROL_LAYER exist."""
         if not self.client.get_connection():
             return {
@@ -132,7 +132,7 @@ class SetupService:
                 'schema': None,
             }
 
-    def _check_control_tables(self) -> Dict:
+    def _check_control_tables(self) -> Dict[str, Any]:
         """Check if all 9 control tables exist."""
         if not self.client.get_connection():
             return {
@@ -188,7 +188,7 @@ class SetupService:
                 'tables_expected': len(required_tables),
             }
 
-    def _check_permissions(self) -> Dict:
+    def _check_permissions(self) -> Dict[str, Any]:
         """Check if reference bindings are granted."""
         # Note: This would require querying Snowflake's SYSTEM.REFERENCE_BINDINGS
         # For now, we'll check if tables are accessible and writable

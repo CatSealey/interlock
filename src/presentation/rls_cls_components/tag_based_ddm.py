@@ -1,7 +1,6 @@
 """Tag-Based Dynamic Data Masking tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 

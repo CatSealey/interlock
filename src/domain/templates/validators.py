@@ -1,6 +1,6 @@
 """Templates Validators - Business rule enforcement"""
 
-from typing import List
+from typing import Any, List
 from src.domain.contracts.templates import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
 
 

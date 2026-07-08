@@ -127,7 +127,7 @@ class AuthenticationTab(StreamlitComponent):
 
         import pandas as pd
 
-        policy_df = pd.DataFrame({
+        policy_df: pd.DataFrame = pd.DataFrame({
             "POLICY_NAME": ["Standard_Employee_SSO", "Admin_Break_Glass", "Service_Account_OAuth"],
             "TYPE": ["Human Standard", "Human Admin", "Service Principals"],
             "MFA_METHOD": ["TOTP", "U2F + TOTP", "Key Pair"],
@@ -136,4 +136,4 @@ class AuthenticationTab(StreamlitComponent):
             "STATUS": ["✅ Active", "✅ Active", "✅ Active"]
         })
 
-        st.dataframe(policy_df, width="stretch", hide_index=True)
+        st.dataframe(policy_df, width="stretch", hide_index=True)  

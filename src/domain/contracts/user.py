@@ -78,10 +78,10 @@ class AuthPolicyRepository(Protocol):
 class UserValidator(Protocol):
     """Validator for user management"""
 
-    def validate_user(self, user) -> List[str]:
+    def validate_user(self, user: 'UserDTO') -> List[str]:
         """Validate user definition"""
         ...
 
-    def validate_policy(self, policy) -> List[str]:
+    def validate_policy(self, policy: 'AuthPolicyDTO') -> List[str]:
         """Validate auth policy"""
         ...

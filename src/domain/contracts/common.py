@@ -29,6 +29,11 @@ class Result(Generic[T]):
         """Create failed result - returns untyped Result, let caller specify type"""
         return Result(success=False, value=None, errors=errors)
 
+    @staticmethod
+    def failure(errors: List[str]) -> 'Result[Any]':
+        """Alias for fail() - Create failed result"""
+        return Result.fail(errors)
+
     def is_success(self) -> bool:
         return self.success
 
@@ -104,15 +109,40 @@ class SnowflakeGateway(Protocol):
 class AuditLogger(Protocol):
     """Contract for audit logging"""
 
-    def log(self, action: str, target: str, details: Dict[str, Any]) -> None:
+    def log(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        entity_type: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         """Log an action"""
         ...
 
-    def log_success(self, action: str, target: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def log_success(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        resource: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         """Log successful action"""
         ...
 
-    def log_failure(self, action: str, target: str, errors: List[str]) -> None:
+    def log_failure(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        errors: Optional[List[str]] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         """Log failed action"""
         ...
 

@@ -37,19 +37,16 @@ class ResourceAuditorTab(StreamlitComponent):
             health_service = self.container.get("health_check_service")
 
             with st.spinner("Auditing resources..."):
-                result = health_service.scan_resource_usage()
+                result = health_service.scan_resource_usage(scan_id="resource_check")
 
-                col1, col2, col3 = st.columns(3)
+                if result.is_success() and result.value:
+                    violations = result.value
+                    st.warning(f"⚠️ Found {len(violations)} resource optimization opportunities")
+                    for violation in violations:
+                        st.write(f"  • {violation}")
+                else:
+                    st.success("✅ Resources are optimized")
 
-                with col1:
-                    st.metric("Over-Provisioned Warehouses", result.over_provisioned_count)
-
-                with col2:
-                    st.metric("Unused Databases", result.unused_databases_count)
-
-                with col3:
-                    st.metric("Potential Savings", f"${result.estimated_savings}k/mo")
-
-        except Exception as e:
-            st.error(f"❌ Error auditing: {str(e)}")
+        except Exception:
+            st.error("❌ Error auditing resources")
             logger.exception("Resource audit error")

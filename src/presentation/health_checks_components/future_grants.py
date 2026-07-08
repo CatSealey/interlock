@@ -37,16 +37,16 @@ class FutureGrantsTab(StreamlitComponent):
             health_service = self.container.get("health_check_service")
 
             with st.spinner("Verifying future grants..."):
-                result = health_service.verify_future_grants()
+                result = health_service.scan_future_grants(scan_id="future_grants_check")
 
-                if result.compliant_databases:
-                    st.success(f"✅ {len(result.compliant_databases)} databases are compliant")
+                if result.is_success() and result.value:
+                    violations = result.value
+                    st.warning(f"⚠️ Found {len(violations)} future grants issues")
+                    for violation in violations:
+                        st.write(f"  • {violation}")
+                else:
+                    st.success("✅ Future grants are properly configured")
 
-                if result.non_compliant_databases:
-                    st.warning(f"⚠️ {len(result.non_compliant_databases)} databases need configuration")
-                    for db in result.non_compliant_databases:
-                        st.write(f"  • {db}")
-
-        except Exception as e:
-            st.error(f"❌ Error verifying: {str(e)}")
+        except Exception:
+            st.error("❌ Error verifying future grants")
             logger.exception("Future grants verification error")

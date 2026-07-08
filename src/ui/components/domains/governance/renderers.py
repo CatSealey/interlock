@@ -1,7 +1,7 @@
 """Governance rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Union
+from typing import Optional, Any, Dict, List, Union
 import streamlit as st
 from src.domain.contracts.data_governance import AssetDTO, LineageDTO, QualityMetricDTO
 
@@ -204,7 +204,7 @@ class AssetFormRenderer(FormRenderer):
 class LineageFormRenderer(FormRenderer):
     """Render lineage tracking form."""
 
-    def render_form(self, available_assets: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_assets: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render lineage form fields."""
         st.subheader("Track Data Lineage")
 
@@ -256,7 +256,7 @@ class LineageFormRenderer(FormRenderer):
 class QualityMetricFormRenderer(FormRenderer):
     """Render quality metric form."""
 
-    def render_form(self, available_assets: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_assets: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render quality metric form fields."""
         st.subheader("Record Quality Metric")
 

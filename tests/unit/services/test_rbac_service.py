@@ -126,7 +126,7 @@ class TestRBACService:
         result = service.create_role(role_def)
 
         assert result.is_failure()
-        assert any("protected" in e.lower() for e in result.errors)
+        assert Any("protected" in e.lower() for e in result.errors)
 
     def test_grant_role_success(self, service: RBACService) -> None:
         """Test granting a role"""
@@ -161,7 +161,7 @@ class TestRBACService:
         result = service.grant_role(binding_def)
 
         assert result.is_failure()
-        assert any("does not exist" in e.lower() for e in result.errors)
+        assert Any("does not exist" in e.lower() for e in result.errors)
 
     def test_get_all_roles(self, service: RBACService) -> None:
         """Test retrieving all roles"""
@@ -199,7 +199,7 @@ class TestRBACService:
         # Check audit log
         audit_logs = service.audit.get_recent()
         assert len(audit_logs) > 0
-        assert any(log['action'] == 'CREATE_ROLE' for log in audit_logs)
+        assert Any(log['action'] == 'CREATE_ROLE' for log in audit_logs)
 
 
 if __name__ == "__main__":

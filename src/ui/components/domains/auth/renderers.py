@@ -1,7 +1,7 @@
 """Auth rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Dict, List, Union
+from typing import Any, Dict, List, Union
 import streamlit as st
 from src.domain.contracts.auth_network import (
     NetworkPolicyDTO,
@@ -45,38 +45,38 @@ class DetailRenderer(ABC):
 class NetworkPolicyDetailRenderer(DetailRenderer):
     """Render network policy detail views."""
 
-    def render_detail(self, policy: NetworkPolicyDTO) -> None:
+    def render_detail(self, item: NetworkPolicyDTO) -> None:
         """Render network policy details."""
-        st.subheader(f"🔒 {policy.policy_name}")
+        st.subheader(f"🔒 {item.policy_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Policy Type", policy.policy_type)
+            st.metric("Policy Type", item.policy_type)
         with col2:
-            st.metric("Status", "Active" if policy.is_enabled else "Inactive")
+            st.metric("Status", "Active" if item.is_enabled else "Inactive")
         with col3:
-            st.metric("Created By", policy.created_by or "System")
+            st.metric("Created By", item.created_by or "System")
 
-        if policy.description:
-            st.markdown(f"**Description:** {policy.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
 
 class AuthenticationPolicyDetailRenderer(DetailRenderer):
     """Render authentication policy detail views."""
 
-    def render_detail(self, policy: AuthenticationPolicyDTO) -> None:
+    def render_detail(self, item: AuthenticationPolicyDTO) -> None:
         """Render authentication policy details."""
-        st.subheader(f"🔐 {policy.policy_name}")
+        st.subheader(f"🔐 {item.policy_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("MFA Required", "Yes" if policy.requires_mfa else "No")
+            st.metric("MFA Required", "Yes" if item.requires_mfa else "No")
         with col2:
-            st.metric("SSO Required", "Yes" if policy.requires_sso else "No")
+            st.metric("SSO Required", "Yes" if item.requires_sso else "No")
         with col3:
-            st.metric("IP Restricted", "Yes" if policy.ip_restricted else "No")
+            st.metric("IP Restricted", "Yes" if item.ip_restricted else "No")
 
-        if policy.description:
-            st.markdown(f"**Description:** {policy.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
