@@ -1,0 +1,76 @@
+"""Authentication Policies tab component"""
+
+import logging
+from typing import Any
+
+import streamlit as st
+
+from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.presentation.user_management_components.shared import AUTH_POLICIES
+
+logger = logging.getLogger(__name__)
+
+
+class AuthPoliciesTab(StreamlitComponent):
+    """Component for managing authentication policies"""
+
+    def __init__(self, container: ContainerProtocol) -> None:
+        super().__init__(container)
+
+    def render(self) -> None:
+        """Render the Authentication Policies tab"""
+        st.header("Authentication Policy Assignment")
+        st.markdown("Configure authentication policies for different user types")
+
+        col1, col2 = st.columns([0.5, 0.5])
+
+        with col1:
+            st.subheader("Policy Types")
+            for policy_name, description in AUTH_POLICIES.items():
+                with st.expander(policy_name):
+                    st.write(description)
+
+        with col2:
+            st.subheader("Assign Policy to User")
+            try:
+                user_service = self.container.get("user_service")
+                users = user_service.get_all_users() if user_service else []
+                user_names = [u.user_name for u in users] if users else []
+
+                if user_names:
+                    selected_user = st.selectbox(
+                        "User",
+                        options=user_names,
+                        key="auth_policy_user_select",
+                    )
+
+                    policy = st.selectbox(
+                        "Authentication Policy",
+                        options=list(AUTH_POLICIES.keys()),
+                        key="auth_policy_select",
+                    )
+
+                    if st.button("✅ Apply Policy", key="apply_auth_policy_btn"):
+                        self._apply_policy(selected_user, policy)
+                else:
+                    st.info("No users available.")
+
+            except Exception as e:
+                st.warning(f"Error loading users: {str(e)}")
+                logger.exception("User loading error")
+
+    def _apply_policy(self, user_name: str, policy: str) -> None:
+        """Apply authentication policy to user"""
+        try:
+            user_service = self.container.get("user_service")
+            result = user_service.assign_auth_policy(user_name, policy)
+
+            if result.success:
+                st.success(f"✅ Policy {policy} assigned to {user_name}")
+                st.rerun()
+            else:
+                st.error(f"❌ Error: {result.error_message}")
+
+        except Exception as e:
+            st.error(f"❌ Error assigning policy: {str(e)}")
+            logger.exception("Auth policy assignment error")

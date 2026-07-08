@@ -62,6 +62,11 @@ def _create_base_grants() -> list[TemplateGrant]:
             child_role_name="READER",
             description="Readers inherit analyst permissions"
         ),
+        TemplateGrant(
+            parent_role_name="DATA_LAKE_ENGINEER",
+            child_role_name="METADATA",
+            description="Metadata operations inherit from data lake engineer"
+        ),
     ]
 
 

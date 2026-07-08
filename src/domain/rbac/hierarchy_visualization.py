@@ -1,6 +1,6 @@
 """Role Hierarchy Visualization - Display role relationships as tree"""
 
-from typing import List, Dict, Optional, Set
+from typing import Any, List, Dict, Optional, Set
 from dataclasses import dataclass, field
 from src.domain.contracts.rbac import RoleRepository, RoleDefinitionDTO
 
@@ -12,10 +12,11 @@ class HierarchyNode:
     role_scope: str
     description: str = ""
     owner: str = ""
-    children: List['HierarchyNode'] = field(default_factory=list)
+    children: List['HierarchyNode'] = field(default_factory=lambda: [])
     is_root: bool = False
+    depth: int = 0  # Tree depth (0 for root, increments for descendants)
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for JSON serialization"""
         return {
             "name": self.role_name,
@@ -58,14 +59,20 @@ class HierarchyVisualizationService:
             if not all_roles:
                 return []
 
+            # Debug: Log all roles and their parents
+            print(f"\n🔍 DEBUG: Found {len(all_roles)} roles:")
+            for role in all_roles:
+                print(f"  - {role.role_name}: parent={role.parent_role_name}")
+
             # Create nodes for all roles
-            nodes_map = {}
+            nodes_map: Dict[str, HierarchyNode] = {}
             for role in all_roles:
                 node = HierarchyNode(
                     role_name=role.role_name,
                     role_scope=role.role_scope,
                     description=f"{role.role_scope} scope",
                     owner=role.business_owner or "unassigned",
+                    depth=0,
                 )
                 nodes_map[role.role_name] = node
 
@@ -75,19 +82,32 @@ class HierarchyVisualizationService:
                     parent_node = nodes_map[role.parent_role_name]
                     child_node = nodes_map[role.role_name]
                     parent_node.add_child(child_node)
+                    print(f"  ✅ Added {role.role_name} as child of {role.parent_role_name}")
                 elif not role.parent_role_name:
                     # Mark root nodes
                     nodes_map[role.role_name].is_root = True
+                    print(f"  📦 Marked {role.role_name} as root")
+                else:
+                    print(f"  ⚠️  {role.role_name} has parent {role.parent_role_name} but parent not in nodes_map!")
 
-            # Return only root nodes
-            root_nodes = [node for node in nodes_map.values() if node.is_root]
+            # Calculate depths
+            def set_depths(node: HierarchyNode, current_depth: int = 0):
+                node.depth = current_depth
+                for child in node.children:
+                    set_depths(child, current_depth + 1)
+
+            # Set root nodes
+            root_nodes: List[HierarchyNode] = [node for node in nodes_map.values() if node.is_root]
+            for root in root_nodes:
+                set_depths(root)
+
             return sorted(root_nodes, key=lambda n: n.role_name)
 
         except Exception as e:
             print(f"❌ Error building hierarchy tree: {str(e)}")
             return []
 
-    def get_role_family(self, role_name: str) -> Optional[Dict]:
+    def get_role_family(self, role_name: str) -> Optional[Dict[str, Any]]:
         """Get a role's parent chain and children (the 'family tree')"""
         try:
             role = self.role_repo.find_by_name(role_name)
@@ -95,9 +115,9 @@ class HierarchyVisualizationService:
                 return None
 
             # Get parent chain (ancestors)
-            ancestors = []
+            ancestors: List[Dict[str, str]] = []
             current = role
-            visited = set()
+            visited: Set[str] = set()
             while current and current.role_name not in visited:
                 if current.parent_role_name:
                     parent = self.role_repo.find_by_name(current.parent_role_name)
@@ -116,7 +136,7 @@ class HierarchyVisualizationService:
 
             # Get children (direct reports)
             all_roles = self.role_repo.find_all()
-            direct_children = [
+            direct_children: List[Dict[str, str]] = [
                 {
                     "name": r.role_name,
                     "scope": r.role_scope,
@@ -128,7 +148,7 @@ class HierarchyVisualizationService:
 
             # Get all descendants
             def get_descendants(parent_name: str) -> List[str]:
-                descendants = []
+                descendants: List[str] = []
                 all_roles = self.role_repo.find_all()
                 for r in all_roles:
                     if r.parent_role_name == parent_name:
@@ -152,7 +172,7 @@ class HierarchyVisualizationService:
             print(f"❌ Error getting role family: {str(e)}")
             return None
 
-    def get_hierarchy_stats(self) -> Dict:
+    def get_hierarchy_stats(self) -> Dict[str, Any]:
         """Get statistics about the role hierarchy"""
         try:
             all_roles = self.role_repo.find_all()
@@ -169,13 +189,13 @@ class HierarchyVisualizationService:
             root_count = len([r for r in all_roles if not r.parent_role_name])
 
             # Find leaf roles (no children)
-            all_role_names = {r.role_name for r in all_roles}
-            roles_with_children = {r.parent_role_name for r in all_roles if r.parent_role_name}
+            all_role_names: Set[str] = {r.role_name for r in all_roles}
+            roles_with_children: Set[str] = {r.parent_role_name for r in all_roles if r.parent_role_name}
             leaf_count = len(all_role_names - roles_with_children)
 
             # Calculate depth
             tree = self.build_hierarchy_tree()
-            depths = [node.get_depth() for node in tree]
+            depths: List[int] = [node.get_depth() for node in tree]
             max_depth = max(depths) if depths else 0
 
             return {
@@ -193,7 +213,7 @@ class HierarchyVisualizationService:
 
     def _get_roles_by_scope(self, roles: List[RoleDefinitionDTO]) -> Dict[str, int]:
         """Count roles by scope"""
-        by_scope = {}
+        by_scope: Dict[str, int] = {}
         for role in roles:
             by_scope[role.role_scope] = by_scope.get(role.role_scope, 0) + 1
         return by_scope
@@ -202,7 +222,7 @@ class HierarchyVisualizationService:
         """Generate Mermaid graph syntax for role hierarchy"""
         try:
             tree = self.build_hierarchy_tree()
-            lines = ["graph TD"]
+            lines: List[str] = ["graph TD"]
 
             def add_node(node: HierarchyNode, parent_id: Optional[str] = None) -> None:
                 node_id = f"N_{node.role_name.replace('_', '')}"
@@ -230,11 +250,11 @@ class HierarchyVisualizationService:
     def find_circular_dependencies(self) -> List[str]:
         """Find any circular dependencies in the hierarchy (should never exist)"""
         try:
-            issues = []
+            issues: List[str] = []
             all_roles = self.role_repo.find_all()
 
             for role in all_roles:
-                visited = set()
+                visited: Set[str] = set()
                 current = role
                 path = [role.role_name]
 
@@ -259,13 +279,13 @@ class HierarchyVisualizationService:
             print(f"❌ Error finding circular dependencies: {str(e)}")
             return []
 
-    def search_hierarchy(self, search_term: str) -> List[Dict]:
+    def search_hierarchy(self, search_term: str) -> List[Dict[str, Any]]:
         """Search for roles in the hierarchy"""
         try:
             all_roles = self.role_repo.find_all()
             search_lower = search_term.lower()
 
-            results = [
+            results: List[Dict[str, Any]] = [
                 {
                     "name": role.role_name,
                     "scope": role.role_scope,

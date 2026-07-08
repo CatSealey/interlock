@@ -28,11 +28,22 @@ st.set_page_config(
 # ============================================================================
 # 2. THEME DETECTION & CUSTOM COLOR SYSTEM (Must be BEFORE pg.run())
 # ============================================================================
+# Track theme changes and clear cache to prevent stale image references
+if "last_theme" not in st.session_state:
+    st.session_state.last_theme = None
+
 logos = detect_theme()
+current_theme = logos.get("small", "")
+
+# If theme changed, clear caches to avoid stale image references
+if st.session_state.last_theme != current_theme:
+    st.cache_data.clear()
+    st.cache_resource.clear()
+    st.session_state.last_theme = current_theme
+
 logo_path = logos["small"]
 logo_path_large = logos["large"]
 logo_path_shield = logos["shield"]
-
 
 # Call the helper file to handle all element styling injection automatically
 active_colors = inject_custom_theme(logo_path_large)

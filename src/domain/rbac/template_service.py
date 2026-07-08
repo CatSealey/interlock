@@ -99,7 +99,7 @@ class TemplateService:
                         self.audit.log_failure("DEPLOY_TEMPLATE_ROLE", template.name, [msg])
                     return Result.fail([msg])
 
-            # Step 3: Apply all grants
+            # Step 3: Apply all grants and update role hierarchies
             applied_grants = []
             for grant in template.grants:
                 try:
@@ -111,6 +111,27 @@ class TemplateService:
                         raise TemplateDeploymentError(
                             f"Cannot apply grant: parent or child role not found"
                         )
+
+                    # Create updated child role with parent relationship
+                    updated_child = RoleDefinitionDTO(
+                        role_name=child.role_name,
+                        role_scope=child.role_scope,
+                        access_level=child.access_level,
+                        database_name=child.database_name,
+                        schema_name=child.schema_name,
+                        parent_role_name=grant.parent_role_name,
+                        is_bespoke=child.is_bespoke,
+                        is_enabled=child.is_enabled,
+                        business_owner=child.business_owner,
+                    )
+                    print(f"  Saving {grant.child_role_name} with parent={grant.parent_role_name}")
+                    saved_role = self.role_repo.save(updated_child)
+                    # Debug: Verify parent_role_name was persisted
+                    retrieved = self.role_repo.find_by_name(saved_role.role_name)
+                    print(f"    Verified: {retrieved.role_name} now has parent={retrieved.parent_role_name}")
+                    if not retrieved or retrieved.parent_role_name != grant.parent_role_name:
+                        print(f"    ⚠️  ERROR: parent_role_name mismatch!")
+                        print(f"       Expected: {grant.parent_role_name}, Got: {retrieved.parent_role_name if retrieved else 'NOT FOUND'}")
 
                     # Execute in Snowflake (if available)
                     if self.executor:
@@ -131,7 +152,13 @@ class TemplateService:
                         self.audit.log_failure("DEPLOY_TEMPLATE_GRANT", template.name, [msg])
                     return Result.fail([msg])
 
-            # Step 4: Audit success
+            # Step 4: Verify final state
+            print(f"\n✅ Final role hierarchy after deployment:")
+            all_final_roles = self.role_repo.find_all()
+            for role in all_final_roles:
+                print(f"  {role.role_name}: parent={role.parent_role_name}")
+
+            # Step 5: Audit success
             if self.audit:
                 self.audit.log_success("DEPLOY_TEMPLATE", template.name, {
                     "template_type": template.template_type.value,
