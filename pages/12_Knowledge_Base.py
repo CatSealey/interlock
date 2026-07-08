@@ -1,6 +1,6 @@
 """
 Knowledge Base - Governance documentation and best practices
-Browse, search, and manage governance documentation for the GovSphere platform.
+Browse, search, and manage governance documentation for the InterLock platform.
 """
 
 import logging
@@ -34,7 +34,7 @@ st.set_page_config(
 container = get_application_container()
 
 st.title("📚 Knowledge Base")
-st.caption("Browse governance documentation, policies, and best practices for the GovSphere platform")
+st.caption("Browse governance documentation, policies, and best practices for the InterLock platform")
 
 # Show mode indicator
 if is_mock_mode_enabled():

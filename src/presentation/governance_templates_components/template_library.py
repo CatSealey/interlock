@@ -68,7 +68,7 @@ class TemplateLibraryTab(StreamlitComponent):
 
 ### 1. Introduction
 This guide provides step-by-step instructions for designing and implementing Role-Based Access Control (RBAC)
-in Snowflake using the GovSphere governance framework.
+in Snowflake using the InterLock governance framework.
 
 ### 2. Role Hierarchy Design Patterns
 
@@ -302,7 +302,7 @@ RETURNS boolean ->
 
 ### Executive Summary
 
-GovSphere governance framework is fully implemented and operational, providing comprehensive
+InterLock governance framework is fully implemented and operational, providing comprehensive
 role-based access control, row-level security, and segregation of duties enforcement across
 the Snowflake platform.
 
