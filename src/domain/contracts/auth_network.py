@@ -83,7 +83,7 @@ class AuthNetworkSecurityRepository(Protocol):
     Contract for persistence operations.
     """
 
-    def save(self, policy: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> Union[NetworkPolicyDTO, AuthenticationPolicyDTO]:
+    def save(self, entity: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> Union[NetworkPolicyDTO, AuthenticationPolicyDTO]:
         """Persist policy (network or authentication)"""
         ...
 
@@ -91,11 +91,11 @@ class AuthNetworkSecurityRepository(Protocol):
         """Retrieve all policies"""
         ...
 
-    def find_by_id(self, policy_id: str) -> Optional[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]]:
+    def find_by_id(self, entity_id: str) -> Optional[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]]:
         """Retrieve policy by ID"""
         ...
 
-    def delete(self, policy_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete policy by ID"""
         ...
 
@@ -123,7 +123,7 @@ class AuthNetworkSecurityRepository(Protocol):
 class IPWhitelistRepository(Protocol):
     """Repository protocol for IP whitelist entries"""
 
-    def save(self, entry: IPWhitelistEntryDTO) -> IPWhitelistEntryDTO:
+    def save(self, entity: IPWhitelistEntryDTO) -> IPWhitelistEntryDTO:
         """Persist IP whitelist entry"""
         ...
 
@@ -131,7 +131,7 @@ class IPWhitelistRepository(Protocol):
         """Retrieve all IP entries"""
         ...
 
-    def find_by_id(self, entry_id: str) -> Optional[IPWhitelistEntryDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[IPWhitelistEntryDTO]:
         """Retrieve entry by ID"""
         ...
 
@@ -139,7 +139,7 @@ class IPWhitelistRepository(Protocol):
         """Retrieve entry by IP address"""
         ...
 
-    def delete(self, entry_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete entry by ID"""
         ...
 

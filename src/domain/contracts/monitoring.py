@@ -60,7 +60,7 @@ class AnomalyDTO:
 class MonitoringRepository(Protocol):
     """Repository protocol for monitoring data persistence"""
 
-    def save(self, item: Any) -> Any:
+    def save(self, entity: Any) -> Any:
         """Save monitoring item"""
         ...
 
@@ -68,11 +68,11 @@ class MonitoringRepository(Protocol):
         """Find all monitoring items"""
         ...
 
-    def find_by_id(self, id: str) -> Optional[Any]:
+    def find_by_id(self, entity_id: str) -> Optional[Any]:
         """Find monitoring item by ID"""
         ...
 
-    def delete(self, id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete monitoring item by ID"""
         ...
 

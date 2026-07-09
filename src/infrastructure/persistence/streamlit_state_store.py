@@ -59,6 +59,6 @@ class StreamlitStateStore(StateStore):
 
     def clear_all(self) -> None:
         """Clear all data"""
-        keys_to_delete = [k for k in st.session_state.keys() if k.startswith(f"{self.namespace}:")]
+        keys_to_delete = [k for k in st.session_state.keys() if isinstance(k, str) and k.startswith(f"{self.namespace}:")]
         for key in keys_to_delete:
             del st.session_state[key]

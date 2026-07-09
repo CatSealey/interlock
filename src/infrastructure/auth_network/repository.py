@@ -2,7 +2,6 @@
 
 from typing import Any, Dict, List, Optional
 from src.domain.contracts.auth_network import (
-    AuthNetworkSecurityRepository,
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
     ComplianceRuleDTO,
@@ -12,7 +11,7 @@ from src.domain.contracts.auth_network import (
 from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
 
 
-class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurityRepository):
+class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO]):
     """Repository for storing and retrieving security policies"""
 
     def __init__(self, state_store: StateStore) -> None:
@@ -182,34 +181,6 @@ class PolicyRepositoryImpl(BaseRepository[NetworkPolicyDTO], AuthNetworkSecurity
                 ))
         return result
 
-    # ============================================================================
-    # PROTOCOL METHODS (for AuthNetworkSecurityRepository)
-    # ============================================================================
-
-    def save(self, policy: 'NetworkPolicyDTO') -> 'NetworkPolicyDTO':
-        """Generic save method"""
-        if isinstance(policy, NetworkPolicyDTO):
-            return self.save_network_policy(policy)
-        elif isinstance(policy, AuthenticationPolicyDTO):
-            return self.save_auth_policy(policy)
-        raise ValueError(f"Unsupported policy type: {type(policy)}")
-
-    def find_all(self) -> List[NetworkPolicyDTO]:
-        """Generic find all method"""
-        return self.find_all_network_policies()
-
-    def find_by_id(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
-        """Generic find by ID method"""
-        policy = self.find_network_policy(policy_id)
-        if policy:
-            return policy
-        return self.find_auth_policy(policy_id)
-
-    def delete(self, policy_id: str) -> bool:
-        """Generic delete method"""
-        if self.delete_network_policy(policy_id):
-            return True
-        return self.delete_auth_policy(policy_id)
 
 
 class IPWhitelistRepositoryImpl(BaseRepository[IPWhitelistEntryDTO], IPWhitelistRepository):
@@ -251,22 +222,22 @@ class IPWhitelistRepositoryImpl(BaseRepository[IPWhitelistEntryDTO], IPWhitelist
     # IP WHITELIST OPERATIONS
     # ============================================================================
 
-    def save(self, entry: IPWhitelistEntryDTO) -> IPWhitelistEntryDTO:
+    def save(self, entity: IPWhitelistEntryDTO) -> IPWhitelistEntryDTO:
         """Save IP whitelist entry"""
         entries = self.state_store.get(self._entries_key, {})
-        entries[entry.entry_id] = self._to_dict(entry)
+        entries[entity.entry_id] = self._to_dict(entity)
         self.state_store.set(self._entries_key, entries)
-        return entry
+        return entity
 
     def find_all(self) -> List[IPWhitelistEntryDTO]:
         """Retrieve all IP whitelist entries"""
         entries = self.state_store.get(self._entries_key, {})
         return [self._from_dict(data) for data in entries.values()]
 
-    def find_by_id(self, entry_id: str) -> Optional[IPWhitelistEntryDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[IPWhitelistEntryDTO]:
         """Find entry by ID"""
         entries = self.state_store.get(self._entries_key, {})
-        data = entries.get(entry_id)
+        data = entries.get(entity_id)
         return self._from_dict(data) if data else None
 
     def find_by_ip(self, ip_address: str) -> Optional[IPWhitelistEntryDTO]:
@@ -277,11 +248,11 @@ class IPWhitelistRepositoryImpl(BaseRepository[IPWhitelistEntryDTO], IPWhitelist
                 return self._from_dict(data)
         return None
 
-    def delete(self, entry_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete entry by ID"""
         entries = self.state_store.get(self._entries_key, {})
-        if entry_id in entries:
-            del entries[entry_id]
+        if entity_id in entries:
+            del entries[entity_id]
             self.state_store.set(self._entries_key, entries)
             return True
         return False

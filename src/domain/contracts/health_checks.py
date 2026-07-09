@@ -44,7 +44,7 @@ class ViolationDTO:
 class HealthScanRepository(Protocol):
     """Contract for health scan persistence"""
 
-    def save(self, scan: HealthScanDefinitionDTO) -> HealthScanDefinitionDTO:
+    def save(self, entity: HealthScanDefinitionDTO) -> HealthScanDefinitionDTO:
         """Persist scan definition"""
         ...
 
@@ -52,7 +52,7 @@ class HealthScanRepository(Protocol):
         """Get all scans"""
         ...
 
-    def find_by_id(self, scan_id: str) -> Optional[HealthScanDefinitionDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[HealthScanDefinitionDTO]:
         """Get scan by ID"""
         ...
 
@@ -60,7 +60,7 @@ class HealthScanRepository(Protocol):
         """Get scans by type"""
         ...
 
-    def delete(self, scan_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete scan"""
         ...
 
@@ -68,7 +68,7 @@ class HealthScanRepository(Protocol):
 class ViolationRepository(Protocol):
     """Contract for violation persistence"""
 
-    def save(self, violation: ViolationDTO) -> ViolationDTO:
+    def save(self, entity: ViolationDTO) -> ViolationDTO:
         """Persist violation"""
         ...
 
@@ -76,7 +76,7 @@ class ViolationRepository(Protocol):
         """Get all violations"""
         ...
 
-    def find_by_id(self, violation_id: str) -> Optional[ViolationDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[ViolationDTO]:
         """Get violation by ID"""
         ...
 
@@ -92,7 +92,7 @@ class ViolationRepository(Protocol):
         """Mark violation as acknowledged"""
         ...
 
-    def delete(self, violation_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete violation"""
         ...
 
