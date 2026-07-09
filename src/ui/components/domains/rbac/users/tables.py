@@ -37,9 +37,9 @@ class UserTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "user_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -51,7 +51,7 @@ class UserTable(BaseComponent):
         self,
         users: List[UserDTO],
         search: str = "",
-        type_filter: List[str] = None,
+        type_filter: Optional[List[str]] = None,
         show_disabled: bool = False,
     ) -> List[UserDTO]:
         """Filter users based on criteria."""
@@ -139,9 +139,9 @@ class AuthPolicyTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "policy_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -153,7 +153,7 @@ class AuthPolicyTable(BaseComponent):
         self,
         policies: List[AuthPolicyDTO],
         user_filter: str = "",
-        type_filter: List[str] = None,
+        type_filter: Optional[List[str]] = None,
         show_inactive: bool = False,
     ) -> List[AuthPolicyDTO]:
         """Filter policies based on criteria."""

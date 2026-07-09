@@ -1,8 +1,11 @@
 """Data Governance contracts - Interfaces and DTOs"""
 
-from typing import Protocol, List, Optional, Any
+from typing import Protocol, List, Optional, Any, TYPE_CHECKING
 from dataclasses import dataclass
 from datetime import datetime
+
+if TYPE_CHECKING:
+    from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
 
 
 # ============================================================================
@@ -67,15 +70,15 @@ class QualityMetricDTO:
 class AssetRepository(Protocol):
     """Repository for data asset persistence"""
 
-    def save(self, asset: 'AssetDTO') -> 'AssetDTO':
+    def save(self, asset: 'DataAsset') -> 'DataAsset':
         """Persist asset"""
         ...
 
-    def find_all(self) -> List['AssetDTO']:
+    def find_all(self) -> List['DataAsset']:
         """Get all assets"""
         ...
 
-    def find_by_id(self, asset_id: str) -> Optional['AssetDTO']:
+    def find_by_id(self, asset_id: str) -> Optional['DataAsset']:
         """Get asset by ID"""
         ...
 
@@ -87,23 +90,23 @@ class AssetRepository(Protocol):
 class LineageRepository(Protocol):
     """Repository for lineage flow persistence"""
 
-    def save(self, lineage: 'LineageDTO') -> 'LineageDTO':
+    def save(self, lineage: 'LineageFlow') -> 'LineageFlow':
         """Persist lineage"""
         ...
 
-    def find_all(self) -> List['LineageDTO']:
+    def find_all(self) -> List['LineageFlow']:
         """Get all lineages"""
         ...
 
-    def find_by_id(self, lineage_id: str) -> Optional['LineageDTO']:
+    def find_by_id(self, lineage_id: str) -> Optional['LineageFlow']:
         """Get lineage by ID"""
         ...
 
-    def find_by_source(self, source_asset_id: str) -> List['LineageDTO']:
+    def find_by_source(self, source_asset_id: str) -> List['LineageFlow']:
         """Get all lineages from source"""
         ...
 
-    def find_by_target(self, target_asset_id: str) -> List['LineageDTO']:
+    def find_by_target(self, target_asset_id: str) -> List['LineageFlow']:
         """Get all lineages to target"""
         ...
 
@@ -115,15 +118,15 @@ class LineageRepository(Protocol):
 class ClassificationRepository(Protocol):
     """Repository for classification persistence"""
 
-    def save(self, classification: 'ClassificationDTO') -> 'ClassificationDTO':
+    def save(self, classification: 'Classification') -> 'Classification':
         """Persist classification"""
         ...
 
-    def find_all(self) -> List['ClassificationDTO']:
+    def find_all(self) -> List['Classification']:
         """Get all classifications"""
         ...
 
-    def find_by_id(self, classification_id: str) -> Optional['ClassificationDTO']:
+    def find_by_id(self, classification_id: str) -> Optional['Classification']:
         """Get classification by ID"""
         ...
 
@@ -163,18 +166,18 @@ class QualityMetricRepository(Protocol):
 class DataGovernanceValidator(Protocol):
     """Validator for data governance"""
 
-    def validate_asset(self, asset: 'AssetDTO') -> List[str]:
+    def validate_asset(self, asset: 'DataAsset') -> List[str]:
         """Validate asset"""
         ...
 
-    def validate_lineage(self, lineage: 'LineageDTO') -> List[str]:
+    def validate_lineage(self, lineage: 'LineageFlow') -> List[str]:
         """Validate lineage"""
         ...
 
-    def validate_classification(self, classification: 'ClassificationDTO') -> List[str]:
+    def validate_classification(self, classification: 'Classification') -> List[str]:
         """Validate classification"""
         ...
 
-    def validate_quality_metric(self, metric: 'QualityMetricDTO') -> List[str]:
+    def validate_quality_metric(self, metric: 'QualityMetric') -> List[str]:
         """Validate quality metric"""
         ...

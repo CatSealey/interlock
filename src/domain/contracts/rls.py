@@ -87,5 +87,5 @@ class RLSValidator(Protocol):
         ...
 
     def validate_assignment(self, assignment: Any) -> List[str]:
-        """Validate policy assignment"""
+        """Validate policy assignment - accepts domain models or DTOs"""
         ...

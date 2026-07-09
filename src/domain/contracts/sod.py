@@ -83,9 +83,9 @@ class SoDValidator(Protocol):
     """Validator for SoD constraints and violations"""
 
     def validate_constraint(self, constraint: Any) -> List[str]:
-        """Validate constraint definition"""
+        """Validate constraint definition - accepts domain models or DTOs"""
         ...
 
-    def validate_violation(self, violation: 'SoDViolationDTO') -> List[str]:
-        """Validate violation"""
+    def validate_violation(self, violation: Any) -> List[str]:
+        """Validate violation - accepts domain models or DTOs"""
         ...

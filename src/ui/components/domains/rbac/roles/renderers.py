@@ -42,65 +42,73 @@ class DetailRenderer(ABC):
 class RoleDetailRenderer(DetailRenderer):
     """Render role definition detail views."""
 
-    def render_detail(self, role: RoleDefinitionDTO) -> None:
+    def render_detail(self, item: Union[RoleDefinitionDTO, RoleBindingDTO]) -> None:
         """Render role details."""
-        st.subheader(f"🏷️ {role.role_name}")
+        if not isinstance(item, RoleDefinitionDTO):
+            st.warning("Expected RoleDefinitionDTO for role detail view")
+            return
+
+        st.subheader(f"🏷️ {item.role_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Scope", role.role_scope)
+            st.metric("Scope", item.role_scope)
         with col2:
-            role_type = "🚨 Bespoke" if role.is_bespoke else "✅ Managed"
+            role_type = "🚨 Bespoke" if item.is_bespoke else "✅ Managed"
             st.metric("Type", role_type)
         with col3:
-            st.metric("Status", "Active" if role.is_enabled else "Inactive")
+            st.metric("Status", "Active" if item.is_enabled else "Inactive")
 
         col1, col2 = st.columns(2)
         with col1:
-            if role.business_owner:
-                st.metric("Business Owner", role.business_owner)
+            if item.business_owner:
+                st.metric("Business Owner", item.business_owner)
         with col2:
-            if role.access_level:
-                st.metric("Access Level", role.access_level)
+            if item.access_level:
+                st.metric("Access Level", item.access_level)
 
-        if role.database_name:
-            st.markdown(f"**Database:** {role.database_name}")
-        if role.schema_name:
-            st.markdown(f"**Schema:** {role.schema_name}")
-        if role.parent_role_name:
-            st.markdown(f"**Parent Role:** {role.parent_role_name}")
+        if item.database_name:
+            st.markdown(f"**Database:** {item.database_name}")
+        if item.schema_name:
+            st.markdown(f"**Schema:** {item.schema_name}")
+        if item.parent_role_name:
+            st.markdown(f"**Parent Role:** {item.parent_role_name}")
 
 
 class RoleBindingDetailRenderer(DetailRenderer):
     """Render role binding detail views."""
 
-    def render_detail(self, binding: RoleBindingDTO) -> None:
+    def render_detail(self, item: Union[RoleDefinitionDTO, RoleBindingDTO]) -> None:
         """Render role binding details."""
-        st.subheader(f"📋 Binding: {binding.role_name}")
+        if not isinstance(item, RoleBindingDTO):
+            st.warning("Expected RoleBindingDTO for binding detail view")
+            return
+
+        st.subheader(f"📋 Binding: {item.role_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Grantee Type", binding.grantee_type)
+            st.metric("Grantee Type", item.grantee_type)
         with col2:
-            st.metric("Grantee Name", binding.grantee_name)
+            st.metric("Grantee Name", item.grantee_name)
         with col3:
-            status_text = "🚨 Exception" if binding.is_exception else "✅ Standard"
+            status_text = "🚨 Exception" if item.is_exception else "✅ Standard"
             st.metric("Type", status_text)
 
-        if binding.binding_reason:
-            st.markdown(f"**Reason:** {binding.binding_reason}")
+        if item.binding_reason:
+            st.markdown(f"**Reason:** {item.binding_reason}")
 
-        if binding.is_exception and binding.approved_by:
-            st.markdown(f"**Approved By:** {binding.approved_by}")
+        if item.is_exception and item.approved_by:
+            st.markdown(f"**Approved By:** {item.approved_by}")
 
 
 class FormRenderer(ABC):
     """Abstract renderer for forms."""
 
     @abstractmethod
-    def render_form(self, **kwargs) -> Dict[str, Union[str, bool, None]]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render form and return submitted data."""
         pass
 
@@ -108,7 +116,7 @@ class FormRenderer(ABC):
 class RoleCreatorFormRenderer(FormRenderer):
     """Render role creator form."""
 
-    def render_form(self, available_roles: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_roles: Optional[List[str]] = None, **kwargs) -> Optional[Dict[str, Any]]:
         """Render role creation form fields."""
         available_roles = available_roles or []
 
@@ -204,7 +212,7 @@ class RoleCreatorFormRenderer(FormRenderer):
 class RoleBindingFormRenderer(FormRenderer):
     """Render role binding form."""
 
-    def render_form(self, available_roles: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_roles: Optional[List[str]] = None, **kwargs) -> Optional[Dict[str, Any]]:
         """Render role binding form fields."""
         available_roles = available_roles or []
 

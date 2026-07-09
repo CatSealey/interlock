@@ -272,6 +272,10 @@ class ApplicationContainer:
                     return True
                 def delete_role(self, role_name: str) -> bool:
                     return True
+                def get_actual_snowflake_roles(self) -> list:
+                    return []
+                def get_actual_role_hierarchy(self) -> Dict[str, list]:
+                    return {}
 
             # In explicit mock mode, return a no-op executor
             if is_mock_mode_enabled():

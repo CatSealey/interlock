@@ -207,7 +207,7 @@ class RBACService:
     def revoke_role(self, role_name: str, grantee_name: str) -> Result[bool]:
         """Revoke role from user/role"""
         try:
-            deleted = self.binding_repo.delete(role_name, grantee_name)
+            deleted = self.binding_repo.delete_binding(role_name, grantee_name)
 
             if deleted:
                 # Execute in Snowflake (if executor available)

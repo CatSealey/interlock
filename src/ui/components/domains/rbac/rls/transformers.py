@@ -10,7 +10,7 @@ from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
 class RLSPolicyTransformer(TableDataTransformer):
     """Transform RLS policies to table data."""
 
-    def transform(self, policies: List[RLSPolicyDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[RLSPolicyDTO]) -> List[Dict[str, str]]:
         """Convert policies to table format."""
         return [
             {
@@ -22,14 +22,14 @@ class RLSPolicyTransformer(TableDataTransformer):
                 "✅ Status": "Enabled" if policy.is_enabled else "Disabled",
                 "📝 Description": policy.description or "—",
             }
-            for policy in policies
+            for policy in items
         ]
 
 
 class RLSAssignmentTransformer(TableDataTransformer):
     """Transform RLS assignments to table data."""
 
-    def transform(self, assignments: List[RLSAssignmentDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[RLSAssignmentDTO]) -> List[Dict[str, str]]:
         """Convert assignments to table format."""
         return [
             {
@@ -40,5 +40,5 @@ class RLSAssignmentTransformer(TableDataTransformer):
                 "🏁 Status": "🚨 Exception" if assignment.is_exception else "✅ Standard",
                 "👁️  Approved By": assignment.approved_by or "—",
             }
-            for assignment in assignments
+            for assignment in items
         ]

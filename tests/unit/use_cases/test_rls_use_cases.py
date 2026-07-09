@@ -10,7 +10,7 @@ from src.application.rls_use_cases import (
 )
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
-from tests.unit.test_rls_service import (
+from tests.unit.services.test_rls_service import (
     MockRLSPolicyRepository,
     MockRLSAssignmentRepository,
     MockAuditLogger,

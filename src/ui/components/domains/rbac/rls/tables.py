@@ -37,9 +37,9 @@ class RLSPolicyTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "rls_policy_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -51,7 +51,7 @@ class RLSPolicyTable(BaseComponent):
         self,
         policies: List[RLSPolicyDTO],
         search: str = "",
-        type_filter: List[str] = None,
+        type_filter: Optional[List[str]] = None,
         show_disabled: bool = False,
     ) -> List[RLSPolicyDTO]:
         """Filter policies based on criteria."""
@@ -119,9 +119,9 @@ class RLSAssignmentTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "rls_assignment_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -134,7 +134,7 @@ class RLSAssignmentTable(BaseComponent):
         assignments: List[RLSAssignmentDTO],
         policy_filter: str = "",
         grantee_filter: str = "",
-        type_filter: List[str] = None,
+        type_filter: Optional[List[str]] = None,
     ) -> List[RLSAssignmentDTO]:
         """Filter assignments based on criteria."""
         if type_filter is None:

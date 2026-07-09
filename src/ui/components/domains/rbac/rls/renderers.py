@@ -35,7 +35,7 @@ class FilteredTableRenderer(TableRenderer):
 
     def __init__(
         self,
-        base_renderer: TableRenderer = None,
+        base_renderer: Optional[TableRenderer] = None,
         search_key: str = "search",
         filter_key: str = "filter",
     ) -> None:
@@ -60,68 +60,76 @@ class DetailRenderer(ABC):
 class RLSPolicyDetailRenderer(DetailRenderer):
     """Render RLS policy detail views."""
 
-    def render_detail(self, policy: RLSPolicyDTO) -> None:
+    def render_detail(self, item: Union[RLSPolicyDTO, RLSAssignmentDTO]) -> None:
         """Render RLS policy details."""
-        st.subheader(f"🔒 {policy.policy_name}")
+        if not isinstance(item, RLSPolicyDTO):
+            st.warning("Expected RLSPolicyDTO for policy detail view")
+            return
+
+        st.subheader(f"🔒 {item.policy_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Policy Type", policy.policy_type)
+            st.metric("Policy Type", item.policy_type)
         with col2:
-            st.metric("Status", "Active" if policy.is_enabled else "Inactive")
+            st.metric("Status", "Active" if item.is_enabled else "Inactive")
         with col3:
-            st.metric("Table", policy.table_name)
+            st.metric("Table", item.table_name)
 
         col1, col2 = st.columns(2)
         with col1:
-            if policy.database_name:
-                st.metric("Database", policy.database_name)
+            if item.database_name:
+                st.metric("Database", item.database_name)
         with col2:
-            if policy.schema_name:
-                st.metric("Schema", policy.schema_name)
+            if item.schema_name:
+                st.metric("Schema", item.schema_name)
 
-        if policy.description:
-            st.markdown(f"**Description:** {policy.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
         st.markdown("**SQL Expression:**")
-        st.code(policy.expression, language="sql")
+        st.code(item.expression, language="sql")
 
-        if policy.columns_affected:
-            st.markdown(f"**Affected Columns:** {', '.join(policy.columns_affected)}")
+        if item.columns_affected:
+            st.markdown(f"**Affected Columns:** {', '.join(item.columns_affected)}")
 
 
 class RLSAssignmentDetailRenderer(DetailRenderer):
     """Render RLS assignment detail views."""
 
-    def render_detail(self, assignment: RLSAssignmentDTO) -> None:
+    def render_detail(self, item: Union[RLSPolicyDTO, RLSAssignmentDTO]) -> None:
         """Render RLS assignment details."""
-        st.subheader(f"📋 Assignment: {assignment.policy_name}")
+        if not isinstance(item, RLSAssignmentDTO):
+            st.warning("Expected RLSAssignmentDTO for assignment detail view")
+            return
+
+        st.subheader(f"📋 Assignment: {item.policy_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Grantee Type", assignment.grantee_type)
+            st.metric("Grantee Type", item.grantee_type)
         with col2:
-            st.metric("Grantee Name", assignment.grantee_name)
+            st.metric("Grantee Name", item.grantee_name)
         with col3:
-            status_text = "🚨 Exception" if assignment.is_exception else "✅ Standard"
+            status_text = "🚨 Exception" if item.is_exception else "✅ Standard"
             st.metric("Type", status_text)
 
-        if assignment.assignment_reason:
-            st.markdown(f"**Reason:** {assignment.assignment_reason}")
+        if item.assignment_reason:
+            st.markdown(f"**Reason:** {item.assignment_reason}")
 
-        if assignment.is_exception and assignment.approved_by:
-            st.markdown(f"**Approved By:** {assignment.approved_by}")
+        if item.is_exception and item.approved_by:
+            st.markdown(f"**Approved By:** {item.approved_by}")
 
-        st.metric("Active", "Yes" if assignment.is_active else "No")
+        st.metric("Active", "Yes" if item.is_active else "No")
 
 
 class FormRenderer(ABC):
     """Abstract renderer for forms."""
 
     @abstractmethod
-    def render_form(self, **kwargs) -> Dict[str, Union[str, bool, None]]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render form and return submitted data."""
         pass
 
@@ -129,7 +137,7 @@ class FormRenderer(ABC):
 class RLSPolicyFormRenderer(FormRenderer):
     """Render RLS policy creation form."""
 
-    def render_form(self, **kwargs) -> Dict[str, Any]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render policy form fields."""
         col1, col2 = st.columns(2)
 
@@ -213,7 +221,7 @@ class RLSPolicyFormRenderer(FormRenderer):
 class RLSAssignmentFormRenderer(FormRenderer):
     """Render RLS assignment form."""
 
-    def render_form(self, available_policies: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_policies: Optional[List[str]] = None, **kwargs) -> Optional[Dict[str, Any]]:
         """Render assignment form fields."""
         st.subheader("Assign Policy to User/Role")
 

@@ -83,12 +83,12 @@ class SnowflakeClient:
         """Get last connection error."""
         return self._connection_error
 
-    def test_connection(self) -> tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, Optional[str]]:
         """Test Snowflake connection with a simple query."""
         try:
             session = self._get_session()
             if session is None:
-                return False, self._connection_error
+                return False, self._connection_error or "Connection failed"
 
             result = session.sql("SELECT 1").collect()
             if result:

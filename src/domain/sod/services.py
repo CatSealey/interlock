@@ -167,17 +167,7 @@ class SoDService:
         try:
             violation_id = violation_dto.violation_id or str(uuid4())
 
-            violation = SoDViolation(
-                violation_id=violation_id,
-                constraint_name=violation_dto.constraint_name,
-                user_or_role=violation_dto.user_or_role,
-                violation_type=violation_dto.violation_type,
-                role_a=violation_dto.role_a,
-                role_b=violation_dto.role_b,
-                severity=violation_dto.severity,
-            )
-
-            errors = self.validator.validate_violation(violation)
+            errors = self.validator.validate_violation(violation_dto)
             if errors:
                 self.audit_logger.log_failure(
                     action="report_violation",
@@ -245,7 +235,7 @@ class SoDService:
             self.audit_logger.log_success(
                 action="resolve_violation",
                 resource=violation_id,
-                details=notes or "Violation resolved",
+                details={"message": notes or "Violation resolved"},
             )
 
             return Result.ok(None)

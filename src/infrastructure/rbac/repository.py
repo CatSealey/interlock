@@ -69,7 +69,7 @@ class RoleBindingRepositoryImpl(BaseRepository[RoleBindingDTO], RoleBindingRepos
         all_bindings = self.find_all()
         return [b for b in all_bindings if b.grantee_name == grantee_name]
 
-    def delete(self, role_name: str, grantee_name: str) -> bool:
-        """Delete specific binding"""
+    def delete_binding(self, role_name: str, grantee_name: str) -> bool:
+        """Delete specific binding by role and grantee name"""
         binding_id = f"{role_name}:{grantee_name}"
         return super().delete(binding_id)

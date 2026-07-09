@@ -1,6 +1,6 @@
 """RBAC-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Protocol, List, Optional, Dict
 from dataclasses import dataclass
 
 
@@ -27,6 +27,8 @@ class RoleBindingDTO:
     binding_reason: Optional[str] = None
     is_exception: bool = False
     approved_by: Optional[str] = None
+    expiration_date: Optional[str] = None
+    revocation_scheduled_for: Optional[str] = None
 
 
 # ============================================================================
@@ -36,7 +38,7 @@ class RoleBindingDTO:
 class RoleRepository(Protocol):
     """Contract for role persistence"""
 
-    def save(self, role: RoleDefinitionDTO) -> RoleDefinitionDTO:
+    def save(self, entity: RoleDefinitionDTO) -> RoleDefinitionDTO:
         """Persist role"""
         ...
 
@@ -48,7 +50,7 @@ class RoleRepository(Protocol):
         """Get role by name"""
         ...
 
-    def delete(self, role_name: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete role"""
         ...
 
@@ -60,7 +62,7 @@ class RoleRepository(Protocol):
 class RoleBindingRepository(Protocol):
     """Contract for role binding persistence"""
 
-    def save(self, binding: RoleBindingDTO) -> RoleBindingDTO:
+    def save(self, entity: RoleBindingDTO) -> RoleBindingDTO:
         """Persist role binding"""
         ...
 
@@ -76,8 +78,12 @@ class RoleBindingRepository(Protocol):
         """Get all roles assigned to a grantee"""
         ...
 
-    def delete(self, role_name: str, grantee_name: str) -> bool:
-        """Delete role binding"""
+    def delete(self, entity_id: str) -> bool:
+        """Delete role binding by composite ID"""
+        ...
+
+    def delete_binding(self, role_name: str, grantee_name: str) -> bool:
+        """Delete role binding by role and grantee name"""
         ...
 
 
@@ -138,4 +144,12 @@ class RBACExecutionGateway(Protocol):
 
     def delete_role(self, role_name: str) -> bool:
         """Delete role from Snowflake"""
+        ...
+
+    def get_actual_snowflake_roles(self) -> List[str]:
+        """Get list of all roles from Snowflake"""
+        ...
+
+    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+        """Get role hierarchy from Snowflake (parent -> [children])"""
         ...

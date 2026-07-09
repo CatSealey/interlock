@@ -102,9 +102,11 @@ class MigrationService:
         try:
             result = self.get_plan(plan_id)
             if not result.is_success():
-                return Result.fail(result.errors)
+                return Result.fail(result.errors or [])
 
             plan = result.data
+            if not plan:
+                return Result.fail([f"Plan {plan_id} not found"])
             phase = plan.get_phase_by_number(phase_number)
 
             if phase:
@@ -119,9 +121,11 @@ class MigrationService:
         try:
             result = self.get_plan(plan_id)
             if not result.is_success():
-                return Result.fail(result.errors)
+                return Result.fail(result.errors or [])
 
             plan = result.data
+            if not plan:
+                return Result.fail([f"Plan {plan_id} not found"])
             can_execute = plan.can_execute_phase(phase_number)
 
             return Result.ok(can_execute)
@@ -140,9 +144,11 @@ class MigrationService:
         try:
             result = self.get_plan(plan_id)
             if not result.is_success():
-                return Result.fail(result.errors)
+                return Result.fail(result.errors or [])
 
             plan = result.data
+            if not plan:
+                return Result.fail([f"Plan {plan_id} not found"])
             plan.validation_results.append(validation)
 
             return self.update_plan(plan)
@@ -155,9 +161,11 @@ class MigrationService:
         try:
             result = self.get_plan(plan_id)
             if not result.is_success():
-                return Result.fail(result.errors)
+                return Result.fail(result.errors or [])
 
             plan = result.data
+            if not plan:
+                return Result.fail([f"Plan {plan_id} not found"])
             total = len(plan.validation_results)
             passed = sum(1 for v in plan.validation_results if v.passed)
             failed = total - passed

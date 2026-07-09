@@ -224,8 +224,8 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
 
             if result:
                 for row in result:
-                    # Expected format: (role_name, granted_to_type, granted_to_name, ...)
-                    if len(row) >= 3:
+                    # Ensure row is a list/tuple before accessing elements
+                    if isinstance(row, (list, tuple)) and len(row) >= 3:
                         granted_to = row[2]  # Who this role was granted to
                         if granted_to not in hierarchy:
                             hierarchy[granted_to] = []

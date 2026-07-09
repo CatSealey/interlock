@@ -52,7 +52,7 @@ class AuditTrailDTO:
 class TemplateRepository(Protocol):
     """Repository for template persistence"""
 
-    def save(self, template: TemplateDTO) -> TemplateDTO:
+    def save(self, entity: TemplateDTO) -> TemplateDTO:
         """Persist template"""
         ...
 
@@ -60,7 +60,7 @@ class TemplateRepository(Protocol):
         """Get all templates"""
         ...
 
-    def find_by_id(self, template_id: str) -> Optional[TemplateDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[TemplateDTO]:
         """Get template by ID"""
         ...
 
@@ -72,7 +72,7 @@ class TemplateRepository(Protocol):
         """Get templates by sector"""
         ...
 
-    def delete(self, template_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete template"""
         ...
 
@@ -80,7 +80,7 @@ class TemplateRepository(Protocol):
 class ComplianceDocumentRepository(Protocol):
     """Repository for compliance document persistence"""
 
-    def save(self, document: ComplianceDocumentDTO) -> ComplianceDocumentDTO:
+    def save(self, entity: ComplianceDocumentDTO) -> ComplianceDocumentDTO:
         """Persist document"""
         ...
 
@@ -88,7 +88,7 @@ class ComplianceDocumentRepository(Protocol):
         """Get all documents"""
         ...
 
-    def find_by_id(self, document_id: str) -> Optional[ComplianceDocumentDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[ComplianceDocumentDTO]:
         """Get document by ID"""
         ...
 
@@ -96,7 +96,7 @@ class ComplianceDocumentRepository(Protocol):
         """Get documents for a template"""
         ...
 
-    def delete(self, document_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete document"""
         ...
 
@@ -104,7 +104,7 @@ class ComplianceDocumentRepository(Protocol):
 class AuditRepository(Protocol):
     """Repository for audit trail persistence"""
 
-    def save(self, entry: AuditTrailDTO) -> AuditTrailDTO:
+    def save(self, entity: AuditTrailDTO) -> AuditTrailDTO:
         """Persist audit entry"""
         ...
 

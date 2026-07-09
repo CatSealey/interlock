@@ -58,7 +58,7 @@ class TemplateService:
                 details={"message": f"Created template: {saved.template_name}"},
             )
 
-            return Result.success(saved)
+            return Result.ok(saved)
         except Exception as e:
             return Result.failure([f"Failed to create template: {str(e)}"])
 
@@ -86,7 +86,7 @@ class TemplateService:
                 details={"message": f"Updated template: {template_dto.template_name}"},
             )
 
-            return Result.success(updated)
+            return Result.ok(updated)
         except Exception as e:
             return Result.failure([f"Failed to update template: {str(e)}"])
 
@@ -96,7 +96,7 @@ class TemplateService:
             template = self.template_repo.find_by_id(template_id)
             if not template:
                 return Result.failure([f"Template '{template_id}' not found"])
-            return Result.success(template)
+            return Result.ok(template)
         except Exception as e:
             return Result.failure([f"Failed to retrieve template: {str(e)}"])
 
@@ -104,7 +104,7 @@ class TemplateService:
         """Get all templates"""
         try:
             templates = self.template_repo.find_all()
-            return Result.success(templates)
+            return Result.ok(templates)
         except Exception as e:
             return Result.failure([f"Failed to retrieve templates: {str(e)}"])
 
@@ -113,7 +113,7 @@ class TemplateService:
         try:
             templates = self.template_repo.find_all()
             filtered = [t for t in templates if t.template_type == template_type]
-            return Result.success(filtered)
+            return Result.ok(filtered)
         except Exception as e:
             return Result.failure([f"Failed to retrieve templates: {str(e)}"])
 
@@ -121,8 +121,8 @@ class TemplateService:
         """Get templates applicable to a sector"""
         try:
             templates = self.template_repo.find_all()
-            filtered = [t for t in templates if t.sector == sector]
-            return Result.success(filtered)
+            filtered = [t for t in templates if sector in t.sectors]
+            return Result.ok(filtered)
         except Exception as e:
             return Result.failure([f"Failed to retrieve templates: {str(e)}"])
 
@@ -144,7 +144,7 @@ class TemplateService:
                 details={"message": f"Deleted template: {existing.template_name}"},
             )
 
-            return Result.success({"deleted": template_id})
+            return Result.ok({"deleted": template_id})
         except Exception as e:
             return Result.failure([f"Failed to delete template: {str(e)}"])
 
@@ -190,7 +190,7 @@ class TemplateService:
                 details={"message": f"Generated {document_type} from template {template_id}"},
             )
 
-            return Result.success(saved_doc)
+            return Result.ok(saved_doc)
         except Exception as e:
             return Result.failure([f"Failed to generate document: {str(e)}"])
 
@@ -200,7 +200,7 @@ class TemplateService:
             document = self.document_repo.find_by_id(document_id)
             if not document:
                 return Result.failure([f"Document '{document_id}' not found"])
-            return Result.success(document)
+            return Result.ok(document)
         except Exception as e:
             return Result.failure([f"Failed to retrieve document: {str(e)}"])
 
@@ -209,7 +209,7 @@ class TemplateService:
         try:
             documents = self.document_repo.find_all()
             filtered = [d for d in documents if d.template_id == template_id]
-            return Result.success(filtered)
+            return Result.ok(filtered)
         except Exception as e:
             return Result.failure([f"Failed to retrieve documents: {str(e)}"])
 
@@ -224,7 +224,7 @@ class TemplateService:
                 entries = self.audit_repo.find_by_entity(entity_id)
             else:
                 entries = self.audit_repo.find_all()
-            return Result.success(entries)
+            return Result.ok(entries)
         except Exception as e:
             return Result.failure([f"Failed to retrieve audit trail: {str(e)}"])
 
@@ -233,6 +233,6 @@ class TemplateService:
         try:
             entries = self.audit_repo.find_all()
             # Format would be handled by use case/infrastructure
-            return Result.success({"entries": entries, "format": format})
+            return Result.ok({"entries": entries, "format": format})
         except Exception as e:
             return Result.failure([f"Failed to export audit trail: {str(e)}"])

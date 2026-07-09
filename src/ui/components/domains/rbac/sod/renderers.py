@@ -35,7 +35,7 @@ class FilteredTableRenderer(TableRenderer):
 
     def __init__(
         self,
-        base_renderer: TableRenderer = None,
+        base_renderer: Optional[TableRenderer] = None,
         search_key: str = "search",
         filter_key: str = "filter",
     ) -> None:
@@ -60,66 +60,74 @@ class DetailRenderer(ABC):
 class SoDConstraintDetailRenderer(DetailRenderer):
     """Render SoD constraint detail views."""
 
-    def render_detail(self, constraint: SoDConstraintDTO) -> None:
+    def render_detail(self, item: Union[SoDConstraintDTO, SoDViolationDTO]) -> None:
         """Render SoD constraint details."""
-        st.subheader(f"🎯 {constraint.constraint_name}")
+        if not isinstance(item, SoDConstraintDTO):
+            st.warning("Expected SoDConstraintDTO for constraint detail view")
+            return
+
+        st.subheader(f"🎯 {item.constraint_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Type", constraint.constraint_type)
+            st.metric("Type", item.constraint_type)
         with col2:
-            st.metric("Status", "Active" if constraint.is_enabled else "Inactive")
+            st.metric("Status", "Active" if item.is_enabled else "Inactive")
         with col3:
-            st.metric("Severity", constraint.severity)
+            st.metric("Severity", item.severity)
 
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("Role/Function A", constraint.role_or_function_a)
+            st.metric("Role/Function A", item.role_or_function_a)
         with col2:
-            st.metric("Role/Function B", constraint.role_or_function_b)
+            st.metric("Role/Function B", item.role_or_function_b)
 
-        if constraint.enforced_on:
-            st.markdown(f"**Enforced On:** {constraint.enforced_on}")
+        if item.enforced_on:
+            st.markdown(f"**Enforced On:** {item.enforced_on}")
 
-        if constraint.description:
-            st.markdown(f"**Description:** {constraint.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
 
 class SoDViolationDetailRenderer(DetailRenderer):
     """Render SoD violation detail views."""
 
-    def render_detail(self, violation: SoDViolationDTO) -> None:
+    def render_detail(self, item: Union[SoDConstraintDTO, SoDViolationDTO]) -> None:
         """Render SoD violation details."""
-        st.subheader(f"⚠️ Violation: {violation.violation_id}")
+        if not isinstance(item, SoDViolationDTO):
+            st.warning("Expected SoDViolationDTO for violation detail view")
+            return
+
+        st.subheader(f"⚠️ Violation: {item.violation_id}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Constraint", violation.constraint_name)
+            st.metric("Constraint", item.constraint_name)
         with col2:
-            st.metric("User/Role", violation.user_or_role)
+            st.metric("User/Role", item.user_or_role)
         with col3:
-            status_text = "🔴 Unresolved" if not violation.is_resolved else "✅ Resolved"
+            status_text = "🔴 Unresolved" if not item.is_resolved else "✅ Resolved"
             st.metric("Status", status_text)
 
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("Violation Type", violation.violation_type)
+            st.metric("Violation Type", item.violation_type)
         with col2:
-            st.metric("Severity", violation.severity)
+            st.metric("Severity", item.severity)
 
-        st.markdown(f"**Roles Involved:** {violation.role_a} ↔ {violation.role_b}")
+        st.markdown(f"**Roles Involved:** {item.role_a} ↔ {item.role_b}")
 
-        if violation.is_resolved and violation.resolution_notes:
-            st.markdown(f"**Resolution Notes:** {violation.resolution_notes}")
+        if item.is_resolved and item.resolution_notes:
+            st.markdown(f"**Resolution Notes:** {item.resolution_notes}")
 
 
 class FormRenderer(ABC):
     """Abstract renderer for forms."""
 
     @abstractmethod
-    def render_form(self, **kwargs) -> Union[Dict[str, Union[str, None]], None]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render form and return submitted data."""
         pass
 
@@ -127,7 +135,7 @@ class FormRenderer(ABC):
 class SoDConstraintFormRenderer(FormRenderer):
     """Render SoD constraint creation form."""
 
-    def render_form(self, **kwargs) -> Dict[str, Any]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render constraint form fields."""
         col1, col2 = st.columns(2)
 
@@ -207,7 +215,7 @@ class SoDConstraintFormRenderer(FormRenderer):
 class SoDViolationFormRenderer(FormRenderer):
     """Render SoD violation reporting form."""
 
-    def render_form(self, available_constraints: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, available_constraints: Optional[List[str]] = None, **kwargs) -> Optional[Dict[str, Any]]:
         """Render violation form fields."""
         st.subheader("Report SoD Violation")
 

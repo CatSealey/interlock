@@ -2,7 +2,7 @@
 
 from typing import Any, List, Optional
 from uuid import uuid4
-from src.domain.rls.models import RLSPolicyDefinition, RLSPolicyAssignment
+from src.domain.rls.models import RLSPolicyAssignment
 from src.domain.contracts.common import Result
 from src.domain.contracts.rls import (
     RLSPolicyRepository,
@@ -36,24 +36,12 @@ class RLSService:
     def create_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
         """Create new RLS policy"""
         try:
-            # Convert DTO to domain model for validation
-            policy = RLSPolicyDefinition(
-                policy_name=policy_dto.policy_name,
-                table_name=policy_dto.table_name,
-                policy_type=policy_dto.policy_type,
-                expression=policy_dto.expression,
-                database_name=policy_dto.database_name,
-                schema_name=policy_dto.schema_name,
-                columns_affected=policy_dto.columns_affected,
-                description=policy_dto.description,
-            )
-
-            # Validate
-            errors = self.validator.validate_policy(policy)
+            # Validate DTO
+            errors = self.validator.validate_policy(policy_dto)
             if errors:
                 self.audit_logger.log_failure(
                     action="create_policy",
-                    resource=policy.policy_name,
+                    resource=policy_dto.policy_name,
                     reason=" | ".join(errors),
                 )
                 return Result.fail(errors)
@@ -81,22 +69,11 @@ class RLSService:
     def update_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
         """Update existing RLS policy"""
         try:
-            policy = RLSPolicyDefinition(
-                policy_name=policy_dto.policy_name,
-                table_name=policy_dto.table_name,
-                policy_type=policy_dto.policy_type,
-                expression=policy_dto.expression,
-                database_name=policy_dto.database_name,
-                schema_name=policy_dto.schema_name,
-                columns_affected=policy_dto.columns_affected,
-                description=policy_dto.description,
-            )
-
-            errors = self.validator.validate_policy(policy)
+            errors = self.validator.validate_policy(policy_dto)
             if errors:
                 self.audit_logger.log_failure(
                     action="update_policy",
-                    resource=policy.policy_name,
+                    resource=policy_dto.policy_name,
                     reason=" | ".join(errors),
                 )
                 return Result.fail(errors)

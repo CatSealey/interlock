@@ -136,7 +136,7 @@ class ExpirationService:
                             continue
 
                     # Delete from control layer
-                    deleted = self.binding_repo.delete(binding.role_name, binding.grantee_name)
+                    deleted = self.binding_repo.delete_binding(binding.role_name, binding.grantee_name)
                     if deleted:
                         revoked_count += 1
                         if self.audit:

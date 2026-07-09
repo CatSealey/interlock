@@ -37,9 +37,9 @@ class SoDConstraintTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "sod_constraint_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -51,8 +51,8 @@ class SoDConstraintTable(BaseComponent):
         self,
         constraints: List[SoDConstraintDTO],
         search: str = "",
-        type_filter: List[str] = None,
-        severity_filter: List[str] = None,
+        type_filter: Optional[List[str]] = None,
+        severity_filter: Optional[List[str]] = None,
         show_disabled: bool = False,
     ) -> List[SoDConstraintDTO]:
         """Filter constraints based on criteria."""
@@ -131,9 +131,9 @@ class SoDViolationTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "sod_violation_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -146,7 +146,7 @@ class SoDViolationTable(BaseComponent):
         violations: List[SoDViolationDTO],
         constraint_filter: str = "",
         user_filter: str = "",
-        severity_filter: List[str] = None,
+        severity_filter: Optional[List[str]] = None,
         show_resolved: bool = False,
     ) -> List[SoDViolationDTO]:
         """Filter violations based on criteria."""

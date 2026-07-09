@@ -1,6 +1,6 @@
 """Unit tests for RBAC service"""
 
-from typing import Any, Optional, Dict, List
+from typing import Optional, Dict, List, Any
 import pytest
 from unittest.mock import Mock, MagicMock
 from src.domain.rbac.services import RBACService
@@ -14,9 +14,9 @@ class MockRoleRepository:
     def __init__(self) -> None:
         self.roles: Dict[str, RoleDefinitionDTO] = {}
 
-    def save(self, role: RoleDefinitionDTO) -> RoleDefinitionDTO:
-        self.roles[role.role_name] = role
-        return role
+    def save(self, entity: RoleDefinitionDTO) -> RoleDefinitionDTO:
+        self.roles[entity.role_name] = entity
+        return entity
 
     def find_all(self) -> List[RoleDefinitionDTO]:
         return list(self.roles.values())
@@ -27,9 +27,9 @@ class MockRoleRepository:
     def find_all_names(self) -> List[str]:
         return list(self.roles.keys())
 
-    def delete(self, role_name: str) -> bool:
-        if role_name in self.roles:
-            del self.roles[role_name]
+    def delete(self, entity_id: str) -> bool:
+        if entity_id in self.roles:
+            del self.roles[entity_id]
             return True
         return False
 
@@ -40,10 +40,10 @@ class MockBindingRepository:
     def __init__(self) -> None:
         self.bindings: Dict[str, RoleBindingDTO] = {}
 
-    def save(self, binding: RoleBindingDTO) -> RoleBindingDTO:
-        key = f"{binding.role_name}:{binding.grantee_name}"
-        self.bindings[key] = binding
-        return binding
+    def save(self, entity: RoleBindingDTO) -> RoleBindingDTO:
+        key = f"{entity.role_name}:{entity.grantee_name}"
+        self.bindings[key] = entity
+        return entity
 
     def find_all(self) -> List[RoleBindingDTO]:
         return list(self.bindings.values())
@@ -54,12 +54,15 @@ class MockBindingRepository:
     def find_by_grantee(self, grantee_name: str) -> List[RoleBindingDTO]:
         return [b for b in self.bindings.values() if b.grantee_name == grantee_name]
 
-    def delete(self, role_name: str, grantee_name: str) -> bool:
-        key = f"{role_name}:{grantee_name}"
-        if key in self.bindings:
-            del self.bindings[key]
+    def delete(self, entity_id: str) -> bool:
+        if entity_id in self.bindings:
+            del self.bindings[entity_id]
             return True
         return False
+
+    def delete_binding(self, role_name: str, grantee_name: str) -> bool:
+        entity_id = f"{role_name}:{grantee_name}"
+        return self.delete(entity_id)
 
 
 class MockAuditLogger:
@@ -68,13 +71,38 @@ class MockAuditLogger:
     def __init__(self) -> None:
         self.logs: List[Dict[str, Any]] = []
 
-    def log(self, action: str, target: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def log(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        entity_type: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         self.logs.append({'action': action, 'target': target, 'status': 'UNKNOWN'})
 
-    def log_success(self, action: str, target: str, details: Optional[Dict[str, Any]] = None) -> None:
+    def log_success(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        resource: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         self.logs.append({'action': action, 'target': target, 'status': 'SUCCESS'})
 
-    def log_failure(self, action: str, target: str, errors: List[str]) -> None:
+    def log_failure(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        errors: Optional[List[str]] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         self.logs.append({'action': action, 'target': target, 'status': 'FAILURE', 'errors': errors})
 
     def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
@@ -110,6 +138,7 @@ class TestRBACService:
         result = service.create_role(role_def)
 
         assert result.is_success()
+        assert result.value is not None
         assert result.value.role_name == "DATA__ANALYST"
 
         # Verify persisted
@@ -126,7 +155,7 @@ class TestRBACService:
         result = service.create_role(role_def)
 
         assert result.is_failure()
-        assert Any("protected" in e.lower() for e in result.errors)
+        assert any("protected" in e.lower() for e in result.errors or [])
 
     def test_grant_role_success(self, service: RBACService) -> None:
         """Test granting a role"""
@@ -148,6 +177,7 @@ class TestRBACService:
         result = service.grant_role(binding_def)
 
         assert result.is_success()
+        assert result.value is not None
         assert result.value.grantee_name == "john@company.com"
 
     def test_grant_nonexistent_role_fails(self, service: RBACService) -> None:
@@ -161,7 +191,8 @@ class TestRBACService:
         result = service.grant_role(binding_def)
 
         assert result.is_failure()
-        assert Any("does not exist" in e.lower() for e in result.errors)
+        assert result.errors is not None
+        assert any("does not exist" in e.lower() for e in result.errors)
 
     def test_get_all_roles(self, service: RBACService) -> None:
         """Test retrieving all roles"""
@@ -199,7 +230,7 @@ class TestRBACService:
         # Check audit log
         audit_logs = service.audit.get_recent()
         assert len(audit_logs) > 0
-        assert Any(log['action'] == 'CREATE_ROLE' for log in audit_logs)
+        assert any(log['action'] == 'CREATE_ROLE' for log in audit_logs)
 
 
 if __name__ == "__main__":

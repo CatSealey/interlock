@@ -42,64 +42,72 @@ class DetailRenderer(ABC):
 class UserDetailRenderer(DetailRenderer):
     """Render user detail views."""
 
-    def render_detail(self, user: UserDTO) -> None:
+    def render_detail(self, item: Union[UserDTO, AuthPolicyDTO]) -> None:
         """Render user details."""
-        st.subheader(f"👤 {user.user_name}")
+        if not isinstance(item, UserDTO):
+            st.warning("Expected UserDTO for user detail view")
+            return
+
+        st.subheader(f"👤 {item.user_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Email", user.email or "—")
+            st.metric("Email", item.email or "—")
         with col2:
-            st.metric("Type", user.user_type.replace("_", " "))
+            st.metric("Type", item.user_type.replace("_", " "))
         with col3:
-            st.metric("Status", "Active" if user.is_enabled else "Inactive")
+            st.metric("Status", "Active" if item.is_enabled else "Inactive")
 
         col1, col2 = st.columns(2)
         with col1:
-            if user.display_name:
-                st.metric("Display Name", user.display_name)
+            if item.display_name:
+                st.metric("Display Name", item.display_name)
         with col2:
-            if user.last_login:
-                st.metric("Last Login", user.last_login)
+            if item.last_login:
+                st.metric("Last Login", item.last_login)
 
-        if user.description:
-            st.markdown(f"**Description:** {user.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
-        if user.must_change_password:
+        if item.must_change_password:
             st.warning("User must change password on next login")
 
 
 class AuthPolicyDetailRenderer(DetailRenderer):
     """Render authentication policy detail views."""
 
-    def render_detail(self, policy: AuthPolicyDTO) -> None:
+    def render_detail(self, item: Union[UserDTO, AuthPolicyDTO]) -> None:
         """Render authentication policy details."""
-        st.subheader(f"🔐 Policy for {policy.user_name}")
+        if not isinstance(item, AuthPolicyDTO):
+            st.warning("Expected AuthPolicyDTO for policy detail view")
+            return
+
+        st.subheader(f"🔐 Policy for {item.user_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Policy Type", policy.policy_type.replace("_", " "))
+            st.metric("Policy Type", item.policy_type.replace("_", " "))
         with col2:
-            st.metric("Status", "Active" if policy.is_active else "Inactive")
+            st.metric("Status", "Active" if item.is_active else "Inactive")
         with col3:
-            st.metric("MFA Required", "Yes" if policy.requires_mfa else "No")
+            st.metric("MFA Required", "Yes" if item.requires_mfa else "No")
 
         col1, col2, col3 = st.columns(3)
         with col1:
-            st.metric("SSO Required", "Yes" if policy.requires_sso else "No")
+            st.metric("SSO Required", "Yes" if item.requires_sso else "No")
         with col2:
-            st.metric("IP Restricted", "Yes" if policy.ip_restricted else "No")
+            st.metric("IP Restricted", "Yes" if item.ip_restricted else "No")
         with col3:
             pass
 
-        if policy.description:
-            st.markdown(f"**Description:** {policy.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
-        if policy.ip_restricted and policy.allowed_ips:
+        if item.ip_restricted and item.allowed_ips:
             st.markdown("**Allowed IPs:**")
-            for ip in policy.allowed_ips:
+            for ip in item.allowed_ips:
                 st.code(ip)
 
 
@@ -107,7 +115,7 @@ class FormRenderer(ABC):
     """Abstract renderer for forms."""
 
     @abstractmethod
-    def render_form(self, **kwargs) -> Dict[str, Union[str, bool, None]]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render form and return submitted data."""
         pass
 
@@ -115,7 +123,7 @@ class FormRenderer(ABC):
 class UserCreatorFormRenderer(FormRenderer):
     """Render user creation form."""
 
-    def render_form(self, **kwargs) -> Dict[str, Any]:
+    def render_form(self, **kwargs) -> Optional[Dict[str, Any]]:
         """Render user creation form fields."""
         col1, col2 = st.columns(2)
 

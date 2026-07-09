@@ -9,6 +9,7 @@ from src.domain.health_checks.models import (
     FutureGrantsViolation,
     HealthScanResult,
     ScanStatus,
+    ScanType,
     ViolationSeverity,
 )
 from src.domain.contracts.common import Result, AuditLogger
@@ -308,7 +309,7 @@ class HealthCheckService:
 
             result = HealthScanResult(
                 scan_id=scan_id,
-                scan_type=scan.scan_type,
+                scan_type=ScanType(scan.scan_type),
                 status=ScanStatus.COMPLETED,
                 total_violations=len(violations),
                 critical_count=critical_count,

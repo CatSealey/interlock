@@ -52,6 +52,7 @@ class OffboardingService:
 
             revoked_count = 0
             scheduled_count = 0
+            revocation_date: Optional[datetime] = None
 
             if grace_period_days <= 0:
                 # Immediate revocation
@@ -82,7 +83,7 @@ class OffboardingService:
                 "user_name": user_name,
                 "revoked_count": revoked_count,
                 "scheduled_count": scheduled_count,
-                "revocation_date": None if grace_period_days <= 0 else revocation_date.isoformat(),
+                "revocation_date": revocation_date.isoformat() if revocation_date else None,
                 "grace_period_days": grace_period_days,
             })
 

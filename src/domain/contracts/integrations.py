@@ -75,9 +75,9 @@ class IntegrationValidator(Protocol):
     """Validator for integrations"""
 
     def validate_integration(self, integration: Any) -> List[str]:
-        """Validate integration definition"""
+        """Validate integration definition - accepts various integration types"""
         ...
 
     def validate_log(self, log: Any) -> List[str]:
-        """Validate log entry"""
+        """Validate log entry - accepts various log types"""
         ...
