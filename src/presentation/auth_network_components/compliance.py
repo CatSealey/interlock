@@ -55,7 +55,7 @@ class ComplianceTab(StreamlitComponent):
 
             st.warning("🔴 **8 users on deprecated Legacy OAuth** - Requires migration")
 
-            if st.button("📋 Start Migration Workflow", key="start_migration", use_container_width=True):
+            if st.button("📋 Start Migration Workflow", key="start_migration", width="stretch"):
                 with st.spinner("Preparing migration..."):
                     st.info("📧 Step 1: Notify affected users (8 users)")
                     st.info("🧪 Step 2: Test migration on sample users (2 users)")
@@ -98,7 +98,7 @@ class ComplianceTab(StreamlitComponent):
                 label_visibility="collapsed"
             )
 
-            if st.button("📱 Enroll User in MFA", key="enroll_mfa", use_container_width=True):
+            if st.button("📱 Enroll User in MFA", key="enroll_mfa", width="stretch"):
                 if user_email:
                     st.success(f"✅ {user_email} enrolled in {mfa_method_select}")
                     st.info("📧 Enrollment confirmation sent to user")

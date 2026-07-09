@@ -52,9 +52,9 @@ class RoleCreatorForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Create Role", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create Role", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 return RoleDefinitionDTO(
@@ -99,9 +99,9 @@ class RoleBindingForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Grant Role", use_container_width=True)
+                submitted = st.form_submit_button("✅ Grant Role", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 return RoleBindingDTO(

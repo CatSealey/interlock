@@ -40,7 +40,7 @@ class DataToolsTab(StreamlitComponent):
                 st.write("**dbt-to-Role Mapping**")
                 st.info("Auto-create roles for dbt projects")
 
-                if st.button("🚀 Trigger dbt Job Run", key="trigger_dbt", use_container_width=True):
+                if st.button("🚀 Trigger dbt Job Run", key="trigger_dbt", width="stretch"):
                     st.success("✅ dbt job triggered successfully")
 
             elif data_tool == "Tableau":
@@ -49,7 +49,7 @@ class DataToolsTab(StreamlitComponent):
                 tableau_site = st.text_input("Site Name", placeholder="analytics")
 
                 st.write("**User Provisioning Sync**")
-                if st.button("🔄 Sync Tableau Users", key="sync_tableau", use_container_width=True):
+                if st.button("🔄 Sync Tableau Users", key="sync_tableau", width="stretch"):
                     st.success("✅ Synced 5 new users to Tableau")
 
             elif data_tool == "Matillion":
@@ -57,7 +57,7 @@ class DataToolsTab(StreamlitComponent):
                 matillion_token = st.text_input("OAuth Token", type="password")
                 matillion_env = st.text_input("Environment", placeholder="production")
 
-                if st.button("🚀 Trigger Matillion Job", key="trigger_matillion", use_container_width=True):
+                if st.button("🚀 Trigger Matillion Job", key="trigger_matillion", width="stretch"):
                     st.success("✅ Matillion job executed successfully")
 
             elif data_tool == "Looker":
@@ -74,5 +74,5 @@ class DataToolsTab(StreamlitComponent):
 
         st.divider()
 
-        if st.button("💾 Save Data Tool Configuration", key="save_data_tool_config", use_container_width=True):
+        if st.button("💾 Save Data Tool Configuration", key="save_data_tool_config", width="stretch"):
             st.success(f"✅ {data_tool} integration configured and saved")

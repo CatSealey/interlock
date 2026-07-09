@@ -32,15 +32,15 @@ class MockDataTab(StreamlitComponent):
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            if st.button("👥 Generate Sample Roles", key="gen_roles_btn", use_container_width=True):
+            if st.button("👥 Generate Sample Roles", key="gen_roles_btn", width="stretch"):
                 self._generate_sample_roles()
 
         with col2:
-            if st.button("👤 Generate Sample Users", key="gen_users_btn", use_container_width=True):
+            if st.button("👤 Generate Sample Users", key="gen_users_btn", width="stretch"):
                 self._generate_sample_users()
 
         with col3:
-            if st.button("🗑️ Clear All Mock Data", key="clear_data_btn", use_container_width=True):
+            if st.button("🗑️ Clear All Mock Data", key="clear_data_btn", width="stretch"):
                 st.session_state.clear()
                 st.success("✅ Mock data cleared - session state reset")
                 st.rerun()

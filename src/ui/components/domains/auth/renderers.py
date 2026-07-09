@@ -1,7 +1,7 @@
 """Auth rendering layer - abstractions for different render strategies (OCP + DIP)."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Union, Optional
+from typing import Any, Dict, List, Union, Optional, Literal
 import streamlit as st
 from src.domain.contracts.auth_network import (
     NetworkPolicyDTO,
@@ -23,13 +23,13 @@ class StreamlitTableRenderer(TableRenderer):
     """Render tables using Streamlit."""
 
     def __init__(self, use_container_width: bool = True) -> None:
-        self.use_container_width = use_container_width
+        self.width: Literal["stretch", "content"] = "stretch" if use_container_width else "content"
 
     def render_table(self, data: List[Dict[str, str]]) -> None:
         """Render table using st.dataframe."""
         st.dataframe(
             data=data,
-            width='stretch' if self.use_container_width else 'content',
+            width=self.width,
             hide_index=True,
         )
 

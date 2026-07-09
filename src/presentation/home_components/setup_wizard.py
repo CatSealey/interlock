@@ -50,7 +50,7 @@ class SetupWizardComponent(StreamlitComponent):
             col1, col2, col3 = st.columns([2, 0.8, 0.8])
 
             with col1:
-                if st.button("🚀 Start Setup Wizard", key="start_wizard", use_container_width=True):
+                if st.button("🚀 Start Setup Wizard", key="start_wizard", width="stretch"):
                     st.session_state.setup_wizard_active = True
                     st.session_state.setup_step = 1 if completion_pct == 0 else (
                         2 if not status['stage_2']['complete'] else (
@@ -134,7 +134,7 @@ class SetupWizardComponent(StreamlitComponent):
                     st.success("✅ Database and schema ready!")
                 else:
                     st.markdown("Click below to create database and schema:")
-                    if st.button("Create Database & Schema", key="wizard_create_db", use_container_width=True):
+                    if st.button("Create Database & Schema", key="wizard_create_db", width="stretch"):
                         st.success("Database and schema created!")
                         st.rerun()
 
@@ -157,7 +157,7 @@ class SetupWizardComponent(StreamlitComponent):
                     st.success(f"✅ All control tables ready!")
                 else:
                     st.markdown("Click below to create control tables:")
-                    if st.button("Create Control Tables", key="wizard_create_tables", use_container_width=True):
+                    if st.button("Create Control Tables", key="wizard_create_tables", width="stretch"):
                         st.success("Control tables created!")
                         st.rerun()
 
@@ -184,7 +184,7 @@ class SetupWizardComponent(StreamlitComponent):
                     if status['stage_4'].get('account_metadata'):
                         st.success("✅ Linked!")
                     else:
-                        if st.button("🔗 Link Account Metadata", key="wizard_link_metadata", use_container_width=True):
+                        if st.button("🔗 Link Account Metadata", key="wizard_link_metadata", width="stretch"):
                             st.success("✅ Permission request sent!")
 
                 with col2:
@@ -192,7 +192,7 @@ class SetupWizardComponent(StreamlitComponent):
                     if status['stage_4'].get('governance_admin'):
                         st.success("✅ Linked!")
                     else:
-                        if st.button("🔗 Link Governance Admin Role", key="wizard_link_admin", use_container_width=True):
+                        if st.button("🔗 Link Governance Admin Role", key="wizard_link_admin", width="stretch"):
                             st.success("✅ Permission request sent!")
 
                 if st.session_state.setup_step == 4:
@@ -203,7 +203,7 @@ class SetupWizardComponent(StreamlitComponent):
                             st.rerun()
                     with col2:
                         if status['stage_4']['complete']:
-                            if st.button("✅ Setup Complete!", key="step4_complete", use_container_width=True):
+                            if st.button("✅ Setup Complete!", key="step4_complete", width="stretch"):
                                 st.session_state.setup_wizard_active = False
                                 st.rerun()
 

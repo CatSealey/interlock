@@ -80,7 +80,7 @@ def render_table_actions(
     cols = st.columns(columns)
     for idx, (label, callback) in enumerate(actions.items()):
         with cols[idx % columns]:
-            if st.button(label, use_container_width=True, key=f"action_{label}_{id(callback)}"):
+            if st.button(label, width="stretch", key=f"action_{label}_{id(callback)}"):
                 callback()
                 return label
     return None

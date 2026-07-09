@@ -46,9 +46,9 @@ class TemplateForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Create Template", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create Template", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 if form_data["template_name"] and form_data["content"]:
@@ -89,9 +89,9 @@ class ComplianceDocumentExportForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("📥 Generate & Export", use_container_width=True)
+                submitted = st.form_submit_button("📥 Generate & Export", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 if form_data["template_id"] and form_data["document_type"]:

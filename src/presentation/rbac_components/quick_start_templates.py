@@ -51,12 +51,36 @@ class QuickStartTemplatesTab(StreamlitComponent):
     def _render_template_info(self, available_templates: Dict[str, Dict[str, Any]]) -> None:
         """Render template information panel"""
         st.subheader("Available Templates")
-        template_choice = st.radio(
-            "Select a template to deploy",
-            options=list(available_templates.keys()),
-            format_func=lambda x: f"📋 {available_templates[x]['name']}",
-            label_visibility="collapsed",
-        )
+
+        # Two-column layout for selector and use cases
+        selector_col, use_cases_col = st.columns([0.5, 0.5])
+
+        with selector_col:
+            template_choice = st.radio(
+                "Select a template to deploy",
+                options=list(available_templates.keys()),
+                format_func=lambda x: f"📋 {available_templates[x]['name']}",
+                label_visibility="collapsed",
+            )
+
+        with use_cases_col:
+            if template_choice:
+                template_info = available_templates[template_choice]
+                use_cases_html = "<b>Use Cases</b><br>"
+                for use_case in template_info.get("use_cases", []):
+                    use_cases_html += f"  • {use_case}<br>"
+
+                st.markdown(f"""
+                    <div style="
+                        background-color: var(--secondary-background-color);
+                        padding: 1rem;
+                        border-radius: 0.5rem;
+                        margin-top: -3rem;
+                        margin-bottom: 0.5rem;
+                    ">
+                        {use_cases_html}
+                    </div>
+                """, unsafe_allow_html=True)
 
         if template_choice:
             template_info = available_templates[template_choice]
@@ -65,10 +89,6 @@ class QuickStartTemplatesTab(StreamlitComponent):
 
             with st.expander("📖 Full Documentation"):
                 st.markdown(template_info["documentation"])
-
-            st.markdown("**Use Cases**:")
-            for use_case in template_info.get("use_cases", []):
-                st.write(f"  • {use_case}")
 
         st.session_state["selected_template"] = template_choice
 
@@ -100,10 +120,10 @@ class QuickStartTemplatesTab(StreamlitComponent):
         template_choice: Optional[str] = st.session_state.get("selected_template")
 
         if template_choice:
-            col1, _, _ = st.columns([0.3, 0.35, 0.35])
+            col1, _ = st.columns([0.6, 0.4])
 
             with col1:
-                if st.button("🚀 Deploy Template", key="deploy_template", use_container_width=True):
+                if st.button("🚀 Deploy Template", key="deploy_template", width="stretch"):
                     self._execute_deployment(available_templates, template_choice)
 
     def _execute_deployment(self, available_templates: Dict[str, Dict[str, Any]], template_choice: str) -> None:
@@ -127,10 +147,12 @@ class QuickStartTemplatesTab(StreamlitComponent):
                         st.markdown("**Created Roles**:")
                         for role_name in response.role_names:
                             st.write(f"  ✓ {role_name}")
-
-                    st.rerun()
                 else:
-                    st.error(f"❌ Deployment failed: {response.error_message}")
+                    errors = response.error_message.split(" | ")
+                    error_html = "❌ Deployment failed:<br><br>"
+                    for error in errors:
+                        error_html += f"• {error.strip()}<br>"
+                    st.markdown(f'<div style="background-color: #ffebee; padding: 1rem; border-radius: 0.5rem; border-left: 4px solid #f44336;">{error_html}</div>', unsafe_allow_html=True)
 
             except Exception as e:
                 st.error(f"❌ Error deploying template: {str(e)}")

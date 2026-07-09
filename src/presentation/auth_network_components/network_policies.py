@@ -103,7 +103,7 @@ class NetworkPoliciesTab(StreamlitComponent):
             for key, value in impact_data.items():
                 st.metric(key, str(value))
 
-            if st.button("✅ Create Network Policy", key="create_network_policy", use_container_width=True):
+            if st.button("✅ Create Network Policy", key="create_network_policy", width="stretch"):
                 if not network_name:
                     st.error("❌ Policy name is required")
                 else:

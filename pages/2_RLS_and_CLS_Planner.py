@@ -22,7 +22,7 @@ from src.presentation.rls_cls_components import (
     TagBasedDDMTab,
 )
 from src.utils.mock_mode import is_mock_mode_enabled
-from utils.guide_renderer import render_guide_sidebar
+from src.utils.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 

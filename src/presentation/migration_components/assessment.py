@@ -33,7 +33,7 @@ class AssessmentTab(StreamlitComponent):
 
         st.divider()
 
-        if st.button("🔍 Start Assessment", use_container_width=True):
+        if st.button("🔍 Start Assessment", width="stretch"):
             st.success("✅ Assessment running...")
             st.info("Analyzing role hierarchy...")
             st.info("Scanning user assignments...")

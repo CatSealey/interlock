@@ -41,7 +41,7 @@ class IdentityProvidersTab(StreamlitComponent):
                 sync_users = st.checkbox("Auto-sync users", value=True)
                 sync_groups = st.checkbox("Sync groups as roles", value=True)
 
-                if st.button("🔄 Sync Azure Directory", key="sync_azure", use_container_width=True):
+                if st.button("🔄 Sync Azure Directory", key="sync_azure", width="stretch"):
                     st.success("✅ Synced 42 users and 8 groups")
 
             elif idp_type == "Okta":
@@ -51,7 +51,7 @@ class IdentityProvidersTab(StreamlitComponent):
                 st.write("**SSO & MFA Configuration**")
                 okta_mfa = st.checkbox("Enable MFA push", value=True)
 
-                if st.button("🔄 Sync Okta Users", key="sync_okta", use_container_width=True):
+                if st.button("🔄 Sync Okta Users", key="sync_okta", width="stretch"):
                     st.success("✅ Synced 28 users from Okta")
 
             elif idp_type == "Generic SAML":
@@ -61,7 +61,7 @@ class IdentityProvidersTab(StreamlitComponent):
                 st.checkbox("Map email attribute", value=True)
                 st.checkbox("Map groups attribute", value=True)
 
-                if st.button("🧪 Test SAML Flow", key="test_saml", use_container_width=True):
+                if st.button("🧪 Test SAML Flow", key="test_saml", width="stretch"):
                     st.success("✅ SAML assertion validated successfully")
 
             elif idp_type == "SCIM":
@@ -81,5 +81,5 @@ class IdentityProvidersTab(StreamlitComponent):
 
         st.divider()
 
-        if st.button("💾 Save IdP Configuration", key="save_idp_config", use_container_width=True):
+        if st.button("💾 Save IdP Configuration", key="save_idp_config", width="stretch"):
             st.success(f"✅ {idp_type} integration configured and saved")

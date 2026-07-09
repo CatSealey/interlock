@@ -293,7 +293,7 @@ class HealthCheckService:
 
         try:
             violations = self.violation_repo.find_by_scan_id(scan_id)
-            
+
             critical_count = len([v for v in violations if v.get("severity") == ViolationSeverity.CRITICAL.value])
             high_count = len([v for v in violations if v.get("severity") == ViolationSeverity.HIGH.value])
             medium_count = len([v for v in violations if v.get("severity") == ViolationSeverity.MEDIUM.value])
@@ -330,3 +330,25 @@ class HealthCheckService:
             error_msg = f"Failed to calculate health score: {str(e)}"
             self.audit.log_failure("CALCULATE_HEALTH_SCORE", scan_id, [error_msg])
             return Result.fail([error_msg])
+
+    def get_overall_health(self) -> Any:
+        """Get overall system health status"""
+        scans = self.scan_repo.find_all()
+        if not scans:
+            return {"status": "unknown", "score": 0, "scans": []}
+
+        total_violations = 0
+        avg_score = 0.0
+        for scan in scans:
+            violations = self.violation_repo.find_by_scan_id(scan.scan_id)
+            total_violations += len(violations)
+            avg_score += getattr(scan, 'health_score', 0)
+
+        avg_score = avg_score / len(scans) if scans else 0
+
+        return {
+            "status": "healthy" if avg_score >= 80 else "degraded" if avg_score >= 60 else "critical",
+            "score": round(avg_score, 2),
+            "total_violations": total_violations,
+            "scans": len(scans),
+        }

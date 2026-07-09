@@ -66,7 +66,7 @@ class AuditTab(StreamlitComponent):
                 height=80
             )
 
-            if st.button("✅ Create Security Context", key="create_context", use_container_width=True):
+            if st.button("✅ Create Security Context", key="create_context", width="stretch"):
                 if not all([context_name, selected_auth, selected_network]):
                     st.error("❌ All fields are required")
                 else:
@@ -149,7 +149,7 @@ class AuditTab(StreamlitComponent):
         with col2:
             st.subheader("Test Results")
 
-            if st.button("🧪 Run Test", key="run_policy_test", use_container_width=True):
+            if st.button("🧪 Run Test", key="run_policy_test", width="stretch"):
                 with st.spinner("Testing policy..."):
                     st.success(f"✅ Policy: {test_policy}")
                     st.success(f"✅ User: {test_user}")

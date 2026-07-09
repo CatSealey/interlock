@@ -47,7 +47,7 @@ class CredentialsTab(StreamlitComponent):
                 label_visibility="collapsed"
             )
 
-            if st.button("🔄 Rotate Selected Credential", key="rotate_cred", use_container_width=True):
+            if st.button("🔄 Rotate Selected Credential", key="rotate_cred", width="stretch"):
                 st.success(f"✅ {selected_cred} rotated successfully")
                 st.info("📝 Old credential revoked, new credential installed")
                 st.info("⏰ Auto-rotation scheduled in 90 days")

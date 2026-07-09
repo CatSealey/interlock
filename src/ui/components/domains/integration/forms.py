@@ -45,9 +45,9 @@ class IntegrationForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Create Integration", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create Integration", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 # Defensive validation: ensure required fields are present and non-empty

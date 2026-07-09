@@ -48,7 +48,7 @@ class HierarchyDiagramTab(StreamlitComponent):
                 for role in all_roles
             ]
             debug_df: pd.DataFrame = pd.DataFrame(debug_data)
-            st.dataframe(debug_df, use_container_width=True, hide_index=True)  
+            st.dataframe(debug_df, width="stretch", hide_index=True)  
             st.write(f"Root nodes in tree: {len(tree_nodes)}")
             for node in tree_nodes:
                 st.write(f"  - {node.role_name} with {len(node.children)} direct children")

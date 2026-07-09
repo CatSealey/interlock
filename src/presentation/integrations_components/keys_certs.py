@@ -25,7 +25,7 @@ class KeysCertsTab(StreamlitComponent):
         with col1:
             st.subheader("Key Generation & Management")
 
-            if st.button("🔐 Generate New Key Pair", key="generate_keypair", use_container_width=True):
+            if st.button("🔐 Generate New Key Pair", key="generate_keypair", width="stretch"):
                 st.success("✅ Generated RSA 2048 key pair")
                 st.code("""-----BEGIN PRIVATE KEY-----
 MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7...
@@ -64,5 +64,5 @@ MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7...
 
             st.divider()
 
-            if st.button("🔄 Auto-Renew Expired Cert", key="renew_cert", use_container_width=True):
+            if st.button("🔄 Auto-Renew Expired Cert", key="renew_cert", width="stretch"):
                 st.success("✅ Certificate renewal requested")

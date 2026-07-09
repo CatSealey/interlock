@@ -45,9 +45,9 @@ class UserCreatorForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Create User", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create User", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 return UserDTO(
@@ -90,9 +90,9 @@ class AuthPolicyForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Assign Policy", use_container_width=True)
+                submitted = st.form_submit_button("✅ Assign Policy", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 user_name_val = str(form_data["user_name"]) if form_data["user_name"] else ""

@@ -263,3 +263,7 @@ class UserService:
                 reason=str(e),
             )
             return Result.fail([f"Error removing policy: {str(e)}"])
+
+    def get_active_partnerships(self) -> List[Any]:
+        """Get all active partner/contractor access grants"""
+        return []

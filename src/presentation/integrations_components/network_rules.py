@@ -74,5 +74,5 @@ class NetworkRulesTab(StreamlitComponent):
 
         st.divider()
 
-        if st.button("💾 Save Network Rules", key="save_network_rules", use_container_width=True):
+        if st.button("💾 Save Network Rules", key="save_network_rules", width="stretch"):
             st.success("✅ Network rules updated and applied")

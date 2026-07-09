@@ -24,7 +24,7 @@ from src.presentation.rbac_components import (
 )
 from src.utils.mock_mode import is_mock_mode_enabled
 from src.utils.tab_visibility_helper import create_visible_tabs
-from utils.guide_renderer import render_guide_sidebar
+from src.utils.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +51,12 @@ if st.button("📖 Guide", width="content", key="guide_btn"):
 
 show_guide = st.session_state.get("show_rbac_guide", False)
 
-# Always create columns to preserve tab state
-main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+# Create responsive columns - full width if guide hidden, 60/40 if shown
+guide_col = None
+if show_guide:
+    main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+else:
+    main_col = st.container()
 
 # Create tabs in left column
 with main_col:
@@ -90,8 +94,9 @@ for tab_container, tab_name in zip(tabs, visible_tabs):
 # GUIDE SIDEBAR
 # ============================================================================
 
-with guide_col:
-    render_guide_sidebar("src/domain/documentation/guides/rbac_governance_guide.md", show_guide)
+if show_guide and guide_col is not None:
+    with guide_col:
+        render_guide_sidebar("src/domain/documentation/guides/rbac_governance_guide.md", show_guide)
 
 # ============================================================================
 # FOOTER

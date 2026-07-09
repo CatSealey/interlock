@@ -28,5 +28,5 @@ class ImportNormalizeTab(StreamlitComponent):
         with col2:
             st.metric("Normalization %", "100%")
 
-        if st.button("📥 Import & Normalize", use_container_width=True):
+        if st.button("📥 Import & Normalize", width="stretch"):
             st.success("✅ Import complete")

@@ -59,11 +59,6 @@ class HierarchyVisualizationService:
             if not all_roles:
                 return []
 
-            # Debug: Log all roles and their parents
-            print(f"\n🔍 DEBUG: Found {len(all_roles)} roles:")
-            for role in all_roles:
-                print(f"  - {role.role_name}: parent={role.parent_role_name}")
-
             # Create nodes for all roles
             nodes_map: Dict[str, HierarchyNode] = {}
             for role in all_roles:
@@ -82,13 +77,9 @@ class HierarchyVisualizationService:
                     parent_node = nodes_map[role.parent_role_name]
                     child_node = nodes_map[role.role_name]
                     parent_node.add_child(child_node)
-                    print(f"  ✅ Added {role.role_name} as child of {role.parent_role_name}")
                 elif not role.parent_role_name:
                     # Mark root nodes
                     nodes_map[role.role_name].is_root = True
-                    print(f"  📦 Marked {role.role_name} as root")
-                else:
-                    print(f"  ⚠️  {role.role_name} has parent {role.parent_role_name} but parent not in nodes_map!")
 
             # Calculate depths
             def set_depths(node: HierarchyNode, current_depth: int = 0):

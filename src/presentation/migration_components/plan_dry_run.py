@@ -20,8 +20,8 @@ class PlanDryRunTab(StreamlitComponent):
 
         st.markdown("Plan migration and execute dry run")
 
-        if st.button("📊 Generate Migration Plan", use_container_width=True):
+        if st.button("📊 Generate Migration Plan", width="stretch"):
             st.success("✅ Plan generated")
 
-        if st.button("🧪 Execute Dry Run", use_container_width=True):
+        if st.button("🧪 Execute Dry Run", width="stretch"):
             st.success("✅ Dry run successful")

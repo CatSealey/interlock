@@ -116,7 +116,7 @@ class AuthenticationTab(StreamlitComponent):
             **Status**: 🟢 Ready to Deploy
             """)
 
-            if st.button("✅ Create Auth Policy", key="create_auth_policy", use_container_width=True):
+            if st.button("✅ Create Auth Policy", key="create_auth_policy", width="stretch"):
                 if not policy_name:
                     st.error("❌ Policy name is required")
                 else:

@@ -48,9 +48,9 @@ class RLSPolicyForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Create Policy", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create Policy", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 columns_input = form_data.get("columns_input", "")
@@ -102,9 +102,9 @@ class RLSAssignmentForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Assign Policy", use_container_width=True)
+                submitted = st.form_submit_button("✅ Assign Policy", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 grantee_name_val = str(form_data['grantee_name']) if form_data['grantee_name'] else ""

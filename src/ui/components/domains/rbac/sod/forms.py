@@ -47,9 +47,9 @@ class SoDConstraintForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Create Constraint", use_container_width=True)
+                submitted = st.form_submit_button("✅ Create Constraint", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 return SoDConstraintDTO(
@@ -94,9 +94,9 @@ class SoDViolationForm(BaseComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                submitted = st.form_submit_button("✅ Report Violation", use_container_width=True)
+                submitted = st.form_submit_button("✅ Report Violation", width="stretch")
             with col2:
-                st.form_submit_button("❌ Cancel", use_container_width=True)
+                st.form_submit_button("❌ Cancel", width="stretch")
 
             if submitted and form_data:
                 constraint_name_val = str(form_data['constraint_name']) if form_data['constraint_name'] else ""

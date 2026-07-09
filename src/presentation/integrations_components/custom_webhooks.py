@@ -44,7 +44,7 @@ class CustomWebhooksTab(StreamlitComponent):
             max_retries = st.slider("Max Retries", 1, 5, 3)
             backoff_multiplier = st.slider("Backoff Multiplier", 1.0, 5.0, 2.0)
 
-            if st.button("🧪 Test Webhook", key="test_webhook", use_container_width=True):
+            if st.button("🧪 Test Webhook", key="test_webhook", width="stretch"):
                 st.success("✅ Webhook test successful (HTTP 200)")
 
         with col2:
@@ -70,5 +70,5 @@ class CustomWebhooksTab(StreamlitComponent):
 
         st.divider()
 
-        if st.button("💾 Save Webhook Configuration", key="save_webhook_config", use_container_width=True):
+        if st.button("💾 Save Webhook Configuration", key="save_webhook_config", width="stretch"):
             st.success("✅ Webhook configuration saved and enabled")

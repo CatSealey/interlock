@@ -30,7 +30,7 @@ class TestingTab(StreamlitComponent):
         with col1:
             st.subheader("Test Configuration")
 
-            if st.button("🧪 Test Connection", key="test_integration", use_container_width=True):
+            if st.button("🧪 Test Connection", key="test_integration", width="stretch"):
                 with st.spinner(f"Testing {integration_to_test}..."):
                     st.success(f"✅ Connected to {integration_to_test}")
 

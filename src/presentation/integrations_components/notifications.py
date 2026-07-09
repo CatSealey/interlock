@@ -37,7 +37,7 @@ class NotificationsTab(StreamlitComponent):
                 slack_channel = st.text_input("Channel", placeholder="#alerts")
                 slack_webhook = st.text_input("Webhook URL", placeholder="https://hooks.slack.com/...", type="password")
 
-                if st.button("🧪 Test Slack Connection", key="test_slack_notif", use_container_width=True):
+                if st.button("🧪 Test Slack Connection", key="test_slack_notif", width="stretch"):
                     st.success("✅ Test message sent to #alerts")
 
             elif notification_type == "Microsoft Teams":
@@ -45,7 +45,7 @@ class NotificationsTab(StreamlitComponent):
                 teams_webhook = st.text_input("Connector URL", placeholder="https://outlook.webhook.office.com/...", type="password")
                 teams_channel = st.text_input("Channel", placeholder="Alerts")
 
-                if st.button("🧪 Test Teams Connection", key="test_teams", use_container_width=True):
+                if st.button("🧪 Test Teams Connection", key="test_teams", width="stretch"):
                     st.success("✅ Test card sent to Teams")
 
             elif notification_type == "Email":
@@ -56,7 +56,7 @@ class NotificationsTab(StreamlitComponent):
                 use_tls = st.checkbox("Use TLS", value=True)
                 recipients = st.text_area("Recipients (one per line)", placeholder="admin@company.com\nops@company.com", height=80)
 
-                if st.button("🧪 Test Email Connection", key="test_email_notif", use_container_width=True):
+                if st.button("🧪 Test Email Connection", key="test_email_notif", width="stretch"):
                     st.success("✅ Test email sent successfully")
 
         with col2:
@@ -68,5 +68,5 @@ class NotificationsTab(StreamlitComponent):
 
         st.divider()
 
-        if st.button("💾 Save Notification Configuration", key="save_notif_config", use_container_width=True):
+        if st.button("💾 Save Notification Configuration", key="save_notif_config", width="stretch"):
             st.success(f"✅ {notification_type} integration configured and saved")

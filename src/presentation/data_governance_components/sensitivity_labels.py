@@ -46,5 +46,5 @@ class SensitivityLabelsTab(StreamlitComponent):
         asset = st.selectbox("Select asset to label", ["CUSTOMERS", "TRANSACTIONS", "PRODUCTS"])
         label = st.selectbox("Sensitivity level", ["Public", "Internal", "Confidential", "Restricted"])
 
-        if st.button("🏷️ Apply Label", use_container_width=True):
+        if st.button("🏷️ Apply Label", width="stretch"):
             st.success(f"✅ Labeled {asset} as {label}")

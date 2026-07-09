@@ -43,11 +43,11 @@ class ConfigurationTab(StreamlitComponent):
         elif step == "2️⃣ Configure":
             st.write("Enter configuration details...")
             st.text_input("API Token/URL", type="password")
-            if st.button("Next →", key="next_step_2", use_container_width=True):
+            if st.button("Next →", key="next_step_2", width="stretch"):
                 st.success("✅ Configuration saved")
 
         elif step == "3️⃣ Test":
-            if st.button("Test Connection", key="test_step_3", use_container_width=True):
+            if st.button("Test Connection", key="test_step_3", width="stretch"):
                 st.success(f"✅ {integration_wizard} test passed")
 
         elif step == "4️⃣ Optional Settings":
@@ -56,7 +56,7 @@ class ConfigurationTab(StreamlitComponent):
             st.checkbox("Enable audit logging")
 
         elif step == "5️⃣ Enable":
-            if st.button("✅ Finish & Enable Integration", key="finish_wizard", use_container_width=True):
+            if st.button("✅ Finish & Enable Integration", key="finish_wizard", width="stretch"):
                 st.success(f"✅ {integration_wizard} integration is now active")
 
         st.divider()

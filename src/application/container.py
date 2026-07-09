@@ -30,7 +30,10 @@ from src.domain.data_governance.services import DataGovernanceService
 from src.domain.data_governance.validators import DataGovernanceValidator
 from src.domain.migration.services import MigrationService
 from src.domain.migration.validators import MigrationValidator
+from src.domain.audit.services import AuditService
+from src.domain.notifications.services import NotificationService
 from src.infrastructure.persistence.streamlit_state_store import StreamlitStateStore
+from src.infrastructure.snowflake.setup_service import SetupService
 from src.infrastructure.rbac.repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
 from src.infrastructure.rls.repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
 from src.infrastructure.sod.repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
@@ -420,6 +423,20 @@ class ApplicationContainer:
                 audit_logger=self.get('audit_logger'),
             )
 
+        def create_setup_service() -> SetupService:
+            try:
+                snowflake_client = SnowflakeClient()
+                return SetupService(client=snowflake_client)
+            except Exception as e:
+                print(f"⚠️  Could not initialize SetupService: {str(e)}")
+                raise
+
+        def create_audit_service() -> AuditService:
+            return AuditService(audit_logger=self.get('audit_logger'))
+
+        def create_notification_service() -> NotificationService:
+            return NotificationService(audit_logger=self.get('audit_logger'))
+
         self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
         self.register('offboarding_service', create_offboarding_service, singleton=True)
@@ -436,7 +453,11 @@ class ApplicationContainer:
         self.register('monitoring_service', create_monitoring_service, singleton=True)
         self.register('health_check_service', create_health_check_service, singleton=True)
         self.register('data_governance_service', create_data_governance_service, singleton=True)
+        self.register('governance_service', create_data_governance_service, singleton=True)
         self.register('migration_service', create_migration_service, singleton=True)
+        self.register('setup_service', create_setup_service, singleton=True)
+        self.register('audit_service', create_audit_service, singleton=True)
+        self.register('notification_service', create_notification_service, singleton=True)
 
         # =====================================================================
         # USE CASES SINGLETONS

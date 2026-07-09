@@ -18,5 +18,5 @@ class CleanupTab(StreamlitComponent):
     def render(self) -> None:
         st.subheader("🧹 Cleanup")
 
-        if st.button("🧹 Cleanup Legacy System", use_container_width=True):
+        if st.button("🧹 Cleanup Legacy System", width="stretch"):
             st.success("✅ Cleanup complete")

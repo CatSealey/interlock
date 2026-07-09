@@ -5,6 +5,9 @@ Running as Snowflake Native App.
 Setup handled automatically by setup_script.sql on installation.
 """
 
+import warnings
+warnings.filterwarnings('ignore', message='.*urllib3.*OpenSSL.*')
+
 import glob
 import os
 from typing import Any, List
@@ -12,8 +15,8 @@ from typing import Any, List
 import streamlit as st
 
 from src.application.container import get_application_container
-from utils.theme_detector import detect_theme
-from utils.theme_styler import inject_custom_theme
+from src.utils.theme_detector import detect_theme
+from src.utils.theme_styler import inject_custom_theme
 
 # ============================================================================
 # 1. PAGE CONFIGURATION

@@ -24,7 +24,7 @@ class CustomNavigation:
 
             if not visible_pages:
                 st.warning("All pages hidden! Go to Settings to show pages.")
-                if st.button("⚙️ Settings", key="nav_settings", use_container_width=True):
+                if st.button("⚙️ Settings", key="nav_settings", width="stretch"):
                     st.switch_page("pages/13_Settings.py")
                 return
 
@@ -36,21 +36,21 @@ class CustomNavigation:
                 # Map page ID to file path
                 page_file = f"pages/{page_id}.py"
 
-                if st.button(page_label, key=f"nav_{page_id}", use_container_width=True):
+                if st.button(page_label, key=f"nav_{page_id}", width="stretch"):
                     st.switch_page(page_file)
 
             st.divider()
 
             # Settings button
             st.markdown("### ⚙️ Configuration")
-            if st.button("⚙️ Settings", key="nav_settings_footer", use_container_width=True):
+            if st.button("⚙️ Settings", key="nav_settings_footer", width="stretch"):
                 st.switch_page("pages/13_Settings.py")
 
             st.divider()
 
             # Help
             st.markdown("### ❓ Help")
-            if st.button("📖 Knowledge Base", key="nav_kb", use_container_width=True):
+            if st.button("📖 Knowledge Base", key="nav_kb", width="stretch"):
                 st.switch_page("pages/12_Knowledge_Base.py")
 
     def render_quick_nav(self) -> None:
@@ -76,5 +76,5 @@ class CustomNavigation:
             page_file = f"pages/{page_id}.py"
 
             with cols[idx % len(cols)]:
-                if st.button(page_label, key=f"quick_{page_id}", use_container_width=True):
+                if st.button(page_label, key=f"quick_{page_id}", width="stretch"):
                     st.switch_page(page_file)

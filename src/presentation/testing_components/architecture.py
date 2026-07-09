@@ -30,7 +30,7 @@ class ArchitectureTab(StreamlitComponent):
 
         with col1:
             st.markdown("### 📦 Service Registration")
-            if st.button("Refresh Services", key="refresh_services_btn", use_container_width=True):
+            if st.button("Refresh Services", key="refresh_services_btn", width="stretch"):
                 st.rerun()
 
         with col2:
