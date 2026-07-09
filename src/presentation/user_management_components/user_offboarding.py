@@ -27,7 +27,8 @@ class UserOffboardingTab(StreamlitComponent):
             st.subheader("Select User to Offboard")
             try:
                 user_service = self.container.get("user_service")
-                users: list[Any] = user_service.get_all_users() if user_service else []
+                result = user_service.get_all_users() if user_service else None
+                users: list[Any] = result.value if result and result.success else []
                 user_names: list[str] = [u.user_name for u in users] if users else []
 
                 if user_names:
