@@ -40,7 +40,7 @@ class TestUserDefinition:
         )
 
         errors = user.validate()
-        assert Any("User name" in e for e in errors)
+        assert any("User name" in e for e in errors)
 
     def test_missing_email(self):
         """Test user without email fails"""
@@ -51,7 +51,7 @@ class TestUserDefinition:
         )
 
         errors = user.validate()
-        assert Any("Email" in e for e in errors)
+        assert any("Email" in e for e in errors)
 
     def test_invalid_email_format(self):
         """Test invalid email format"""
@@ -62,7 +62,7 @@ class TestUserDefinition:
         )
 
         errors = user.validate()
-        assert Any("email" in e.lower() for e in errors)
+        assert any("email" in e.lower() for e in errors)
 
     def test_user_serialization(self):
         """Test user to/from dict"""
@@ -119,7 +119,7 @@ class TestAuthenticationPolicy:
         )
 
         errors = policy.validate()
-        assert Any("IP" in e for e in errors)
+        assert any("IP" in e for e in errors)
 
     def test_policy_serialization(self):
         """Test policy to/from dict"""

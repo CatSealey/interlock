@@ -1,6 +1,6 @@
 """Unit tests for SoD service"""
 
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 import pytest
 from src.domain.sod.services import SoDService
@@ -64,19 +64,52 @@ class MockAuditLogger:
     """Mock audit logger"""
 
     def __init__(self) -> None:
-        self.logs: list[dict[str, Any]] = []
+        self._logs: list[dict[str, Any]] = []
 
-    def log(self, action: str, target: str, details: dict[str, Any]) -> None:
-        self.logs.append({"action": action, "target": target, "details": details})
+    def log(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        entity_type: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
+        self._logs.append({
+            "action": action,
+            "target": target,
+            "details": details,
+            "entity_type": entity_type,
+            "entity_id": entity_id,
+            "resource": resource,
+            "reason": reason,
+        })
 
-    def log_success(self, action: str, target: str, details: Optional[dict[str, Any]] = None) -> None:
-        self.logs.append({"event": "success", "action": action, "target": target, "details": details})
+    def log_success(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        resource: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
+        self._logs.append({"event": "success", "action": action, "target": target, "details": details, "resource": resource})
 
-    def log_failure(self, action: str, target: str, errors: list[str]) -> None:
-        self.logs.append({"event": "failure", "action": action, "target": target, "errors": errors})
+    def log_failure(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        errors: Optional[List[str]] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
+        self._logs.append({"event": "failure", "action": action, "target": target, "errors": errors, "resource": resource, "reason": reason})
 
     def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
-        return self.logs[-limit:]
+        return self._logs[-limit:]
 
 
 @pytest.fixture
@@ -105,6 +138,7 @@ class TestSoDService:
         result = sod_service.create_constraint(constraint_dto)
 
         assert result.is_success()
+        assert result.value is not None
         assert result.value.constraint_name == "CANNOT_BOTH_APPROVE_AND_EXECUTE"
 
     def test_create_invalid_constraint_fails(self, sod_service: SoDService) -> None:
@@ -142,6 +176,7 @@ class TestSoDService:
         result = sod_service.get_all_constraints()
 
         assert result.is_success()
+        assert result.value is not None
         assert len(result.value) == 2
 
     def test_get_constraints_by_severity(self, sod_service: SoDService) -> None:
@@ -159,6 +194,7 @@ class TestSoDService:
         result = sod_service.get_constraints_by_severity("CRITICAL")
 
         assert result.is_success()
+        assert result.value is not None
         assert len(result.value) == 1
 
     def test_report_violation_success(self, sod_service: SoDService) -> None:
@@ -176,6 +212,7 @@ class TestSoDService:
         result = sod_service.report_violation(violation_dto)
 
         assert result.is_success()
+        assert result.value is not None
         assert result.value.user_or_role == "john@company.com"
 
     def test_get_unresolved_violations(self, sod_service: SoDService) -> None:
@@ -195,6 +232,7 @@ class TestSoDService:
         result = sod_service.get_unresolved_violations()
 
         assert result.is_success()
+        assert result.value is not None
         assert len(result.value) == 1
 
     def test_resolve_violation(self, sod_service: SoDService) -> None:
@@ -224,7 +262,7 @@ class TestSoDService:
         )
 
         sod_service.create_constraint(constraint_dto)
-        logs = sod_service.audit_logger.logs
+        logs = sod_service.audit_logger.get_recent()
 
         assert len(logs) > 0
 

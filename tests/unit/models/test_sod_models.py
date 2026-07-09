@@ -1,6 +1,6 @@
 """Unit tests for SoD domain models"""
 
-from typing import Any, List
+from typing import List
 import pytest
 from src.domain.sod.models import SoDConstraintDefinition, SoDViolation, ConstraintType
 
@@ -45,7 +45,7 @@ class TestSoDConstraintDefinition:
         )
 
         errors: List[str] = constraint.validate()
-        assert Any("Constraint name" in e for e in errors)
+        assert any("Constraint name" in e for e in errors)
 
     def test_invalid_constraint_type(self) -> None:
         """Test invalid constraint type"""
@@ -57,7 +57,7 @@ class TestSoDConstraintDefinition:
         )
 
         errors: List[str] = constraint.validate()
-        assert Any("constraint type" in e.lower() for e in errors)
+        assert any("constraint type" in e.lower() for e in errors)
 
     def test_same_role_both_sides_fails(self) -> None:
         """Test constraint with same role on both sides fails"""
@@ -69,7 +69,7 @@ class TestSoDConstraintDefinition:
         )
 
         errors: List[str] = constraint.validate()
-        assert Any("same role" in e.lower() for e in errors)
+        assert any("same role" in e.lower() for e in errors)
 
     def test_invalid_severity(self) -> None:
         """Test invalid severity level"""
@@ -82,7 +82,7 @@ class TestSoDConstraintDefinition:
         )
 
         errors: List[str] = constraint.validate()
-        assert Any("severity" in e.lower() for e in errors)
+        assert any("severity" in e.lower() for e in errors)
 
     def test_constraint_serialization(self) -> None:
         """Test constraint to/from dict"""
@@ -149,7 +149,7 @@ class TestSoDViolation:
         )
 
         errors: List[str] = violation.validate()
-        assert Any("Constraint name" in e for e in errors)
+        assert any("Constraint name" in e for e in errors)
 
     def test_invalid_violation_type(self) -> None:
         """Test invalid violation type"""
@@ -164,7 +164,7 @@ class TestSoDViolation:
         )
 
         errors: List[str] = violation.validate()
-        assert Any("violation type" in e.lower() for e in errors)
+        assert any("violation type" in e.lower() for e in errors)
 
     def test_missing_roles(self) -> None:
         """Test violation without both roles"""
@@ -179,7 +179,7 @@ class TestSoDViolation:
         )
 
         errors: List[str] = violation.validate()
-        assert Any("conflicting roles" in e.lower() for e in errors)
+        assert any("conflicting roles" in e.lower() for e in errors)
 
     def test_violation_serialization(self) -> None:
         """Test violation to/from dict"""

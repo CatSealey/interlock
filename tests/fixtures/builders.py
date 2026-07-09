@@ -282,5 +282,6 @@ class SoDConstraintBuilder:
             role_or_function_b=self.role_or_function_b,
             description=self.description,
             severity=self.severity,
+            is_enabled=self.is_enabled,
             enforced_on=self.enforced_on,
         )

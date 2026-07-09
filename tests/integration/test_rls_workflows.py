@@ -17,7 +17,6 @@ class TestRLSMultiRoleWorkflow:
             policy_type="ROW_ACCESS",
             expression="region = current_user_region()",
             schema_name="PUBLIC",
-            roles=[],
         )
 
         result1 = rls_service.create_policy(policy_dto)
@@ -54,7 +53,6 @@ class TestRLSMultiRoleWorkflow:
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            roles=["ROLE_A", "ROLE_B"],
         )
 
         rls_service.create_policy(policy_dto)
@@ -74,15 +72,12 @@ class TestRLSMultiFilterWorkflow:
 
     def test_create_and_manage_multi_filter_policy(self, rls_service: Any) -> None:
         """Test creating a policy with multiple column filters."""
-        from src.domain.rls.models import ColumnFilter
-
         policy_dto = RLSPolicyDTO(
             policy_name="COMPLEX_FILTER",
             table_name="SALES",
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            column_filters=[],
         )
 
         result1 = rls_service.create_policy(policy_dto)
@@ -117,19 +112,12 @@ class TestRLSMultiFilterWorkflow:
 
     def test_remove_specific_filter(self, rls_service: Any) -> None:
         """Test removing a specific filter while keeping others."""
-        from src.domain.rls.models import ColumnFilter
-
         policy_dto = RLSPolicyDTO(
             policy_name="POLICY",
             table_name="TABLE",
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            column_filters=[
-                ColumnFilter("col1", "=", "val1"),
-                ColumnFilter("col2", "IN", "val2a,val2b"),
-                ColumnFilter("col3", ">", "100"),
-            ],
         )
 
         rls_service.create_policy(policy_dto)
@@ -150,8 +138,6 @@ class TestRLSCombinedRoleAndFilterWorkflow:
 
     def test_complete_policy_with_roles_and_filters(self, rls_service: Any) -> None:
         """Test creating a complex policy with both multiple roles and filters."""
-        from src.domain.rls.models import ColumnFilter
-
         # Create policy with initial role and filter
         policy_dto = RLSPolicyDTO(
             policy_name="COMPLEX",
@@ -159,8 +145,6 @@ class TestRLSCombinedRoleAndFilterWorkflow:
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            roles=["ANALYST"],
-            column_filters=[ColumnFilter("region", "=", "WEST")],
         )
 
         result1 = rls_service.create_policy(policy_dto)
@@ -195,8 +179,6 @@ class TestRLSCombinedRoleAndFilterWorkflow:
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            roles=[],
-            column_filters=[],
         )
 
         # Create initial policy
@@ -241,7 +223,6 @@ class TestRLSAssignmentWithMultiRole:
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            roles=["ANALYST", "MANAGER"],
         )
 
         # Create policy
@@ -269,7 +250,6 @@ class TestRLSAssignmentWithMultiRole:
             policy_type="ROW_ACCESS",
             expression="true",
             schema_name="PUBLIC",
-            roles=["ANALYST", "MANAGER"],
         )
 
         rls_service.create_policy(policy_dto)

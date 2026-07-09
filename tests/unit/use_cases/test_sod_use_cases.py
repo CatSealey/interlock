@@ -10,7 +10,7 @@ from src.application.sod_use_cases import (
 )
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
-from tests.unit.test_sod_service import (
+from tests.unit.services.test_sod_service import (
     MockSoDConstraintRepository,
     MockSoDViolationRepository,
     MockAuditLogger,

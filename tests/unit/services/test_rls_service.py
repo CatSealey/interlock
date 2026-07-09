@@ -1,6 +1,6 @@
 """Unit tests for RLS service"""
 
-from typing import Any, List, Optional
+from typing import Any, Dict, List, Optional
 
 import pytest
 from src.domain.rls.services import RLSService
@@ -66,16 +66,41 @@ class MockAuditLogger:
     def __init__(self) -> None:
         self.logs: list[dict[str, Any]] = []
 
-    def log(self, action: str, target: str, details: dict[str, Any]) -> None:
+    def log(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        entity_type: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         self.logs.append({"action": action, "target": target, "details": details})
 
-    def log_success(self, action: str, target: str, details: Optional[dict[str, Any]] = None) -> None:
+    def log_success(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        resource: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         self.logs.append({"event": "success", "action": action, "target": target, "details": details})
 
-    def log_failure(self, action: str, target: str, errors: list[str]) -> None:
+    def log_failure(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        errors: Optional[List[str]] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any
+    ) -> None:
         self.logs.append({"event": "failure", "action": action, "target": target, "errors": errors})
 
-    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
         return self.logs[-limit:]
 
 
@@ -105,6 +130,7 @@ class TestRLSService:
         result = rls_service.create_policy(policy_dto)
 
         assert result.is_success()
+        assert result.value is not None
         assert result.value.policy_name == "MASK_EMAIL"
 
     def test_create_invalid_policy_fails(self, rls_service: RLSService) -> None:
@@ -143,6 +169,7 @@ class TestRLSService:
         result = rls_service.get_all_policies()
 
         assert result.is_success()
+        assert result.value is not None
         assert len(result.value) == 2
 
     def test_assign_policy_success(self, rls_service: RLSService) -> None:
@@ -167,6 +194,7 @@ class TestRLSService:
         result = rls_service.assign_policy(assignment_dto)
 
         assert result.is_success()
+        assert result.value is not None
         assert result.value.grantee_name == "john@company.com"
 
     def test_get_assignments_by_policy(self, rls_service: RLSService) -> None:
@@ -183,6 +211,7 @@ class TestRLSService:
         result = rls_service.get_assignments_by_policy("MASK_EMAIL")
 
         assert result.is_success()
+        assert result.value is not None
         assert len(result.value) == 1
 
     def test_revoke_assignment(self, rls_service: RLSService) -> None:

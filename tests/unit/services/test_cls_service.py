@@ -33,6 +33,7 @@ class TestCLSServicePolicies:
         )
 
         assert result.is_success
+        assert result.value is not None
         assert result.value.policy_name == "user_security"
         assert audit_logger.was_called("log_success")
 
@@ -77,6 +78,7 @@ class TestCLSServiceColumns:
         result = cls_service.add_column_to_policy("cls_123", col)
 
         assert result.is_success
+        assert result.value is not None
         assert len(result.value.columns) == 1
 
     def test_classify_column(self, cls_service: CLSService) -> None:
@@ -103,6 +105,7 @@ class TestCLSServiceColumns:
         )
 
         assert result.is_success
+        assert result.value is not None
         updated_col = [c for c in result.value.columns if c.column_name == "ssn"][0]
         assert updated_col.sensitivity_level == SensitivityLevel.RESTRICTED.value
 
@@ -126,6 +129,7 @@ class TestCLSServiceMaskingRules:
         )
 
         assert result.is_success
+        assert result.value is not None
         assert result.value.strategy == MaskingStrategy.PARTIAL_MASK.value
         assert audit_logger.was_called("log_success")
 
@@ -148,6 +152,7 @@ class TestCLSServiceMaskingRules:
         result = cls_service.suggest_masking_rules("cls_123")
 
         assert result.is_success
+        assert result.value is not None
         assert len(result.value) > 0
 
     # =========================================================================
@@ -169,6 +174,7 @@ class TestCLSServiceMaskingRules:
             strategy=MaskingStrategy.PARTIAL_MASK.value,
             parameters={"show_first": 2, "show_last": 3},
         )
+        assert rule_result.value is not None
         rule_id = rule_result.value.rule_id
 
         # Update the rule
@@ -180,6 +186,7 @@ class TestCLSServiceMaskingRules:
         )
 
         assert update_result.is_success
+        assert update_result.value is not None
         assert update_result.value.strategy == MaskingStrategy.HASH.value
         assert update_result.value.parameters["algorithm"] == "SHA256"
         assert audit_logger.was_called("log_success")
@@ -198,6 +205,7 @@ class TestCLSServiceMaskingRules:
             strategy=MaskingStrategy.PARTIAL_MASK.value,
             parameters={"show_first": 2, "show_last": 4},
         )
+        assert rule_result.value is not None
         rule_id = rule_result.value.rule_id
 
         # Update only parameters, keep strategy
@@ -208,6 +216,7 @@ class TestCLSServiceMaskingRules:
         )
 
         assert update_result.is_success
+        assert update_result.value is not None
         assert update_result.value.strategy == MaskingStrategy.PARTIAL_MASK.value
         assert update_result.value.parameters["show_first"] == 3
 
@@ -225,6 +234,7 @@ class TestCLSServiceMaskingRules:
             strategy=MaskingStrategy.PARTIAL_MASK.value,
             parameters={"show_first": 2, "show_last": 3},
         )
+        assert rule_result.value is not None
         rule_id = rule_result.value.rule_id
 
         # Delete the rule
@@ -238,6 +248,7 @@ class TestCLSServiceMaskingRules:
 
         # Verify policy no longer has the rule
         policy = cls_service.get_policy("cls_123")
+        assert policy.value is not None
         rule_ids = [r.rule_id for r in policy.value.masking_rules]
         assert rule_id not in rule_ids
 
@@ -297,6 +308,7 @@ class TestCLSServicePermissions:
             grantee_name="analyst",
             permission_type=ColumnPermissionType.ALLOW.value,
         )
+        assert grant_result.value is not None
         perm_id = grant_result.value.permission_id
 
         # Revoke
@@ -325,6 +337,7 @@ class TestCLSServicePermissions:
             grantee_name="analyst",
             permission_type=ColumnPermissionType.ALLOW.value,
         )
+        assert grant_result.value is not None
         perm_id = grant_result.value.permission_id
 
         # Create masking rule
@@ -334,6 +347,7 @@ class TestCLSServicePermissions:
             strategy=MaskingStrategy.PARTIAL_MASK.value,
             parameters={"show_first": 3, "show_last": 4},
         )
+        assert rule_result.value is not None
         rule_id = rule_result.value.rule_id
 
         # Update permission to MASKED
@@ -345,6 +359,7 @@ class TestCLSServicePermissions:
         )
 
         assert update_result.is_success
+        assert update_result.value is not None
         assert update_result.value.permission_type == ColumnPermissionType.MASKED.value
         assert update_result.value.masking_rule_id == rule_id
         assert audit_logger.was_called("log_success")
@@ -364,6 +379,7 @@ class TestCLSServicePermissions:
             grantee_name="contractor",
             permission_type=ColumnPermissionType.ALLOW.value,
         )
+        assert grant_result.value is not None
         perm_id = grant_result.value.permission_id
 
         # Update with expiration date
@@ -375,6 +391,7 @@ class TestCLSServicePermissions:
         )
 
         assert update_result.is_success
+        assert update_result.value is not None
         assert update_result.value.expires_at is not None
 
     def test_update_permission_expiration_revocation(self, cls_service: CLSService) -> None:
@@ -393,6 +410,7 @@ class TestCLSServicePermissions:
             grantee_name="analyst",
             permission_type=ColumnPermissionType.ALLOW.value,
         )
+        assert grant_result.value is not None
         perm_id = grant_result.value.permission_id
 
         # Update permission with expiration
@@ -410,6 +428,7 @@ class TestCLSServicePermissions:
         )
 
         assert update_result.is_success
+        assert update_result.value is not None
         assert update_result.value.expires_at is None
 
 
@@ -435,6 +454,7 @@ class TestCLSServiceAnalysis:
         result = cls_service.analyze_column_coverage("cls_123")
 
         assert result.is_success
+        assert result.value is not None
         assert result.value["total_columns"] == 1
         assert result.value["classified_columns"] == 1
 
@@ -465,6 +485,7 @@ class TestCLSServiceAnalysis:
         result = cls_service.get_column_permissions_matrix("cls_123")
 
         assert result.is_success
+        assert result.value is not None
         assert len(result.value) == 1
 
 

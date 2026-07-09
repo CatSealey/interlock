@@ -1,6 +1,6 @@
 """Unit tests for RLS domain models"""
 
-from typing import Any, List
+from typing import List
 import pytest
 from src.domain.rls.models import RLSPolicyDefinition, RLSPolicyAssignment, PolicyType
 
@@ -45,7 +45,7 @@ class TestRLSPolicyDefinition:
 
         errors: List[str] = policy.validate()
         assert errors
-        assert Any("Policy name" in e for e in errors)
+        assert any("Policy name" in e for e in errors)
 
     def test_missing_expression(self) -> None:
         """Test policy without expression fails"""
@@ -57,7 +57,7 @@ class TestRLSPolicyDefinition:
         )
 
         errors: List[str] = policy.validate()
-        assert Any("expression" in e.lower() for e in errors)
+        assert any("expression" in e.lower() for e in errors)
 
     def test_row_access_requires_schema(self) -> None:
         """Test row access policy requires schema"""
@@ -70,7 +70,7 @@ class TestRLSPolicyDefinition:
         )
 
         errors: List[str] = policy.validate()
-        assert Any("schema" in e.lower() for e in errors)
+        assert any("schema" in e.lower() for e in errors)
 
     def test_invalid_policy_type(self) -> None:
         """Test invalid policy type"""
@@ -82,7 +82,7 @@ class TestRLSPolicyDefinition:
         )
 
         errors: List[str] = policy.validate()
-        assert Any("policy type" in e.lower() for e in errors)
+        assert any("policy type" in e.lower() for e in errors)
 
     def test_policy_serialization(self) -> None:
         """Test policy to/from dict"""
@@ -139,7 +139,7 @@ class TestRLSPolicyAssignment:
         )
 
         errors: List[str] = assignment.validate()
-        assert Any("Policy name" in e for e in errors)
+        assert any("Policy name" in e for e in errors)
 
     def test_invalid_grantee_type(self) -> None:
         """Test invalid grantee type"""
@@ -151,7 +151,7 @@ class TestRLSPolicyAssignment:
         )
 
         errors: List[str] = assignment.validate()
-        assert Any("grantee type" in e.lower() for e in errors)
+        assert any("grantee type" in e.lower() for e in errors)
 
     def test_exception_requires_approval(self) -> None:
         """Test exception assignment requires approval"""
@@ -165,7 +165,7 @@ class TestRLSPolicyAssignment:
         )
 
         errors: List[str] = assignment.validate()
-        assert Any("approval" in e.lower() for e in errors)
+        assert any("approval" in e.lower() for e in errors)
 
     def test_exception_with_approval(self) -> None:
         """Test exception with approval passes"""
