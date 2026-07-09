@@ -50,13 +50,21 @@ class IntegrationForm(BaseComponent):
                 st.form_submit_button("❌ Cancel", use_container_width=True)
 
             if submitted and form_data:
-                return IntegrationDTO(
-                    integration_name=form_data["integration_name"],
-                    integration_type=form_data["integration_type"],
-                    endpoint_url=form_data["endpoint_url"],
-                    description=form_data["description"] if form_data["description"] else None,
-                    authentication_method=form_data["authentication_method"],
-                    status=form_data["status"],
-                )
+                # Defensive validation: ensure required fields are present and non-empty
+                if (form_data.get("integration_name") and
+                    form_data.get("integration_type") and
+                    form_data.get("endpoint_url") and
+                    form_data.get("authentication_method") and
+                    form_data.get("status")):
+                    return IntegrationDTO(
+                        integration_name=str(form_data["integration_name"]),
+                        integration_type=str(form_data["integration_type"]),
+                        endpoint_url=str(form_data["endpoint_url"]),
+                        description=str(form_data["description"]) if form_data.get("description") else None,
+                        authentication_method=str(form_data["authentication_method"]),
+                        status=str(form_data["status"]),
+                    )
+                else:
+                    st.error("Please fill in all required fields")
 
         return None

@@ -42,10 +42,10 @@ class HealthScanResultsTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "health_scan_results",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        metrics_renderer: MetricsRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        metrics_renderer: Optional[MetricsRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -93,9 +93,9 @@ class ViolationTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "violation_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults

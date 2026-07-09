@@ -10,9 +10,9 @@ from src.domain.contracts.user import UserDTO, AuthPolicyDTO
 class UserTransformer(TableDataTransformer):
     """Transform users to table data."""
 
-    def transform(self, items: Union[List[UserDTO], UserDTO]) -> List[Dict[str, str]]:
+    def transform(self, users: Union[List[UserDTO], UserDTO]) -> List[Dict[str, str]]:
         """Convert users to table format."""
-        users = items if isinstance(items, list) else [items]
+        users = users if isinstance(users, list) else [users]
         return [
             {
                 "👤 User Name": user.user_name,
@@ -29,9 +29,9 @@ class UserTransformer(TableDataTransformer):
 class AuthPolicyTransformer(TableDataTransformer):
     """Transform authentication policies to table data."""
 
-    def transform(self, items: Union[List[AuthPolicyDTO], AuthPolicyDTO]) -> List[Dict[str, str]]:
+    def transform(self, policies: Union[List[AuthPolicyDTO], AuthPolicyDTO]) -> List[Dict[str, str]]:
         """Convert policies to table format."""
-        policies = items if isinstance(items, list) else [items]
+        policies = policies if isinstance(policies, list) else [policies]
         return [
             {
                 "👤 User": policy.user_name,

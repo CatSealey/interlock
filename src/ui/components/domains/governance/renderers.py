@@ -42,78 +42,78 @@ class DetailRenderer(ABC):
 class AssetDetailRenderer(DetailRenderer):
     """Render asset detail views."""
 
-    def render_detail(self, asset: AssetDTO) -> None:
+    def render_detail(self, item: Any) -> None:
         """Render asset details."""
-        st.subheader(f"📊 {asset.asset_name}")
+        st.subheader(f"📊 {item.asset_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Type", asset.asset_type)
+            st.metric("Type", item.asset_type)
         with col2:
-            st.metric("Classification", asset.classification)
+            st.metric("Classification", item.classification)
         with col3:
-            st.metric("Owner", asset.owner or "—")
+            st.metric("Owner", item.owner or "—")
 
         col1, col2 = st.columns(2)
         with col1:
-            if asset.steward_email:
-                st.metric("Steward", asset.steward_email)
+            if item.steward_email:
+                st.metric("Steward", item.steward_email)
         with col2:
-            if asset.tags:
-                st.metric("Tags", ", ".join(asset.tags))
+            if item.tags:
+                st.metric("Tags", ", ".join(item.tags))
 
-        if asset.description:
-            st.markdown(f"**Description:** {asset.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
-        if asset.created_at:
-            st.markdown(f"**Created:** {asset.created_at.strftime('%Y-%m-%d')}")
+        if item.created_at:
+            st.markdown(f"**Created:** {item.created_at.strftime('%Y-%m-%d')}")
 
 
 class LineageDetailRenderer(DetailRenderer):
     """Render lineage detail views."""
 
-    def render_detail(self, lineage: LineageDTO) -> None:
+    def render_detail(self, item: Any) -> None:
         """Render lineage details."""
         st.subheader(f"🔗 Lineage Relationship")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Source", lineage.source_asset_id)
+            st.metric("Source", item.source_asset_id)
         with col2:
-            st.metric("Relationship", lineage.relationship_type)
+            st.metric("Relationship", item.relationship_type)
         with col3:
-            st.metric("Target", lineage.target_asset_id)
+            st.metric("Target", item.target_asset_id)
 
-        if lineage.description:
-            st.markdown(f"**Description:** {lineage.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
-        if lineage.created_at:
-            st.markdown(f"**Created:** {lineage.created_at.strftime('%Y-%m-%d')}")
+        if item.created_at:
+            st.markdown(f"**Created:** {item.created_at.strftime('%Y-%m-%d')}")
 
 
 class QualityMetricDetailRenderer(DetailRenderer):
     """Render quality metric detail views."""
 
-    def render_detail(self, metric: QualityMetricDTO) -> None:
+    def render_detail(self, item: Any) -> None:
         """Render quality metric details."""
-        st.subheader(f"📈 {metric.metric_name}")
+        st.subheader(f"📈 {item.metric_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Asset", metric.asset_id)
+            st.metric("Asset", item.asset_id)
         with col2:
-            st.metric("Score", f"{metric.score:.1f}/100")
+            st.metric("Score", f"{item.score:.1f}/100")
         with col3:
-            st.metric("Status", metric.status)
+            st.metric("Status", item.status)
 
-        if metric.description:
-            st.markdown(f"**Notes:** {metric.description}")
+        if item.description:
+            st.markdown(f"**Notes:** {item.description}")
 
-        if metric.measured_at:
-            st.markdown(f"**Last Measured:** {metric.measured_at.strftime('%Y-%m-%d')}")
+        if item.measured_at:
+            st.markdown(f"**Last Measured:** {item.measured_at.strftime('%Y-%m-%d')}")
 
 
 class FormRenderer(ABC):

@@ -48,7 +48,8 @@ class HealthMetricsRenderer(MetricsRenderer):
         critical_count: int = 0,
         high_count: int = 0,
         medium_count: int = 0,
-    ) -> None:
+        **kwargs,
+    ) -> None:  # Note: Overrides abstract method without **kwargs to match MetricsRenderer base class
         """Render health score summary metrics."""
         col1, col2, col3, col4, col5 = st.columns(5)
 
@@ -100,48 +101,48 @@ class DetailRenderer(ABC):
 class HealthScanDetailRenderer(DetailRenderer):
     """Render health scan detail views."""
 
-    def render_detail(self, scan: Dict[str, Any]) -> None:
+    def render_detail(self, item: Dict[str, Any]) -> None:
         """Render health scan details."""
-        st.subheader(f"🔍 {scan.get('scan_type', 'Health Scan')}")
+        st.subheader(f"🔍 {item.get('scan_type', 'Health Scan')}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Status", scan.get("status", "UNKNOWN"))
+            st.metric("Status", item.get("status", "UNKNOWN"))
         with col2:
-            st.metric("Findings", scan.get("findings_count", 0))
+            st.metric("Findings", item.get("findings_count", 0))
         with col3:
-            st.metric("Max Severity", scan.get("max_severity", "N/A"))
+            st.metric("Max Severity", item.get("max_severity", "N/A"))
 
-        if scan.get("description"):
-            st.markdown(f"**Description:** {scan.get('description')}")
+        if item.get("description"):
+            st.markdown(f"**Description:** {item.get('description')}")
 
-        if scan.get("timestamp"):
-            st.markdown(f"**Timestamp:** {scan.get('timestamp')}")
+        if item.get("timestamp"):
+            st.markdown(f"**Timestamp:** {item.get('timestamp')}")
 
 
 class ViolationDetailRenderer(DetailRenderer):
     """Render violation detail views."""
 
-    def render_detail(self, violation: Dict[str, Any]) -> None:
+    def render_detail(self, item: Dict[str, Any]) -> None:
         """Render violation details."""
-        st.subheader(f"⚠️ {violation.get('violation_type', 'Violation')}")
+        st.subheader(f"⚠️ {item.get('violation_type', 'Violation')}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Severity", violation.get("severity", "UNKNOWN"))
+            st.metric("Severity", item.get("severity", "UNKNOWN"))
         with col2:
-            st.metric("Entity", violation.get("details", {}).get("entity_name", "N/A"))
+            st.metric("Entity", item.get("details", {}).get("entity_name", "N/A"))
         with col3:
-            st.metric("Type", violation.get("violation_type", "UNKNOWN"))
+            st.metric("Type", item.get("violation_type", "UNKNOWN"))
 
-        if violation.get("description"):
-            st.markdown(f"**Issue:** {violation.get('description')}")
+        if item.get("description"):
+            st.markdown(f"**Issue:** {item.get('description')}")
 
-        if violation.get("remediation"):
-            st.markdown(f"**Remediation:** {violation.get('remediation')}")
+        if item.get("remediation"):
+            st.markdown(f"**Remediation:** {item.get('remediation')}")
 
-        if violation.get("details"):
+        if item.get("details"):
             st.markdown("**Details:**")
-            st.json(violation.get("details"))
+            st.json(item.get("details"))

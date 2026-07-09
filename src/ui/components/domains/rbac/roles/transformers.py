@@ -10,7 +10,7 @@ from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
 class RoleTransformer(TableDataTransformer):
     """Transform role definitions to table data."""
 
-    def transform(self, items: List[RoleDefinitionDTO]) -> List[Dict[str, str]]:
+    def transform(self, roles: List[RoleDefinitionDTO]) -> List[Dict[str, str]]:
         """Convert roles to table format."""
         return [
             {
@@ -21,14 +21,14 @@ class RoleTransformer(TableDataTransformer):
                 "✅ Status": "✅ Enabled" if role.is_enabled else "❌ Disabled",
                 "👥 Parent": role.parent_role_name or "—",
             }
-            for role in items
+            for role in roles
         ]
 
 
 class RoleBindingTransformer(TableDataTransformer):
     """Transform role bindings to table data."""
 
-    def transform(self, items: List[RoleBindingDTO]) -> List[Dict[str, str]]:
+    def transform(self, bindings: List[RoleBindingDTO]) -> List[Dict[str, str]]:
         """Convert bindings to table format."""
         return [
             {
@@ -39,5 +39,5 @@ class RoleBindingTransformer(TableDataTransformer):
                 "🏁 Status": "🚨 Exception" if binding.is_exception else "✅ Standard",
                 "👁️ Approved By": binding.approved_by or "—",
             }
-            for binding in items
+            for binding in bindings
         ]

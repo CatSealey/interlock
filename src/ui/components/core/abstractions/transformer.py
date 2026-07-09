@@ -15,7 +15,7 @@ class TableDataTransformer(ABC):
     """Abstract base for transforming items to table format."""
 
     @abstractmethod
-    def transform(self, items: Any) -> List[Dict[str, Any]]:
+    def transform(self, items: Any, /) -> List[Dict[str, Any]]:
         """Transform items to list of dicts for st.dataframe."""
         pass
 

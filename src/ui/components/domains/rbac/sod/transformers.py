@@ -10,7 +10,7 @@ from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
 class SoDConstraintTransformer(TableDataTransformer):
     """Transform SoD constraints to table data."""
 
-    def transform(self, items: List[SoDConstraintDTO]) -> List[Dict[str, str]]:
+    def transform(self, constraints: List[SoDConstraintDTO]) -> List[Dict[str, str]]:
         """Convert constraints to table format."""
         return [
             {
@@ -22,14 +22,14 @@ class SoDConstraintTransformer(TableDataTransformer):
                 "✅ Status": "Enabled" if constraint.is_enabled else "Disabled",
                 "🎛️ Enforced On": constraint.enforced_on or "—",
             }
-            for constraint in items
+            for constraint in constraints
         ]
 
 
 class SoDViolationTransformer(TableDataTransformer):
     """Transform SoD violations to table data."""
 
-    def transform(self, items: List[SoDViolationDTO]) -> List[Dict[str, str]]:
+    def transform(self, violations: List[SoDViolationDTO]) -> List[Dict[str, str]]:
         """Convert violations to table format."""
         return [
             {
@@ -40,5 +40,5 @@ class SoDViolationTransformer(TableDataTransformer):
                 "⚠️ Severity": violation.severity,
                 "🏁 Status": "🔴 Unresolved" if not violation.is_resolved else "✅ Resolved",
             }
-            for violation in items
+            for violation in violations
         ]

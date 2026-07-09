@@ -41,82 +41,82 @@ class DetailRenderer(ABC):
 class MetricDetailRenderer(DetailRenderer):
     """Render metric detail views."""
 
-    def render_detail(self, metric: Dict) -> None:
+    def render_detail(self, item: Dict) -> None:
         """Render metric details."""
-        st.subheader(f"📊 {metric.get('metric_name', 'Metric')}")
+        st.subheader(f"📊 {item.get('metric_name', 'Metric')}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Type", metric.get('metric_type', '—'))
+            st.metric("Type", item.get('metric_type', '—'))
         with col2:
-            st.metric("Value", metric.get('value', '—'))
+            st.metric("Value", item.get('value', '—'))
         with col3:
-            st.metric("Unit", metric.get('unit', '—'))
+            st.metric("Unit", item.get('unit', '—'))
 
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("Warning Threshold", metric.get('threshold_warning', '—'))
+            st.metric("Warning Threshold", item.get('threshold_warning', '—'))
         with col2:
-            st.metric("Critical Threshold", metric.get('threshold_critical', '—'))
+            st.metric("Critical Threshold", item.get('threshold_critical', '—'))
 
-        if metric.get('description'):
-            st.markdown(f"**Description:** {metric.get('description')}")
+        if item.get('description'):
+            st.markdown(f"**Description:** {item.get('description')}")
 
-        st.metric("Status", "Enabled" if metric.get('is_enabled', True) else "Disabled")
+        st.metric("Status", "Enabled" if item.get('is_enabled', True) else "Disabled")
 
 
 class AlertDetailRenderer(DetailRenderer):
     """Render alert detail views."""
 
-    def render_detail(self, alert: Dict) -> None:
+    def render_detail(self, item: Dict) -> None:
         """Render alert details."""
-        st.subheader(f"🔔 {alert.get('alert_name', 'Alert')}")
+        st.subheader(f"🔔 {item.get('alert_name', 'Alert')}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Metric ID", alert.get('metric_id', '—')[:20])
+            st.metric("Metric ID", item.get('metric_id', '—')[:20])
         with col2:
-            st.metric("Severity", alert.get('severity', '—'))
+            st.metric("Severity", item.get('severity', '—'))
         with col3:
-            st.metric("Status", alert.get('status', '—'))
+            st.metric("Status", item.get('status', '—'))
 
-        st.metric("Threshold", alert.get('threshold', '—'))
+        st.metric("Threshold", item.get('threshold', '—'))
 
-        if alert.get('description'):
-            st.markdown(f"**Description:** {alert.get('description')}")
+        if item.get('description'):
+            st.markdown(f"**Description:** {item.get('description')}")
 
 
 class AnomalyDetailRenderer(DetailRenderer):
     """Render anomaly detail views."""
 
-    def render_detail(self, anomaly: Dict) -> None:
+    def render_detail(self, item: Dict) -> None:
         """Render anomaly details."""
-        st.subheader(f"🔍 {anomaly.get('anomaly_type', 'Anomaly')}")
+        st.subheader(f"🔍 {item.get('anomaly_type', 'Anomaly')}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Type", anomaly.get('anomaly_type', '—'))
+            st.metric("Type", item.get('anomaly_type', '—'))
         with col2:
-            st.metric("Confidence", f"{anomaly.get('anomaly_score', 0)*100:.1f}%")
+            st.metric("Confidence", f"{item.get('anomaly_score', 0)*100:.1f}%")
         with col3:
-            st.metric("Severity", anomaly.get('severity', '—'))
+            st.metric("Severity", item.get('severity', '—'))
 
-        if anomaly.get('details'):
-            st.markdown(f"**Details:** {anomaly.get('details')}")
+        if item.get('details'):
+            st.markdown(f"**Details:** {item.get('details')}")
 
-        st.metric("Investigated", "Yes" if anomaly.get('is_investigated', False) else "No")
+        st.metric("Investigated", "Yes" if item.get('is_investigated', False) else "No")
 
-        if anomaly.get('investigation_notes'):
-            st.markdown(f"**Investigation Notes:** {anomaly.get('investigation_notes')}")
+        if item.get('investigation_notes'):
+            st.markdown(f"**Investigation Notes:** {item.get('investigation_notes')}")
 
 
 class HealthScoreDetailRenderer(DetailRenderer):
     """Render health score detail views."""
 
-    def render_detail(self, health_data: Dict) -> None:
+    def render_detail(self, item: Dict) -> None:
         """Render health score details."""
         st.subheader("🏥 System Health Overview")
 
@@ -125,17 +125,17 @@ class HealthScoreDetailRenderer(DetailRenderer):
         with col1:
             st.metric(
                 "Overall Health",
-                f"{health_data.get('health_score', 0):.1f}%",
+                f"{item.get('health_score', 0):.1f}%",
             )
 
         with col2:
             st.metric(
                 "Status",
-                health_data.get('health_status', 'UNKNOWN'),
+                item.get('health_status', 'UNKNOWN'),
             )
 
         with col3:
-            critical_issues = health_data.get('critical_issues', {})
+            critical_issues = item.get('critical_issues', {})
             st.metric(
                 "Active Alerts",
                 critical_issues.get('active_alerts', 0),
@@ -148,7 +148,7 @@ class HealthScoreDetailRenderer(DetailRenderer):
             )
 
         # Status message
-        status = health_data.get('health_status', 'UNKNOWN')
+        status = item.get('health_status', 'UNKNOWN')
         if status == "EXCELLENT":
             st.success(f"✅ **Health Status: {status}** - Excellent system health")
         elif status == "GOOD":
@@ -250,7 +250,7 @@ class MetricFormRenderer(FormRenderer):
 class AlertFormRenderer(FormRenderer):
     """Render alert creation form."""
 
-    def render_form(self, severities: Optional[List[str]] = None, metrics: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, severities: Optional[List[str]] = None, metrics: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render alert form fields."""
         if severities is None:
             severities = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
@@ -304,7 +304,7 @@ class AlertFormRenderer(FormRenderer):
 class AnomalyFormRenderer(FormRenderer):
     """Render anomaly detection configuration form."""
 
-    def render_form(self, anomaly_types: Optional[List[str]] = None, severities: List[str] = None, **kwargs) -> Dict[str, Any]:
+    def render_form(self, anomaly_types: Optional[List[str]] = None, severities: Optional[List[str]] = None, **kwargs) -> Dict[str, Any]:
         """Render anomaly form fields."""
         if anomaly_types is None:
             anomaly_types = ["STATISTICAL", "RULE_BASED", "ML_BASED"]

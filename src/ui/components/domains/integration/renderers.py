@@ -42,45 +42,45 @@ class DetailRenderer(ABC):
 class IntegrationDetailRenderer(DetailRenderer):
     """Render integration detail views."""
 
-    def render_detail(self, integration: IntegrationDTO) -> None:
+    def render_detail(self, item: Any) -> None:
         """Render integration details."""
-        st.subheader(f"🔌 {integration.integration_name}")
+        st.subheader(f"🔌 {item.integration_name}")
 
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("Type", integration.integration_type)
+            st.metric("Type", item.integration_type)
         with col2:
-            st.metric("Status", integration.status)
+            st.metric("Status", item.status)
         with col3:
-            st.metric("Health", integration.health_status)
+            st.metric("Health", item.health_status)
 
-        st.markdown(f"**Endpoint:** {integration.endpoint_url}")
-        st.markdown(f"**Authentication:** {integration.authentication_method}")
+        st.markdown(f"**Endpoint:** {item.endpoint_url}")
+        st.markdown(f"**Authentication:** {item.authentication_method}")
 
-        if integration.description:
-            st.markdown(f"**Description:** {integration.description}")
+        if item.description:
+            st.markdown(f"**Description:** {item.description}")
 
 
 class IntegrationLogDetailRenderer(DetailRenderer):
     """Render integration log detail views."""
 
-    def render_detail(self, log: IntegrationLogDTO) -> None:
+    def render_detail(self, item: Any) -> None:
         """Render log entry details."""
-        st.subheader(f"📋 {log.integration_name} - {log.action}")
+        st.subheader(f"📋 {item.integration_name} - {item.action}")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.metric("Status", log.status)
+            st.metric("Status", item.status)
         with col2:
-            st.metric("Integration", log.integration_name)
+            st.metric("Integration", item.integration_name)
 
-        if log.details:
-            st.markdown(f"**Details:** {log.details}")
+        if item.details:
+            st.markdown(f"**Details:** {item.details}")
 
-        if log.error_message:
-            st.error(f"**Error:** {log.error_message}")
+        if item.error_message:
+            st.error(f"**Error:** {item.error_message}")
 
 
 class FormRenderer(ABC):

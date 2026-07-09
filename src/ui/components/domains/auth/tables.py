@@ -15,12 +15,13 @@ Benefits:
 
 from typing import Optional, Any, List, Dict
 from src.ui.components.core.base import BaseComponent
-from src.ui.components.transformers import (
+from src.ui.components.domains.auth.transformers import (
+    TableDataTransformer,
     NetworkPolicyTransformer,
     AuthenticationPolicyTransformer,
     ComplianceRuleTransformer,
 )
-from src.ui.components.renderers import (
+from src.ui.components.domains.auth.renderers import (
     TableRenderer,
     DetailRenderer,
     DashboardRenderer,
@@ -44,9 +45,9 @@ class NetworkPolicyTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "network_policy_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -75,9 +76,9 @@ class AuthenticationPolicyTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "auth_policy_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         self.transformer = transformer or AuthenticationPolicyTransformer()
@@ -105,8 +106,8 @@ class ComplianceRulesTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "compliance_rules_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
     ):
         super().__init__(key_prefix)
         self.transformer = transformer or ComplianceRuleTransformer()
@@ -129,7 +130,7 @@ class ComplianceValidationResultsTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "compliance_results_table",
-        detail_renderer: DetailRenderer = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         self.detail_renderer = detail_renderer or ComplianceValidationRenderer()
@@ -146,8 +147,8 @@ class ComplianceDashboard(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "compliance_dashboard",
-        table_renderer: TableRenderer = None,
-        dashboard_renderer: DashboardRenderer = None,
+        table_renderer: Optional[TableRenderer] = None,
+        dashboard_renderer: Optional[DashboardRenderer] = None,
     ):
         super().__init__(key_prefix)
         self.table_renderer = table_renderer or StreamlitTableRenderer()
@@ -157,8 +158,8 @@ class ComplianceDashboard(BaseComponent):
 
     def render(
         self,
-        frameworks: List[str] = None,
-        compliance_scores: Dict[str, float] = None,
+        frameworks: Optional[List[str]] = None,
+        compliance_scores: Optional[Dict[str, float]] = None,
         non_compliant_count: int = 0,
     ) -> None:
         """Render compliance dashboard."""

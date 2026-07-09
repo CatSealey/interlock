@@ -1,14 +1,15 @@
 """Helper utilities for managing tab visibility in pages"""
 
-from typing import List, Tuple
+from typing import List, Tuple, Sequence
 import streamlit as st
+from streamlit.delta_generator import DeltaGenerator
 
 from src.utils.visibility_settings import get_visible_tabs
 
 
 def create_visible_tabs(
     page_id: str, all_tab_names: List[str]
-) -> Tuple[List[st.container], List[str]]:
+) -> Tuple[Sequence[DeltaGenerator], List[str]]:
     """
     Create tabs respecting visibility settings.
 

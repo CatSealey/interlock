@@ -95,12 +95,6 @@ class RLSPolicyBuilder:
             columns_affected=self.columns_affected,
             description=self.description,
             is_enabled=self.is_enabled,
-            roles=self.roles,
-            column_filters=self.column_filters,
-            workflow_state=self.workflow_state,
-            approval_comment=self.approval_comment,
-            approved_by=self.approved_by,
-            approved_at=self.approved_at,
             created_by=self.created_by,
             created_at=self.created_at,
         )
@@ -165,25 +159,23 @@ class CLSPolicyBuilder:
         return self
 
     def build(self) -> Any:
-        """Build the CLS policy."""
-        from src.domain.column_level_security.models import CLSPolicy
-
-        return CLSPolicy(
-            policy_id=self.policy_id,
-            table_name=self.table_name,
-            policy_name=self.policy_name,
-            description=self.description,
-            columns=self.columns,
-            masking_rules=self.masking_rules,
-            permissions=self.permissions,
-            is_enabled=self.is_enabled,
-            workflow_state=self.workflow_state,
-            approval_comment=self.approval_comment,
-            approved_by=self.approved_by,
-            approved_at=self.approved_at,
-            created_by=self.created_by,
-            created_at=self.created_at,
-        )
+        """Build the CLS policy as a dictionary."""
+        return {
+            "policy_id": self.policy_id,
+            "table_name": self.table_name,
+            "policy_name": self.policy_name,
+            "description": self.description,
+            "columns": self.columns,
+            "masking_rules": self.masking_rules,
+            "permissions": self.permissions,
+            "is_enabled": self.is_enabled,
+            "workflow_state": self.workflow_state,
+            "approval_comment": self.approval_comment,
+            "approved_by": self.approved_by,
+            "approved_at": self.approved_at,
+            "created_by": self.created_by,
+            "created_at": self.created_at,
+        }
 
 
 class RBACRoleBuilder:
@@ -225,11 +217,11 @@ class RBACRoleBuilder:
 
     def build(self) -> Any:
         """Build the RBAC role."""
-        from src.domain.rbac.models import RoleDefinition
+        from src.domain.rbac.models import RoleDefinition, RoleScope
 
         return RoleDefinition(
             role_name=self.role_name,
-            role_scope=self.role_scope,
+            role_scope=RoleScope(self.role_scope),
             access_level=self.access_level,
             is_bespoke=self.is_bespoke,
             database_name=self.database_name,

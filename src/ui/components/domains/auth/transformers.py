@@ -14,7 +14,7 @@ from src.domain.contracts.auth_network import (
 class NetworkPolicyTransformer(TableDataTransformer):
     """Transform network policies to table data."""
 
-    def transform(self, policies: List[NetworkPolicyDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[NetworkPolicyDTO]) -> List[Dict[str, str]]:
         """Convert policies to table format."""
         return [
             {
@@ -25,14 +25,14 @@ class NetworkPolicyTransformer(TableDataTransformer):
                 "📝 Description": policy.description or "—",
                 "👤 Created By": policy.created_by or "—",
             }
-            for policy in policies
+            for policy in items
         ]
 
 
 class AuthenticationPolicyTransformer(TableDataTransformer):
     """Transform authentication policies to table data."""
 
-    def transform(self, policies: List[AuthenticationPolicyDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[AuthenticationPolicyDTO]) -> List[Dict[str, str]]:
         """Convert policies to table format."""
         return [
             {
@@ -45,14 +45,14 @@ class AuthenticationPolicyTransformer(TableDataTransformer):
                 "📝 Methods": ", ".join(policy.allowed_auth_methods or []),
                 "👤 Created By": policy.created_by or "—",
             }
-            for policy in policies
+            for policy in items
         ]
 
 
 class ComplianceRuleTransformer(TableDataTransformer):
     """Transform compliance rules to table data."""
 
-    def transform(self, rules: List[ComplianceRuleDTO]) -> List[Dict[str, str]]:
+    def transform(self, items: List[ComplianceRuleDTO]) -> List[Dict[str, str]]:
         """Convert rules to table format."""
         return [
             {
@@ -62,5 +62,5 @@ class ComplianceRuleTransformer(TableDataTransformer):
                 "✅ Mandatory": "Yes" if rule.is_mandatory else "No",
                 "📖 Description": rule.description or "—",
             }
-            for rule in rules
+            for rule in items
         ]
