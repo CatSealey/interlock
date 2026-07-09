@@ -8,6 +8,12 @@ from src.domain.contracts.data_governance import (
     ClassificationRepository,
     QualityMetricRepository,
 )
+from src.domain.data_governance.models import (
+    DataAsset,
+    LineageFlow,
+    Classification,
+    QualityMetric,
+)
 
 
 class AssetRepositoryImpl(BaseRepository, AssetRepository):
@@ -16,18 +22,17 @@ class AssetRepositoryImpl(BaseRepository, AssetRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_ASSETS")
 
-    def _to_dict(self, item: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert asset to dict"""
-        return item.to_dict()
+        return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> 'DataAsset':
+    def _from_dict(self, data: Dict[str, Any]) -> DataAsset:
         """Convert dict to asset"""
-        from src.domain.data_governance.models import DataAsset
         return DataAsset.from_dict(data)
 
-    def _get_id(self, item: Any) -> str:
+    def _get_id(self, entity: Any) -> str:
         """Extract ID from asset"""
-        return item.asset_id
+        return entity.asset_id
 
 
 class LineageRepositoryImpl(BaseRepository, LineageRepository):
@@ -36,29 +41,28 @@ class LineageRepositoryImpl(BaseRepository, LineageRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_LINEAGE")
 
-    def _to_dict(self, item: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert lineage to dict"""
-        return item.to_dict()
+        return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> 'LineageFlow':
+    def _from_dict(self, data: Dict[str, Any]) -> LineageFlow:
         """Convert dict to lineage"""
-        from src.domain.data_governance.models import LineageFlow
         return LineageFlow.from_dict(data)
 
-    def _get_id(self, item: Any) -> str:
+    def _get_id(self, entity: Any) -> str:
         """Extract ID from lineage"""
-        return item.lineage_id
+        return entity.lineage_id
 
     # ============================================================================
     # LINEAGE-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_source(self, source_asset_id: str) -> List['LineageFlow']:
+    def find_by_source(self, source_asset_id: str) -> List[LineageFlow]:
         """Find all lineages from source asset"""
         all_lineages = self.find_all()
         return [l for l in all_lineages if l.source_asset_id == source_asset_id]
 
-    def find_by_target(self, target_asset_id: str) -> List['LineageFlow']:
+    def find_by_target(self, target_asset_id: str) -> List[LineageFlow]:
         """Find all lineages to target asset"""
         all_lineages = self.find_all()
         return [l for l in all_lineages if l.target_asset_id == target_asset_id]
@@ -70,18 +74,17 @@ class ClassificationRepositoryImpl(BaseRepository, ClassificationRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_CLASSIFICATIONS")
 
-    def _to_dict(self, item: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert classification to dict"""
-        return item.to_dict()
+        return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> 'Classification':
+    def _from_dict(self, data: Dict[str, Any]) -> Classification:
         """Convert dict to classification"""
-        from src.domain.data_governance.models import Classification
         return Classification.from_dict(data)
 
-    def _get_id(self, item: Any) -> str:
+    def _get_id(self, entity: Any) -> str:
         """Extract ID from classification"""
-        return item.classification_id
+        return entity.classification_id
 
 
 class QualityMetricRepositoryImpl(BaseRepository, QualityMetricRepository):
@@ -90,24 +93,23 @@ class QualityMetricRepositoryImpl(BaseRepository, QualityMetricRepository):
     def __init__(self, state_store: StateStore) -> None:
         super().__init__(state_store, "DATA_GOVERNANCE_QUALITY_METRICS")
 
-    def _to_dict(self, item: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert metric to dict"""
-        return item.to_dict()
+        return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> 'QualityMetric':
+    def _from_dict(self, data: Dict[str, Any]) -> QualityMetric:
         """Convert dict to metric"""
-        from src.domain.data_governance.models import QualityMetric
         return QualityMetric.from_dict(data)
 
-    def _get_id(self, item: Any) -> str:
+    def _get_id(self, entity: Any) -> str:
         """Extract ID from metric"""
-        return item.metric_id
+        return entity.metric_id
 
     # ============================================================================
     # QUALITY-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_asset(self, asset_id: str) -> List['QualityMetric']:
+    def find_by_asset(self, asset_id: str) -> List[QualityMetric]:
         """Find all metrics for an asset"""
         all_metrics = self.find_all()
         return [m for m in all_metrics if m.asset_id == asset_id]

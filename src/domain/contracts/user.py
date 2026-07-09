@@ -2,6 +2,7 @@
 
 from typing import Protocol, List, Optional
 from dataclasses import dataclass
+from src.domain.user.models import UserDefinition, AuthenticationPolicy
 
 
 @dataclass(frozen=True)
@@ -78,10 +79,10 @@ class AuthPolicyRepository(Protocol):
 class UserValidator(Protocol):
     """Validator for user management"""
 
-    def validate_user(self, user: 'UserDTO') -> List[str]:
+    def validate_user(self, user: UserDefinition) -> List[str]:
         """Validate user definition"""
         ...
 
-    def validate_policy(self, policy: 'AuthPolicyDTO') -> List[str]:
+    def validate_policy(self, policy: AuthenticationPolicy) -> List[str]:
         """Validate auth policy"""
         ...

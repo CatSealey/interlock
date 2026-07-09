@@ -40,9 +40,9 @@ class AssetCatalogTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "asset_catalog",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -54,8 +54,8 @@ class AssetCatalogTable(BaseComponent):
         self,
         assets: List[AssetDTO],
         search: str = "",
-        classification_filter: List[str] = None,
-        type_filter: List[str] = None,
+        classification_filter: Optional[List[str]] = None,
+        type_filter: Optional[List[str]] = None,
     ) -> List[AssetDTO]:
         """Filter assets based on criteria."""
         if classification_filter is None:
@@ -143,9 +143,9 @@ class LineageVisualizationTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "lineage_viz",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
         assets_dict: Optional[Dict[str, Any]] = None,
     ):
         super().__init__(key_prefix)
@@ -160,7 +160,7 @@ class LineageVisualizationTable(BaseComponent):
         lineages: List[LineageDTO],
         source_filter: str = "",
         target_filter: str = "",
-        relationship_filter: List[str] = None,
+        relationship_filter: Optional[List[str]] = None,
     ) -> List[LineageDTO]:
         """Filter lineages based on criteria."""
         if relationship_filter is None:
@@ -227,9 +227,9 @@ class QualityMetricsTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "quality_metrics",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
         assets_dict: Optional[Dict[str, Any]] = None,
     ):
         super().__init__(key_prefix)
@@ -244,7 +244,7 @@ class QualityMetricsTable(BaseComponent):
         metrics: List[QualityMetricDTO],
         asset_filter: str = "",
         metric_filter: str = "",
-        status_filter: List[str] = None,
+        status_filter: Optional[List[str]] = None,
     ) -> List[QualityMetricDTO]:
         """Filter metrics based on criteria."""
         if status_filter is None:
@@ -309,8 +309,8 @@ class SensitivityAssessmentTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "sensitivity_assessment",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults

@@ -7,6 +7,7 @@ from src.domain.health_checks.models import (
     FutureGrantsViolation,
     NetworkViolation,
     ResourceViolation,
+    ScanType,
 )
 from src.domain.contracts.health_checks import (
     HealthCheckValidator,

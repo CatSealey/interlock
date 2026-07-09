@@ -155,7 +155,7 @@ class UserService:
             self.audit_logger.log_success(
                 action="disable_user",
                 resource=user_name,
-                details="User disabled",
+                details={"action": "User disabled"},
             )
 
             return Result.ok(None)
@@ -251,7 +251,7 @@ class UserService:
                 self.audit_logger.log_success(
                     action="remove_policy",
                     resource=policy_id,
-                    details="Policy removed",
+                    details={"action": "Policy removed"},
                 )
                 return Result.ok(None)
             else:

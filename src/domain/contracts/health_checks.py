@@ -2,6 +2,13 @@
 
 from typing import Any, Dict, List, Optional, Protocol
 from dataclasses import dataclass
+from src.domain.health_checks.models import (
+    InactivityViolation,
+    PrivilegeViolation,
+    FutureGrantsViolation,
+    NetworkViolation,
+    ResourceViolation,
+)
 
 
 @dataclass(frozen=True)
@@ -101,23 +108,23 @@ class HealthCheckValidator(Protocol):
         """Validate scan definition"""
         ...
 
-    def validate_inactivity_violation(self, violation: 'ViolationDTO') -> List[str]:
+    def validate_inactivity_violation(self, violation: InactivityViolation) -> List[str]:
         """Validate inactivity violation"""
         ...
 
-    def validate_privilege_violation(self, violation: 'ViolationDTO') -> List[str]:
+    def validate_privilege_violation(self, violation: PrivilegeViolation) -> List[str]:
         """Validate privilege violation"""
         ...
 
-    def validate_future_grants_violation(self, violation: 'ViolationDTO') -> List[str]:
+    def validate_future_grants_violation(self, violation: FutureGrantsViolation) -> List[str]:
         """Validate future grants violation"""
         ...
 
-    def validate_network_violation(self, violation: 'ViolationDTO') -> List[str]:
+    def validate_network_violation(self, violation: NetworkViolation) -> List[str]:
         """Validate network violation"""
         ...
 
-    def validate_resource_violation(self, violation: 'ViolationDTO') -> List[str]:
+    def validate_resource_violation(self, violation: ResourceViolation) -> List[str]:
         """Validate resource violation"""
         ...
 

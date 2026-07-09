@@ -37,9 +37,9 @@ class IntegrationTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "integration_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -51,8 +51,8 @@ class IntegrationTable(BaseComponent):
         self,
         integrations: List[IntegrationDTO],
         search: str = "",
-        type_filter: List[str] = None,
-        status_filter: List[str] = None,
+        type_filter: Optional[List[str]] = None,
+        status_filter: Optional[List[str]] = None,
     ) -> List[IntegrationDTO]:
         """Filter integrations based on criteria."""
         result = integrations
@@ -101,7 +101,7 @@ class IntegrationTable(BaseComponent):
 
         # Filter and transform
         filtered_integrations = self._get_filtered_integrations(
-            integrations, search_name, type_filter or None, status_filter or None
+            integrations, search_name, type_filter, status_filter
         )
 
         if not filtered_integrations:
@@ -125,9 +125,9 @@ class IntegrationLogTable(BaseComponent):
     def __init__(
         self,
         key_prefix: str = "integration_log_table",
-        transformer: TableDataTransformer = None,
-        table_renderer: TableRenderer = None,
-        detail_renderer: DetailRenderer = None,
+        transformer: Optional[TableDataTransformer] = None,
+        table_renderer: Optional[TableRenderer] = None,
+        detail_renderer: Optional[DetailRenderer] = None,
     ):
         super().__init__(key_prefix)
         # Inject or use defaults
@@ -138,9 +138,9 @@ class IntegrationLogTable(BaseComponent):
     def _get_filtered_logs(
         self,
         logs: List[IntegrationLogDTO],
-        integration_filter: List[str] = None,
-        action_filter: List[str] = None,
-        status_filter: List[str] = None,
+        integration_filter: Optional[List[str]] = None,
+        action_filter: Optional[List[str]] = None,
+        status_filter: Optional[List[str]] = None,
     ) -> List[IntegrationLogDTO]:
         """Filter logs based on criteria."""
         result = logs
@@ -190,9 +190,9 @@ class IntegrationLogTable(BaseComponent):
         # Filter and transform
         filtered_logs = self._get_filtered_logs(
             logs,
-            integration_filter or None,
-            action_filter or None,
-            status_filter or None,
+            integration_filter,
+            action_filter,
+            status_filter,
         )
 
         if not filtered_logs:

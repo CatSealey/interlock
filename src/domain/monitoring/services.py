@@ -1,7 +1,10 @@
 """Monitoring Service - Business logic orchestration"""
 
 from typing import Any, Dict, List, Optional
-from src.domain.monitoring.models import MonitoringMetric, Alert, AnomalyDetection
+from src.domain.monitoring.models import (
+    MonitoringMetric, Alert, AnomalyDetection,
+    MetricType, Severity, AlertStatus
+)
 from src.domain.contracts.common import Result, AuditLogger
 from src.domain.contracts.monitoring import (
     MonitoringRepository, MetricDTO, AlertDTO
@@ -45,7 +48,7 @@ class MonitoringService:
             model = MonitoringMetric(
                 metric_id=metric.metric_id,
                 metric_name=metric.metric_name,
-                metric_type=metric.metric_type,
+                metric_type=MetricType(metric.metric_type),
                 value=metric.value,
                 unit=metric.unit,
                 description=metric.description,
@@ -98,7 +101,7 @@ class MonitoringService:
                 model = MonitoringMetric(
                     metric_id=metric_dto.metric_id,
                     metric_name=metric_dto.metric_name,
-                    metric_type=metric_dto.metric_type,
+                    metric_type=MetricType(metric_dto.metric_type),
                     value=metric_dto.value,
                     threshold_critical=metric_dto.threshold_critical,
                     threshold_warning=metric_dto.threshold_warning,
@@ -129,8 +132,8 @@ class MonitoringService:
                 alert_id=alert.alert_id,
                 alert_name=alert.alert_name,
                 metric_id=alert.metric_id,
-                severity=alert.severity,
-                status=alert.status,
+                severity=Severity(alert.severity),
+                status=AlertStatus(alert.status),
                 threshold=alert.threshold,
                 current_value=alert.current_value,
             )
@@ -268,7 +271,7 @@ class MonitoringService:
                 model = MonitoringMetric(
                     metric_id=metric.metric_id,
                     metric_name=metric.metric_name,
-                    metric_type=metric.metric_type,
+                    metric_type=MetricType(metric.metric_type),
                     value=metric.value,
                     threshold_critical=metric.threshold_critical,
                     threshold_warning=metric.threshold_warning,
