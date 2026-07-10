@@ -5,7 +5,7 @@
 -- ============================================================================
 -- 1. CREATE APPLICATION ROLES
 -- ============================================================================
-CREATE APPLICATION ROLE interlock_app_public;
+CREATE APPLICATION ROLE IF NOT EXISTS interlock_app_public;
 
 -- ============================================================================
 -- 2. CREATE INTERNAL SCHEMA FOR APP STATE
@@ -197,3 +197,18 @@ SELECT
 -- 8. PRINT SUCCESS MESSAGE
 -- ============================================================================
 SELECT 'InterLock Native App initialized successfully!' AS message;
+
+-- ============================================================================
+-- 9. CREATE STREAMLIT INTERFACE
+-- ============================================================================
+-- 1. Create the Streamlit object inside your interlock_core schema
+CREATE STREAMLIT IF NOT EXISTS interlock_core.interlock_streamlit
+  FROM '/'
+  MAIN_FILE = 'interlock.py';
+
+-- 2. Grant access to your application role so users can view it
+GRANT USAGE ON SCHEMA interlock_core 
+  TO APPLICATION ROLE interlock_app_public;
+
+GRANT USAGE ON STREAMLIT interlock_core.interlock_streamlit 
+  TO APPLICATION ROLE interlock_app_public;

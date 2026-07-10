@@ -132,9 +132,9 @@ class NativeAppDeployer:
     """Orchestrates the unified deployment workflow sequence."""
     def __init__(self, context: SnowflakeConnectionContext):
         self.context = context
-        self.package_name = "interlock_pkg"
-        self.app_name = "interlock"
-        self.stage_path = f"{self.package_name}.interlock_app_src.interlock_app_stage"
+        self.package_name = "INTERLOCK_PKG"
+        self.app_name = "INTERLOCK"
+        self.stage_path = f"{self.package_name}.INTERLOCK_APP_SRC.INTERLOCK_APP_STAGE"
 
     def run(self, upload_files: List[str]) -> bool:
         Logger.header("Deploying Native App Engine")
@@ -151,6 +151,7 @@ class NativeAppDeployer:
             # Step 2: Infrastructure Provisioning
             Logger.info("Provisioning workspace containers...")
             setup_sql = f"""
+            USE ROLE ACCOUNTADMIN;
             CREATE APPLICATION PACKAGE IF NOT EXISTS {self.package_name};
             CREATE SCHEMA IF NOT EXISTS {self.package_name}.interlock_app_src;
             CREATE STAGE IF NOT EXISTS {self.stage_path};
@@ -163,9 +164,10 @@ class NativeAppDeployer:
             # Step 4: Finalize App Assembly
             Logger.info(f"Registering deployment model as: {next_version}")
             final_sql = f"""
+            USE ROLE ACCOUNTADMIN;
             ALTER APPLICATION PACKAGE {self.package_name} REGISTER VERSION {next_version} USING @{self.stage_path};
             DROP APPLICATION IF EXISTS {self.app_name};
-            CREATE APPLICATION {self.app_name} FROM APPLICATION PACKAGE {self.package_name} USING VERSION {next_version};
+            CREATE APPLICATION {self.app_name} FROM APPLICATION PACKAGE {self.package_name} USING VERSION {next_version} PATCH 0;
             """
             gateway.execute_script_block(final_sql)
             

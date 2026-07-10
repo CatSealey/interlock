@@ -8,13 +8,8 @@ version:
 artifacts:
   setup_script: setup_script.sql
   readme: README.md
+  default_streamlit: INTERLOCK_CORE.INTERLOCK_STREAMLIT
 
-# How InterLock securely links to the client's outer account structures safely
-references:
-  - account_metadata:
-      label: "Account Metadata View"
-      description: "Requires SELECT access on ACCOUNT_USAGE views to monitor task failures, drift, and grants outside model."
-      privileges:
-        - SELECT
-      object_type: VIEW
-      register_callback: interlock_core.register_reference
+privileges:
+  - IMPORTED PRIVILEGES ON SNOWFLAKE DB:
+      description: "Required by InterLock to query ACCOUNT_USAGE views for monitoring tasks, drift, and structural grants."
