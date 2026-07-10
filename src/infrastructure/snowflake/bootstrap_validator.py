@@ -48,32 +48,32 @@ class BootstrapValidator:
         return all_passed, self.results
 
     def _validate_database_schema(self):
-        """Validate GOVERNANCE_DB and CONTROL_LAYER exist."""
+        """Validate INTERLOCK_DB and INTERLOCK_CONTROLS exist."""
         try:
             cursor = self.conn.cursor()
 
             # Check database
-            cursor.execute("SHOW DATABASES LIKE 'GOVERNANCE_DB'")
+            cursor.execute("SHOW DATABASES LIKE 'INTERLOCK_DB'")
             if not cursor.fetchone():
                 self.results.append(
                     ValidationResult(
                         name="Database",
                         passed=False,
-                        message="❌ GOVERNANCE_DB database does not exist",
+                        message="❌ INTERLOCK_DB database does not exist",
                         is_critical=True,
                     )
                 )
                 return
 
             # Check schema
-            cursor.execute("USE DATABASE GOVERNANCE_DB")
-            cursor.execute("SHOW SCHEMAS LIKE 'CONTROL_LAYER'")
+            cursor.execute("USE DATABASE INTERLOCK_DB")
+            cursor.execute("SHOW SCHEMAS LIKE 'INTERLOCK_CONTROLS'")
             if not cursor.fetchone():
                 self.results.append(
                     ValidationResult(
                         name="Schema",
                         passed=False,
-                        message="❌ CONTROL_LAYER schema does not exist in GOVERNANCE_DB",
+                        message="❌ INTERLOCK_CONTROLS schema does not exist in INTERLOCK_DB",
                         is_critical=True,
                     )
                 )
@@ -83,7 +83,7 @@ class BootstrapValidator:
                 ValidationResult(
                     name="Database & Schema",
                     passed=True,
-                    message="✅ GOVERNANCE_DB.CONTROL_LAYER exists",
+                    message="✅ INTERLOCK_DB.INTERLOCK_CONTROLS exists",
                     is_critical=True,
                 )
             )
@@ -104,7 +104,7 @@ class BootstrapValidator:
 
             # Check table exists
             cursor.execute(
-                f"SHOW TABLES IN GOVERNANCE_DB.CONTROL_LAYER LIKE '{table_name}'"
+                f"SHOW TABLES IN INTERLOCK_DB.INTERLOCK_CONTROLS LIKE '{table_name}'"
             )
             if not cursor.fetchone():
                 self.results.append(
@@ -118,7 +118,7 @@ class BootstrapValidator:
                 return
 
             # Check columns
-            cursor.execute(f"DESCRIBE TABLE GOVERNANCE_DB.CONTROL_LAYER.{table_name}")
+            cursor.execute(f"DESCRIBE TABLE INTERLOCK_DB.INTERLOCK_CONTROLS.{table_name}")
             existing_columns = {row[0] for row in cursor.fetchall()}
             missing = set(required_columns) - existing_columns
 

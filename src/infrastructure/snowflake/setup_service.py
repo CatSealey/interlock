@@ -77,7 +77,7 @@ class SetupService:
             }
 
     def _check_database_schema(self) -> Dict[str, Any]:
-        """Check if GOVERNANCE_DB and CONTROL_LAYER exist."""
+        """Check if INTERLOCK_DB and INTERLOCK_CONTROLS exist."""
         if not self.client.get_connection():
             return {
                 'complete': False,
@@ -88,41 +88,41 @@ class SetupService:
 
         try:
             cursor, error = self.client.execute(
-                "SHOW DATABASES LIKE 'GOVERNANCE_DB'"
+                "SHOW DATABASES LIKE 'INTERLOCK_DB'"
             )
             if error or not cursor or not cursor.fetchone():
                 return {
                     'complete': False,
-                    'message': 'GOVERNANCE_DB does not exist',
+                    'message': 'INTERLOCK_DB does not exist',
                     'database': None,
                     'schema': None,
                 }
 
-            cursor, error = self.client.execute("USE DATABASE GOVERNANCE_DB")
+            cursor, error = self.client.execute("USE DATABASE INTERLOCK_DB")
             if error:
                 return {
                     'complete': False,
-                    'message': f'Cannot use GOVERNANCE_DB: {error}',
-                    'database': 'GOVERNANCE_DB',
+                    'message': f'Cannot use INTERLOCK_DB: {error}',
+                    'database': 'INTERLOCK_DB',
                     'schema': None,
                 }
 
             cursor, error = self.client.execute(
-                "SHOW SCHEMAS LIKE 'CONTROL_LAYER'"
+                "SHOW SCHEMAS LIKE 'INTERLOCK_CONTROLS'"
             )
             if error or not cursor or not cursor.fetchone():
                 return {
                     'complete': False,
-                    'message': 'CONTROL_LAYER schema does not exist',
-                    'database': 'GOVERNANCE_DB',
+                    'message': 'INTERLOCK_CONTROLS schema does not exist',
+                    'database': 'INTERLOCK_DB',
                     'schema': None,
                 }
 
             return {
                 'complete': True,
                 'message': 'Database and schema created',
-                'database': 'GOVERNANCE_DB',
-                'schema': 'CONTROL_LAYER',
+                'database': 'INTERLOCK_DB',
+                'schema': 'INTERLOCK_CONTROLS',
             }
         except Exception as e:
             return {
@@ -155,8 +155,8 @@ class SetupService:
         ]
 
         try:
-            self.client.execute("USE DATABASE GOVERNANCE_DB")[0]
-            self.client.execute("USE SCHEMA CONTROL_LAYER")[0]
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+            self.client.execute("USE SCHEMA INTERLOCK_CONTROLS")[0]
 
             tables_found = 0
             for table in required_tables:
@@ -201,11 +201,11 @@ class SetupService:
             }
 
         try:
-            self.client.execute("USE DATABASE GOVERNANCE_DB")[0]
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
 
             # Try to write to audit log (requires proper permissions)
             cursor, error = self.client.execute(
-                """INSERT INTO GOVERNANCE_DB.CONTROL_LAYER.GOVERNANCE_AUDIT_LOG 
+                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG 
                    (LOG_ID, ACTION, WHO, WHAT, STATUS) 
                    VALUES ('TEST_' || UUID(), 'PERMISSION_CHECK', CURRENT_USER(), 
                           'Permission verification', 'SUCCESS')"""
@@ -234,11 +234,11 @@ class SetupService:
             }
 
     def create_database_and_schema(self) -> Tuple[bool, str]:
-        """Create GOVERNANCE_DB and CONTROL_LAYER if they don't exist."""
+        """Create INTERLOCK_DB and INTERLOCK_CONTROLS if they don't exist."""
         try:
-            self.client.execute("CREATE DATABASE IF NOT EXISTS GOVERNANCE_DB")[0]
+            self.client.execute("CREATE DATABASE IF NOT EXISTS INTERLOCK_DB")[0]
             self.client.execute(
-                "CREATE SCHEMA IF NOT EXISTS GOVERNANCE_DB.CONTROL_LAYER"
+                "CREATE SCHEMA IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS"
             )[0]
             return True, "Database and schema created successfully"
         except Exception as e:
@@ -247,10 +247,10 @@ class SetupService:
     def create_control_tables(self) -> Tuple[bool, str]:
         """Create all control tables."""
         try:
-            self.client.execute("USE DATABASE GOVERNANCE_DB")[0]
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
             
             sql_statements = [
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.RBAC_ROLE_DEFINITIONS (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS (
                     ROLE_ID VARCHAR PRIMARY KEY,
                     ROLE_NAME VARCHAR NOT NULL UNIQUE,
                     ROLE_TYPE VARCHAR NOT NULL,
@@ -261,7 +261,7 @@ class SetupService:
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.RBAC_ROLE_BINDINGS (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS (
                     BINDING_ID VARCHAR PRIMARY KEY,
                     ROLE_ID VARCHAR NOT NULL,
                     USER_NAME VARCHAR NOT NULL,
@@ -270,7 +270,7 @@ class SetupService:
                     EXPIRATION_DATE TIMESTAMP,
                     IS_ACTIVE BOOLEAN DEFAULT TRUE
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.RLS_POLICY_DEFINITIONS (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RLS_POLICY_DEFINITIONS (
                     POLICY_ID VARCHAR PRIMARY KEY,
                     POLICY_NAME VARCHAR NOT NULL,
                     DATABASE_NAME VARCHAR NOT NULL,
@@ -281,7 +281,7 @@ class SetupService:
                     IS_ENABLED BOOLEAN DEFAULT TRUE,
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.SOD_CONFLICT_RULES (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.SOD_CONFLICT_RULES (
                     RULE_ID VARCHAR PRIMARY KEY,
                     ROLE_1 VARCHAR NOT NULL,
                     ROLE_2 VARCHAR NOT NULL,
@@ -289,7 +289,7 @@ class SetupService:
                     DESCRIPTION VARCHAR,
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.SOD_EXCEPTIONS (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.SOD_EXCEPTIONS (
                     EXCEPTION_ID VARCHAR PRIMARY KEY,
                     USER_NAME VARCHAR NOT NULL,
                     ROLE_1 VARCHAR NOT NULL,
@@ -302,7 +302,7 @@ class SetupService:
                     STATUS VARCHAR DEFAULT 'PENDING',
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.GOVERNANCE_AUDIT_LOG (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG (
                     LOG_ID VARCHAR PRIMARY KEY,
                     TIMESTAMP TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     ACTION VARCHAR NOT NULL,
@@ -313,7 +313,7 @@ class SetupService:
                     STATUS VARCHAR DEFAULT 'SUCCESS',
                     ERROR_MESSAGE VARCHAR
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.USER_PROFILES (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.USER_PROFILES (
                     USER_ID VARCHAR PRIMARY KEY,
                     EMAIL VARCHAR NOT NULL UNIQUE,
                     USER_TYPE VARCHAR NOT NULL,
@@ -321,7 +321,7 @@ class SetupService:
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.CREDENTIALS_VAULT (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.CREDENTIALS_VAULT (
                     CREDENTIAL_ID VARCHAR PRIMARY KEY,
                     CREDENTIAL_TYPE VARCHAR NOT NULL,
                     CREDENTIAL_NAME VARCHAR NOT NULL,
@@ -330,7 +330,7 @@ class SetupService:
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     ROTATED_AT TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS CONTROL_LAYER.MONITORING_CONFIGURATION (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.MONITORING_CONFIGURATION (
                     CONFIG_ID VARCHAR PRIMARY KEY,
                     SETTING_KEY VARCHAR NOT NULL,
                     SETTING_VALUE VARCHAR NOT NULL,

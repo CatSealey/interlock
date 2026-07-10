@@ -1,34 +1,13 @@
-manifest_version: 1 # Standard format engine version
+manifest_version: 1
 
 version:
-  name: v1_0_0       # Standard identifier (dots replaced with underscores where strictly required)
+  name: "1.0.0"
   label: "InterLock Governance Platform"
   comment: "Enterprise governance platform for Snowflake RBAC, RLS, SoD, and compliance"
 
 artifacts:
   setup_script: setup_script.sql
   readme: README.md
-  # Note: Ensure you include your streamlit mapping here if it is built into the package
-  # default_streamlit: core.interlock_ui 
-
-# Global execution block required for apps using consumer account privileges
-privileges:
-  - EXECUTE MANAGED TASK:
-      description: "Required to allow InterLock to orchestrate serverless tasks within the consumer account environment."
-  - CREATE SCHEMA:
-      description: "Required to allow InterLock to create governance schema objects for RBAC, RLS, and SoD compliance."
-  - CREATE TABLE:
-      description: "Required to allow InterLock to create governance tables for RBAC, RLS, and SoD compliance."
-  - CREATE VIEW:
-      description: "Required to allow InterLock to create governance views for RBAC, RLS, and SoD compliance."
-  - CREATE PROCEDURE:
-      description: "Required to allow InterLock to create governance procedures for RBAC, RLS, and SoD compliance."
-  - CREATE TASK:
-      description: "Required to allow InterLock to create governance tasks for RBAC, RLS, and SoD compliance."
-  - EXECUTE TASK:
-      description: "Required to allow InterLock to execute governance tasks for RBAC, RLS, and SoD compliance."
-  - MONITOR:
-      description: "Required to allow InterLock to monitor governance tasks for RBAC, RLS, and SoD compliance."
 
 # How InterLock securely links to the client's outer account structures safely
 references:
@@ -38,12 +17,4 @@ references:
       privileges:
         - SELECT
       object_type: VIEW
-      register_callback: core.register_reference # SP created in setup_script.sql to bind the object
-
-  - governance_admin_role:
-      label: "Governance Administrator Role"
-      description: "Binds an existing administrative role to execute RBAC mutations and SoD compliance fixes."
-      privileges:
-        - USAGE
-      object_type: ROLE
-      register_callback: core.register_reference
+      register_callback: interlock_core.register_reference

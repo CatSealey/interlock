@@ -16,8 +16,8 @@ class SnowflakeClient:
         self.user = None
         self.warehouse = "COMPUTE_WH"
         self.role = None
-        self.database = "GOVERNANCE_DB"
-        self.schema = "CONTROL_LAYER"
+        self.database = "INTERLOCK_DB"
+        self.schema = "INTERLOCK_CONTROLS"
 
     def is_configured(self) -> bool:
         """Check if connection to Snowflake is available."""

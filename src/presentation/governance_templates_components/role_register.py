@@ -45,7 +45,7 @@ class RoleRegisterTab(StreamlitComponent):
                      "ops@company.com", "devops@company.com"],
             "Users": [2, 8, 5, 45, 1],
             "Privileges": [
-                "CREATE ROLE, GRANT, REVOKE (on GOVERNANCE_DB)",
+                "CREATE ROLE, GRANT, REVOKE (on INTERLOCK_DB)",
                 "INSERT, UPDATE, SELECT (on PROD databases)",
                 "SELECT (on GOLD, SILVER databases)",
                 "SELECT (on GOLD, public schemas)",

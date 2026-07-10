@@ -36,7 +36,7 @@ jobs:
     - name: Get version from manifest
       id: version
       run: |
-        VERSION=$(grep "version:" manifest.yml | grep -oP '\d+\.\d+\.\d+')
+        VERSION=$(grep 'name:' manifest.yml | grep -oP '\d+\.\d+\.\d+')
         echo "version=$VERSION" >> $GITHUB_OUTPUT
     
     - name: Upload app files to provider account
