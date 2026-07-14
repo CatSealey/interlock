@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""
+InterLock SPCS Deployment Engine
+
+Deploys InterLock as a Snowflake Native App using SPCS (Snowflake Pure Cloud Services)
+with Docker container images.
+
+Usage:
+    python deploy-app-package.py --connection personal-testing
+
+Prerequisites:
+    - Docker installed and running
+    - Snowflake credentials configured in ~/.snowflake/config.toml
+    - SNOWFLAKE_PASSWORD environment variable set for registry authentication
+    - ACCOUNTADMIN role available
+"""
+
+import os
+import sys
+import argparse
+import subprocess
+from typing import Optional
+import snowflake.connector
+
+
+class Colors:
+    GREEN = '\033[92m'
+    BLUE = '\033[94m'
+    YELLOW = '\033[93m'
+    RED = '\033[91m'
+    BOLD = '\033[1m'
+    END = '\033[0m'
+
+
+class Logger:
+    @staticmethod
+    def header(text: str) -> None:
+        print(f"\n{Colors.BOLD}{Colors.BLUE}{'='*60}{Colors.END}")
+        print(f"{Colors.BOLD}{Colors.BLUE}{text:^60}{Colors.END}")
+        print(f"\n{Colors.BOLD}{Colors.BLUE}{'='*60}{Colors.END}\n")
+
+    @staticmethod
+    def success(text: str) -> None:
+        print(f"{Colors.GREEN}✅ {text}{Colors.END}")
+
+    @staticmethod
+    def error(text: str) -> None:
+        print(f"{Colors.RED}❌ {text}{Colors.END}")
+
+    @staticmethod
+    def info(text: str) -> None:
+        print(f"{Colors.BLUE}ℹ️  {text}{Colors.END}")
+
+
+class SnowflakeConnectionContext:
+    """Manages a single authenticated runtime session."""
+    def __init__(self, connection_name: str):
+        self.connection_name = connection_name
+        self.conn: Optional[snowflake.connector.SnowflakeConnection] = None
+
+    def connect(self) -> snowflake.connector.SnowflakeConnection:
+        if not self.conn:
+            Logger.info(f"Establishing single authentication context via: {self.connection_name}")
+            # Automatically extracts credentials from your ~/.snowflake/config.toml configuration file
+            self.conn = snowflake.connector.connect(connection_name=self.connection_name)
+            Logger.success("Session authenticated successfully.")
+        return self.conn
+
+    def close(self) -> None:
+        if self.conn:
+            self.conn.close()
+
+
+class DockerBuilder:
+    """Manages Docker image building and pushing to Snowflake registry."""
+    def __init__(self, image_name: str, tag: str = "latest"):
+        self.image_name = image_name
+        self.tag = tag
+        self.full_image_name = f"{image_name}:{tag}"
+
+    def build(self, dockerfile_path: str = "Dockerfile", context: str = ".") -> bool:
+        """Build Docker image locally."""
+        Logger.info(f"Building Docker image: {self.full_image_name}")
+        try:
+            result = subprocess.run(
+                ["docker", "build", "-t", self.full_image_name, "-f", dockerfile_path, context],
+                capture_output=True,
+                text=True,
+                timeout=600
+            )
+            if result.returncode != 0:
+                Logger.error(f"Docker build failed: {result.stderr}")
+                return False
+            Logger.success(f"Docker image built: {self.full_image_name}")
+            return True
+        except FileNotFoundError:
+            Logger.error("Docker is not installed or not in PATH")
+            return False
+        except subprocess.TimeoutExpired:
+            Logger.error("Docker build timed out (exceeded 10 minutes)")
+            return False
+        except Exception as e:
+            Logger.error(f"Docker build error: {e}")
+            return False
+
+    def push_to_snowflake_registry(self, registry_url: str) -> bool:
+        """Push Docker image to Snowflake registry."""
+        target_image = f"{registry_url}/{self.image_name}:{self.tag}"
+        Logger.info(f"Tagging image as: {target_image}")
+
+        try:
+            # Tag image for registry
+            subprocess.run(
+                ["docker", "tag", self.full_image_name, target_image],
+                capture_output=True,
+                timeout=60,
+                check=True
+            )
+
+            # Push to registry
+            Logger.info(f"Pushing to Snowflake registry...")
+            result = subprocess.run(
+                ["docker", "push", target_image],
+                capture_output=True,
+                text=True,
+                timeout=600
+            )
+            if result.returncode != 0:
+                Logger.error(f"Docker push failed: {result.stderr}")
+                return False
+            Logger.success(f"Image pushed to Snowflake registry")
+            return True
+        except subprocess.TimeoutExpired:
+            Logger.error("Docker push timed out")
+            return False
+        except Exception as e:
+            Logger.error(f"Docker push error: {e}")
+            return False
+
+
+class SPCSRegistryAuthenticator:
+    """Handles authentication with Snowflake's image registry."""
+    def __init__(self, account: str, user: str, password: str):
+        self.account = account
+        self.user = user
+        self.password = password
+        self.registry_url = f"{account}.registry.snowflakecomputing.com"
+
+    def login(self) -> bool:
+        """Authenticate Docker with Snowflake registry."""
+        Logger.info(f"Authenticating with Snowflake registry: {self.registry_url}")
+        try:
+            # Use echo + pipe to avoid password in command history
+            result = subprocess.run(
+                f'echo "{self.password}" | docker login {self.registry_url} -u {self.user} --password-stdin',
+                shell=True,
+                capture_output=True,
+                text=True,
+                timeout=30
+            )
+            if result.returncode != 0:
+                Logger.error(f"Registry authentication failed: {result.stderr}")
+                return False
+            Logger.success("Registry authentication successful")
+            return True
+        except subprocess.TimeoutExpired:
+            Logger.error("Registry authentication timed out")
+            return False
+        except Exception as e:
+            Logger.error(f"Registry authentication error: {e}")
+            return False
+
+
+class SPCSDeployer:
+    """Orchestrates SPCS-based Native App deployment using Docker images."""
+    def __init__(self, context: SnowflakeConnectionContext):
+        self.context = context
+        self.package_name = "INTERLOCK_PKG"
+        self.app_name = "INTERLOCK"
+        self.image_repo = "interlock_images"
+        self.image_tag = "latest"
+
+    def setup_image_repository(self, conn: snowflake.connector.SnowflakeConnection) -> str:
+        """Create image repository and return registry URL."""
+        Logger.info("Setting up image repository...")
+        cursor = conn.cursor()
+
+        try:
+            # Create database and schema for images if needed
+            cursor.execute(f"CREATE DATABASE IF NOT EXISTS {self.package_name};")
+            cursor.execute(f"CREATE SCHEMA IF NOT EXISTS {self.package_name}.INTERLOCK_APP_SRC;")
+
+            # Create image repository
+            cursor.execute(
+                f"CREATE IMAGE REPOSITORY IF NOT EXISTS {self.package_name}.INTERLOCK_APP_SRC.{self.image_repo};"
+            )
+
+            # Get registry URL
+            cursor.execute(f"SHOW IMAGE REPOSITORIES IN {self.package_name}.INTERLOCK_APP_SRC;")
+            for row in cursor:
+                if row[1] == self.image_repo:  # row[1] is repository name
+                    registry_url = f"{row[5]}"  # row[5] is repository_url
+                    Logger.success(f"Image repository ready: {registry_url}")
+                    return registry_url
+
+            raise Exception("Failed to retrieve image repository URL")
+        except Exception as e:
+            Logger.error(f"Repository setup failed: {e}")
+            raise
+
+    def run(self, dockerfile_path: str = "Dockerfile") -> bool:
+        Logger.header("Deploying with SPCS (Docker Image)")
+        try:
+            conn = self.context.connect()
+
+            # Step 1: Setup image repository
+            registry_url = self.setup_image_repository(conn)
+
+            # Step 2: Extract account info for registry authentication
+            cursor = conn.cursor()
+            cursor.execute("SELECT CURRENT_ACCOUNT();")
+            account_row = cursor.fetchone()
+            if not account_row:
+                raise Exception("Failed to retrieve account identifier")
+            account_identifier = account_row[0]
+
+            cursor.execute("SELECT CURRENT_USER();")
+            user_row = cursor.fetchone()
+            if not user_row:
+                raise Exception("Failed to retrieve current user")
+            current_user = user_row[0]
+
+            # Step 3: Authenticate with registry
+            Logger.info("Retrieving registry credentials...")
+            # For SPCS, use current session token or prompt for password
+            password = os.environ.get("SNOWFLAKE_PASSWORD")
+            if not password:
+                Logger.error("SNOWFLAKE_PASSWORD environment variable not set")
+                Logger.info("Set your Snowflake password: export SNOWFLAKE_PASSWORD='your_password'")
+                return False
+
+            authenticator = SPCSRegistryAuthenticator(account_identifier, current_user, password)
+            if not authenticator.login():
+                return False
+
+            # Step 4: Build and push Docker image
+            builder = DockerBuilder(self.image_repo, self.image_tag)
+            if not builder.build(dockerfile_path):
+                return False
+
+            if not builder.push_to_snowflake_registry(registry_url):
+                return False
+
+            # Step 5: Create application package with image reference
+            Logger.info("Creating application with image reference...")
+
+            create_app_sql = f"""
+            DROP APPLICATION IF EXISTS {self.app_name};
+            CREATE APPLICATION {self.app_name}
+              FROM APPLICATION PACKAGE {self.package_name}
+              USING '@{self.package_name}.INTERLOCK_APP_SRC.{self.image_repo}';
+            """
+
+            cursor = conn.cursor()
+            for statement in [s.strip() for s in create_app_sql.split(";") if s.strip()]:
+                cursor.execute(statement)
+
+            # Step 6: Grant privileges
+            Logger.info("Configuring application privileges...")
+            grant_sql = f"""
+            GRANT APPLICATION ROLE {self.app_name}.INTERLOCK_APP_PUBLIC TO ROLE ACCOUNTADMIN;
+            """
+            cursor = conn.cursor()
+            for statement in [s.strip() for s in grant_sql.split(";") if s.strip()]:
+                cursor.execute(statement)
+
+            Logger.header("✅ SPCS Deployment Complete! App image deployed and ready.")
+            return True
+
+        except Exception as e:
+            Logger.error(f"SPCS deployment pipeline halted: {e}")
+            return False
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="InterLock SPCS Deployment - Deploy to Snowflake Native App using Docker",
+        epilog="""
+Environment Variables (for CI/CD):
+  SNOWFLAKE_CONNECTION  Snowflake connection profile name (default: personal-testing)
+  SNOWFLAKE_PASSWORD    Password for Snowflake account (required for registry auth)
+  DOCKERFILE_PATH       Path to Dockerfile (default: Dockerfile)
+
+For local development:
+  python deploy-app-package.py --connection personal-testing
+
+For CI/CD (GitHub Actions, GitLab CI):
+  Set SNOWFLAKE_PASSWORD as a secret in your CI/CD platform
+  export SNOWFLAKE_PASSWORD=${{ secrets.SNOWFLAKE_PASSWORD }}
+  python deploy-app-package.py
+        """
+    )
+    parser.add_argument(
+        "--connection",
+        default=os.environ.get("SNOWFLAKE_CONNECTION", "personal-testing"),
+        help="Snowflake profile (default: personal-testing or $SNOWFLAKE_CONNECTION)"
+    )
+    parser.add_argument(
+        "--dockerfile",
+        default=os.environ.get("DOCKERFILE_PATH", "Dockerfile"),
+        help="Path to Dockerfile (default: Dockerfile or $DOCKERFILE_PATH)"
+    )
+    args = parser.parse_args()
+
+    # Validate required environment variable
+    if not os.environ.get("SNOWFLAKE_PASSWORD"):
+        Logger.error("SNOWFLAKE_PASSWORD environment variable not set")
+        Logger.info("For local development: export SNOWFLAKE_PASSWORD='your_password'")
+        Logger.info("For CI/CD: Set as a secret in GitHub Actions or GitLab CI")
+        sys.exit(1)
+
+    context = SnowflakeConnectionContext(connection_name=args.connection)
+    success = False
+
+    try:
+        deployer = SPCSDeployer(context)
+        success = deployer.run(args.dockerfile)
+    finally:
+        context.close()
+
+    sys.exit(0 if success else 1)
+
+
+if __name__ == "__main__":
+    main()

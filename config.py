@@ -1,7 +1,7 @@
-"""Shared project configuration for the GovSphere prototype."""
+"""Shared project configuration for the InterLock prototype."""
 
-GOVERNANCE_DATABASE = "GOVERNANCE_DB"
-GOVERNANCE_SCHEMA = "CONTROL_LAYER"
+GOVERNANCE_DATABASE = "INTERLOCK_DB"
+GOVERNANCE_SCHEMA = "INTERLOCK_CONTROLS"
 
 ACCESS_LEVELS = (
     "OWNER",

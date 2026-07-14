@@ -1,0 +1,15 @@
+manifest_version: 1
+
+version:
+  name: "1.0.0"
+  label: "InterLock Governance Platform"
+  comment: "Enterprise governance platform for Snowflake RBAC, RLS, SoD, and compliance"
+
+artifacts:
+  setup_script: setup_script.sql
+  readme: README.md
+  default_streamlit: INTERLOCK_CORE.INTERLOCK_STREAMLIT
+
+privileges:
+  - IMPORTED PRIVILEGES ON SNOWFLAKE DB:
+      description: "Required by InterLock to query ACCOUNT_USAGE views for monitoring tasks, drift, and structural grants."

@@ -1,0 +1,10 @@
+definition_version: 1
+
+native_app:
+  name: interlock
+  source: .
+  manifest: manifest.yml
+
+project:
+  name: interlock
+  description: "InterLock - Data Governance Platform"

@@ -1,0 +1,56 @@
+# GitLab CI/CD Configuration for InterLock SPCS Deployment
+#
+# Setup Instructions:
+# 1. Copy this content to your .gitlab-ci.yml
+# 2. In GitLab: Settings > CI/CD > Variables > Add variable
+#    - Name: SNOWFLAKE_PASSWORD
+#    - Value: [your snowflake password]
+#    - Protected: Yes (for main branch only)
+#    - Masked: Yes
+#
+# 3. (Optional) Add more variables if needed:
+#    - SNOWFLAKE_CONNECTION (default: prod-account)
+#    - DOCKERFILE_PATH (default: Dockerfile)
+
+stages:
+  - build
+  - deploy
+
+variables:
+  SNOWFLAKE_CONNECTION: "prod-account"
+  DOCKERFILE_PATH: "Dockerfile"
+
+build_image:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  script:
+    - docker build -t interlock:latest .
+    - docker tag interlock:latest interlock:${CI_COMMIT_SHA:0:8}
+  only:
+    - main
+  artifacts:
+    reports:
+      dotenv: build.env
+
+deploy_spcs:
+  stage: deploy
+  image: python:3.11-slim
+  before_script:
+    - pip install --no-cache-dir snowflake-connector-python
+    - apt-get update && apt-get install -y docker.io
+  script:
+    - echo "🚀 Deploying InterLock to Snowflake SPCS..."
+    - python deploy-app-package.py --connection $SNOWFLAKE_CONNECTION --dockerfile $DOCKERFILE_PATH
+    - echo "✅ Deployment successful!"
+    - echo "App: INTERLOCK"
+    - echo "Package: INTERLOCK_PKG"
+  environment:
+    name: production
+    deployment_tier: production
+  only:
+    - main
+  when: manual  # Require manual approval before deployment
+  needs:
+    - build_image

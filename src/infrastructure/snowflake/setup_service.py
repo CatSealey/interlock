@@ -1,0 +1,349 @@
+"""
+Setup Service - Handles real setup status checks and operations
+
+Performs actual Snowflake checks and setup operations.
+"""
+
+from typing import Any, Dict, Tuple
+import logging
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
+
+logger = logging.getLogger(__name__)
+
+
+class SetupService:
+    """Service for checking and performing actual setup operations."""
+
+    def __init__(self, client: SnowflakeClient):
+        self.client = client
+
+    def check_all_stages(self) -> Dict[str, Any]:
+        """
+        Check all setup stages and return comprehensive status.
+        
+        Returns dict with:
+        {
+            'stage_1': {'complete': bool, 'message': str},
+            'stage_2': {'complete': bool, 'message': str},
+            'stage_3': {'complete': bool, 'message': str},
+            'stage_4': {'complete': bool, 'message': str},
+            'overall_complete': bool,
+            'completion_pct': int,
+        }
+        """
+        results = {}
+
+        # Stage 1: Credentials Configured
+        results['stage_1'] = self._check_credentials()
+
+        # Stage 2: Database & Schema Created
+        results['stage_2'] = self._check_database_schema()
+
+        # Stage 3: Control Tables Created
+        results['stage_3'] = self._check_control_tables()
+
+        # Stage 4: Permission Grants
+        results['stage_4'] = self._check_permissions()
+
+        # Calculate overall completion
+        completed = sum(1 for stage in ['stage_1', 'stage_2', 'stage_3', 'stage_4']
+                       if results[stage]['complete'])
+        results['completion_pct'] = int((completed / 4) * 100)
+        results['overall_complete'] = completed == 4
+
+        return results
+
+    def _check_credentials(self) -> Dict[str, Any]:
+        """Check if Snowflake credentials are configured."""
+        try:
+            success, msg = self.client.test_connection()
+            if success:
+                return {
+                    'complete': True,
+                    'message': 'Connected to Snowflake via Native App',
+                    'account': self.client.account,
+                }
+            else:
+                return {
+                    'complete': False,
+                    'message': f'Not connected to Snowflake. {msg}',
+                    'account': self.client.account,
+                }
+        except Exception as e:
+            return {
+                'complete': False,
+                'message': f'This app requires Snowflake Native App context. {str(e)}',
+                'account': None,
+            }
+
+    def _check_database_schema(self) -> Dict[str, Any]:
+        """Check if INTERLOCK_DB and INTERLOCK_CONTROLS exist."""
+        if not self.client.get_connection():
+            return {
+                'complete': False,
+                'message': 'Not connected to Snowflake',
+                'database': None,
+                'schema': None,
+            }
+
+        try:
+            cursor, error = self.client.execute(
+                "SHOW DATABASES LIKE 'INTERLOCK_DB'"
+            )
+            if error or not cursor or not cursor.fetchone():
+                return {
+                    'complete': False,
+                    'message': 'INTERLOCK_DB does not exist',
+                    'database': None,
+                    'schema': None,
+                }
+
+            cursor, error = self.client.execute("USE DATABASE INTERLOCK_DB")
+            if error:
+                return {
+                    'complete': False,
+                    'message': f'Cannot use INTERLOCK_DB: {error}',
+                    'database': 'INTERLOCK_DB',
+                    'schema': None,
+                }
+
+            cursor, error = self.client.execute(
+                "SHOW SCHEMAS LIKE 'INTERLOCK_CONTROLS'"
+            )
+            if error or not cursor or not cursor.fetchone():
+                return {
+                    'complete': False,
+                    'message': 'INTERLOCK_CONTROLS schema does not exist',
+                    'database': 'INTERLOCK_DB',
+                    'schema': None,
+                }
+
+            return {
+                'complete': True,
+                'message': 'Database and schema created',
+                'database': 'INTERLOCK_DB',
+                'schema': 'INTERLOCK_CONTROLS',
+            }
+        except Exception as e:
+            return {
+                'complete': False,
+                'message': f'Error checking database: {str(e)}',
+                'database': None,
+                'schema': None,
+            }
+
+    def _check_control_tables(self) -> Dict[str, Any]:
+        """Check if all 9 control tables exist."""
+        if not self.client.get_connection():
+            return {
+                'complete': False,
+                'message': 'Not connected to Snowflake',
+                'tables_found': 0,
+                'tables_expected': 9,
+            }
+
+        required_tables = [
+            'RBAC_ROLE_DEFINITIONS',
+            'RBAC_ROLE_BINDINGS',
+            'RLS_POLICY_DEFINITIONS',
+            'SOD_CONFLICT_RULES',
+            'SOD_EXCEPTIONS',
+            'GOVERNANCE_AUDIT_LOG',
+            'USER_PROFILES',
+            'CREDENTIALS_VAULT',
+            'MONITORING_CONFIGURATION',
+        ]
+
+        try:
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+            self.client.execute("USE SCHEMA INTERLOCK_CONTROLS")[0]
+
+            tables_found = 0
+            for table in required_tables:
+                cursor, error = self.client.execute(
+                    f"SHOW TABLES LIKE '{table}'"
+                )
+                if not error and cursor and cursor.fetchone():
+                    tables_found += 1
+
+            if tables_found == len(required_tables):
+                return {
+                    'complete': True,
+                    'message': f'All {len(required_tables)} control tables created',
+                    'tables_found': tables_found,
+                    'tables_expected': len(required_tables),
+                }
+            else:
+                return {
+                    'complete': False,
+                    'message': f'{tables_found}/{len(required_tables)} tables found',
+                    'tables_found': tables_found,
+                    'tables_expected': len(required_tables),
+                }
+        except Exception as e:
+            return {
+                'complete': False,
+                'message': f'Error checking tables: {str(e)}',
+                'tables_found': 0,
+                'tables_expected': len(required_tables),
+            }
+
+    def _check_permissions(self) -> Dict[str, Any]:
+        """Check if reference bindings are granted."""
+        # Note: This would require querying Snowflake's SYSTEM.REFERENCE_BINDINGS
+        # For now, we'll check if tables are accessible and writable
+        if not self.client.get_connection():
+            return {
+                'complete': False,
+                'message': 'Not connected to Snowflake',
+                'account_metadata': False,
+                'governance_admin': False,
+            }
+
+        try:
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+
+            # Try to write to audit log (requires proper permissions)
+            cursor, error = self.client.execute(
+                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG 
+                   (LOG_ID, ACTION, WHO, WHAT, STATUS) 
+                   VALUES ('TEST_' || UUID(), 'PERMISSION_CHECK', CURRENT_USER(), 
+                          'Permission verification', 'SUCCESS')"""
+            )
+
+            if error:
+                return {
+                    'complete': False,
+                    'message': 'Reference bindings not fully granted',
+                    'account_metadata': False,
+                    'governance_admin': False,
+                }
+
+            return {
+                'complete': True,
+                'message': 'All permissions granted',
+                'account_metadata': True,
+                'governance_admin': True,
+            }
+        except Exception as e:
+            return {
+                'complete': False,
+                'message': f'Error checking permissions: {str(e)}',
+                'account_metadata': False,
+                'governance_admin': False,
+            }
+
+    def create_database_and_schema(self) -> Tuple[bool, str]:
+        """Create INTERLOCK_DB and INTERLOCK_CONTROLS if they don't exist."""
+        try:
+            self.client.execute("CREATE DATABASE IF NOT EXISTS INTERLOCK_DB")[0]
+            self.client.execute(
+                "CREATE SCHEMA IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS"
+            )[0]
+            return True, "Database and schema created successfully"
+        except Exception as e:
+            return False, f"Error creating database/schema: {str(e)}"
+
+    def create_control_tables(self) -> Tuple[bool, str]:
+        """Create all control tables."""
+        try:
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+            
+            sql_statements = [
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS (
+                    ROLE_ID VARCHAR PRIMARY KEY,
+                    ROLE_NAME VARCHAR NOT NULL UNIQUE,
+                    ROLE_TYPE VARCHAR NOT NULL,
+                    ROLE_SCOPE VARCHAR NOT NULL,
+                    PARENT_ROLE VARCHAR,
+                    BUSINESS_OWNER VARCHAR,
+                    IS_ENABLED BOOLEAN DEFAULT TRUE,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS (
+                    BINDING_ID VARCHAR PRIMARY KEY,
+                    ROLE_ID VARCHAR NOT NULL,
+                    USER_NAME VARCHAR NOT NULL,
+                    BINDING_REASON VARCHAR,
+                    BINDING_DATE TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    EXPIRATION_DATE TIMESTAMP,
+                    IS_ACTIVE BOOLEAN DEFAULT TRUE
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RLS_POLICY_DEFINITIONS (
+                    POLICY_ID VARCHAR PRIMARY KEY,
+                    POLICY_NAME VARCHAR NOT NULL,
+                    DATABASE_NAME VARCHAR NOT NULL,
+                    SCHEMA_NAME VARCHAR NOT NULL,
+                    TABLE_NAME VARCHAR NOT NULL,
+                    FILTER_COLUMN VARCHAR NOT NULL,
+                    FILTER_EXPRESSION VARCHAR NOT NULL,
+                    IS_ENABLED BOOLEAN DEFAULT TRUE,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.SOD_CONFLICT_RULES (
+                    RULE_ID VARCHAR PRIMARY KEY,
+                    ROLE_1 VARCHAR NOT NULL,
+                    ROLE_2 VARCHAR NOT NULL,
+                    SEVERITY VARCHAR NOT NULL,
+                    DESCRIPTION VARCHAR,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.SOD_EXCEPTIONS (
+                    EXCEPTION_ID VARCHAR PRIMARY KEY,
+                    USER_NAME VARCHAR NOT NULL,
+                    ROLE_1 VARCHAR NOT NULL,
+                    ROLE_2 VARCHAR NOT NULL,
+                    JUSTIFICATION VARCHAR NOT NULL,
+                    BUSINESS_OWNER VARCHAR,
+                    COMPLIANCE_OFFICER VARCHAR,
+                    APPROVED_DATE TIMESTAMP,
+                    EXPIRATION_DATE TIMESTAMP NOT NULL,
+                    STATUS VARCHAR DEFAULT 'PENDING',
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG (
+                    LOG_ID VARCHAR PRIMARY KEY,
+                    TIMESTAMP TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    ACTION VARCHAR NOT NULL,
+                    WHO VARCHAR NOT NULL,
+                    WHAT VARCHAR NOT NULL,
+                    BEFORE_STATE VARCHAR,
+                    AFTER_STATE VARCHAR,
+                    STATUS VARCHAR DEFAULT 'SUCCESS',
+                    ERROR_MESSAGE VARCHAR
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.USER_PROFILES (
+                    USER_ID VARCHAR PRIMARY KEY,
+                    EMAIL VARCHAR NOT NULL UNIQUE,
+                    USER_TYPE VARCHAR NOT NULL,
+                    STATUS VARCHAR DEFAULT 'ACTIVE',
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.CREDENTIALS_VAULT (
+                    CREDENTIAL_ID VARCHAR PRIMARY KEY,
+                    CREDENTIAL_TYPE VARCHAR NOT NULL,
+                    CREDENTIAL_NAME VARCHAR NOT NULL,
+                    ENCRYPTED_VALUE VARCHAR NOT NULL,
+                    EXPIRATION_DATE TIMESTAMP,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    ROTATED_AT TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.MONITORING_CONFIGURATION (
+                    CONFIG_ID VARCHAR PRIMARY KEY,
+                    SETTING_KEY VARCHAR NOT NULL,
+                    SETTING_VALUE VARCHAR NOT NULL,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+            ]
+
+            for sql in sql_statements:
+                cursor, error = self.client.execute(sql)
+                if error:
+                    return False, f"Error creating tables: {error}"
+
+            return True, "All control tables created successfully"
+        except Exception as e:
+            return False, f"Error creating tables: {str(e)}"

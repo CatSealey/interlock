@@ -1,32 +1,87 @@
+"""
+InterLock Health Checks - Continuous Posture Auditing
+
+This module continuously audits governance health across 5 dimensions:
+1. Inactive Identity & Dormancy Sweeper - Identify stale users & orphaned roles
+2. High-Privilege Footprint Tracker - Monitor ACCOUNTADMIN distribution
+3. Future Grants Alignment Verification - Ensure new objects are governed
+4. Network Perimeter & Data Share Monitor - Audit external exposures
+5. Compute Resource & Wastage Auditor - Identify over-provisioned warehouses
+"""
+
+import logging
+
 import streamlit as st
 
-from utils.application import get_application_container
+from src.application.container import get_application_container
+from src.presentation.health_checks_components import (
+    DormancySweeperTab,
+    FutureGrantsTab,
+    HealthDashboardTab,
+    NetworkPerimeterTab,
+    PrivilegeFootprintTab,
+    ResourceAuditorTab,
+)
+from src.utils.mock_mode import is_mock_mode_enabled
+
+logger = logging.getLogger(__name__)
+
+# ============================================================================
+# INITIALIZATION
+# ============================================================================
 
 container = get_application_container()
-services = container.services
 
-st.title('Health Checks')
-st.write(
-    'Run a lightweight metadata scan to identify missing references, weak SoD rules, and incomplete RLS drafts. '
-    'The page delegates scan logic to the injected health service.'
+st.title("🏥 Health Checks")
+st.caption("Continuous Posture Auditing & Configuration Health Monitoring")
+
+# Show mode indicator
+if is_mock_mode_enabled():
+    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
+
+# ============================================================================
+# TABS
+# ============================================================================
+
+tabs = st.tabs([
+    "😴 Dormancy Sweeper",
+    "👑 Privilege Footprint",
+    "🔮 Future Grants",
+    "🌐 Network Perimeter",
+    "💾 Resource Auditor",
+    "📊 Health Dashboard",
+])
+
+# ============================================================================
+# RENDER TAB COMPONENTS
+# ============================================================================
+
+with tabs[0]:
+    DormancySweeperTab(container).render()
+
+with tabs[1]:
+    PrivilegeFootprintTab(container).render()
+
+with tabs[2]:
+    FutureGrantsTab(container).render()
+
+with tabs[3]:
+    NetworkPerimeterTab(container).render()
+
+with tabs[4]:
+    ResourceAuditorTab(container).render()
+
+with tabs[5]:
+    HealthDashboardTab(container).render()
+
+# ============================================================================
+# FOOTER
+# ============================================================================
+
+st.divider()
+st.caption(
+    """
+🏥 **Health Checks** — Powered by InterLock
+Continuous monitoring of governance posture and infrastructure health.
+"""
 )
-
-if st.button('Run health scan', type='primary'):
-    findings = services.health.run_scan()
-    if findings:
-        st.success(f'Health scan completed with {len(findings)} findings.')
-    else:
-        st.success('Health scan completed with no automated findings.')
-
-findings = [finding.to_record() for finding in services.health.list_findings()]
-st.markdown('## Current findings')
-if findings:
-    st.dataframe(findings, use_container_width=True)
-else:
-    st.info('No findings recorded yet.')
-
-st.markdown('## Scan coverage')
-st.write('- RBAC roles missing required scope details')
-st.write('- Bindings that reference undefined roles')
-st.write('- RLS policies missing filter expressions or role references')
-st.write('- SoD rules that compare a role to itself')

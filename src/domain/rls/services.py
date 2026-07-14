@@ -1,0 +1,300 @@
+"""RLS Service - Orchestrates all RLS workflows"""
+
+from typing import Any, List, Optional
+from uuid import uuid4
+from src.domain.rls.models import RLSPolicyAssignment
+from src.domain.contracts.common import Result
+from src.domain.contracts.rls import (
+    RLSPolicyRepository,
+    RLSAssignmentRepository,
+    RLSValidator,
+    RLSPolicyDTO,
+    RLSAssignmentDTO,
+    CoverageStatsDTO,
+)
+from src.domain.contracts.common import AuditLogger
+
+
+class RLSService:
+    """Service orchestrating RLS policy and assignment workflows"""
+
+    def __init__(
+        self,
+        policy_repository: RLSPolicyRepository,
+        assignment_repository: RLSAssignmentRepository,
+        validator: RLSValidator,
+        audit_logger: AuditLogger,
+    ) -> None:
+        self.policy_repo = policy_repository
+        self.assignment_repo = assignment_repository
+        self.validator = validator
+        self.audit_logger = audit_logger
+
+    # =========================================================================
+    # POLICY MANAGEMENT
+    # =========================================================================
+
+    def create_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
+        """Create new RLS policy"""
+        try:
+            # Validate DTO
+            errors = self.validator.validate_policy(policy_dto)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="create_policy",
+                    resource=policy_dto.policy_name,
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            # Save
+            saved = self.policy_repo.save(policy_dto)
+
+            # Audit
+            self.audit_logger.log_success(
+                action="create_policy",
+                resource=saved.policy_name,
+                details={"message": f"Policy for {saved.table_name}"},
+            )
+
+            return Result.ok(saved)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="create_policy",
+                resource=policy_dto.policy_name,
+                reason=str(e),
+            )
+            return Result.fail([f"Error creating policy: {str(e)}"])
+
+    def update_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
+        """Update existing RLS policy"""
+        try:
+            errors = self.validator.validate_policy(policy_dto)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="update_policy",
+                    resource=policy_dto.policy_name,
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            saved = self.policy_repo.save(policy_dto)
+
+            self.audit_logger.log_success(
+                action="update_policy",
+                resource=saved.policy_name,
+                details={"message": "Policy updated"},
+            )
+
+            return Result.ok(saved)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="update_policy",
+                resource=policy_dto.policy_name,
+                reason=str(e),
+            )
+            return Result.fail([f"Error updating policy: {str(e)}"])
+
+    def get_all_policies(self) -> Result[List[RLSPolicyDTO]]:
+        """Get all RLS policies"""
+        try:
+            policies = self.policy_repo.find_all()
+            return Result.ok(policies)
+        except Exception as e:
+            return Result.fail([f"Error retrieving policies: {str(e)}"])
+
+    def get_policy(self, policy_name: str) -> Result[Optional[RLSPolicyDTO]]:
+        """Get policy by name"""
+        try:
+            policy = self.policy_repo.find_by_id(policy_name)
+            return Result.ok(policy)
+        except Exception as e:
+            return Result.fail([f"Error retrieving policy: {str(e)}"])
+
+    def get_policies_by_table(self, table_name: str) -> Result[List[RLSPolicyDTO]]:
+        """Get all policies for a table"""
+        try:
+            policies = self.policy_repo.find_by_table(table_name)
+            return Result.ok(policies)
+        except Exception as e:
+            return Result.fail([f"Error retrieving policies: {str(e)}"])
+
+    def delete_policy(self, policy_name: str) -> Result[None]:
+        """Delete policy"""
+        try:
+            deleted = self.policy_repo.delete(policy_name)
+            if deleted:
+                self.audit_logger.log_success(
+                    action="delete_policy",
+                    resource=policy_name,
+                    details={"message": "Policy deleted"},
+                )
+                return Result.ok(None)
+            else:
+                return Result.fail([f"Policy '{policy_name}' not found"])
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="delete_policy",
+                resource=policy_name,
+                reason=str(e),
+            )
+            return Result.fail([f"Error deleting policy: {str(e)}"])
+
+    # =========================================================================
+    # ASSIGNMENT MANAGEMENT
+    # =========================================================================
+
+    def assign_policy(self, assignment_dto: RLSAssignmentDTO) -> Result[RLSAssignmentDTO]:
+        """Assign policy to user/role"""
+        try:
+            # Generate ID if not provided
+            assignment_id = assignment_dto.assignment_id or str(uuid4())
+
+            assignment = RLSPolicyAssignment(
+                assignment_id=assignment_id,
+                policy_name=assignment_dto.policy_name,
+                grantee_type=assignment_dto.grantee_type,
+                grantee_name=assignment_dto.grantee_name,
+                assignment_reason=assignment_dto.assignment_reason,
+                is_exception=assignment_dto.is_exception,
+                approved_by=assignment_dto.approved_by,
+            )
+
+            errors = self.validator.validate_assignment(assignment)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="assign_policy",
+                    resource=f"{assignment.policy_name}→{assignment.grantee_name}",
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            # Update DTO with generated ID
+            saved_dto = RLSAssignmentDTO(
+                assignment_id=assignment_id,
+                policy_name=assignment_dto.policy_name,
+                grantee_type=assignment_dto.grantee_type,
+                grantee_name=assignment_dto.grantee_name,
+                assignment_reason=assignment_dto.assignment_reason,
+                is_exception=assignment_dto.is_exception,
+                approved_by=assignment_dto.approved_by,
+            )
+
+            saved = self.assignment_repo.save(saved_dto)
+
+            self.audit_logger.log_success(
+                action="assign_policy",
+                resource=f"{saved.policy_name}→{saved.grantee_name}",
+                details={"message": f"Assigned to {saved.grantee_type}"},
+            )
+
+            return Result.ok(saved)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="assign_policy",
+                resource=f"{assignment_dto.policy_name}→{assignment_dto.grantee_name}",
+                reason=str(e),
+            )
+            return Result.fail([f"Error assigning policy: {str(e)}"])
+
+    def get_all_assignments(self) -> Result[List[RLSAssignmentDTO]]:
+        """Get all assignments"""
+        try:
+            assignments = self.assignment_repo.find_all()
+            return Result.ok(assignments)
+        except Exception as e:
+            return Result.fail([f"Error retrieving assignments: {str(e)}"])
+
+    def get_assignments_by_policy(
+        self, policy_name: str
+    ) -> Result[List[RLSAssignmentDTO]]:
+        """Get all assignments for a policy"""
+        try:
+            assignments = self.assignment_repo.find_by_policy(policy_name)
+            return Result.ok(assignments)
+        except Exception as e:
+            return Result.fail([f"Error retrieving assignments: {str(e)}"])
+
+    def get_assignments_by_grantee(
+        self, grantee_name: str
+    ) -> Result[List[RLSAssignmentDTO]]:
+        """Get all assignments for a grantee"""
+        try:
+            assignments = self.assignment_repo.find_by_grantee(grantee_name)
+            return Result.ok(assignments)
+        except Exception as e:
+            return Result.fail([f"Error retrieving assignments: {str(e)}"])
+
+    def revoke_assignment(self, assignment_id: str) -> Result[None]:
+        """Revoke policy assignment"""
+        try:
+            deleted = self.assignment_repo.delete(assignment_id)
+            if deleted:
+                self.audit_logger.log_success(
+                    action="revoke_assignment",
+                    resource=assignment_id,
+                    details={"message": "Assignment revoked"},
+                )
+                return Result.ok(None)
+            else:
+                return Result.fail([f"Assignment '{assignment_id}' not found"])
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="revoke_assignment",
+                resource=assignment_id,
+                reason=str(e),
+            )
+            return Result.fail([f"Error revoking assignment: {str(e)}"])
+
+    # =========================================================================
+    # COVERAGE ANALYTICS
+    # =========================================================================
+
+    def get_coverage_stats(self) -> Result[CoverageStatsDTO]:
+        """Calculate RLS coverage statistics across all policies and tables"""
+        try:
+            policies = self.policy_repo.find_all()
+            assignments = self.assignment_repo.find_all()
+
+            protected_tables = set(p.table_name for p in policies)
+            total_policies = len(policies)
+
+            # Count masking rules (policies with masking type)
+            masking_rules = len([p for p in policies if p.policy_type.lower() == "masking"])
+
+            # Active assignments
+            active_assignments = len([a for a in assignments if a.is_active])
+
+            coverage_percentage = 100.0 if protected_tables else 0.0
+
+            stats = CoverageStatsDTO(
+                total_tables=len(protected_tables),
+                protected_tables=len(protected_tables),
+                coverage_percentage=coverage_percentage,
+                masking_rules_count=masking_rules,
+                unprotected_tables=[],
+            )
+
+            self.audit_logger.log_success(
+                action="get_coverage_stats",
+                resource="RLS Coverage",
+                details={
+                    "protected_tables": len(protected_tables),
+                    "total_policies": total_policies,
+                    "masking_rules": masking_rules,
+                    "active_assignments": active_assignments,
+                },
+            )
+
+            return Result.ok(stats)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="get_coverage_stats",
+                resource="RLS Coverage",
+                reason=str(e),
+            )
+            return Result.fail([f"Error calculating coverage stats: {str(e)}"])

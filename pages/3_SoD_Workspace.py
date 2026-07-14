@@ -1,84 +1,92 @@
+"""
+InterLock SoD Workspace - Segregation of Duties Management
+
+This module identifies, tracks, and mitigates toxic combinations of permissions:
+1. Conflict Matrix Modeler - Define conflicting role pairs with risk levels
+2. Recursive Indirect Inheritance Graph Scanner - Detect direct & indirect violations
+3. Break-Glass Justification & Temporary Vault - Approve exceptions with expiration
+4. Pre-Flight Provisioning Interceptor - Block violation assignments at role grant time
+"""
+
+import logging
+
 import streamlit as st
 
-from config import RISK_LEVELS
-from utils.application import get_application_container
-from utils.governance_models import SodException, SodRule
+from src.application.container import get_application_container
+from src.presentation.sod_components import (
+    BreakGlassExceptionsTab,
+    ConflictMatrixTab,
+    ExceptionAuditTab,
+    ViolationScannerTab,
+)
+from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.guide_renderer import render_guide_sidebar
+
+logger = logging.getLogger(__name__)
+
+# ============================================================================
+# INITIALIZATION
+# ============================================================================
 
 container = get_application_container()
-services = container.services
-role_options = [role.role_name for role in services.rbac.list_role_definitions()]
 
-st.title('SoD Workspace')
-st.write(
-    'Manage toxic-combination rules and break-glass exceptions through injected SoD services and typed models.'
+st.title("⚖️ SoD Workspace")
+st.caption("Segregation of Duties - Conflict Detection & Exception Management")
+
+# Show mode indicator
+if is_mock_mode_enabled():
+    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
+
+# Guide toggle button
+if st.button("📖 Guide", width="content", key="guide_btn"):
+    st.session_state.show_sod_guide = not st.session_state.get("show_sod_guide", False)
+
+# Create layout with guide on right if enabled
+show_guide = st.session_state.get("show_sod_guide", False)
+
+# Always create columns to preserve tab state
+main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+
+# Create tabs in left column
+with main_col:
+    tabs = st.tabs([
+        "📋 Conflict Matrix",
+        "🔍 Violation Scanner",
+        "🔓 Break-Glass Exceptions",
+        "✅ Exception Audit",
+    ])
+
+# ============================================================================
+# RENDER TAB COMPONENTS
+# ============================================================================
+
+with tabs[0]:
+    ConflictMatrixTab(container).render()
+
+with tabs[1]:
+    ViolationScannerTab(container).render()
+
+with tabs[2]:
+    BreakGlassExceptionsTab(container).render()
+
+with tabs[3]:
+    ExceptionAuditTab(container).render()
+
+# ============================================================================
+# GUIDE SIDEBAR
+# ============================================================================
+
+with guide_col:
+    render_guide_sidebar("src/domain/documentation/guides/sod_guide.md", show_guide)
+
+# ============================================================================
+# FOOTER
+# ============================================================================
+
+st.divider()
+st.caption(
+    """
+⚖️ **SoD Workspace** — Powered by InterLock
+Prevents conflicting roles from being assigned to the same user.
+"""
 )
-
-rules_tab, exceptions_tab, review_tab = st.tabs(['Rules', 'Exceptions', 'Review'])
-
-with rules_tab:
-    with st.form('sod_rule_definition'):
-        rule_id = st.text_input('Rule id', placeholder='SOD_001').strip().upper()
-        rule_name = st.text_input('Rule name', placeholder='Engineer cannot approve own exception').strip()
-        role_name_a = st.selectbox('Role name A', role_options if role_options else [''], disabled=not role_options)
-        role_name_b = st.selectbox('Role name B', role_options if role_options else [''], disabled=not role_options, key='rule_role_b')
-        risk_level = st.selectbox('Risk level', RISK_LEVELS)
-        exception_allowed = st.checkbox('Exceptions allowed', value=False)
-        description = st.text_area('Description', placeholder='Document why this role combination is toxic.')
-        submitted = st.form_submit_button('Save SoD rule')
-
-    if submitted:
-        if not rule_id or not rule_name or not role_name_a or not role_name_b:
-            st.error('Rule id, rule name, and both roles are required.')
-        else:
-            services.sod.save_rule(
-                SodRule(
-                    rule_id=rule_id,
-                    rule_name=rule_name,
-                    role_name_a=role_name_a,
-                    role_name_b=role_name_b,
-                    risk_level=risk_level,
-                    exception_allowed=exception_allowed,
-                    description=description or None,
-                )
-            )
-            st.success(f'Saved SoD rule {rule_id}.')
-
-with exceptions_tab:
-    with st.form('sod_exception_definition'):
-        user_name = st.text_input('User name', placeholder='ANALYST.USER').strip().upper()
-        role_name_a = st.selectbox('Exception role A', role_options if role_options else [''], disabled=not role_options, key='exception_role_a')
-        role_name_b = st.selectbox('Exception role B', role_options if role_options else [''], disabled=not role_options, key='exception_role_b')
-        approved_by = st.text_input('Approved by', placeholder='SECURITY_ADMIN').strip().upper()
-        expires_at = st.date_input('Expires at', value=services.sod.default_exception_expiry())
-        justification = st.text_area('Justification', placeholder='Business reason and expiry rationale.')
-        submitted = st.form_submit_button('Save exception')
-
-    if submitted:
-        if not user_name or not role_name_a or not role_name_b or not approved_by or not justification:
-            st.error('User, roles, approver, and justification are required.')
-        else:
-            services.sod.save_exception(
-                SodException(
-                    user_name=user_name,
-                    role_name_a=role_name_a,
-                    role_name_b=role_name_b,
-                    approved_by=approved_by,
-                    expires_at=str(expires_at),
-                    justification=justification,
-                )
-            )
-            st.success(f'Saved SoD exception for {user_name}.')
-
-with review_tab:
-    rules = [rule.to_record() for rule in services.sod.list_rules()]
-    exceptions = [exception.to_record() for exception in services.sod.list_exceptions()]
-    st.markdown('## Conflict rules')
-    if rules:
-        st.dataframe(rules, use_container_width=True)
-    else:
-        st.info('No SoD rules saved yet.')
-    st.markdown('## Exceptions')
-    if exceptions:
-        st.dataframe(exceptions, use_container_width=True)
-    else:
-        st.info('No SoD exceptions saved yet.')
