@@ -35,14 +35,16 @@ class RoleMutationStudioTab(StreamlitComponent):
 
         try:
             rbac_service = self.container.get("rbac_service")
-            all_roles = rbac_service.get_all_roles()
+            all_roles_result = rbac_service.get_all_roles()
+            all_roles = all_roles_result.value if all_roles_result.is_success() else []
             role_names = [r.role_name for r in all_roles] if all_roles else []
 
             if role_names:
                 selected_role = st.selectbox("Role to Inspect", options=role_names, key="role_details_select")
 
                 if selected_role:
-                    role = rbac_service.get_role(selected_role)
+                    role_result = rbac_service.get_role(selected_role)
+                    role = role_result.value if role_result.is_success() else None
                     if role:
                         st.info("📋 Role Details:")
                         role_details: dict[str, Any] = {
@@ -68,7 +70,8 @@ class RoleMutationStudioTab(StreamlitComponent):
 
         try:
             rbac_service = self.container.get("rbac_service")
-            all_roles = rbac_service.get_all_roles()
+            all_roles_result = rbac_service.get_all_roles()
+            all_roles = all_roles_result.value if all_roles_result.is_success() else []
             role_names = [r.role_name for r in all_roles] if all_roles else []
 
             if role_names:

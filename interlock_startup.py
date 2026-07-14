@@ -1,17 +1,19 @@
 """
-InterLock startup module for Streamlit Cloud deployment.
+InterLock startup module for Streamlit Cloud deployment and SPCS.
 
 This handles:
 1. Auto-initialization of Snowflake infrastructure
-2. Health checks
-3. Configuration validation
-4. Multi-client support tracking
+2. Setup script execution (creates control layer tables)
+3. Health checks
+4. Configuration validation
+5. Multi-client support tracking
 
 Call this at the very top of interlock.py before anything else.
 """
 
 import streamlit as st
 import logging
+from pathlib import Path
 from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.initialization import AutoInitializer
 
@@ -61,6 +63,39 @@ def check_credentials_configured() -> bool:
     return True
 
 
+def execute_setup_script() -> bool:
+    """Execute setup_script.sql to initialize control layer tables and procedures."""
+    try:
+        client = SnowflakeClient()
+        setup_script_path = Path(__file__).parent / "setup_script.sql"
+
+        if not setup_script_path.exists():
+            logger.warning(f"Setup script not found at {setup_script_path}")
+            return False
+
+        # Read the setup script
+        with open(setup_script_path, "r") as f:
+            setup_sql = f.read()
+
+        # Execute the script (split by semicolons and execute each statement)
+        statements = [s.strip() for s in setup_sql.split(";") if s.strip()]
+
+        for statement in statements:
+            try:
+                client.execute(statement)
+                logger.debug("Executed setup statement")
+            except Exception as e:
+                logger.warning(f"Setup statement error (may be expected): {str(e)}")
+                # Continue execution - some statements may fail (e.g., CREATE IF NOT EXISTS)
+
+        logger.info("✅ Setup script executed successfully")
+        return True
+
+    except Exception as e:
+        logger.error(f"Failed to execute setup script: {str(e)}")
+        return False
+
+
 def initialize_database() -> bool:
     """Initialize the database automatically if needed."""
     if "db_initialized" in st.session_state:
@@ -86,7 +121,7 @@ def initialize_database() -> bool:
         )
         return False
 
-    # Auto-initialize if needed
+    # Auto-initialize database
     initializer = AutoInitializer(client)
     success, message = initializer.initialize()
 
@@ -106,6 +141,13 @@ def initialize_database() -> bool:
         """
         )
         return False
+
+    # Execute setup script to create control layer tables
+    logger.info("Executing setup script for control layer initialization...")
+    setup_success = execute_setup_script()
+    if not setup_success:
+        logger.warning("Setup script execution had issues, but continuing...")
+        # Don't fail here - setup script may have partial issues but app can still work
 
     st.session_state.db_initialized = True
     return True

@@ -31,6 +31,16 @@ class RLSAssignmentDTO:
     is_active: bool = True
 
 
+@dataclass(frozen=True)
+class CoverageStatsDTO:
+    """DTO for RLS coverage statistics"""
+    total_tables: int
+    protected_tables: int
+    coverage_percentage: float
+    masking_rules_count: int
+    unprotected_tables: List[str]
+
+
 class RLSPolicyRepository(Protocol):
     """Repository for RLS policies"""
 

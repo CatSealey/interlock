@@ -1,8 +1,7 @@
 """Detect the currently selected theme and return theme-aware logo paths."""
 
 from typing import Any, Dict
-
-from streamlit_theme import st_theme 
+import streamlit as st
 
 # Light theme logos
 LIGHT_LOGO: str = "assets/InterLockColour.png"
@@ -21,7 +20,17 @@ def detect_theme() -> Dict[str, str]:
     Returns:
         dict: Logo paths with keys 'small', 'large', 'shield' for current theme.
     """
-    theme: Any = st_theme(key="theme_detector")
+    theme: Any = None
+    
+    try:
+        # Dynamically import inside the function to prevent module crashes at startup in Snowflake
+        from streamlit_theme import st_theme
+        theme = st_theme(key="theme_detector")
+    except (ImportError, ModuleNotFoundError, Exception):
+        # Fallback if st_theme is blocked or unavailable (Snowflake Native App environment)
+        theme = None
+
+    # Default to dark logos if theme detection is blocked, fails, or returns None
     is_dark: bool = not theme or theme.get("base", "dark") == "dark"
 
     return {

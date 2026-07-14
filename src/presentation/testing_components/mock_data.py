@@ -124,15 +124,15 @@ class MockDataTab(StreamlitComponent):
             sod_service = self.container.get("sod_service")
             user_service = self.container.get("user_service")
 
-            roles = rbac_service.get_all_roles()
+            roles_result = rbac_service.get_all_roles()
             users_result = user_service.get_all_users()
             policies_result = rls_service.get_all_policies()
             constraints_result = sod_service.get_all_constraints()
 
-            roles_count = len(roles) if roles else 0
-            users_count = len(users_result.value) if hasattr(users_result, "value") and users_result.value else 0
-            policies_count = len(policies_result.value) if hasattr(policies_result, "value") and policies_result.value else 0
-            constraints_count = len(constraints_result.value) if hasattr(constraints_result, "value") and constraints_result.value else 0
+            roles_count = len(roles_result.value) if roles_result.is_success() and roles_result.value else 0
+            users_count = len(users_result.value) if users_result.is_success() and users_result.value else 0
+            policies_count = len(policies_result.value) if policies_result.is_success() and policies_result.value else 0
+            constraints_count = len(constraints_result.value) if constraints_result.is_success() and constraints_result.value else 0
 
             data_summary = pd.DataFrame(
                 {

@@ -41,7 +41,8 @@ class CredentialsTab(StreamlitComponent):
 
         try:
             user_service = self.container.get("user_service")
-            users: list[Any] = user_service.get_all_users() if user_service else []
+            users_result = user_service.get_all_users() if user_service else None
+            users = users_result.value if users_result and users_result.is_success() else []
             user_names: list[str] = [u.user_name for u in users] if users else []
 
             if user_names:
@@ -68,7 +69,8 @@ class CredentialsTab(StreamlitComponent):
 
         try:
             user_service = self.container.get("user_service")
-            users: list[Any] = user_service.get_all_users() if user_service else []
+            users_result = user_service.get_all_users() if user_service else None
+            users = users_result.value if users_result and users_result.is_success() else []
             user_names: list[str] = [u.user_name for u in users] if users else []
 
             if user_names:

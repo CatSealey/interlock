@@ -25,11 +25,12 @@ class HierarchyDiagramTab(StreamlitComponent):
         rbac_service = self.container.get("rbac_service")
         hierarchy_service = self.container.get("hierarchy_visualization_service")
 
-        all_roles = rbac_service.get_all_roles()
-        if not all_roles:
+        all_roles_result = rbac_service.get_all_roles()
+        if not all_roles_result.is_success() or not all_roles_result.value:
             st.info("No roles created yet. Create roles in the Lifecycle Provisioning tab to visualize them.")
             return
 
+        all_roles = all_roles_result.value
         tree_nodes = hierarchy_service.build_hierarchy_tree()
 
         if not tree_nodes:
@@ -119,7 +120,8 @@ class HierarchyDiagramTab(StreamlitComponent):
                 rbac_service = self.container.get("rbac_service")
 
                 # Get all role bindings and find those assigned to this user
-                all_bindings = rbac_service.get_all_role_bindings()
+                all_bindings_result = rbac_service.get_all_role_bindings()
+                all_bindings = all_bindings_result.value if all_bindings_result.is_success() else []
                 user_direct_roles = set()
                 user_all_roles = set()  # Direct + inherited
 

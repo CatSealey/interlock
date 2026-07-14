@@ -22,7 +22,13 @@ class CoverageDashboardTab(StreamlitComponent):
 
         try:
             policy_service = self.container.get("rls_service")
-            coverage = policy_service.get_coverage_stats()
+            coverage_result = policy_service.get_coverage_stats()
+
+            if not coverage_result.is_success():
+                st.info("ℹ️ No policies configured yet. Create policies to monitor coverage.")
+                return
+
+            coverage = coverage_result.value
 
             col1, col2, col3, col4 = st.columns(4)
 

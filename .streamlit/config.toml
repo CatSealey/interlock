@@ -1,6 +1,14 @@
 [logger]
 level = "info"
 
+[client]
+toolbarMode = "minimal"
+
+[server]
+fileWatcherType = "poll"
+fileWatcherDelay = 2
+maxUploadSize = 200
+
 [theme]
 primaryColor = "#1f77b4"
 backgroundColor = "#ffffff"

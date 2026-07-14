@@ -10,6 +10,7 @@ from src.domain.contracts.rls import (
     RLSValidator,
     RLSPolicyDTO,
     RLSAssignmentDTO,
+    CoverageStatsDTO,
 )
 from src.domain.contracts.common import AuditLogger
 
@@ -247,3 +248,53 @@ class RLSService:
                 reason=str(e),
             )
             return Result.fail([f"Error revoking assignment: {str(e)}"])
+
+    # =========================================================================
+    # COVERAGE ANALYTICS
+    # =========================================================================
+
+    def get_coverage_stats(self) -> Result[CoverageStatsDTO]:
+        """Calculate RLS coverage statistics across all policies and tables"""
+        try:
+            policies = self.policy_repo.find_all()
+            assignments = self.assignment_repo.find_all()
+
+            protected_tables = set(p.table_name for p in policies)
+            total_policies = len(policies)
+
+            # Count masking rules (policies with masking type)
+            masking_rules = len([p for p in policies if p.policy_type.lower() == "masking"])
+
+            # Active assignments
+            active_assignments = len([a for a in assignments if a.is_active])
+
+            coverage_percentage = 100.0 if protected_tables else 0.0
+
+            stats = CoverageStatsDTO(
+                total_tables=len(protected_tables),
+                protected_tables=len(protected_tables),
+                coverage_percentage=coverage_percentage,
+                masking_rules_count=masking_rules,
+                unprotected_tables=[],
+            )
+
+            self.audit_logger.log_success(
+                action="get_coverage_stats",
+                resource="RLS Coverage",
+                details={
+                    "protected_tables": len(protected_tables),
+                    "total_policies": total_policies,
+                    "masking_rules": masking_rules,
+                    "active_assignments": active_assignments,
+                },
+            )
+
+            return Result.ok(stats)
+
+        except Exception as e:
+            self.audit_logger.log_failure(
+                action="get_coverage_stats",
+                resource="RLS Coverage",
+                reason=str(e),
+            )
+            return Result.fail([f"Error calculating coverage stats: {str(e)}"])

@@ -204,8 +204,10 @@ class TestRBACService:
             )
             service.create_role(role_def)
 
-        roles = service.get_all_roles()
-        assert len(roles) == 3
+        roles_result = service.get_all_roles()
+        assert roles_result.is_success()
+        assert roles_result.value is not None
+        assert len(roles_result.value) == 3
 
     def test_get_role_names(self, service: RBACService) -> None:
         """Test getting all role names"""
@@ -215,8 +217,10 @@ class TestRBACService:
         )
         service.create_role(role_def)
 
-        names = service.get_all_role_names()
-        assert "DATA__ANALYST" in names
+        names_result = service.get_all_role_names()
+        assert names_result.is_success()
+        assert names_result.value is not None
+        assert "DATA__ANALYST" in names_result.value
 
     def test_audit_logging(self, service: RBACService) -> None:
         """Test that actions are audited"""

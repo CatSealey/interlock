@@ -84,7 +84,8 @@ class LifecycleProvisioningTab(StreamlitComponent):
         """Get parent role selection with fallback"""
         try:
             rbac_service = self.container.get("rbac_service")
-            available_roles = rbac_service.get_all_roles()
+            available_roles_result = rbac_service.get_all_roles()
+            available_roles = available_roles_result.value if available_roles_result.is_success() else []
             role_names = [r.role_name for r in available_roles] if available_roles else []
 
             parent_role = st.selectbox(

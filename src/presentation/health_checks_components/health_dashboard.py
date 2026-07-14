@@ -30,13 +30,24 @@ class HealthDashboardTab(StreamlitComponent):
                 st.metric("Overall Score", f"{health_status.overall_score}%")
 
             with col2:
-                st.metric("Dormancy Issues", health_status.dormancy_issues)
+                st.metric("Status", health_status.status.upper())
 
             with col3:
-                st.metric("Privilege Issues", health_status.privilege_issues)
+                st.metric("Dormancy Issues", health_status.dormancy_issues)
 
             with col4:
-                st.metric("Network Issues", health_status.network_issues)
+                st.metric("Privilege Issues", health_status.privilege_issues)
+
+            st.markdown("---")
+
+            # Health status indicator
+            score = health_status.overall_score
+            if score >= 80:
+                st.success(f"✅ System is healthy (score: {score}%)")
+            elif score >= 60:
+                st.warning(f"⚠️ System is degraded (score: {score}%)")
+            else:
+                st.error(f"❌ System is critical (score: {score}%)")
 
             st.markdown("---")
             st.subheader("Recommendations")

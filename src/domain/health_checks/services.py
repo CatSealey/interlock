@@ -1,6 +1,6 @@
 """Health Checks Service - Business logic orchestration"""
 
-from typing import Any, List, Optional
+from typing import List, Optional
 from src.domain.health_checks.models import (
     InactivityViolation,
     PrivilegeViolation,
@@ -18,6 +18,7 @@ from src.domain.contracts.health_checks import (
     ViolationRepository,
     HealthCheckValidator,
     HealthScanDefinitionDTO,
+    HealthStatusDTO,
 )
 
 
@@ -331,24 +332,61 @@ class HealthCheckService:
             self.audit.log_failure("CALCULATE_HEALTH_SCORE", scan_id, [error_msg])
             return Result.fail([error_msg])
 
-    def get_overall_health(self) -> Any:
+    def get_overall_health(self) -> HealthStatusDTO:
         """Get overall system health status"""
         scans = self.scan_repo.find_all()
+
         if not scans:
-            return {"status": "unknown", "score": 0, "scans": []}
+            return HealthStatusDTO(
+                overall_score=0.0,
+                status="unknown",
+                dormancy_issues=0,
+                privilege_issues=0,
+                network_issues=0,
+                recommendations=["No scans configured. Create health scans to begin monitoring."],
+            )
 
         total_violations = 0
         avg_score = 0.0
+        dormancy_issues = 0
+        privilege_issues = 0
+        network_issues = 0
+
         for scan in scans:
             violations = self.violation_repo.find_by_scan_id(scan.scan_id)
             total_violations += len(violations)
             avg_score += getattr(scan, 'health_score', 0)
 
+            # Count violations by type
+            for violation in violations:
+                violation_type = violation.get("violation_type", "").lower()
+                if "dormant" in violation_type or "inactive" in violation_type:
+                    dormancy_issues += 1
+                elif "privilege" in violation_type:
+                    privilege_issues += 1
+                elif "network" in violation_type:
+                    network_issues += 1
+
         avg_score = avg_score / len(scans) if scans else 0
 
-        return {
-            "status": "healthy" if avg_score >= 80 else "degraded" if avg_score >= 60 else "critical",
-            "score": round(avg_score, 2),
-            "total_violations": total_violations,
-            "scans": len(scans),
-        }
+        # Generate recommendations based on violations
+        recommendations = []
+        if dormancy_issues > 0:
+            recommendations.append(f"⚠️ Found {dormancy_issues} dormant role(s). Review and deactivate unused roles.")
+        if privilege_issues > 0:
+            recommendations.append(f"⚠️ Found {privilege_issues} high-privilege violation(s). Audit role assignments.")
+        if network_issues > 0:
+            recommendations.append(f"⚠️ Found {network_issues} network security issue(s). Check data shares and policies.")
+        if not recommendations:
+            recommendations.append("✅ All systems healthy. Continue monitoring.")
+
+        status = "healthy" if avg_score >= 80 else "degraded" if avg_score >= 60 else "critical"
+
+        return HealthStatusDTO(
+            overall_score=round(avg_score, 2),
+            status=status,
+            dormancy_issues=dormancy_issues,
+            privilege_issues=privilege_issues,
+            network_issues=network_issues,
+            recommendations=recommendations,
+        )

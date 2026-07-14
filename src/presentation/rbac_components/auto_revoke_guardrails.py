@@ -55,7 +55,8 @@ class AutoRevokeGuardrailsTab(StreamlitComponent):
         with st.spinner("Running auto-healing..."):
             try:
                 rbac_service = self.container.get("rbac_service")
-                all_roles = rbac_service.get_all_roles()
+                all_roles_result = rbac_service.get_all_roles()
+                all_roles = all_roles_result.value if all_roles_result.is_success() else []
                 control_roles: set[str] = set([r.role_name for r in all_roles]) if all_roles else set()
 
                 st.info(

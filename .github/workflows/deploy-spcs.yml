@@ -1,0 +1,50 @@
+name: Deploy to Snowflake SPCS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      connection:
+        description: Snowflake connection profile
+        required: false
+        default: prod-account
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install snowflake-connector-python
+
+      - name: Deploy to Snowflake
+        env:
+          SNOWFLAKE_CONNECTION: ${{ inputs.connection || 'prod-account' }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+        run: |
+          python deploy-app-package.py \
+            --connection $SNOWFLAKE_CONNECTION \
+            --dockerfile Dockerfile
+
+      - name: Deployment Summary
+        if: success()
+        run: |
+          echo "✅ Deployment successful!"
+          echo "App: INTERLOCK"
+          echo "Package: INTERLOCK_PKG"
+          echo "View in Snowflake: Native Apps section"

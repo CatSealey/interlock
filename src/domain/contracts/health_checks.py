@@ -37,6 +37,17 @@ class ViolationDTO:
     remediation: Optional[str] = None
 
 
+@dataclass(frozen=True)
+class HealthStatusDTO:
+    """DTO for overall system health status"""
+    overall_score: float
+    status: str
+    dormancy_issues: int
+    privilege_issues: int
+    network_issues: int
+    recommendations: List[str]
+
+
 # ============================================================================
 # HEALTH CHECK REPOSITORIES
 # ============================================================================

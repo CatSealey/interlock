@@ -84,7 +84,8 @@ class FeatureTestTab(StreamlitComponent):
             if st.button("Run Test", key="test_rbac_hierarchy"):
                 try:
                     rbac_service = self.container.get("rbac_service")
-                    roles = rbac_service.get_all_roles()
+                    roles_result = rbac_service.get_all_roles()
+                    roles = roles_result.value if roles_result.is_success() else []
 
                     if roles and len(roles) > 0:
                         st.success(f"✅ Found {len(roles)} roles in hierarchy")

@@ -32,7 +32,8 @@ class NetworkPoliciesTab(StreamlitComponent):
             "Network Policy Type",
             options=list(NETWORK_POLICIES.keys()),
             format_func=lambda x: f"{x} - {NETWORK_POLICIES[x]}",
-            label_visibility="collapsed"
+            label_visibility="collapsed",
+            key="network_policy_type_select"
         )
 
         col1, col2 = st.columns(2)
@@ -43,7 +44,8 @@ class NetworkPoliciesTab(StreamlitComponent):
             network_name = st.text_input(
                 "Policy Name",
                 placeholder="Corporate_Office_Network",
-                help="Unique identifier for this network policy"
+                help="Unique identifier for this network policy",
+                key="network_policy_name_input"
             )
 
             if network_type in ["Corporate Network", "Admin-only", "Partner Network", "Custom Network"]:
@@ -51,7 +53,8 @@ class NetworkPoliciesTab(StreamlitComponent):
                     "CIDR Blocks (one per line)",
                     placeholder="10.0.0.0/8\n172.16.0.0/12\n203.0.113.0/24",
                     height=100,
-                    help="Allowed IP address ranges"
+                    help="Allowed IP address ranges",
+                    key="network_cidr_blocks_textarea"
                 )
 
                 st.info("✅ CIDR validation active (rejects invalid ranges)")
@@ -62,33 +65,37 @@ class NetworkPoliciesTab(StreamlitComponent):
                     min_value=10,
                     max_value=1000,
                     value=100,
-                    help="Throttle requests from external IPs"
+                    help="Throttle requests from external IPs",
+                    key="network_rate_limit_slider"
                 )
 
             if network_type == "Custom Network":
                 st.multiselect(
                     "Geofencing (block countries)",
                     options=["China", "Russia", "Iran", "North Korea", "Custom List"],
-                    help="Restrict access by geographic location"
+                    help="Restrict access by geographic location",
+                    key="network_geofencing_multiselect"
                 )
 
                 time_restrictions = st.checkbox(
                     "Time-based Restrictions",
                     value=False,
-                    help="Office hours only, exclude weekends"
+                    help="Office hours only, exclude weekends",
+                    key="network_time_restrictions_checkbox"
                 )
 
                 if time_restrictions:
                     col_start, col_end = st.columns(2)
                     with col_start:
-                        st.slider("Office Hours Start", 0, 23, 8)
+                        st.slider("Office Hours Start", 0, 23, 8, key="network_office_start_slider")
                     with col_end:
-                        st.slider("Office Hours End", 0, 23, 18)
+                        st.slider("Office Hours End", 0, 23, 18, key="network_office_end_slider")
 
             st.text_area(
                 "Description",
                 placeholder="Policy details and use cases",
-                height=80
+                height=80,
+                key="network_policy_description_textarea"
             )
 
         with col2:

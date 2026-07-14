@@ -113,17 +113,29 @@ class RBACService:
 
         return Result.ok(saved)
 
-    def get_all_roles(self) -> List[RoleDefinitionDTO]:
+    def get_all_roles(self) -> Result[List[RoleDefinitionDTO]]:
         """Retrieve all roles"""
-        return self.role_repo.find_all()
+        try:
+            roles = self.role_repo.find_all()
+            return Result.ok(roles)
+        except Exception as e:
+            return Result.fail([f"Error retrieving roles: {str(e)}"])
 
-    def get_role(self, role_name: str) -> Optional[RoleDefinitionDTO]:
+    def get_role(self, role_name: str) -> Result[Optional[RoleDefinitionDTO]]:
         """Retrieve specific role"""
-        return self.role_repo.find_by_name(role_name)
+        try:
+            role = self.role_repo.find_by_name(role_name)
+            return Result.ok(role)
+        except Exception as e:
+            return Result.fail([f"Error retrieving role: {str(e)}"])
 
-    def get_all_role_names(self) -> List[str]:
+    def get_all_role_names(self) -> Result[List[str]]:
         """Retrieve all role names"""
-        return self.role_repo.find_all_names()
+        try:
+            names = self.role_repo.find_all_names()
+            return Result.ok(names)
+        except Exception as e:
+            return Result.fail([f"Error retrieving role names: {str(e)}"])
 
     # ============================================================================
     # ROLE BINDING MANAGEMENT
@@ -238,17 +250,29 @@ class RBACService:
             self.audit.log_failure("REVOKE_ROLE", role_name, [msg])
             return Result.fail([msg])
 
-    def get_role_bindings(self, role_name: str) -> List[RoleBindingDTO]:
+    def get_role_bindings(self, role_name: str) -> Result[List[RoleBindingDTO]]:
         """Get all bindings for a role"""
-        return self.binding_repo.find_by_role(role_name)
+        try:
+            bindings = self.binding_repo.find_by_role(role_name)
+            return Result.ok(bindings)
+        except Exception as e:
+            return Result.fail([f"Error retrieving role bindings: {str(e)}"])
 
-    def get_grantee_roles(self, grantee_name: str) -> List[RoleBindingDTO]:
+    def get_grantee_roles(self, grantee_name: str) -> Result[List[RoleBindingDTO]]:
         """Get all roles assigned to a grantee"""
-        return self.binding_repo.find_by_grantee(grantee_name)
+        try:
+            bindings = self.binding_repo.find_by_grantee(grantee_name)
+            return Result.ok(bindings)
+        except Exception as e:
+            return Result.fail([f"Error retrieving grantee roles: {str(e)}"])
 
-    def get_all_role_bindings(self) -> List[RoleBindingDTO]:
+    def get_all_role_bindings(self) -> Result[List[RoleBindingDTO]]:
         """Get all role bindings"""
-        return self.binding_repo.find_all()
+        try:
+            bindings = self.binding_repo.find_all()
+            return Result.ok(bindings)
+        except Exception as e:
+            return Result.fail([f"Error retrieving role bindings: {str(e)}"])
 
     # ============================================================================
     # UTILITY

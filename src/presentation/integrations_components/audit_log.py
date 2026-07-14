@@ -1,6 +1,7 @@
 """Integration audit and logging tab component"""
 
 import logging
+from datetime import datetime, timedelta
 from typing import Any, Dict
 
 import streamlit as st
@@ -40,10 +41,17 @@ class AuditLogTab(StreamlitComponent):
             event_type = st.selectbox(
                 "Event Type",
                 options=["All", "Credential accessed", "Integration called", "Token rotated", "Configuration changed"],
-                label_visibility="collapsed"
+                label_visibility="collapsed",
+                key="audit_event_type_select"
             )
 
-            date_range = st.date_input("Date Range", value=(None, None))
+            end_date = datetime.now().date()
+            start_date = end_date - timedelta(days=30)
+            date_range = st.date_input(
+                "Date Range",
+                value=(start_date, end_date),
+                key="audit_date_range_input"
+            )
 
             st.write("**Summary**")
             st.metric("Total Events", "847", help="Total audit events")
