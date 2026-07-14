@@ -135,8 +135,16 @@ class SetupWizardComponent(StreamlitComponent):
                 else:
                     st.markdown("Click below to create database and schema:")
                     if st.button("Create Database & Schema", key="wizard_create_db", width="stretch"):
-                        st.success("Database and schema created!")
-                        st.rerun()
+                        try:
+                            setup_service = self.container.get('setup_service')
+                            success, message = setup_service.create_database_and_schema()
+                            if success:
+                                st.success(f"✅ {message}")
+                                st.rerun()
+                            else:
+                                st.error(f"❌ {message}")
+                        except Exception as e:
+                            st.error(f"❌ Error creating database: {str(e)}")
 
                 if st.session_state.setup_step == 2:
                     col1, col2 = st.columns(2)
@@ -158,8 +166,16 @@ class SetupWizardComponent(StreamlitComponent):
                 else:
                     st.markdown("Click below to create control tables:")
                     if st.button("Create Control Tables", key="wizard_create_tables", width="stretch"):
-                        st.success("Control tables created!")
-                        st.rerun()
+                        try:
+                            setup_service = self.container.get('setup_service')
+                            success, message = setup_service.create_control_tables()
+                            if success:
+                                st.success(f"✅ {message}")
+                                st.rerun()
+                            else:
+                                st.error(f"❌ {message}")
+                        except Exception as e:
+                            st.error(f"❌ Error creating control tables: {str(e)}")
 
                 if st.session_state.setup_step == 3:
                     col1, col2 = st.columns(2)
@@ -180,20 +196,35 @@ class SetupWizardComponent(StreamlitComponent):
 
                 col1, col2 = st.columns(2)
                 with col1:
-                    st.markdown("**Account Metadata Access**")
-                    if status['stage_4'].get('account_metadata'):
-                        st.success("✅ Linked!")
+                    st.markdown("**Grant Permissions**")
+                    if status['stage_4'].get('account_metadata') and status['stage_4'].get('governance_admin'):
+                        st.success("✅ All permissions granted!")
                     else:
-                        if st.button("🔗 Link Account Metadata", key="wizard_link_metadata", width="stretch"):
-                            st.success("✅ Permission request sent!")
+                        if st.button("🔐 Grant Permissions", key="wizard_grant_perms", width="stretch"):
+                            try:
+                                setup_service = self.container.get('setup_service')
+                                success, message = setup_service.grant_permissions()
+                                if success:
+                                    st.success(f"✅ {message}")
+                                    st.rerun()
+                                else:
+                                    st.error(f"❌ {message}")
+                            except Exception as e:
+                                st.error(f"❌ Error granting permissions: {str(e)}")
 
                 with col2:
-                    st.markdown("**Governance Admin Role**")
-                    if status['stage_4'].get('governance_admin'):
-                        st.success("✅ Linked!")
-                    else:
-                        if st.button("🔗 Link Governance Admin Role", key="wizard_link_admin", width="stretch"):
-                            st.success("✅ Permission request sent!")
+                    st.markdown("**Verify Access**")
+                    if st.button("🔍 Verify Permissions", key="wizard_verify_perms", width="stretch"):
+                        try:
+                            setup_service = self.container.get('setup_service')
+                            perm_status = setup_service._check_permissions()
+                            if perm_status['complete']:
+                                st.success("✅ Permissions verified!")
+                                st.rerun()
+                            else:
+                                st.error(f"❌ {perm_status['message']}")
+                        except Exception as e:
+                            st.error(f"❌ Error checking permissions: {str(e)}")
 
                 if st.session_state.setup_step == 4:
                     col1, col2 = st.columns(2)

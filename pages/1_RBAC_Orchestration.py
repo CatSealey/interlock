@@ -22,7 +22,6 @@ from src.presentation.rbac_components import (
     ReconciliationDriftTab,
     RoleMutationStudioTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 from src.utils.tab_visibility_helper import create_visible_tabs
 from src.utils.guide_renderer import render_guide_sidebar
 
@@ -38,8 +37,6 @@ st.title("👤 RBAC Orchestration")
 st.caption("Complete Role-Based Access Control Lifecycle Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Guide toggle button
 if st.button("📖 Guide", width="content", key="guide_btn"):

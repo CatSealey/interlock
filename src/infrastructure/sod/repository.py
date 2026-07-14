@@ -1,19 +1,16 @@
 """SoD Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.base_repository import BaseRepository
-from src.domain.contracts.sod import (
-    SoDConstraintDTO,
-    SoDViolationDTO,
-)
-from src.infrastructure.persistence.streamlit_state_store import StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class SoDConstraintRepositoryImpl(BaseRepository[SoDConstraintDTO]):
-    """SoD Constraint Repository using Streamlit session state"""
+class SoDConstraintRepositoryImpl(GenericSnowflakeRepository[SoDConstraintDTO]):
+    """SoD Constraint Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "sod_constraints")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "SOD_CONFLICT_RULES")
 
     def _to_dict(self, entity: SoDConstraintDTO) -> Dict[str, Any]:
         """Convert constraint DTO to dictionary"""
@@ -51,11 +48,11 @@ class SoDConstraintRepositoryImpl(BaseRepository[SoDConstraintDTO]):
         return [c for c in all_constraints if c.severity == severity]
 
 
-class SoDViolationRepositoryImpl(BaseRepository[SoDViolationDTO]):
-    """SoD Violation Repository using Streamlit session state"""
+class SoDViolationRepositoryImpl(GenericSnowflakeRepository[SoDViolationDTO]):
+    """SoD Violation Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "sod_violations")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "SOD_EXCEPTIONS")
 
     def _to_dict(self, entity: SoDViolationDTO) -> Dict[str, Any]:
         """Convert violation DTO to dictionary"""

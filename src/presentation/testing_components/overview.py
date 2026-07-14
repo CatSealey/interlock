@@ -5,6 +5,8 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.infrastructure.snowflake.snowflake_client import get_snowflake_connection
+from src.utils.environment_detector import get_environment_detector
 
 logger = logging.getLogger(__name__)
 
@@ -19,13 +21,21 @@ class OverviewTab(StreamlitComponent):
         """Render the Overview tab"""
         st.subheader("Testing Environment")
 
+        # Check actual Snowflake connection (cached)
+        client = get_snowflake_connection()
+        is_connected = client.is_configured()
+        detector = get_environment_detector()
+
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            st.metric("🎭 Mock Mode", "Enabled", help="Testing with synthetic data")
+            connection_name = client.get_connection_name()
+            st.metric("🔗 Connection", connection_name, help=f"User: {client.user or 'Unknown'}")
 
         with col2:
-            st.metric("🔐 Snowflake", "Not Connected", help="Using mock repositories")
+            status = "✅ Connected" if is_connected else "❌ Not Connected"
+            account = client.account or "Unknown"
+            st.metric("🔐 Snowflake", status, help=f"Account: {account}")
 
         with col3:
             st.metric("✅ Services Ready", 11, help="All domain services available")
@@ -33,20 +43,22 @@ class OverviewTab(StreamlitComponent):
         st.divider()
 
         st.markdown("""
-        ### What is the Testing Dashboard?
+        ### Local Development Dashboard
 
-        This dashboard provides a **mock testing environment** for developing and testing
-        InterLock features without requiring a live Snowflake connection.
+        This dashboard is only visible when running locally with a personal development connection.
 
-        **Use Cases:**
-        - 🎭 Generate mock data for testing
-        - 🧪 Test individual features with synthetic data
-        - 📊 Validate business logic without live database
-        - 🏗️ Verify architecture and service registration
+        **Current Mode:**
+        - 🔗 Using real Snowflake connection
+        - 📊 Working with actual database tables
+        - 🧪 Test features with real data
 
-        **Key Features:**
-        - Mock repositories store data in Streamlit session state
-        - All domain services are fully functional
-        - Create, read, update operations work with mock data
-        - Perfect for CI/CD testing and development
+        **Available Tools:**
+        - **Overview** — Current connection and service status
+        - **Feature Test** — Test individual features
+        - **Architecture** — Verify service registration and dependencies
+
+        **Important:**
+        - This dashboard is NOT available in deployed apps (INTERLOCK_DEV or INTERLOCK)
+        - Make sure your Snowflake connection is configured in ~/.snowflake/config.toml
+        - Set SNOWFLAKE_PASSWORD environment variable: `export SNOWFLAKE_PASSWORD="your_password"`
         """)

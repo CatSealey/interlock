@@ -1,7 +1,8 @@
 """Data Governance Repositories - Data persistence implementations"""
 
 from typing import Any, Dict, List
-from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 from src.domain.contracts.data_governance import (
     AssetRepository,
     LineageRepository,
@@ -16,11 +17,11 @@ from src.domain.data_governance.models import (
 )
 
 
-class AssetRepositoryImpl(BaseRepository, AssetRepository):
+class AssetRepositoryImpl(GenericSnowflakeRepository, AssetRepository):
     """Repository for storing and retrieving data assets"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "DATA_GOVERNANCE_ASSETS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "DATA_ASSETS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert asset to dict"""
@@ -35,11 +36,11 @@ class AssetRepositoryImpl(BaseRepository, AssetRepository):
         return entity.asset_id
 
 
-class LineageRepositoryImpl(BaseRepository, LineageRepository):
+class LineageRepositoryImpl(GenericSnowflakeRepository, LineageRepository):
     """Repository for storing and retrieving data lineage flows"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "DATA_GOVERNANCE_LINEAGE")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "DATA_LINEAGE")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert lineage to dict"""
@@ -68,11 +69,11 @@ class LineageRepositoryImpl(BaseRepository, LineageRepository):
         return [l for l in all_lineages if l.target_asset_id == target_asset_id]
 
 
-class ClassificationRepositoryImpl(BaseRepository, ClassificationRepository):
+class ClassificationRepositoryImpl(GenericSnowflakeRepository, ClassificationRepository):
     """Repository for storing and retrieving classifications"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "DATA_GOVERNANCE_CLASSIFICATIONS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "DATA_CLASSIFICATIONS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert classification to dict"""
@@ -87,11 +88,11 @@ class ClassificationRepositoryImpl(BaseRepository, ClassificationRepository):
         return entity.classification_id
 
 
-class QualityMetricRepositoryImpl(BaseRepository, QualityMetricRepository):
+class QualityMetricRepositoryImpl(GenericSnowflakeRepository, QualityMetricRepository):
     """Repository for storing and retrieving quality metrics"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "DATA_GOVERNANCE_QUALITY_METRICS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "DATA_QUALITY_METRICS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
         """Convert metric to dict"""

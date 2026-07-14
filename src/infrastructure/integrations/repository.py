@@ -1,19 +1,16 @@
 """Integrations Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.base_repository import BaseRepository
-from src.domain.contracts.integrations import (
-    IntegrationDTO,
-    IntegrationLogDTO,
-)
-from src.infrastructure.persistence.streamlit_state_store import StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.domain.contracts.integrations import IntegrationDTO, IntegrationLogDTO
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class IntegrationRepositoryImpl(BaseRepository[IntegrationDTO]):
-    """Integration Repository using Streamlit session state"""
+class IntegrationRepositoryImpl(GenericSnowflakeRepository[IntegrationDTO]):
+    """Integration Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "integrations")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "INTEGRATIONS")
 
     def _to_dict(self, entity: IntegrationDTO) -> Dict[str, Any]:
         """Convert integration DTO to dictionary"""
@@ -49,11 +46,11 @@ class IntegrationRepositoryImpl(BaseRepository[IntegrationDTO]):
         return [i for i in all_integrations if i.integration_type == integration_type]
 
 
-class IntegrationLogRepositoryImpl(BaseRepository[IntegrationLogDTO]):
-    """Integration Log Repository using Streamlit session state"""
+class IntegrationLogRepositoryImpl(GenericSnowflakeRepository[IntegrationLogDTO]):
+    """Integration Log Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "integration_logs")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "INTEGRATION_LOGS")
 
     def _to_dict(self, entity: IntegrationLogDTO) -> Dict[str, Any]:
         """Convert log DTO to dictionary"""

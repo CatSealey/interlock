@@ -24,7 +24,6 @@ from src.presentation.user_management_components import (
     UserOffboardingTab,
     UserProvisioningTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -38,8 +37,6 @@ st.title("👥 User Management")
 st.caption("Complete User Lifecycle & Identity Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

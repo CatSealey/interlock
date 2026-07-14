@@ -22,7 +22,6 @@ from src.presentation.health_checks_components import (
     PrivilegeFootprintTab,
     ResourceAuditorTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -36,8 +35,6 @@ st.title("🏥 Health Checks")
 st.caption("Continuous Posture Auditing & Configuration Health Monitoring")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

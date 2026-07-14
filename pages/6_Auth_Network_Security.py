@@ -21,7 +21,6 @@ from src.presentation.auth_network_components import (
     ComplianceTab,
     NetworkPoliciesTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +44,6 @@ st.title("🔐 Authentication & Network Security Policies")
 st.caption("Composable Security Controls for Enterprise Access Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

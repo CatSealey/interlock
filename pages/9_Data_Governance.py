@@ -15,7 +15,6 @@ from src.presentation.data_governance_components import (
     QualityMetricsTab,
     SensitivityLabelsTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -39,8 +38,6 @@ st.title("📊 Data Governance")
 st.caption("Manage data assets, track lineage, classify sensitivity, and monitor quality")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

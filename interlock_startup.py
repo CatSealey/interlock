@@ -14,7 +14,7 @@ Call this at the very top of interlock.py before anything else.
 import streamlit as st
 import logging
 from pathlib import Path
-from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.snowflake.snowflake_client import get_snowflake_connection
 from src.infrastructure.initialization import AutoInitializer
 
 logger = logging.getLogger(__name__)
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 def check_credentials_configured() -> bool:
     """Check if Snowflake credentials are configured."""
-    client = SnowflakeClient()
+    client = get_snowflake_connection()
     configured = client.is_configured()
 
     if not configured:
@@ -66,7 +66,7 @@ def check_credentials_configured() -> bool:
 def execute_setup_script() -> bool:
     """Execute setup_script.sql to initialize control layer tables and procedures."""
     try:
-        client = SnowflakeClient()
+        client = get_snowflake_connection()
         setup_script_path = Path(__file__).parent / "setup_script.sql"
 
         if not setup_script_path.exists():
@@ -101,7 +101,7 @@ def initialize_database() -> bool:
     if "db_initialized" in st.session_state:
         return st.session_state.db_initialized
 
-    client = SnowflakeClient()
+    client = get_snowflake_connection()
 
     # Test connection
     success, message = client.test_connection()

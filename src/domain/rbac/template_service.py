@@ -40,9 +40,11 @@ class TemplateService:
         """Validate template before deployment"""
         errors = template.validate()
 
-        # Check for naming conflicts with existing roles
-        existing_roles = self.role_repo.find_all()
-        existing_names = {r.role_name for r in existing_roles}
+        # Check for naming conflicts with existing roles in Snowflake (not metadata)
+        if self.executor:
+            existing_names = set(self.executor.get_actual_snowflake_roles())
+        else:
+            existing_names = set()
 
         for role in template.roles:
             if role.name in existing_names:
@@ -64,25 +66,11 @@ class TemplateService:
                     self.audit.log_failure("DEPLOY_TEMPLATE", template.name, validation_errors)
                 return Result.fail(validation_errors)
 
-            # Step 2: Create all roles
+            # Step 2: Create all roles in Snowflake
             created_roles = []
             for template_role in template.roles:
                 try:
-                    role_dto = RoleDefinitionDTO(
-                        role_name=template_role.name,
-                        role_scope=template_role.scope,
-                        database_name=template_role.database_name,
-                        schema_name=template_role.schema_name,
-                        business_owner=template_role.business_owner,
-                        is_bespoke=template_role.is_bespoke,
-                        is_enabled=True,
-                    )
-
-                    # Persist to control layer
-                    saved = self.role_repo.save(role_dto)
-                    created_roles.append(saved.role_name)
-
-                    # Execute in Snowflake (if available)
+                    # Create in Snowflake directly
                     if self.executor:
                         success = self.executor.create_account_role(
                             role_name=template_role.name,
@@ -92,6 +80,9 @@ class TemplateService:
                             raise TemplateDeploymentError(
                                 f"Failed to create role in Snowflake: {template_role.name}"
                             )
+                        created_roles.append(template_role.name)
+                    else:
+                        raise TemplateDeploymentError("No Snowflake executor available")
 
                 except Exception as e:
                     msg = f"Failed to create role {template_role.name}: {str(e)}"
@@ -101,40 +92,25 @@ class TemplateService:
 
             # Step 3: Apply all grants and update role hierarchies
             applied_grants = []
+
+            # Get actual roles from Snowflake (not metadata table)
+            if self.executor:
+                snowflake_roles = set(self.executor.get_actual_snowflake_roles())
+            else:
+                snowflake_roles = set()
+
             for grant in template.grants:
                 try:
-                    # Verify roles exist
-                    parent = self.role_repo.find_by_name(grant.parent_role_name)
-                    child = self.role_repo.find_by_name(grant.child_role_name)
+                    # Verify roles exist in Snowflake
+                    parent_exists = grant.parent_role_name in snowflake_roles
+                    child_exists = grant.child_role_name in snowflake_roles
 
-                    if not parent or not child:
+                    if not parent_exists or not child_exists:
                         raise TemplateDeploymentError(
                             f"Cannot apply grant: parent or child role not found"
                         )
 
-                    # Create updated child role with parent relationship
-                    updated_child = RoleDefinitionDTO(
-                        role_name=child.role_name,
-                        role_scope=child.role_scope,
-                        access_level=child.access_level,
-                        database_name=child.database_name,
-                        schema_name=child.schema_name,
-                        parent_role_name=grant.parent_role_name,
-                        is_bespoke=child.is_bespoke,
-                        is_enabled=child.is_enabled,
-                        business_owner=child.business_owner,
-                    )
-                    print(f"  Saving {grant.child_role_name} with parent={grant.parent_role_name}")
-                    saved_role = self.role_repo.save(updated_child)
-                    # Debug: Verify parent_role_name was persisted
-                    retrieved = self.role_repo.find_by_name(saved_role.role_name)
-                    if retrieved:
-                        print(f"    Verified: {retrieved.role_name} now has parent={retrieved.parent_role_name}")
-                        if retrieved.parent_role_name != grant.parent_role_name:
-                            print(f"    ⚠️  ERROR: parent_role_name mismatch!")
-                            print(f"       Expected: {grant.parent_role_name}, Got: {retrieved.parent_role_name}")
-
-                    # Execute in Snowflake (if available)
+                    # Apply grant in Snowflake
                     if self.executor:
                         success = self.executor.grant_role_to_role(
                             parent_role=grant.parent_role_name,
@@ -153,11 +129,6 @@ class TemplateService:
                         self.audit.log_failure("DEPLOY_TEMPLATE_GRANT", template.name, [msg])
                     return Result.fail([msg])
 
-            # Step 4: Verify final state
-            print(f"\n✅ Final role hierarchy after deployment:")
-            all_final_roles = self.role_repo.find_all()
-            for role in all_final_roles:
-                print(f"  {role.role_name}: parent={role.parent_role_name}")
 
             # Step 5: Audit success
             if self.audit:

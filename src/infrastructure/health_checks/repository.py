@@ -7,14 +7,15 @@ from src.domain.contracts.health_checks import (
     HealthScanDefinitionDTO,
     ViolationDTO,
 )
-from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class HealthScanRepositoryImpl(BaseRepository[HealthScanDefinitionDTO], HealthScanRepository):
+class HealthScanRepositoryImpl(GenericSnowflakeRepository[HealthScanDefinitionDTO], HealthScanRepository):
     """Repository for storing and retrieving health scan definitions"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "HEALTH_CHECKS_SCAN_DEFINITIONS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "HEALTH_SCAN_DEFINITIONS")
 
     def _to_dict(self, entity: HealthScanDefinitionDTO) -> Dict[str, Any]:
         """Convert scan to dict"""
@@ -43,11 +44,11 @@ class HealthScanRepositoryImpl(BaseRepository[HealthScanDefinitionDTO], HealthSc
         return [scan for scan in all_scans if scan.is_active]
 
 
-class ViolationRepositoryImpl(BaseRepository[ViolationDTO], ViolationRepository):
+class ViolationRepositoryImpl(GenericSnowflakeRepository[ViolationDTO], ViolationRepository):
     """Repository for storing and retrieving violations"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "HEALTH_CHECKS_VIOLATIONS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "HEALTH_CHECK_VIOLATIONS")
 
     def _to_dict(self, entity: ViolationDTO) -> Dict[str, Any]:
         """Convert violation to dict"""

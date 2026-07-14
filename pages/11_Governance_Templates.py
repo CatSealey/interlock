@@ -22,7 +22,6 @@ from src.presentation.governance_templates_components import (
     TemplateLibraryTab,
     TrainingTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -46,8 +45,6 @@ st.title("📚 Governance Templates & Compliance Documentation")
 st.caption("Comprehensive template library, sector-specific guidance, compliance documentation, and audit trails")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

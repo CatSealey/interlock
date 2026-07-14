@@ -10,14 +10,15 @@ from src.domain.contracts.templates import (
     ComplianceDocumentRepository,
     AuditRepository,
 )
-from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class TemplateRepositoryImpl(BaseRepository[TemplateDTO], TemplateRepository):
+class TemplateRepositoryImpl(GenericSnowflakeRepository[TemplateDTO], TemplateRepository):
     """Repository for storing and retrieving governance templates"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "TEMPLATES_GOVERNANCE_TEMPLATES")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "GOVERNANCE_TEMPLATES")
 
     def _to_dict(self, entity: TemplateDTO) -> Dict[str, Any]:
         """Convert template to dict"""
@@ -51,11 +52,11 @@ class TemplateRepositoryImpl(BaseRepository[TemplateDTO], TemplateRepository):
         return [t for t in all_templates if t.is_active]
 
 
-class ComplianceDocumentRepositoryImpl(BaseRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
+class ComplianceDocumentRepositoryImpl(GenericSnowflakeRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
     """Repository for storing and retrieving compliance documents"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "TEMPLATES_COMPLIANCE_DOCUMENTS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "COMPLIANCE_DOCUMENTS")
 
     def _to_dict(self, entity: ComplianceDocumentDTO) -> Dict[str, Any]:
         """Convert document to dict"""
@@ -97,11 +98,11 @@ class ComplianceDocumentRepositoryImpl(BaseRepository[ComplianceDocumentDTO], Co
         return True
 
 
-class AuditRepositoryImpl(BaseRepository[AuditTrailDTO], AuditRepository):
+class AuditRepositoryImpl(GenericSnowflakeRepository[AuditTrailDTO], AuditRepository):
     """Repository for storing and retrieving audit trail entries"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "TEMPLATES_AUDIT_TRAIL")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "AUDIT_TRAIL")
 
     def _to_dict(self, entity: AuditTrailDTO) -> Dict[str, Any]:
         """Convert entry to dict"""

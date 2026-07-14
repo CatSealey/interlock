@@ -1,19 +1,16 @@
 """User Management Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.base_repository import BaseRepository
-from src.domain.contracts.user import (
-    UserDTO,
-    AuthPolicyDTO,
-)
-from src.infrastructure.persistence.streamlit_state_store import StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.domain.contracts.user import UserDTO, AuthPolicyDTO
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class UserRepositoryImpl(BaseRepository[UserDTO]):
-    """User Repository using Streamlit session state"""
+class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
+    """User Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "users")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "USER_PROFILES")
 
     def _to_dict(self, entity: UserDTO) -> Dict[str, Any]:
         """Convert user DTO to dictionary"""
@@ -51,11 +48,11 @@ class UserRepositoryImpl(BaseRepository[UserDTO]):
         return [u for u in all_users if u.user_type == user_type]
 
 
-class AuthPolicyRepositoryImpl(BaseRepository[AuthPolicyDTO]):
-    """Authentication Policy Repository using Streamlit session state"""
+class AuthPolicyRepositoryImpl(GenericSnowflakeRepository[AuthPolicyDTO]):
+    """Authentication Policy Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "auth_policies")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "AUTH_POLICIES")
 
     def _to_dict(self, entity: AuthPolicyDTO) -> Dict[str, Any]:
         """Convert policy DTO to dictionary"""

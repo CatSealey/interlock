@@ -3,14 +3,15 @@
 from typing import Any, Dict, List, Optional
 from src.domain.contracts.migration import MigrationRepository
 from src.domain.migration.models import MigrationPlan, AssessmentResult
-from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class PlanRepositoryImpl(BaseRepository[MigrationPlan], MigrationRepository):
+class PlanRepositoryImpl(GenericSnowflakeRepository[MigrationPlan], MigrationRepository):
     """Repository for storing and retrieving migration plans"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "MIGRATION_PLANS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "MIGRATION_PLANS")
 
     def _to_dict(self, entity: MigrationPlan) -> Dict[str, Any]:
         """Convert plan to dict"""
@@ -60,11 +61,11 @@ class PlanRepositoryImpl(BaseRepository[MigrationPlan], MigrationRepository):
         return [p for p in plans if p.status.value == status]
 
 
-class AssessmentRepositoryImpl(BaseRepository[AssessmentResult], MigrationRepository):
+class AssessmentRepositoryImpl(GenericSnowflakeRepository[AssessmentResult], MigrationRepository):
     """Repository for storing and retrieving assessments"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "MIGRATION_ASSESSMENTS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "MIGRATION_ASSESSMENTS")
 
     def _to_dict(self, entity: AssessmentResult) -> Dict[str, Any]:
         """Convert assessment to dict"""

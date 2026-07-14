@@ -4,14 +4,15 @@ from typing import Any, Dict, List
 from src.domain.contracts.monitoring import (
     MonitoringRepository, MetricDTO, AlertDTO, AnomalyDTO
 )
-from src.infrastructure.persistence.base_repository import BaseRepository, StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class MetricRepositoryImpl(BaseRepository[MetricDTO], MonitoringRepository):
+class MetricRepositoryImpl(GenericSnowflakeRepository[MetricDTO], MonitoringRepository):
     """Repository for storing and retrieving monitoring metrics"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "MONITORING_METRICS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "MONITORING_METRICS")
 
     def _to_dict(self, entity: MetricDTO) -> Dict[str, Any]:
         """Convert metric to dict"""
@@ -62,11 +63,11 @@ class MetricRepositoryImpl(BaseRepository[MetricDTO], MonitoringRepository):
         return unhealthy
 
 
-class AlertRepositoryImpl(BaseRepository[AlertDTO], MonitoringRepository):
+class AlertRepositoryImpl(GenericSnowflakeRepository[AlertDTO], MonitoringRepository):
     """Repository for storing and retrieving monitoring alerts"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "MONITORING_ALERTS")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "MONITORING_ALERTS")
 
     def _to_dict(self, entity: AlertDTO) -> Dict[str, Any]:
         """Convert alert to dict"""
@@ -133,11 +134,11 @@ class AlertRepositoryImpl(BaseRepository[AlertDTO], MonitoringRepository):
         return counts
 
 
-class AnomalyRepositoryImpl(BaseRepository[AnomalyDTO], MonitoringRepository):
+class AnomalyRepositoryImpl(GenericSnowflakeRepository[AnomalyDTO], MonitoringRepository):
     """Repository for storing and retrieving anomalies"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "MONITORING_ANOMALIES")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "MONITORING_ANOMALIES")
 
     def _to_dict(self, entity: AnomalyDTO) -> Dict[str, Any]:
         """Convert anomaly to dict"""

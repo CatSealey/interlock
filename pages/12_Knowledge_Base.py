@@ -13,7 +13,6 @@ from src.presentation.knowledge_base_components import (
     InfoTab,
     SearchTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +36,6 @@ st.title("📚 Knowledge Base")
 st.caption("Browse governance documentation, policies, and best practices for the InterLock platform")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

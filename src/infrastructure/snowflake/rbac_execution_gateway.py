@@ -13,7 +13,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
     """Execute RBAC operations against Snowflake"""
 
     SYSTEM_ROLES = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'}
-    PROTECTED_ROLES = SYSTEM_ROLES | {'ANALYST', 'ENGINEER', 'READER'}
+    PROTECTED_ROLES = SYSTEM_ROLES
 
     def __init__(self, session: SnowflakeClient, role_repo: RoleRepository):
         """Initialize with Snowflake session and role repository for validation"""
@@ -206,11 +206,21 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         """Query Snowflake for actual roles (used for drift detection)"""
         try:
             sql = "SHOW ROLES"
-            result = self.session.execute(sql)
-            if result:
-                # Result is a list of rows; extract role names
-                return [row[0] for row in result if isinstance(row, (list, tuple))]
-            return []
+            cursor, error = self.session.execute(sql)
+
+            if error:
+                print(f"❌ Failed to fetch roles: {error}")
+                return []
+
+            roles = []
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    # row is a Row object (dict-like)
+                    role_name = row.get('name') or row.get('NAME')
+                    if role_name:
+                        roles.append(str(role_name))
+            return roles
         except Exception as e:
             print(f"❌ Failed to fetch roles from Snowflake: {str(e)}")
             return []
@@ -219,18 +229,25 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         """Query Snowflake for actual role grants (parent → [children])"""
         try:
             sql = "SHOW GRANTS ON ROLE"
-            result = self.session.execute(sql)
-            hierarchy = {}
+            cursor, error = self.session.execute(sql)
 
-            if result:
-                for row in result:
-                    # Ensure row is a list/tuple before accessing elements
-                    if isinstance(row, (list, tuple)) and len(row) >= 3:
-                        granted_to = row[2]  # Who this role was granted to
-                        if granted_to not in hierarchy:
-                            hierarchy[granted_to] = []
-                        # row[0] is the role that was granted
-                        hierarchy[granted_to].append(row[0])
+            if error:
+                print(f"❌ Failed to fetch role hierarchy: {error}")
+                return {}
+
+            hierarchy = {}
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    # row is a Row object (dict-like)
+                    granted_role = row.get('granted_on') or row.get('GRANTED_ON')
+                    grantee = row.get('grantee_name') or row.get('GRANTEE_NAME')
+
+                    if granted_role and grantee:
+                        if grantee not in hierarchy:
+                            hierarchy[grantee] = []
+                        if str(granted_role) not in hierarchy[grantee]:
+                            hierarchy[grantee].append(str(granted_role))
 
             return hierarchy
         except Exception as e:

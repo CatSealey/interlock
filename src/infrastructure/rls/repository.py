@@ -1,19 +1,16 @@
 """RLS Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.base_repository import BaseRepository
-from src.domain.contracts.rls import (
-    RLSPolicyDTO,
-    RLSAssignmentDTO,
-)
-from src.infrastructure.persistence.streamlit_state_store import StateStore
+from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
 
 
-class RLSPolicyRepositoryImpl(BaseRepository[RLSPolicyDTO]):
-    """RLS Policy Repository using Streamlit session state"""
+class RLSPolicyRepositoryImpl(GenericSnowflakeRepository[RLSPolicyDTO]):
+    """RLS Policy Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "rls_policies")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "RLS_POLICY_DEFINITIONS")
 
     def _to_dict(self, entity: RLSPolicyDTO) -> Dict[str, Any]:
         """Convert policy DTO to dictionary"""
@@ -53,11 +50,11 @@ class RLSPolicyRepositoryImpl(BaseRepository[RLSPolicyDTO]):
         return [p for p in all_policies if p.table_name == table_name]
 
 
-class RLSAssignmentRepositoryImpl(BaseRepository[RLSAssignmentDTO]):
-    """RLS Assignment Repository using Streamlit session state"""
+class RLSAssignmentRepositoryImpl(GenericSnowflakeRepository[RLSAssignmentDTO]):
+    """RLS Assignment Repository using Snowflake"""
 
-    def __init__(self, state_store: StateStore) -> None:
-        super().__init__(state_store, "rls_assignments")
+    def __init__(self, client: SnowflakeClient) -> None:
+        super().__init__(client, "RLS_ASSIGNMENTS")
 
     def _to_dict(self, entity: RLSAssignmentDTO) -> Dict[str, Any]:
         """Convert assignment DTO to dictionary"""

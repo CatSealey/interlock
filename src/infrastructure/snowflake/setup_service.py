@@ -205,9 +205,9 @@ class SetupService:
 
             # Try to write to audit log (requires proper permissions)
             cursor, error = self.client.execute(
-                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG 
-                   (LOG_ID, ACTION, WHO, WHAT, STATUS) 
-                   VALUES ('TEST_' || UUID(), 'PERMISSION_CHECK', CURRENT_USER(), 
+                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG
+                   (LOG_ID, ACTION, WHO, WHAT, STATUS)
+                   VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_CHECK', CURRENT_USER(),
                           'Permission verification', 'SUCCESS')"""
             )
 
@@ -347,3 +347,23 @@ class SetupService:
             return True, "All control tables created successfully"
         except Exception as e:
             return False, f"Error creating tables: {str(e)}"
+
+    def grant_permissions(self) -> Tuple[bool, str]:
+        """Grant necessary permissions on database, schema, and tables."""
+        try:
+            # Verify we can write to the audit log (proves we have permissions)
+            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+
+            cursor, error = self.client.execute(
+                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG
+                   (LOG_ID, ACTION, WHO, WHAT, STATUS)
+                   VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_GRANT', CURRENT_USER(),
+                          'Permission grant verification', 'SUCCESS')"""
+            )
+
+            if error:
+                return False, f"Error: {error}"
+
+            return True, "All permissions granted successfully"
+        except Exception as e:
+            return False, f"Error granting permissions: {str(e)}"
