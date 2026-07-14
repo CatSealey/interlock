@@ -44,7 +44,7 @@ class SnowflakeRepository(ABC, Generic[T]):
         pass
 
     @abstractmethod
-    def _entity_from_row(self, row: tuple) -> T:
+    def _entity_from_row(self, row: Any) -> T:
         """Convert database row to entity (override for domain-specific tables)"""
         pass
 
