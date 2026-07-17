@@ -57,18 +57,26 @@ class RBACValidator(RoleValidator):
             # If no repository available, skip hierarchy validation
             return errors
 
+        # Case-insensitive names for standard system roles
+        p_name = parent_role.upper()
+        c_name = child_role.upper()
+        
+        # Standard system roles are always considered "found"
+        is_system_role = p_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN"]
+
         # Check if parent role exists
-        parent = self.role_repo.find_by_name(parent_role)
-        if not parent:
-            errors.append(f"Parent role not found: {parent_role}")
+        if not is_system_role:
+            parent = self.role_repo.find_by_name(p_name)
+            if not parent:
+                errors.append(f"Parent role not found: {parent_role}")
 
         # Check if child role exists
-        child = self.role_repo.find_by_name(child_role)
+        child = self.role_repo.find_by_name(c_name)
         if not child:
             errors.append(f"Child role not found: {child_role}")
 
         # Check for circular dependency
-        if self._would_create_cycle(parent_role, child_role):
+        if not is_system_role and self._would_create_cycle(p_name, c_name):
             errors.append(f"Circular dependency detected: {parent_role} → {child_role} creates a cycle")
 
         return errors

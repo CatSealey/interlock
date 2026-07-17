@@ -23,16 +23,59 @@ class HierarchyDiagramTab(StreamlitComponent):
         st.markdown("#### 🌳 Role Explorer & Control Hub")
         st.caption("Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.")
 
+        # Source Selection Toggle
+        with st.sidebar:
+            st.divider()
+            st.markdown("### 🔍 Discovery Mode")
+            discovery_mode = st.radio(
+                "Role Source",
+                options=["InterLock Control Table", "Live Snowflake Environment"],
+                index=0,
+                help="Choose whether to view roles managed by InterLock or every role currently in Snowflake."
+            )
+            rbac_source = "CONTROL" if discovery_mode == "InterLock Control Table" else "SNOWFLAKE"
+            
+            if st.button("🔄 Force Refresh Visual Explorer", use_container_width=True):
+                st.session_state["refresh_container"] = True
+                st.rerun()
+
         rbac_service = self.container.get("rbac_service")
         hierarchy_service = self.container.get("hierarchy_visualization_service")
 
-        all_roles_result = rbac_service.get_all_roles()
-        if not all_roles_result.is_success() or not all_roles_result.value:
-            st.info("No roles created yet. Create roles in the Lifecycle Provisioning tab to visualize them.")
-            return
-
-        all_roles = all_roles_result.value
-        tree_nodes = hierarchy_service.build_hierarchy_tree()
+        # Fetch Data based on source
+        all_roles = []
+        if rbac_source == "SNOWFLAKE":
+            # Using the new Live Discovery logic
+            try:
+                tree_nodes = hierarchy_service.build_hierarchy_tree(rbac_source="SNOWFLAKE")
+            except TypeError:
+                # Fallback for when st.session_state holds an old version of the service instance
+                tree_nodes = hierarchy_service.build_hierarchy_tree()
+                st.warning("🔄 Service update detected. Please restart the app or clear browser cache if Discovery Mode is not working.")
+            
+            # For the filter dropdown, we need the names
+            all_role_names = []
+            def collect_names(node):
+                all_role_names.append(node.role_name)
+                for c in node.children: collect_names(c)
+            for n in tree_nodes: collect_names(n)
+            role_names = sorted(list(set(all_role_names)))
+            
+            # Fetch managed roles for color coding
+            managed_result = rbac_service.get_all_roles()
+            if managed_result.is_success():
+                all_roles = managed_result.value or []
+        else:
+            all_roles_result = rbac_service.get_all_roles()
+            if not all_roles_result.is_success() or not all_roles_result.value:
+                st.info("No roles created yet. Create roles in the Lifecycle Provisioning tab to visualize them.")
+                return
+            all_roles = all_roles_result.value
+            role_names = [r.role_name for r in all_roles]
+            try:
+                tree_nodes = hierarchy_service.build_hierarchy_tree(rbac_source="CONTROL")
+            except TypeError:
+                tree_nodes = hierarchy_service.build_hierarchy_tree()
 
         if not tree_nodes:
             st.warning("No hierarchy structure found. Create roles with parent-child relationships.")
@@ -54,11 +97,28 @@ class HierarchyDiagramTab(StreamlitComponent):
         reconciliation_service = self.container.get("reconciliation_service")
         drift_data = reconciliation_service.check_drift()
 
+        # Define category colors for highlighting
+        SYSTEM_ROLES = {"ACCOUNTADMIN", "SECURITYADMIN", "USERADMIN", "SYSADMIN", "PUBLIC", "ORGADMIN"}
+        
+        CONTROL_ROLES = set(r.role_name for r in all_roles)
+        
+        status_func = None
+        if rbac_source == "SNOWFLAKE":
+            def get_node_status_color(role_name: str) -> str:
+                """Determine node color based on classification"""
+                if role_name.upper() in SYSTEM_ROLES:
+                    return "#7f8c8d"  # Grey for System Roles
+                if role_name in CONTROL_ROLES:
+                    return "#3498db"  # blue for InterLock Roles
+                return "#e67e22"      # Orange for Rogue Roles
+            status_func = get_node_status_color
+
         # Render Canvas Filter Bar
         with st.container():
             col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
             
-            role_names = [r.role_name for r in all_roles]
+            # Use pre-calculated role_names from render() scope
+            # role_names = [r.role_name for r in all_roles] # Removed
 
             def on_role_change() -> None:
                 if st.session_state.get("role_search_select"):
@@ -199,7 +259,14 @@ class HierarchyDiagramTab(StreamlitComponent):
                 # Mock logic: find roles that contain part of the object name
                 # or have a scope matching the object level
                 parts = object_term.upper().split('.')
-                for role in all_roles:
+                
+                # Ensure we have roles to check
+                roles_to_check = all_roles
+                if not roles_to_check and role_names:
+                    from src.domain.rbac.contracts import RoleDefinitionDTO
+                    roles_to_check = [RoleDefinitionDTO(role_name=n, role_scope="ACCOUNT") for n in role_names]
+
+                for role in roles_to_check:
                     # If role contains any part of the object name (e.g. database name)
                     if any(p in role.role_name.upper() for p in parts if len(p) > 2):
                         highlight_set.add(role.role_name)
@@ -216,14 +283,15 @@ class HierarchyDiagramTab(StreamlitComponent):
 
         with canvas_col:
             # 1. Render the Legend FIRST (this floats top-left and pulls the chart up)
-            self._render_legend()
+            self._render_legend(rbac_source=rbac_source)
 
             # Render ECharts canvas with interactive selection capture
             clicked_node_raw = self._render_echarts_visualization(
-                display_tree, 
+                tree_nodes, 
                 highlight_roles=highlight_set if highlight_set else None,
                 drift_data=drift_data,
-                active_overlay=active_overlay
+                active_overlay=active_overlay,
+                node_status_color_func=status_func
             )
             
             # If user clicked on a node, save it to the session state and refresh
@@ -246,7 +314,8 @@ class HierarchyDiagramTab(StreamlitComponent):
         tree_nodes: List[HierarchyNode], 
         highlight_roles: Optional[Set[str]] = None,
         drift_data: Any = None,
-        active_overlay: str = "Standard Tree"
+        active_overlay: str = "Standard Tree",
+        node_status_color_func: Optional[Any] = None
     ) -> Optional[str]:
         """Render highly responsive ECharts tree structure and return selected node ID"""
         try:
@@ -260,7 +329,8 @@ class HierarchyDiagramTab(StreamlitComponent):
                 tree_nodes, 
                 highlight_roles, 
                 drift_data, 
-                active_overlay
+                active_overlay,
+                node_status_color_func
             )
             echarts_options: Dict[str, Any] = self._build_echarts_options(rbac_data)
 
@@ -344,15 +414,16 @@ class HierarchyDiagramTab(StreamlitComponent):
         tree_nodes: List[HierarchyNode], 
         highlight_roles: Optional[Set[str]] = None,
         drift_data: Any = None,
-        active_overlay: str = "Standard Tree"
+        active_overlay: str = "Standard Tree",
+        node_status_color_func: Optional[Any] = None
     ) -> Dict[str, Any]:
         """Build ECharts data structure from hierarchy nodes"""
         if len(tree_nodes) == 1:
-            return self._convert_node_to_echarts(tree_nodes[0], highlight_roles, drift_data, active_overlay)
+            return self._convert_node_to_echarts(tree_nodes[0], highlight_roles, drift_data, active_overlay, node_status_color_func)
 
         return {
             "name": "roles",
-            "children": [self._convert_node_to_echarts(root, highlight_roles, drift_data, active_overlay) for root in tree_nodes],
+            "children": [self._convert_node_to_echarts(root, highlight_roles, drift_data, active_overlay, node_status_color_func) for root in tree_nodes],
             "itemStyle": {"color": "transparent", "borderWidth": 0},
             "label": {"show": False},
         }
@@ -368,7 +439,8 @@ class HierarchyDiagramTab(StreamlitComponent):
         node: HierarchyNode, 
         highlight_roles: Optional[Set[str]] = None,
         drift_data: Any = None,
-        active_overlay: str = "Standard Tree"
+        active_overlay: str = "Standard Tree",
+        node_status_color_func: Optional[Any] = None
     ) -> Dict[str, Any]:
         """Convert HierarchyNode to ECharts with smooth pill layouts and dynamic sizing"""
         # Active node highlighted either from visual click, focus search bar, or user role path
@@ -379,7 +451,11 @@ class HierarchyDiagramTab(StreamlitComponent):
         
         # Color initialization
         text_color = "#0d304d"
-        if node.is_root:
+        
+        # Use Dynamic Status coloring if provided
+        if node_status_color_func:
+            color = node_status_color_func(node.role_name)
+        elif node.is_root:
             color = "#0d304d"   # Deep navy for root roles
         elif len(node.children) > 0:
             color = "#2792a1"   # Teal for parent roles
@@ -527,8 +603,23 @@ class HierarchyDiagramTab(StreamlitComponent):
         with col4:
             st.metric("Avg Depth", f"{stats.get('avg_depth', 0):.1f}")
 
-    def _render_legend(self) -> None:
+    def _render_legend(self, rbac_source: str = "CONTROL") -> None:
         """Render the node color legend as an overlay stacked in the top-left corner of the visual canvas"""
+        
+        # Base legend items
+        items = [
+            ("#FFB81C", "Gold — Search Match"),
+            ("#FF5722", "Coral — Active Selection")
+        ]
+
+        if rbac_source == "SNOWFLAKE":
+            items.insert(0, ("#7f8c8d", "Grey — System Roles"))
+            items.insert(1, ("#3498db", "Blue — InterLock Managed"))
+            items.insert(2, ("#e67e22", "Orange — Rogue Roles"))
+        else:
+            items.insert(0, ("#0d304d", "Navy — Root (top)"))
+            items.insert(1, ("#2792a1", "Teal — Parent"))
+
         # HTML template for a single legend item row
         def get_badge_html(color: str, text: str) -> str:
             return f"""
@@ -558,6 +649,8 @@ class HierarchyDiagramTab(StreamlitComponent):
             </div>
             """
 
+        badges = "".join([get_badge_html(color, text) for color, text in items])
+
         # Custom CSS styling to overlay the legend on top of the ECharts canvas
         st.markdown(
             f"""
@@ -575,20 +668,10 @@ class HierarchyDiagramTab(StreamlitComponent):
                 box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
                 pointer-events: none; /* Allows user to click/drag chart elements beneath the legend */
             ">
-                <div style="
-                    font-size: 10px; 
-                    text-transform: uppercase; 
-                    letter-spacing: 0.05em; 
-                    color: #94a3b8; 
-                    font-weight: 700; 
-                    margin-bottom: 6px;
-                ">
+                <div style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">
                     Canvas Legend
                 </div>
-                {get_badge_html("#0d304d", "Navy — Root (top)")}
-                {get_badge_html("#2792a1", "Teal — Parent (has children)")}
-                {get_badge_html("#FFB81C", "Gold — Search Match")}
-                {get_badge_html("#FF5722", "Coral — Active Selection")}
+                {badges}
             </div>
             """,
             unsafe_allow_html=True

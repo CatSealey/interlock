@@ -31,7 +31,18 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
-container = get_application_container()
+# Use force_refresh if requested via query param (helps resolve stale container issues)
+force_refresh = (st.query_params.get("refresh_container") == "true" or 
+                 st.session_state.get("refresh_container") == True)
+container = get_application_container(force_refresh=force_refresh)
+
+if force_refresh:
+    # Clear the triggers
+    if "refresh_container" in st.session_state:
+        st.session_state["refresh_container"] = False
+    if "refresh_container" in st.query_params:
+        st.query_params.pop("refresh_container")
+    st.toast("Application container refreshed!")
 
 st.markdown("### 👤 RBAC Orchestration")
 st.caption("Complete Role-Based Access Control Lifecycle Management")

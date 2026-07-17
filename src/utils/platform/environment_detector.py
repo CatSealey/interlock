@@ -68,11 +68,11 @@ class EnvironmentDetector:
 
         if env == Environment.LOCAL_DEV:
             connection = self.get_connection_name()
-            return f"📍 Development ({connection})"
+            return f"Development ({connection})"
         elif env == Environment.DEV:
-            return "🧪 Dev Environment (INTERLOCK_DEV)"
+            return "Dev Environment (INTERLOCK_DEV)"
         elif env == Environment.PROD:
-            return "🚀 Production (INTERLOCK)"
+            return "Production (INTERLOCK)"
 
         return "Unknown Environment"
 

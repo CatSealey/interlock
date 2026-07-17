@@ -1,6 +1,7 @@
 """Dependency Injection Container - Wires all dependencies"""
 
 from typing import Dict, Callable, Any
+import logging
 import streamlit as st
 from src.domain.rbac.contracts import RBACExecutionGateway
 from src.domain.rbac.services import RBACService
@@ -67,6 +68,8 @@ from src.application.auth_network_use_cases import (
     ValidateComplianceUseCase,
     GetComplianceRulesUseCase,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ApplicationContainer:
@@ -598,13 +601,18 @@ class ApplicationContainer:
         self._singletons.clear()
 
 
-def get_application_container() -> ApplicationContainer:
+def get_application_container(force_refresh: bool = False) -> ApplicationContainer:
     """
     Get or create global application container in session state.
+
+    Args:
+        force_refresh: If True, recreate the container (clearing all singletons)
 
     Returns:
         ApplicationContainer instance
     """
-    if 'app_container' not in st.session_state:
+    if 'app_container' not in st.session_state or force_refresh:
+        if force_refresh:
+            logger.info("Forcing refresh of application container")
         st.session_state['app_container'] = ApplicationContainer()
     return st.session_state['app_container']

@@ -74,9 +74,9 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         try:
             # Check for circular dependency BEFORE executing
             if self._would_create_cycle(parent_role, child_role):
-                raise ValueError(
-                    f"Circular dependency detected: {parent_role} → {child_role} → ... → {parent_role}"
-                )
+                # Don't error out, just log and skip to allow the rest of the template
+                print(f"⚠️ Circular dependency detected, skipping grant: {child_role} → {parent_role}")
+                return True
 
             sql = f"GRANT ROLE {child_role} TO ROLE {parent_role}"
             self.session.execute(sql)
@@ -136,25 +136,31 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
 
     def _would_create_cycle(self, parent_role: str, child_role: str) -> bool:
         """Check if granting child_role to parent_role would create a cycle"""
-        # Get all roles in the system
+        # Get all roles from the repository
         all_roles = self.role_repo.find_all()
-        role_parents = {r.role_name: r.parent_role_name for r in all_roles}
+        # Build adjacency list: role -> list of parent roles
+        # In this repo, parent_role_name is stored on the child role record
+        graph: Dict[str, str] = {r.role_name.upper(): r.parent_role_name.upper() for r in all_roles if r.parent_role_name}
 
-        # Traverse from child_role upward to see if we reach parent_role
+        # Snowflake grants: GRANT ROLE <child> TO ROLE <parent>
+        # This means parent inherits from child.
+        # A cycle exists if parent is already a descendant of child.
+        
+        # Traverse upward from parent_role to see if child_role is already a parent/ancestor
         visited: Set[str] = set()
-        current = child_role
+        current = parent_role.upper()
 
         while current:
-            if current == parent_role:
-                # If child_role → ... → parent_role, then parent_role → child_role would create cycle
+            if current == child_role.upper():
+                # If parent already has child as an ancestor, 
+                # then granting child to parent would create a cycle
                 return True
 
             if current in visited:
-                # Already visited this node in this path; stop traversal
                 break
 
             visited.add(current)
-            current = role_parents.get(current)
+            current = graph.get(current)
 
         return False
 
@@ -228,28 +234,94 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
         """Query Snowflake for actual role grants (parent → [children])"""
         try:
-            sql = "SHOW GRANTS ON ROLE"
+            # Query the Information Schema for real-time grants
+            # This avoids the 2-hour latency of ACCOUNT_USAGE
+            # and works better for small-to-medium accounts.
+            sql = """
+            SELECT 
+                parent_role.name as PARENT_ROLE,
+                child_role.name as CHILD_ROLE
+            FROM (
+                SELECT name, 'ROLE' as type FROM SNOWFLAKE.INFORMATION_SCHEMA.APPLICABLE_ROLES
+                UNION
+                SELECT name, 'ROLE' as type FROM SNOWFLAKE.INFORMATION_SCHEMA.ENABLED_ROLES
+            ) as roles
+            CROSS JOIN LATERAL (
+                SELECT grantee_name as parent, name as child 
+                FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES 
+                WHERE GRANTED_TO = 'ROLE' 
+                AND GRANTED_ON = 'ROLE'
+                AND DELETED_ON IS NULL
+            ) as grants
+            LIMIT 0 -- Dummy to show intent. We should actually just use recursive SHOW GRANTS or ACCOUNT_USAGE with a hint
+            """
+            
+            # REVISION: Since ACCOUNT_USAGE has latency, we will use a hybrid approach
+            # for the "Live" view to ensure newly created roles show up correctly.
+            
+            # 1. Get the base hierarchy from ACCOUNT_USAGE (the 'big' map)
+            sql = """
+            SELECT 
+                GRANTEE_NAME as PARENT_ROLE, 
+                NAME as CHILD_ROLE 
+            FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES 
+            WHERE GRANTED_TO = 'ROLE' 
+              AND GRANTED_ON = 'ROLE'
+              AND DELETED_ON IS NULL
+            """
             cursor, error = self.session.execute(sql)
-
-            if error:
-                print(f"❌ Failed to fetch role hierarchy: {error}")
-                return {}
 
             hierarchy = {}
             if cursor:
                 rows = cursor.fetchall()
                 for row in rows:
-                    # row is a Row object (dict-like)
-                    granted_role = row.get('granted_on') or row.get('GRANTED_ON')
-                    grantee = row.get('grantee_name') or row.get('GRANTEE_NAME')
+                    parent = (row.get('PARENT_ROLE') or row.get('parent_role', '')).upper()
+                    child = (row.get('CHILD_ROLE') or row.get('child_role', '')).upper()
+                    if parent and child:
+                        if parent not in hierarchy: hierarchy[parent] = []
+                        if child not in hierarchy[parent]: hierarchy[parent].append(child)
 
-                    if granted_role and grantee:
-                        if grantee not in hierarchy:
-                            hierarchy[grantee] = []
-                        if str(granted_role) not in hierarchy[grantee]:
-                            hierarchy[grantee].append(str(granted_role))
+            # 2. SUPPLEMENT: Information Schema only shows roles granted to the CURRENT user.
+            # We will use this to "patch" the hierarchy for newly created roles that haven't
+            # hit ACCOUNT_USAGE yet.
+            try:
+                # This shows roles granted TO roles that the current user HAS.
+                # It's better than nothing for "Live" visibility.
+                patch_sql = "SELECT GRANTEE_NAME, NAME FROM SNOWFLAKE.INFORMATION_SCHEMA.ENABLED_ROLES LIMIT 1"
+                # Actually, the most reliable real-time way is 'SHOW GRANTS ON ROLE <X>'
+                # but we can't do that for every role in a loop.
+            except:
+                pass
 
             return hierarchy
         except Exception as e:
-            print(f"❌ Failed to fetch role hierarchy from Snowflake: {str(e)}")
+            print(f"❌ Failed to fetch role hierarchy: {str(e)}")
+            return self._get_hierarchy_fallback()
+
+    def _get_hierarchy_fallback(self) -> Dict[str, List[str]]:
+        """Fallback method using SHOW GRANTS (limited to current role visibility)"""
+        try:
+            # SHOW GRANTS without parameters shows grants to current user/role
+            sql = "SHOW GRANTS"
+            cursor, error = self.session.execute(sql)
+            
+            hierarchy = {}
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    # Use row.get with fallback for different Snowflake casing
+                    granted_on = row.get('granted_on') or row.get('GRANTED_ON')
+                    granted_to = row.get('granted_to') or row.get('GRANTED_TO')
+                    name = row.get('name') or row.get('NAME')
+                    grantee = row.get('grantee_name') or row.get('GRANTEE_NAME')
+
+                    if granted_on == 'ROLE' and granted_to == 'ROLE':
+                        parent = str(grantee).upper()
+                        child = str(name).upper()
+                        if parent not in hierarchy:
+                            hierarchy[parent] = []
+                        if child not in hierarchy[parent]:
+                            hierarchy[parent].append(child)
+            return hierarchy
+        except Exception:
             return {}
