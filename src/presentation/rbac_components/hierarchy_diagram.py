@@ -1,6 +1,7 @@
-"""Hierarchy Diagram tab component for interactive visualization"""
+"""Hierarchy Diagram tab component for interactive visualization and active management"""
 
 import logging
+import re
 from typing import Any, Dict, List, Optional, Set
 
 import streamlit as st
@@ -12,15 +13,15 @@ logger = logging.getLogger(__name__)
 
 
 class HierarchyDiagramTab(StreamlitComponent):
-    """Component for interactive role hierarchy visualization using ECharts"""
+    """Component for highly interactive, polished role hierarchy visualization using ECharts"""
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
 
     def render(self) -> None:
-        """Render the Hierarchy Diagram tab"""
-        st.header("🌳 Role Hierarchy Explorer")
-        st.caption("Click on nodes to collapse/expand. Use filters below to focus on specific areas.")
+        """Render the Hierarchy Diagram active control plane"""
+        st.header("🌳 Role Hierarchy Explorer & Control Hub")
+        st.caption("Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.")
 
         rbac_service = self.container.get("rbac_service")
         hierarchy_service = self.container.get("hierarchy_visualization_service")
@@ -37,140 +38,186 @@ class HierarchyDiagramTab(StreamlitComponent):
             st.warning("No hierarchy structure found. Create roles with parent-child relationships.")
             return
 
-        # Render filters
+        # Initialize Session State Keys for Interactive Actions
+        if "role_search_select" not in st.session_state:
+            st.session_state["role_search_select"] = ""
+        if "user_search_select" not in st.session_state:
+            st.session_state["user_search_select"] = ""
+        if "active_node_id" not in st.session_state:
+            st.session_state["active_node_id"] = None
+
+        # Render Canvas Filter Bar
         with st.container():
-            st.subheader("Search & Filter")
+            st.subheader("Filter Canvas View")
             role_names = [r.role_name for r in all_roles]
 
-            # Get all users from user service
-            user_names = []
-            try:
-                user_service = self.container.get("user_service")
-                result = user_service.get_all_users()
-
-                if result.success and result.value:
-                    user_names = [u.user_name for u in result.value]
-                else:
-                    user_names = []
-                    if result.errors:
-                        st.caption(f"Errors: {', '.join(result.errors)}")
-            except Exception as e:
-                st.caption(f"❌ Error loading users: {str(e)}")
-                logger.exception("Error loading users")
-
-            # Initialize session state for mutual exclusion
-            if "role_search_select" not in st.session_state:
-                st.session_state["role_search_select"] = ""
-            if "user_search_select" not in st.session_state:
-                st.session_state["user_search_select"] = ""
-
             def on_role_change() -> None:
-                """Clear user selection when role is selected"""
                 if st.session_state.get("role_search_select"):
                     st.session_state["user_search_select"] = ""
+                    # Automatically reset the manually active node to keep focus synced
+                    st.session_state["active_node_id"] = None
 
             def on_user_change() -> None:
-                """Clear role selection when user is selected"""
                 if st.session_state.get("user_search_select"):
                     st.session_state["role_search_select"] = ""
+                    st.session_state["active_node_id"] = None
 
             col1, col2 = st.columns(2)
-
             with col1:
-                if role_names:
-                    st.selectbox(
-                        "📋 Roles",
-                        options=[""] + sorted(role_names),
-                        format_func=lambda x: x if x else "Select a role...",
-                        key="role_search_select",
-                        on_change=on_role_change,
-                    )
-                else:
-                    st.info("No roles available")
-
+                st.selectbox(
+                    "📋 Focus on Role Canvas",
+                    options=[""] + sorted(role_names),
+                    format_func=lambda x: x if x else "Select a role to isolate hierarchy...",
+                    key="role_search_select",
+                    on_change=on_role_change,
+                )
             with col2:
+                user_names = []
+                try:
+                    user_service = self.container.get("user_service")
+                    result = user_service.get_all_users()
+                    if result.success and result.value:
+                        user_names = [u.user_name for u in result.value]
+                except Exception:
+                    pass
+
                 if user_names:
                     st.selectbox(
-                        "👥 Users",
+                        "👥 Highlight Roles Assigned to User",
                         options=[""] + sorted(user_names),
-                        format_func=lambda x: x if x else "Select a user...",
+                        format_func=lambda x: x if x else "Select a user to highlight access path...",
                         key="user_search_select",
                         on_change=on_user_change,
                     )
-                else:
-                    st.info("No users available")
 
             search_term = st.session_state.get("role_search_select") or None
             user_term = st.session_state.get("user_search_select") or None
 
         st.divider()
 
-        # Determine which tree to display
-        highlight_set: Optional[Set[str]] = None
+        # Determine highlight sets
+        highlight_set: Set[str] = set()
         display_tree = tree_nodes
 
         if search_term:
-            # Show full tree but highlight roles matching the role search
             results = hierarchy_service.search_hierarchy(search_term)
-            highlight_set = {r["name"] for r in results}
-
+            highlight_set.update({r["name"] for r in results})
         elif user_term:
-            # Find all roles assigned to the user and their inheritance chain
             try:
-                rbac_service = self.container.get("rbac_service")
-
-                # Get all role bindings and find those assigned to this user
                 all_bindings_result = rbac_service.get_all_role_bindings()
                 all_bindings = all_bindings_result.value if all_bindings_result.is_success() else []
-                user_direct_roles = set()
-                user_all_roles = set()  # Direct + inherited
-
-                for binding in all_bindings or []:
-                    # Check if this binding is for the searched user
-                    if binding.grantee_type == "USER" and binding.grantee_name == user_term:
-                        user_direct_roles.add(binding.role_name)
-
-                # Get inheritance chain for each directly assigned role
+                user_direct_roles = {b.role_name for b in all_bindings if b.grantee_type == "USER" and b.grantee_name == user_term}
                 for role_name in user_direct_roles:
                     family = hierarchy_service.get_role_family(role_name)
-                    user_all_roles.add(role_name)
-                    user_all_roles.update(a["name"] for a in family.get("ancestors", []))
-
-                highlight_set = user_all_roles if user_all_roles else None
+                    highlight_set.add(role_name)
+                    highlight_set.update(a["name"] for a in family.get("ancestors", []))
             except Exception as e:
                 st.warning(f"Could not load user roles: {str(e)}")
 
-        self._render_echarts_visualization(display_tree, highlight_roles=highlight_set)
-        self._render_statistics(hierarchy_service)
-        self._render_legend()
+        # Create Layout: Left is ECharts visual canvas, Right is our action command center
+        canvas_col, action_col = st.columns([3, 1.2])
 
-    def _render_echarts_visualization(self, tree_nodes: List[HierarchyNode], highlight_roles: Optional[Set[str]] = None) -> None:
-        """Render the ECharts visualization"""
+        with canvas_col:
+            # 1. Render the Legend FIRST (this floats top-left and pulls the chart up)
+            self._render_legend()
+
+            # Render ECharts canvas with interactive selection capture
+            clicked_node_raw = self._render_echarts_visualization(
+                display_tree, 
+                highlight_roles=highlight_set if highlight_set else None
+            )
+            
+            # If user clicked on a node, save it to the session state and refresh
+            if clicked_node_raw:
+                # Sanitize the clicked emoji elements (e.g. "ANALYST 👥" -> "ANALYST")
+                clean_clicked = re.sub(r'[\s]?[👤🗄️📁]$', '', clicked_node_raw).strip()
+                if clean_clicked != "roles" and clean_clicked != st.session_state["active_node_id"]:
+                    st.session_state["active_node_id"] = clean_clicked
+                    st.rerun()
+
+        with action_col:
+            # Handle Sidebar control using the currently active role node
+            active_role = st.session_state.get("active_node_id") or search_term
+            self._render_active_action_panel(active_role, all_roles)
+
+        self._render_statistics(hierarchy_service)
+
+    def _render_echarts_visualization(self, tree_nodes: List[HierarchyNode], highlight_roles: Optional[Set[str]] = None) -> Optional[str]:
+        """Render highly responsive ECharts tree structure and return selected node ID"""
         try:
             from streamlit_echarts import st_echarts
 
             if not tree_nodes:
                 st.info("No role hierarchy to display")
-                return
+                return None
 
             rbac_data: Dict[str, Any] = self._build_echarts_data(tree_nodes, highlight_roles)
             echarts_options: Dict[str, Any] = self._build_echarts_options(rbac_data)
 
-            st_echarts(options=echarts_options, height="700px")
+            # Register dynamic event handler for clicks on node items
+            events = {
+                "click": "function(params) { return params.name; }"
+            }
+
+            clicked_value = st_echarts(
+                options=echarts_options, 
+                events=events, 
+                height="550px",  # Compact, tighter canvas view height
+                key="interactive_hierarchy_canvas"
+            )
+            return clicked_value
 
         except ImportError:
             st.error("📦 streamlit-echarts not installed. Install with: `pip install streamlit-echarts`")
+            return None
         except Exception as e:
             st.error(f"❌ Error rendering hierarchy: {str(e)}")
             logger.exception("Hierarchy visualization error")
+            return None
+
+    def _render_active_action_panel(self, active_role_name: Optional[str], all_roles: List[Any]) -> None:
+        """Render context-aware management controls for selected node"""
+        st.subheader("⚡ Active Node Control")
+        
+        if not active_role_name:
+            st.info("💡 Click on a node inside the tree canvas to open actions.")
+            return
+
+        st.success(f"Selected: **{active_role_name}**")
+
+        with st.container(border=True):
+            st.markdown(f"**Quick Actions for `{active_role_name}`:**")
+
+            if st.button("🔧 Mutate Permissions / Grants", use_container_width=True):
+                st.session_state["selected_mutation_role"] = active_role_name
+                st.session_state["active_tab"] = "Role Mutation Studio"
+                st.rerun()
+
+            if st.button("🚀 Add Child / Sibling Role", use_container_width=True):
+                st.session_state["provisioning_parent_role"] = active_role_name
+                st.session_state["active_tab"] = "Lifecycle Provisioning"
+                st.rerun()
+
+            if st.button("👥 Assign Users to Role", use_container_width=True):
+                st.session_state["assign_target_role"] = active_role_name
+                st.toast(f"Navigating to User Management with role `{active_role_name}` selected!")
+
+            if st.button("📊 Investigate Drift/Baseline", use_container_width=True):
+                st.session_state["drift_focus_role"] = active_role_name
+                st.session_state["active_tab"] = "Reconciliation & Drift"
+                st.rerun()
+
+            if st.button("❌ Deselect Active Node", use_container_width=True, type="secondary"):
+                st.session_state["active_node_id"] = None
+                st.rerun()
+
+            st.caption("ℹ️ *Clicking these actions will automatically route you to the correct workspace and pre-select this role.*")
 
     def _build_echarts_data(self, tree_nodes: List[HierarchyNode], highlight_roles: Optional[Set[str]] = None) -> Dict[str, Any]:
         """Build ECharts data structure from hierarchy nodes"""
         if len(tree_nodes) == 1:
             return self._convert_node_to_echarts(tree_nodes[0], highlight_roles)
 
-        # Multiple roots - render as flat siblings without synthetic parent
-        # Create data array directly for the tree series
         return {
             "name": "roles",
             "children": [self._convert_node_to_echarts(root, highlight_roles) for root in tree_nodes],
@@ -185,28 +232,56 @@ class HierarchyDiagramTab(StreamlitComponent):
         return any(self._has_highlighted_descendant(child, highlight_roles) for child in node.children)
 
     def _convert_node_to_echarts(self, node: HierarchyNode, highlight_roles: Optional[Set[str]] = None) -> Dict[str, Any]:
-        """Convert HierarchyNode to ECharts format with dynamic colors"""
-        # Check if this node should be highlighted
-        is_highlighted = highlight_roles and node.role_name in highlight_roles
+        """Convert HierarchyNode to ECharts with smooth pill layouts and dynamic sizing"""
+        # Active node highlighted either from visual click, focus search bar, or user role path
+        is_focused = highlight_roles and node.role_name in highlight_roles
+        is_actively_clicked = st.session_state.get("active_node_id") == node.role_name
 
-        if is_highlighted:
-            color = "#FFB81C"  # Gold/yellow for highlighted roles
-        elif node.is_root:
-            color = "#0d304d"  # Deep navy for root roles
-        elif len(node.children) > 0:
-            color = "#2792a1"  # Teal for parent roles
+        border_width = 2.0
+        
+        if is_actively_clicked:
+            color = "#FF5722"       # 🔥 Vibrant Coral/Orange for the live selection
+            text_color = "#FF5722"
+            border_width = 5.0      # Thickest border to emphasize selection
+        elif is_focused:
+            color = "#FFB81C"       # 🌟 Gold/Amber for search matches
+            text_color = "#FFB81C"
+            border_width = 3.5
         else:
-            color = "#5db5c8"  # Light teal for leaf roles
+            text_color = "#0d304d"
+            if node.is_root:
+                color = "#0d304d"   # Deep navy for root roles
+            elif len(node.children) > 0:
+                color = "#2792a1"   # Teal for parent roles
+            else:
+                color = "#5db5c8"   # Light teal for leaf roles
 
         scope_icon = {"ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
+        display_label = f"{node.role_name} {scope_icon}".strip()
+
+        # DYNAMIC BOX SIZE: Prevents cut-off labels by basing width on name length
+        dynamic_width = max(110, len(display_label) * 9.5)
 
         node_data: Dict[str, Any] = {
-            "name": f"{node.role_name} {scope_icon}",
-            "itemStyle": {"color": "#ffffff", "borderColor": color, "borderWidth": 3 if is_highlighted else 2.5},
+            "name": display_label,
+            "symbol": "roundRect",  # Soft, visually attractive pill shape instead of sharp square
+            "symbolSize": [dynamic_width, 42],
+            "itemStyle": {
+                "color": "#ffffff", 
+                "borderColor": color, 
+                "borderWidth": border_width,
+                "borderRadius": 20,  # Pill corners
+                "shadowColor": "rgba(0, 0, 0, 0.08)", 
+                "shadowBlur": 4, 
+                "shadowOffsetY": 2
+            },
+            "label": {
+                "color": text_color,
+                "fontWeight": "bold" if (is_focused or is_actively_clicked) else "normal"
+            }
         }
 
         if node.children:
-            # When searching, only include children that are highlighted or have highlighted descendants
             if highlight_roles:
                 filtered_children = [
                     self._convert_node_to_echarts(child, highlight_roles)
@@ -221,7 +296,7 @@ class HierarchyDiagramTab(StreamlitComponent):
         return node_data
 
     def _build_echarts_options(self, rbac_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Build complete ECharts configuration options"""
+        """Build complete ECharts configuration options prioritizing high readability and compactness"""
         return {
             "backgroundColor": "transparent",
             "tooltip": {
@@ -230,37 +305,34 @@ class HierarchyDiagramTab(StreamlitComponent):
                 "backgroundColor": "rgba(13, 48, 77, 0.95)",
                 "borderColor": "#2792a1",
                 "textStyle": {"color": "#fff", "fontSize": 12},
-                "padding": [10, 12],
+                "padding": [8, 10],
             },
             "series": [
                 {
                     "type": "tree",
                     "data": [rbac_data],
-                    "top": "3%",
-                    "left": "8%",
-                    "bottom": "3%",
-                    "right": "8%",
-                    "symbol": "rect",
-                    "symbolSize": [200, 60],
+                    # SPACING FIX: Tighter padding margins around the series keeps structure visible on canvas
+                    "top": "8%",
+                    "left": "10%",
+                    "bottom": "8%",
+                    "right": "10%",
                     "edgeShape": "curve",
                     "orient": "TB",
-                    "roam": True,
+                    "roam": True,  # Allows zoom & drag if users want to scale manually
+                    "initialTreeDepth": -1,  # EXPANSION FIX: -1 ensures ALL tree leaves render fully expanded initially
                     "label": {
                         "position": "inside",
                         "verticalAlign": "middle",
                         "align": "center",
-                        "fontSize": 12,
+                        "fontSize": 11,
                         "fontWeight": 600,
-                        "color": "#0d304d",
                         "fontFamily": "Monaco, 'Courier New', monospace",
                         "overflow": "truncate",
                     },
-                    "itemStyle": {"borderWidth": 2.5, "borderRadius": 8, "shadowColor": "rgba(0, 0, 0, 0.15)", "shadowBlur": 6, "shadowOffsetY": 2},
-                    "lineStyle": {"color": "#64748b", "width": 2, "opacity": 0.6, "curveness": 0.5},
+                    "lineStyle": {"color": "#cbd5e1", "width": 2, "opacity": 0.8, "curveness": 0.4},
                     "expandAndCollapse": True,
-                    "animationDuration": 750,
-                    "animationDurationUpdate": 750,
-                    "animationEasing": "cubic",
+                    "animationDuration": 400,
+                    "animationDurationUpdate": 400,
                 }
             ],
         }
@@ -285,16 +357,68 @@ class HierarchyDiagramTab(StreamlitComponent):
             st.metric("Avg Depth", f"{stats.get('avg_depth', 0):.1f}")
 
     def _render_legend(self) -> None:
-        """Render the node color legend"""
-        st.markdown("**Node Colors**:")
-        leg_col1, leg_col2, leg_col3 = st.columns(3)
+        """Render the node color legend as an overlay stacked in the top-left corner of the visual canvas"""
+        # HTML template for a single legend item row
+        def get_badge_html(color: str, text: str) -> str:
+            return f"""
+            <div style="
+                display: flex; 
+                align-items: center; 
+                gap: 10px; 
+                margin-bottom: 6px;
+             border-radius: 4px;
+            ">
+                <span style="
+                    display: inline-block; 
+                    width: 12px; 
+                    height: 12px; 
+                    background-color: {color}; 
+                    border-radius: 3px; 
+                    border: 1px solid rgba(0,0,0,0.15);
+                    flex-shrink: 0;
+                "></span>
+                <span style="
+                    font-weight: 600; 
+                    color: #475569; 
+                    font-size: 11px;
+                    font-family: inherit;
+                    white-space: nowrap;
+                ">{text}</span>
+            </div>
+            """
 
-        with leg_col1:
-            st.markdown("🔵 <span style='color:#1F77B4; font-weight:bold;'>Blue</span> — Root roles (top-level)", unsafe_allow_html=True)
-
-        with leg_col2:
-            st.markdown("🟠 <span style='color:#FF7F0E; font-weight:bold;'>Orange</span> — Parent roles (have children)", unsafe_allow_html=True)
-
-        with leg_col3:
-            st.markdown("🟢 <span style='color:#2CA02C; font-weight:bold;'>Green</span> — Leaf roles (end nodes)", unsafe_allow_html=True)
-
+        # Custom CSS styling to overlay the legend on top of the ECharts canvas
+        st.markdown(
+            f"""
+            <div style="
+                position: absolute;
+                top: 15px;
+                left: 15px;
+                z-index: 1000;
+                background-color: rgba(255, 255, 255, 0.9);
+                backdrop-filter: blur(4px);
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 10px 12px;
+                max-width: 250px;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+                pointer-events: none; /* Allows user to click/drag chart elements beneath the legend */
+            ">
+                <div style="
+                    font-size: 10px; 
+                    text-transform: uppercase; 
+                    letter-spacing: 0.05em; 
+                    color: #94a3b8; 
+                    font-weight: 700; 
+                    margin-bottom: 6px;
+                ">
+                    Canvas Legend
+                </div>
+                {get_badge_html("#0d304d", "Navy — Root (top)")}
+                {get_badge_html("#2792a1", "Teal — Parent (has children)")}
+                {get_badge_html("#FFB81C", "Gold — Search Match")}
+                {get_badge_html("#FF5722", "Coral — Active Selection")}
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
