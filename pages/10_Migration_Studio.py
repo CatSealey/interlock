@@ -9,7 +9,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.migration_components import (
+from src.presentation.views.migration import (
     AssessmentTab,
     CleanupTab,
     ImportNormalizeTab,

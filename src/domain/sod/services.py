@@ -3,15 +3,15 @@
 from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.sod.models import SoDConstraintDefinition, SoDViolation
-from src.domain.contracts.common import Result
-from src.domain.contracts.sod import (
+from src.domain.core.contracts import Result
+from src.domain.sod.contracts import (
     SoDConstraintRepository,
     SoDViolationRepository,
     SoDValidator,
     SoDConstraintDTO,
     SoDViolationDTO,
 )
-from src.domain.contracts.common import AuditLogger
+from src.domain.core.contracts import AuditLogger
 
 
 class SoDService:

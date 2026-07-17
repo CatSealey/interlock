@@ -13,12 +13,12 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.testing_components import (
+from src.presentation.views.testing import (
     ArchitectureTab,
     FeatureTestTab,
     OverviewTab,
 )
-from src.utils.environment_detector import get_environment_detector
+from src.utils.platform.environment_detector import get_environment_detector
 
 logger = logging.getLogger(__name__)
 

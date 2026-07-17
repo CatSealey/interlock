@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Optional, List
 from uuid import uuid4
-from src.domain.contracts.data_governance import AssetDTO, QualityMetricDTO
+from src.domain.data_governance.contracts import AssetDTO, QualityMetricDTO
 from src.domain.data_governance.services import DataGovernanceService
 
 

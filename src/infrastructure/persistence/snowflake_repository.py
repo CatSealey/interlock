@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from typing import TypeVar, Generic, List, Optional, Any, Dict
 import json
 import logging
-from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 

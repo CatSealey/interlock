@@ -10,7 +10,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.governance_templates_components import (
+from src.presentation.views.governance_templates import (
     AccessReviewTab,
     ApprovalsTab,
     AuditTrailTab,

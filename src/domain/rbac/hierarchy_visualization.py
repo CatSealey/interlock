@@ -2,7 +2,7 @@
 
 from typing import Any, List, Dict, Optional, Set
 from dataclasses import dataclass, field
-from src.domain.contracts.rbac import RoleRepository, RoleDefinitionDTO
+from src.domain.rbac.contracts import RoleRepository, RoleDefinitionDTO
 
 
 @dataclass

@@ -1,8 +1,8 @@
 """Template Service - Deploy pre-built RBAC structures"""
 
 from typing import Any, List, Optional, Dict
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.rbac import RoleRepository, RBACExecutionGateway, RoleDefinitionDTO
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.rbac.contracts import RoleRepository, RBACExecutionGateway, RoleDefinitionDTO
 from src.domain.rbac.templates import RBACTemplate, TemplateType
 from src.domain.rbac.template_definitions import get_all_templates, get_template_by_type
 

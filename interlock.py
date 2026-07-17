@@ -20,8 +20,8 @@ from typing import Any, List
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.utils.theme_detector import detect_theme
-from src.utils.theme_styler import inject_custom_theme
+from src.utils.ui.theme_detector import detect_theme
+from src.utils.ui.theme_styler import inject_custom_theme
 
 # ============================================================================
 # 1. PAGE CONFIGURATION

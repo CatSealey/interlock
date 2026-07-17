@@ -9,7 +9,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.monitoring_components import (
+from src.presentation.views.monitoring import (
     AccessHistoryTab,
     AlertMonitoringTab,
     ConfigurationTab,

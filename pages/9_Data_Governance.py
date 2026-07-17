@@ -9,7 +9,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.data_governance_components import (
+from src.presentation.views.data_governance import (
     AssetCatalogTab,
     DataLineageTab,
     QualityMetricsTab,

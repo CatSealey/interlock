@@ -1,7 +1,7 @@
 """RLS Validator - Validates policies and assignments"""
 
 from typing import Any, List
-from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 
 
 class RLSValidator:

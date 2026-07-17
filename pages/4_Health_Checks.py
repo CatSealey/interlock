@@ -14,7 +14,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.health_checks_components import (
+from src.presentation.views.health_checks import (
     DormancySweeperTab,
     FutureGrantsTab,
     HealthDashboardTab,

@@ -2,7 +2,7 @@
 
 from typing import Dict, Callable, Any
 import streamlit as st
-from src.domain.contracts.rbac import RBACExecutionGateway
+from src.domain.rbac.contracts import RBACExecutionGateway
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
 from src.domain.rbac.offboarding import OffboardingService
@@ -32,30 +32,30 @@ from src.domain.migration.services import MigrationService
 from src.domain.migration.validators import MigrationValidator
 from src.domain.audit.services import AuditService
 from src.domain.notifications.services import NotificationService
-from src.infrastructure.snowflake.setup_service import SetupService
-from src.infrastructure.rbac.repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
-from src.infrastructure.rls.repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
-from src.infrastructure.sod.repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
-from src.infrastructure.user.repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
-from src.infrastructure.integrations.repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
-from src.infrastructure.auth_network.repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
-from src.infrastructure.templates.repository import (
+from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
+from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
+from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
+from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
+from src.infrastructure.auth_network_repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
+from src.infrastructure.templates_repository import (
     TemplateRepositoryImpl,
     ComplianceDocumentRepositoryImpl,
     AuditRepositoryImpl,
 )
-from src.infrastructure.monitoring.repository import MetricRepositoryImpl, AlertRepositoryImpl
-from src.infrastructure.health_checks.repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
-from src.infrastructure.data_governance.repository import (
+from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
+from src.infrastructure.health_checks_repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
+from src.infrastructure.data_governance_repository import (
     AssetRepositoryImpl,
     LineageRepositoryImpl,
     ClassificationRepositoryImpl,
     QualityMetricRepositoryImpl,
 )
-from src.infrastructure.migration.repository import PlanRepositoryImpl, AssessmentRepositoryImpl
-from src.infrastructure.logging.audit_logger import StreamlitAuditLogger
-from src.infrastructure.snowflake.rbac_execution_gateway import SnowflakeRBACExecutor
-from src.infrastructure.snowflake.snowflake_client import get_snowflake_connection
+from src.infrastructure.migration_repository import PlanRepositoryImpl, AssessmentRepositoryImpl
+from src.infrastructure.persistence.audit_logger import StreamlitAuditLogger
+from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
+from src.infrastructure.snowflake_gateway.snowflake_client import get_snowflake_connection
 from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase, DeployTemplateUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase

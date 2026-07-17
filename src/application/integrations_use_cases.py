@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.integrations import IntegrationDTO, IntegrationLogDTO
+from src.domain.integrations.contracts import IntegrationDTO, IntegrationLogDTO
 from src.domain.integrations.services import IntegrationService
 
 

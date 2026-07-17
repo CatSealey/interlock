@@ -8,7 +8,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.knowledge_base_components import (
+from src.presentation.views.knowledge_base import (
     BrowseTab,
     InfoTab,
     SearchTab,

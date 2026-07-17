@@ -5,8 +5,8 @@ from src.domain.monitoring.models import (
     MonitoringMetric, Alert, AnomalyDetection,
     MetricType, Severity, AlertStatus
 )
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.monitoring import (
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.monitoring.contracts import (
     MonitoringRepository, MetricDTO, AlertDTO
 )
 

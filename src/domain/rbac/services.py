@@ -1,8 +1,8 @@
 """RBAC Service - Business logic orchestration"""
 
 from typing import Any, Dict, List, Optional
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RBACExecutionGateway
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.rbac.contracts import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RBACExecutionGateway
 
 
 class RBACService:

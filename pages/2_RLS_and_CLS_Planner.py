@@ -14,14 +14,14 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.rls_cls_components import (
+from src.presentation.views.rls_cls import (
     CoverageDashboardTab,
     MaskingPoliciesTab,
     PolicyPreviewTab,
     RowAccessPoliciesTab,
     TagBasedDDMTab,
 )
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 

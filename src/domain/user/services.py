@@ -3,15 +3,15 @@
 from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.user.models import UserDefinition, AuthenticationPolicy
-from src.domain.contracts.common import Result
-from src.domain.contracts.user import (
+from src.domain.core.contracts import Result
+from src.domain.user.contracts import (
     UserRepository,
     AuthPolicyRepository,
     UserValidator,
     UserDTO,
     AuthPolicyDTO,
 )
-from src.domain.contracts.common import AuditLogger
+from src.domain.core.contracts import AuditLogger
 
 
 class UserService:

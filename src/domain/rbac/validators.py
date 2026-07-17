@@ -2,7 +2,7 @@
 
 from typing import Any, List, Optional, Set
 from src.domain.rbac.models import RoleDefinition, PROTECTED_ROLES, RoleScope
-from src.domain.contracts.rbac import RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RoleRepository
+from src.domain.rbac.contracts import RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RoleRepository
 
 
 class RBACValidator(RoleValidator):

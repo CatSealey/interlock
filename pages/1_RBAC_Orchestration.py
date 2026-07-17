@@ -14,7 +14,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.rbac_components import (
+from src.presentation.views.rbac import (
     AutoRevokeGuardrailsTab,
     HierarchyDiagramTab,
     LifecycleProvisioningTab,
@@ -22,8 +22,8 @@ from src.presentation.rbac_components import (
     ReconciliationDriftTab,
     RoleMutationStudioTab,
 )
-from src.utils.tab_visibility_helper import create_visible_tabs
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 

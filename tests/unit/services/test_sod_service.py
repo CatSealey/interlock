@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 import pytest
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
-from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
+from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 
 
 class MockSoDConstraintRepository:

@@ -7,8 +7,8 @@ This eliminates manual setup for new clients.
 
 import logging
 from typing import Any, Tuple, List
-from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
-from src.infrastructure.snowflake.bootstrap_validator import BootstrapValidator
+from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.snowflake_gateway.bootstrap_validator import BootstrapValidator
 
 
 logger = logging.getLogger(__name__)

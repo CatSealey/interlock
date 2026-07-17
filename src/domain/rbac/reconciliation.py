@@ -2,7 +2,7 @@
 
 from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
-from src.domain.contracts.rbac import RBACExecutionGateway, RoleRepository
+from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
 
 
 @dataclass

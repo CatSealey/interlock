@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List, Dict, Any
-from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
+from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.offboarding import OffboardingService
 from src.domain.rbac.template_service import TemplateService

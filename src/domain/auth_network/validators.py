@@ -1,7 +1,7 @@
 """Auth/Network Security Validators - Domain-level business rule validation"""
 
 from typing import List, Set
-from src.domain.contracts.auth_network import (
+from src.domain.auth_network.contracts import (
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
     ComplianceRuleDTO,

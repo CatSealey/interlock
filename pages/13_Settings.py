@@ -7,7 +7,7 @@ Manage app configuration including page and tab visibility.
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.utils.visibility_settings import (
+from src.utils.ui.visibility_settings import (
     get_all_pages_config,
     get_page_label,
     get_page_visibility,

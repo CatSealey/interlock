@@ -5,11 +5,11 @@ from src.domain.migration.models import (
     MigrationPlan, MigrationPhase, ValidationResult
 )
 from src.domain.migration.validators import MigrationValidator
-from src.domain.contracts.common import Result
-from src.domain.contracts.migration import (
+from src.domain.core.contracts import Result
+from src.domain.migration.contracts import (
     MigrationRepository, MigrationValidator as MigrationValidatorContract
 )
-from src.domain.contracts.common import AuditLogger
+from src.domain.core.contracts import AuditLogger
 
 
 class MigrationService:

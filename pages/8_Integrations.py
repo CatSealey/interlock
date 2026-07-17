@@ -19,7 +19,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.integrations_components import (
+from src.presentation.views.integrations import (
     AuditLogTab,
     ConfigurationTab,
     CredentialsTab,

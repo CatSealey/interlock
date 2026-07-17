@@ -10,8 +10,8 @@ from typing import Any, Dict
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.home_components import FeaturesNavigationComponent, SetupWizardComponent
-from src.utils.environment_detector import get_environment_detector
+from src.presentation.shared import FeaturesNavigationComponent, SetupWizardComponent
+from src.utils.platform.environment_detector import get_environment_detector
 
 logger = logging.getLogger(__name__)
 

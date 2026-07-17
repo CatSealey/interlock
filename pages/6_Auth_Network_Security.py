@@ -15,7 +15,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.auth_network_components import (
+from src.presentation.views.auth_network import (
     AuditTab,
     AuthenticationTab,
     ComplianceTab,

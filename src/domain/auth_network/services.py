@@ -1,8 +1,8 @@
 """Auth/Network Security Service - Business logic orchestration"""
 
 from typing import List, Optional, cast
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.auth_network import (
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.auth_network.contracts import (
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
     ComplianceRuleDTO,

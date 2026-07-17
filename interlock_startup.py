@@ -14,7 +14,7 @@ Call this at the very top of interlock.py before anything else.
 import streamlit as st
 import logging
 from pathlib import Path
-from src.infrastructure.snowflake.snowflake_client import get_snowflake_connection
+from src.infrastructure.snowflake_gateway.snowflake_client import get_snowflake_connection
 from src.infrastructure.initialization import AutoInitializer
 
 logger = logging.getLogger(__name__)
