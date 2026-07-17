@@ -149,6 +149,10 @@ class HierarchyDiagramTab(StreamlitComponent):
         try:
             from streamlit_echarts import st_echarts
 
+            if not tree_nodes:
+                st.info("No role hierarchy to display")
+                return
+
             rbac_data: Dict[str, Any] = self._build_echarts_data(tree_nodes, highlight_roles)
             echarts_options: Dict[str, Any] = self._build_echarts_options(rbac_data)
 
@@ -165,11 +169,13 @@ class HierarchyDiagramTab(StreamlitComponent):
         if len(tree_nodes) == 1:
             return self._convert_node_to_echarts(tree_nodes[0], highlight_roles)
 
-        # Multiple roots - create a virtual parent
+        # Multiple roots - render as flat siblings without synthetic parent
+        # Create data array directly for the tree series
         return {
-            "name": "RBAC Hierarchy",
-            "itemStyle": {"color": "#1a5a6a"},
+            "name": "roles",
             "children": [self._convert_node_to_echarts(root, highlight_roles) for root in tree_nodes],
+            "itemStyle": {"color": "transparent", "borderWidth": 0},
+            "label": {"show": False},
         }
 
     def _has_highlighted_descendant(self, node: HierarchyNode, highlight_roles: Set[str]) -> bool:

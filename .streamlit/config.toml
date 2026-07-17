@@ -2,7 +2,6 @@
 level = "info"
 
 [client]
-toolbarMode = "minimal"
 showErrorDetails = true
 
 [server]

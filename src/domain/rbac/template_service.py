@@ -39,17 +39,8 @@ class TemplateService:
     def validate_template(self, template: RBACTemplate) -> List[str]:
         """Validate template before deployment"""
         errors = template.validate()
-
-        # Check for naming conflicts with existing roles in Snowflake (not metadata)
-        if self.executor:
-            existing_names = set(self.executor.get_actual_snowflake_roles())
-        else:
-            existing_names = set()
-
-        for role in template.roles:
-            if role.name in existing_names:
-                errors.append(f"Role already exists: {role.name}")
-
+        # Note: We don't check for existing roles here - if they exist,
+        # we'll skip creation but still apply grants to populate parent relationships
         return errors
 
     def deploy_template(self, template: RBACTemplate) -> Result[Dict[str, Any]]:
@@ -66,10 +57,16 @@ class TemplateService:
                     self.audit.log_failure("DEPLOY_TEMPLATE", template.name, validation_errors)
                 return Result.fail(validation_errors)
 
-            # Step 2: Create all roles in Snowflake
+            # Step 2: Create all roles in Snowflake (skip if already exist)
             created_roles = []
+            existing_snowflake_roles = set(self.executor.get_actual_snowflake_roles()) if self.executor else set()
+
             for template_role in template.roles:
                 try:
+                    # Skip if role already exists in Snowflake
+                    if template_role.name in existing_snowflake_roles:
+                        continue
+
                     # Create in Snowflake directly
                     if self.executor:
                         success = self.executor.create_account_role(
@@ -120,6 +117,21 @@ class TemplateService:
                             raise TemplateDeploymentError(
                                 f"Failed to grant {grant.child_role_name} to {grant.parent_role_name}"
                             )
+
+                    # Update metadata: set parent_role_name for the child role
+                    child_role = self.role_repo.find_by_name(grant.child_role_name)
+                    if child_role:
+                        updated_role = RoleDefinitionDTO(
+                            role_name=child_role.role_name,
+                            role_scope=child_role.role_scope,
+                            access_level=child_role.access_level,
+                            database_name=child_role.database_name,
+                            schema_name=child_role.schema_name,
+                            parent_role_name=grant.parent_role_name,
+                            is_bespoke=child_role.is_bespoke,
+                            business_owner=child_role.business_owner,
+                        )
+                        self.role_repo.save(updated_role)
 
                     applied_grants.append(f"{grant.parent_role_name} → {grant.child_role_name}")
 

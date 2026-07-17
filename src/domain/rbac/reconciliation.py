@@ -19,6 +19,17 @@ class DriftResult:
 class ReconciliationService:
     """Service for detecting drift between control layer and Snowflake"""
 
+    # Snowflake built-in system roles - exclude from reconciliation
+    SYSTEM_ROLES = {
+        "ACCOUNTADMIN",
+        "SECURITYADMIN",
+        "USERADMIN",
+        "SYSADMIN",
+        "PUBLIC",
+        "ORGADMIN",
+        "SNOWFLAKE_LEARNING_ROLE",
+    }
+
     def __init__(
         self,
         role_repository: RoleRepository,
@@ -30,6 +41,7 @@ class ReconciliationService:
     def check_drift(self) -> DriftResult:
         """
         Compare control layer (RBAC_ROLE_DEFINITIONS) with actual Snowflake roles.
+        Excludes Snowflake built-in system roles from comparison.
 
         Returns:
             DriftResult with missing, rogue, and aligned roles
@@ -39,22 +51,26 @@ class ReconciliationService:
             control_roles = self.role_repo.find_all()
             control_role_names = set(r.role_name for r in control_roles) if control_roles else set()
 
-            # Get roles from Snowflake
+            # Get roles from Snowflake, excluding system roles
             actual_role_names = set()
             if self.executor:
                 actual_snowflake_roles = self.executor.get_actual_snowflake_roles()
-                actual_role_names = set(actual_snowflake_roles) if actual_snowflake_roles else set()
+                if actual_snowflake_roles:
+                    actual_role_names = set(actual_snowflake_roles) - self.SYSTEM_ROLES
 
             # Calculate drift
             missing_roles = list(control_role_names - actual_role_names)  # Control has but SF doesn't
             rogue_roles = list(actual_role_names - control_role_names)    # SF has but control doesn't
             aligned_roles = list(control_role_names & actual_role_names)  # Both have
 
-            # Calculate compliance score
-            if control_role_names:
-                compliance_score = (len(aligned_roles) / len(control_role_names)) * 100
+            # Calculate compliance score: penalize for both missing and rogue roles
+            # Score = aligned roles / (control roles + rogue roles)
+            # This accounts for: roles you defined but didn't deploy, AND roles deployed but not approved
+            total_expected = len(control_role_names) + len(rogue_roles)
+            if total_expected > 0:
+                compliance_score = (len(aligned_roles) / total_expected) * 100
             else:
-                compliance_score = 100.0 if not actual_role_names else 0.0
+                compliance_score = 100.0
 
             return DriftResult(
                 missing_roles=missing_roles,
