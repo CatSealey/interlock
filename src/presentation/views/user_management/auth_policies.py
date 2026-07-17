@@ -19,19 +19,19 @@ class AuthPoliciesTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Authentication Policies tab"""
-        st.header("Authentication Policy Assignment")
+        st.markdown("#### Authentication Policy Assignment")
         st.markdown("Configure authentication policies for different user types")
 
         col1, col2 = st.columns([0.5, 0.5])
 
         with col1:
-            st.subheader("Policy Types")
+            st.markdown("#### Policy Types")
             for policy_name, description in AUTH_POLICIES.items():
                 with st.expander(policy_name):
                     st.write(description)
 
         with col2:
-            st.subheader("Assign Policy to User")
+            st.markdown("#### Assign Policy to User")
             try:
                 user_service = self.container.get("user_service")
                 users_result = user_service.get_all_users() if user_service else None

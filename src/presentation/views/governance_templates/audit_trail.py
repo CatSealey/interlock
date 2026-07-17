@@ -13,7 +13,7 @@ class AuditTrailTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📋 Audit Trail & Change History")
+        st.markdown("#### 📋 Audit Trail & Change History")
 
         st.markdown("#### Audit Trail Search & Filter")
 

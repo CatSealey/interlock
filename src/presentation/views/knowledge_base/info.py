@@ -13,7 +13,7 @@ class InfoTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Documentation Information")
+        st.markdown("#### Documentation Information")
 
         @st.cache_resource
         def get_documentation_loader():
@@ -38,7 +38,7 @@ class InfoTab(StreamlitComponent):
                 st.metric("Most Recent", most_recent.modified)
 
         st.divider()
-        st.subheader("Available Documents")
+        st.markdown("#### Available Documents")
 
         if documents:
             doc_data = []
@@ -54,7 +54,7 @@ class InfoTab(StreamlitComponent):
             st.info("No documentation files found")
 
         st.divider()
-        st.subheader("Documentation Structure")
+        st.markdown("#### Documentation Structure")
         st.markdown("""
         **Documentation Organization:**
 

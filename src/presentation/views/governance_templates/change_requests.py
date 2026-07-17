@@ -13,7 +13,7 @@ class ChangeRequestsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📝 Access Change Request Form & Workflow")
+        st.markdown("#### 📝 Access Change Request Form & Workflow")
 
         with st.form("change_request_form", clear_on_submit=True):
             st.markdown("#### Step 1: Requester Information")

@@ -19,19 +19,19 @@ class NetworkPoliciesTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Network Policies tab"""
-        st.header("Network Policy & Access Restriction Management")
+        st.markdown("#### Network Policy & Access Restriction Management")
         st.markdown("Control which networks and IPs can access your resources")
 
         col1, col2 = st.columns([0.5, 0.5])
 
         with col1:
-            st.subheader("Available Network Policies")
+            st.markdown("#### Available Network Policies")
             for policy_name, description in NETWORK_POLICIES.items():
                 with st.expander(policy_name):
                     st.write(description)
 
         with col2:
-            st.subheader("Assign Network Policy")
+            st.markdown("#### Assign Network Policy")
             try:
                 user_service = self.container.get("user_service")
                 users_result = user_service.get_all_users() if user_service else None

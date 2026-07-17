@@ -17,7 +17,7 @@ class NetworkPerimeterTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Network Perimeter tab"""
-        st.header("Network Perimeter & Data Share Monitor")
+        st.markdown("#### Network Perimeter & Data Share Monitor")
 
         st.info("""
         What This Scan Does:

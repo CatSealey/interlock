@@ -21,7 +21,7 @@ class UserProvisioningTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the User Provisioning tab"""
-        st.header("User Provisioning Wizard")
+        st.markdown("#### User Provisioning Wizard")
 
         user_type = st.selectbox(
             "User Type",
@@ -46,7 +46,7 @@ class UserProvisioningTab(StreamlitComponent):
     def _render_standard_user(self, col1: Any, col2: Any) -> None:
         """Render standard user provisioning form"""
         with col1:
-            st.subheader("Standard User (SSO)")
+            st.markdown("#### Standard User (SSO)")
             email = st.text_input(
                 "Email Address",
                 placeholder="john.doe@company.com",
@@ -64,7 +64,7 @@ class UserProvisioningTab(StreamlitComponent):
                 self._provision_standard_user(email, first_name, last_name, department, manager_email, datetime.combine(start_date, datetime.min.time()))
 
         with col2:
-            st.subheader("Preview")
+            st.markdown("#### Preview")
             st.info(
                 f"""
                 **User Type**: Standard User
@@ -97,7 +97,7 @@ class UserProvisioningTab(StreamlitComponent):
     def _render_service_principal(self, col1: Any, col2: Any) -> None:
         """Render service principal provisioning form"""
         with col1:
-            st.subheader("Service Principal")
+            st.markdown("#### Service Principal")
             app_name = st.text_input(
                 "Application Name", placeholder="dbt-scheduler", key="sp_app_name_input"
             )
@@ -119,7 +119,7 @@ class UserProvisioningTab(StreamlitComponent):
                 self._provision_service_principal(app_name, client_id, service_type, rotation_policy)
 
         with col2:
-            st.subheader("Preview")
+            st.markdown("#### Preview")
             st.info(
                 f"""
                 **User Type**: Service Principal
@@ -151,7 +151,7 @@ class UserProvisioningTab(StreamlitComponent):
     def _render_admin_user(self, col1: Any, col2: Any) -> None:
         """Render admin user provisioning form"""
         with col1:
-            st.subheader("Break-Glass Admin Account")
+            st.markdown("#### Break-Glass Admin Account")
             email = st.text_input(
                 "Admin Email", placeholder="admin@company.com", key="admin_email_input"
             )
@@ -167,7 +167,7 @@ class UserProvisioningTab(StreamlitComponent):
                 self._provision_admin_user(email, reason, approval_chain, emergency_only)
 
         with col2:
-            st.subheader("Preview")
+            st.markdown("#### Preview")
             st.warning(
                 f"""
                 ⚠️ **BREAK-GLASS ACCOUNT**
@@ -197,7 +197,7 @@ class UserProvisioningTab(StreamlitComponent):
     def _render_email_only_user(self, col1: Any, col2: Any) -> None:
         """Render email-only user provisioning form"""
         with col1:
-            st.subheader("Email-Only User (Temporary Access)")
+            st.markdown("#### Email-Only User (Temporary Access)")
             email = st.text_input(
                 "Email Address", placeholder="contractor@external.com", key="email_only_email_input"
             )
@@ -218,7 +218,7 @@ class UserProvisioningTab(StreamlitComponent):
                 self._provision_email_only_user(email, purpose, expiration_days)
 
         with col2:
-            st.subheader("Preview")
+            st.markdown("#### Preview")
             st.info(
                 f"""
                 **User Type**: Email-Only (Temporary)
@@ -247,7 +247,7 @@ class UserProvisioningTab(StreamlitComponent):
     def _render_partner_contractor(self, col1: Any, col2: Any) -> None:
         """Render partner/contractor provisioning form"""
         with col1:
-            st.subheader("Partner/Contractor Access")
+            st.markdown("#### Partner/Contractor Access")
             company_name = st.text_input(
                 "Company Name", placeholder="Acme Corp", key="partner_company_input"
             )
@@ -268,7 +268,7 @@ class UserProvisioningTab(StreamlitComponent):
                 self._provision_partner_contractor(company_name, contact_email, access_level, datetime.combine(contract_end_date, datetime.min.time()))
 
         with col2:
-            st.subheader("Preview")
+            st.markdown("#### Preview")
             st.info(
                 f"""
                 **User Type**: Partner/Contractor

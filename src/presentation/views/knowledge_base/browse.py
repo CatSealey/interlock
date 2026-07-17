@@ -13,7 +13,7 @@ class BrowseTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Browse Documentation")
+        st.markdown("#### Browse Documentation")
 
         @st.cache_resource
         def get_documentation_loader():

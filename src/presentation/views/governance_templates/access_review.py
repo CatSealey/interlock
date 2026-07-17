@@ -13,7 +13,7 @@ class AccessReviewTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🔍 Quarterly Access Review Program")
+        st.markdown("#### 🔍 Quarterly Access Review Program")
 
         col1, col2 = st.columns([2, 1])
 

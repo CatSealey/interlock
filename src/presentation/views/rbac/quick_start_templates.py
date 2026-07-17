@@ -19,7 +19,7 @@ class QuickStartTemplatesTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Quick Start Templates tab"""
-        st.header("📦 Quick Start with RBAC Templates")
+        st.markdown("#### 📦 Quick Start with RBAC Templates")
         st.markdown("Deploy pre-built role structures in seconds. Choose a template, review, and deploy.")
 
         try:
@@ -50,7 +50,7 @@ class QuickStartTemplatesTab(StreamlitComponent):
 
     def _render_template_info(self, available_templates: Dict[str, Dict[str, Any]]) -> None:
         """Render template information panel"""
-        st.subheader("Available Templates")
+        st.markdown("##### Available Templates")
 
         # Two-column layout for selector and use cases
         selector_col, use_cases_col = st.columns([0.5, 0.5])
@@ -84,7 +84,7 @@ class QuickStartTemplatesTab(StreamlitComponent):
 
         if template_choice:
             template_info = available_templates[template_choice]
-            st.markdown(f"### {template_info['name']}")
+            st.markdown(f"#### {template_info['name']}")
             st.markdown(f"**Description**: {template_info['description']}")
 
             with st.expander("📖 Full Documentation"):
@@ -94,7 +94,7 @@ class QuickStartTemplatesTab(StreamlitComponent):
 
     def _render_deployment_preview(self, available_templates: Dict[str, Dict[str, Any]]) -> None:
         """Render deployment preview panel"""
-        st.subheader("Deployment Preview")
+        st.markdown("#### Deployment Preview")
         template_choice: Optional[str] = st.session_state.get("selected_template")
 
         if template_choice:

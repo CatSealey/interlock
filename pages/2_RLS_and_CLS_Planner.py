@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("🔐 RLS & CLS Planner")
+st.markdown("### 🔐 RLS & CLS Planner")
 st.caption("Row-Level & Column-Level Security Configuration")
 
 # Show mode indicator

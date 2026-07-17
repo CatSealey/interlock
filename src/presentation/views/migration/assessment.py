@@ -16,7 +16,7 @@ class AssessmentTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📋 Legacy Environment Assessment")
+        st.markdown("#### 📋 Legacy Environment Assessment")
 
         st.markdown("Scan and assess existing RBAC system")
 

@@ -22,7 +22,7 @@ class MockDataTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Mock Data Generator tab"""
-        st.subheader("Generate Mock Data")
+        st.markdown("#### Generate Mock Data")
 
         st.markdown("""
         Generate sample governance data for testing different features.
@@ -116,7 +116,7 @@ class MockDataTab(StreamlitComponent):
 
     def _render_data_summary(self) -> None:
         """Render summary of mock data"""
-        st.subheader("Mock Data Summary")
+        st.markdown("#### Mock Data Summary")
 
         try:
             rbac_service = self.container.get("rbac_service")

@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("🏥 Health Checks")
+st.markdown("### 🏥 Health Checks")
 st.caption("Continuous Posture Auditing & Configuration Health Monitoring")
 
 # Show mode indicator

@@ -13,7 +13,7 @@ class SectorGuidanceTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🏢 Sector-Specific Guidance & Customization")
+        st.markdown("#### 🏢 Sector-Specific Guidance & Customization")
 
         sector = st.selectbox(
             "Select your sector for customized guidance:",

@@ -16,7 +16,7 @@ class AlertMonitoringTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🔔 Alert Monitoring")
+        st.markdown("#### 🔔 Alert Monitoring")
 
         st.metric("Active Alerts", "5", "+1 ↑")
 

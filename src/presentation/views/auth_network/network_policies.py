@@ -26,7 +26,7 @@ class NetworkPoliciesTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Network Policy Builder")
+        st.markdown("#### Network Policy Builder")
 
         network_type = st.selectbox(
             "Network Policy Type",
@@ -39,7 +39,7 @@ class NetworkPoliciesTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Policy Configuration")
+            st.markdown("#### Policy Configuration")
 
             network_name = st.text_input(
                 "Policy Name",
@@ -99,7 +99,7 @@ class NetworkPoliciesTab(StreamlitComponent):
             )
 
         with col2:
-            st.subheader("Policy Impact")
+            st.markdown("#### Policy Impact")
 
             impact_data: dict[str, Union[int, str]] = {
                 "Affected Users": 45,
@@ -117,7 +117,7 @@ class NetworkPoliciesTab(StreamlitComponent):
                     st.success(f"✅ Network policy `{network_name}` created successfully")
 
         st.divider()
-        st.subheader("Active Network Policies")
+        st.markdown("#### Active Network Policies")
 
         network_df: pd.DataFrame = pd.DataFrame({
             "POLICY_NAME": ["Corporate_Office", "Admin_VPN_Only", "Partner_Restricted"],

@@ -40,7 +40,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("🔐 Authentication & Network Security Policies")
+st.markdown("### 🔐 Authentication & Network Security Policies")
 st.caption("Composable Security Controls for Enterprise Access Management")
 
 # Show mode indicator

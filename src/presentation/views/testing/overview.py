@@ -19,7 +19,7 @@ class OverviewTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Overview tab"""
-        st.subheader("Testing Environment")
+        st.markdown("#### Testing Environment")
 
         # Check actual Snowflake connection (cached)
         client = get_snowflake_connection()

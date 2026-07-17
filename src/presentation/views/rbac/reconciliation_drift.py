@@ -18,7 +18,7 @@ class ReconciliationDriftTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Reconciliation & Drift Detection tab"""
-        st.header("Detect Drift Between Control Layer & Actual Snowflake")
+        st.markdown("#### Detect Drift Between Control Layer & Actual Snowflake")
 
         if st.button("🔍 Run Reconciliation", key="run_reconciliation_btn"):
             self._execute_reconciliation()

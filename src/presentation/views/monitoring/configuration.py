@@ -16,7 +16,7 @@ class ConfigurationTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("⚙️ Monitoring Configuration")
+        st.markdown("#### ⚙️ Monitoring Configuration")
 
         st.markdown("### Monitoring Settings")
         st.slider("Data Retention (days)", 1, 90, 30)

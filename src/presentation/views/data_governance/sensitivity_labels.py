@@ -18,7 +18,7 @@ class SensitivityLabelsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🏷️ Data Classification & Sensitivity Labels")
+        st.markdown("#### 🏷️ Data Classification & Sensitivity Labels")
 
         st.markdown("Classify data assets by sensitivity level")
 

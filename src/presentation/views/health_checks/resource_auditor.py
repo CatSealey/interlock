@@ -17,7 +17,7 @@ class ResourceAuditorTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Resource Auditor tab"""
-        st.header("Compute Resource & Wastage Auditor")
+        st.markdown("#### Compute Resource & Wastage Auditor")
 
         st.info("""
         What This Scan Does:

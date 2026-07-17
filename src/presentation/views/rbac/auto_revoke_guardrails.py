@@ -18,7 +18,7 @@ class AutoRevokeGuardrailsTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Auto-Revoke & Guardrails tab"""
-        st.header("Auto-Healing Protection with Safety Guardrails")
+        st.markdown("#### Auto-Healing Protection with Safety Guardrails")
 
         enable_auto_revoke = st.checkbox(
             "🤖 Activate Self-Healing Protection Daemon",

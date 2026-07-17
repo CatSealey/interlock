@@ -18,13 +18,13 @@ class MaskingPoliciesTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Masking Policies tab"""
-        st.header("Column-Level Security (Masking) Configuration")
+        st.markdown("#### Column-Level Security (Masking) Configuration")
         st.write("**Control which COLUMNS users can see** with various masking strategies")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Create Masking Policy")
+            st.markdown("#### Create Masking Policy")
 
             masking_policy_name = st.text_input(
                 "Policy Name",
@@ -55,7 +55,7 @@ class MaskingPoliciesTab(StreamlitComponent):
                 self._create_masking_policy(masking_policy_name, database_name, column_name, masking_strategy)
 
         with col2:
-            st.subheader("Existing Masking Policies")
+            st.markdown("#### Existing Masking Policies")
             st.info("Masking policies will appear here after creation")
 
     def _create_masking_policy(self, policy_name: str, database_name: str, column_name: str, strategy: str) -> None:

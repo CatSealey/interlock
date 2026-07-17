@@ -17,10 +17,10 @@ class PolicyPreviewTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Policy Preview tab"""
-        st.header("Policy Preview & SQL Generation")
+        st.markdown("#### Policy Preview & SQL Generation")
         st.write("Review generated SQL before deploying policies")
 
-        st.subheader("Generated SQL Statements")
+        st.markdown("#### Generated SQL Statements")
 
         policy_type = st.radio(
             "Policy Type",

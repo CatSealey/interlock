@@ -16,7 +16,7 @@ class SectorSpecificTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🏢 Sector-Specific Migration")
+        st.markdown("#### 🏢 Sector-Specific Migration")
 
         sector = st.selectbox("Select sector", ["Finance", "Healthcare", "Technology"])
         st.info(f"Migrating {sector} specific roles and policies")

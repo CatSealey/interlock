@@ -19,7 +19,7 @@ class PartnerAccessTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Partner Access tab"""
-        st.header("Partner & Contractor Access Management")
+        st.markdown("#### Partner & Contractor Access Management")
         st.markdown("Manage time-based access for external partners with automatic revocation")
 
         tabs = st.tabs(["Active Partnerships", "New Partnership", "Access Review"])
@@ -35,7 +35,7 @@ class PartnerAccessTab(StreamlitComponent):
 
     def _render_active_partnerships(self) -> None:
         """Render active partnerships"""
-        st.subheader("Active Partnerships")
+        st.markdown("#### Active Partnerships")
 
         try:
             user_service = self.container.get("user_service")
@@ -75,7 +75,7 @@ class PartnerAccessTab(StreamlitComponent):
 
     def _render_new_partnership(self) -> None:
         """Render new partnership form"""
-        st.subheader("Establish New Partnership")
+        st.markdown("#### Establish New Partnership")
 
         col1, col2 = st.columns(2)
 
@@ -136,7 +136,7 @@ class PartnerAccessTab(StreamlitComponent):
 
     def _render_access_review(self) -> None:
         """Render access review"""
-        st.subheader("Access Review & Compliance")
+        st.markdown("#### Access Review & Compliance")
 
         st.markdown("Review all partner access for compliance and expiration")
 

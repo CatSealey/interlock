@@ -19,12 +19,12 @@ class RoleAssignmentTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Role Assignment tab"""
-        st.header("Role Assignment")
+        st.markdown("#### Role Assignment")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Assign Roles to Users")
+            st.markdown("#### Assign Roles to Users")
             try:
                 rbac_service = self.container.get("rbac_service")
                 user_service = self.container.get("user_service")
@@ -64,7 +64,7 @@ class RoleAssignmentTab(StreamlitComponent):
                 logger.exception("User loading error")
 
         with col2:
-            st.subheader("Role Assignment Summary")
+            st.markdown("#### Role Assignment Summary")
             st.info("Assign pre-defined roles to users for access control")
 
     def _execute_assignment(self, user_name: str, role_name: str, rbac_service: Any) -> None:

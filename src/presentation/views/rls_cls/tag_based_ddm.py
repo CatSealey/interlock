@@ -18,13 +18,13 @@ class TagBasedDDMTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Tag-Based DDM tab"""
-        st.header("Tag-Based Dynamic Data Masking (DDM)")
+        st.markdown("#### Tag-Based Dynamic Data Masking (DDM)")
         st.write("Apply masking rules based on semantic tags attached to columns")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Create Tag-Based Rule")
+            st.markdown("#### Create Tag-Based Rule")
 
             tag_name = st.text_input(
                 "Tag Name",
@@ -49,7 +49,7 @@ class TagBasedDDMTab(StreamlitComponent):
                 self._create_tag_rule(tag_name, tag_scope, masking_rule)
 
         with col2:
-            st.subheader("Existing Tag Rules")
+            st.markdown("#### Existing Tag Rules")
             st.info("Tag-based rules will appear here after creation")
 
     def _create_tag_rule(self, tag_name: str, tag_scope: str, masking_rule: str) -> None:

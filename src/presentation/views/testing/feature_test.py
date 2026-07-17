@@ -18,7 +18,7 @@ class FeatureTestTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Feature Testing tab"""
-        st.subheader("Feature Testing")
+        st.markdown("#### Feature Testing")
 
         st.markdown("""
         Test individual InterLock features with mock data.

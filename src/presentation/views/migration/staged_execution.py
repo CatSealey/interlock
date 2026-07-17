@@ -16,7 +16,7 @@ class StagedExecutionTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🚀 Staged Execution")
+        st.markdown("#### 🚀 Staged Execution")
 
         if st.button("🚀 Execute Migration", width="stretch"):
             st.success("✅ Migration executed in stages")

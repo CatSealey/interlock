@@ -41,7 +41,7 @@ initialize_visibility_settings()
 
 col1, col2 = st.columns([3, 1])
 with col1:
-    st.title("⚙️ Settings")
+    st.markdown("### ⚙️ Settings")
 with col2:
     if st.button("Reset All", help="Reset to defaults", key="reset_btn", use_container_width=True):
         reset_visibility_settings()

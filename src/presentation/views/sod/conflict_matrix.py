@@ -18,7 +18,7 @@ class ConflictMatrixTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Conflict Matrix tab"""
-        st.header("Define Conflicting Role Pairs")
+        st.markdown("#### Define Conflicting Role Pairs")
 
         col1, col2 = st.columns(2)
 
@@ -26,12 +26,12 @@ class ConflictMatrixTab(StreamlitComponent):
             self._render_rule_definition()
 
         with col2:
-            st.subheader("Existing Conflict Rules")
+            st.markdown("#### Existing Conflict Rules")
             st.info("Conflict rules will appear here after creation")
 
     def _render_rule_definition(self) -> None:
         """Render conflict rule definition form"""
-        st.subheader("Conflict Rule Definition")
+        st.markdown("#### Conflict Rule Definition")
 
         rule_name = st.text_input(
             "Rule Name",

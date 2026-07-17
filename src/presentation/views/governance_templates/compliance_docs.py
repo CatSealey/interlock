@@ -12,7 +12,7 @@ class ComplianceDocsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("✅ Compliance & Audit Documentation")
+        st.markdown("#### ✅ Compliance & Audit Documentation")
 
         framework = st.selectbox(
             "Select compliance framework:",

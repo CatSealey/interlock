@@ -13,7 +13,7 @@ class BestPracticesTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📚 Governance Documentation & Best Practices Library")
+        st.markdown("#### 📚 Governance Documentation & Best Practices Library")
 
         st.markdown("#### Searchable Documentation Library")
 

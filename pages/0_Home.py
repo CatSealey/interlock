@@ -74,7 +74,7 @@ status = get_status()
 # HEADER
 # ============================================================================
 
-st.title("🏠 InterLock")
+st.markdown("### 🏠 InterLock")
 st.caption("Complete Data Governance & Compliance Platform")
 
 # Show environment indicator

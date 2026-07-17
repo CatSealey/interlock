@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("⚖️ SoD Workspace")
+st.markdown("### ⚖️ SoD Workspace")
 st.caption("Segregation of Duties - Conflict Detection & Exception Management")
 
 # Show mode indicator

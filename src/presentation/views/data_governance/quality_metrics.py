@@ -18,7 +18,7 @@ class QualityMetricsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📊 Data Quality Metrics")
+        st.markdown("#### 📊 Data Quality Metrics")
 
         col1, col2, col3, col4 = st.columns(4)
 

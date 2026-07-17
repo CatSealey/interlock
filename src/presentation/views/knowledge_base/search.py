@@ -13,7 +13,7 @@ class SearchTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Search Documentation")
+        st.markdown("#### Search Documentation")
 
         @st.cache_resource
         def get_documentation_loader():

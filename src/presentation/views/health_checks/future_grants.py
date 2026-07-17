@@ -17,7 +17,7 @@ class FutureGrantsTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Future Grants tab"""
-        st.header("Future Grants Alignment Verification")
+        st.markdown("#### Future Grants Alignment Verification")
 
         st.info("""
         What This Scan Does:

@@ -20,7 +20,7 @@ class ConfigurationTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Integration Setup Wizards")
+        st.markdown("#### Integration Setup Wizards")
 
         st.info("""
         🧙 **Integration Setup Wizard**: Step-by-step configuration for all integration types
@@ -60,7 +60,7 @@ class ConfigurationTab(StreamlitComponent):
                 st.success(f"✅ {integration_wizard} integration is now active")
 
         st.divider()
-        st.subheader("Integration Status Dashboard")
+        st.markdown("#### Integration Status Dashboard")
 
         status_data = {
             "INTEGRATION": ["Slack", "dbt Cloud", "Tableau", "Azure Entra", "Okta"],

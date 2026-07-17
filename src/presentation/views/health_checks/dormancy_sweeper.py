@@ -17,7 +17,7 @@ class DormancySweeperTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Dormancy Sweeper tab"""
-        st.header("Inactive Identity & Dormancy Sweeper")
+        st.markdown("#### Inactive Identity & Dormancy Sweeper")
 
         st.info("""
         What This Scan Does:
@@ -29,12 +29,12 @@ class DormancySweeperTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Scan Results")
+            st.markdown("#### Scan Results")
             if st.button("Scan Inactive Users", key="health_scan_inactive_btn"):
                 self._scan_inactive_users()
 
         with col2:
-            st.subheader("Configuration")
+            st.markdown("#### Configuration")
             st.number_input(
                 "Inactivity Threshold (days)",
                 min_value=30,

@@ -17,7 +17,7 @@ class RBACDriftTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the RBAC Drift tab"""
-        st.header("🔄 RBAC Drift Detection & Monitoring")
+        st.markdown("#### 🔄 RBAC Drift Detection & Monitoring")
         st.markdown("Monitor for unauthorized role assignments outside the control layer")
 
         if st.button("🔍 Detect Drift", key="monitoring_detect_drift_btn"):

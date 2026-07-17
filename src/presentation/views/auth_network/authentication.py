@@ -28,7 +28,7 @@ class AuthenticationTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Authentication Policy Creation")
+        st.markdown("#### Authentication Policy Creation")
 
         policy_type = st.selectbox(
             "Policy Type",
@@ -40,7 +40,7 @@ class AuthenticationTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Policy Configuration")
+            st.markdown("#### Policy Configuration")
 
             policy_name = st.text_input(
                 "Policy Name",
@@ -98,7 +98,7 @@ class AuthenticationTab(StreamlitComponent):
             )
 
         with col2:
-            st.subheader("Policy Preview")
+            st.markdown("#### Policy Preview")
 
             st.info(f"""
             **Policy Type**: {policy_type}
@@ -123,7 +123,7 @@ class AuthenticationTab(StreamlitComponent):
                     st.success(f"✅ Authentication policy `{policy_name}` created successfully")
 
         st.divider()
-        st.subheader("Active Authentication Policies")
+        st.markdown("#### Active Authentication Policies")
 
         import pandas as pd
 

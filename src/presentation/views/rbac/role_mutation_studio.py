@@ -19,7 +19,7 @@ class RoleMutationStudioTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Role Mutation Studio tab"""
-        st.header("Modify Existing Role Permissions")
+        st.markdown("#### Modify Existing Role Permissions")
 
         col1, col2 = st.columns(2)
 
@@ -31,7 +31,7 @@ class RoleMutationStudioTab(StreamlitComponent):
 
     def _render_role_details(self) -> None:
         """Render role details panel"""
-        st.subheader("Select Role to Edit")
+        st.markdown("#### Select Role to Edit")
 
         try:
             rbac_service = self.container.get("rbac_service")
@@ -66,7 +66,7 @@ class RoleMutationStudioTab(StreamlitComponent):
 
     def _render_role_modification(self) -> None:
         """Render role modification panel"""
-        st.subheader("Modify Role")
+        st.markdown("#### Modify Role")
 
         try:
             rbac_service = self.container.get("rbac_service")

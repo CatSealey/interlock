@@ -17,7 +17,7 @@ class CoverageDashboardTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Coverage Dashboard tab"""
-        st.header("Coverage Dashboard")
+        st.markdown("#### Coverage Dashboard")
         st.write("Monitor policy coverage across your data assets")
 
         try:
@@ -46,7 +46,7 @@ class CoverageDashboardTab(StreamlitComponent):
 
             st.markdown("---")
 
-            st.subheader("Unprotected Tables")
+            st.markdown("#### Unprotected Tables")
             if coverage.unprotected_tables:
                 for table in coverage.unprotected_tables:
                     st.write(f"  • {table}")

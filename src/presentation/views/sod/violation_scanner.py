@@ -17,7 +17,7 @@ class ViolationScannerTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Violation Scanner tab"""
-        st.header("Segregation of Duties Violation Scanner")
+        st.markdown("#### Segregation of Duties Violation Scanner")
         st.markdown("Scan for direct and indirect SoD violations across your roles")
 
         if st.button("🔍 Scan for Violations", key="sod_scan_btn"):

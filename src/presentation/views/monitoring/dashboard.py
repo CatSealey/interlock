@@ -16,7 +16,7 @@ class DashboardTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📊 Governance & Observability Dashboard")
+        st.markdown("#### 📊 Governance & Observability Dashboard")
 
         col1, col2, col3, col4 = st.columns(4)
 

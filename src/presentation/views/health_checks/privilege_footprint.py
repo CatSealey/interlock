@@ -17,7 +17,7 @@ class PrivilegeFootprintTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Privilege Footprint tab"""
-        st.header("High-Privilege Footprint Tracker")
+        st.markdown("#### High-Privilege Footprint Tracker")
 
         st.info("""
         What This Scan Does:

@@ -18,12 +18,12 @@ class CredentialsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Credential Storage & Rotation Management")
+        st.markdown("#### Credential Storage & Rotation Management")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Active Credentials")
+            st.markdown("#### Active Credentials")
 
             credential_data = {
                 "CREDENTIAL_NAME": ["slack_webhook", "dbt_api_token", "tableau_api_key", "okta_token"],
@@ -37,7 +37,7 @@ class CredentialsTab(StreamlitComponent):
             st.dataframe(credential_data, width="stretch", hide_index=True)
 
         with col2:
-            st.subheader("Credential Rotation")
+            st.markdown("#### Credential Rotation")
 
             st.warning("⚠️ okta_token expires in 5 days - rotate now")
 
@@ -53,7 +53,7 @@ class CredentialsTab(StreamlitComponent):
                 st.info("⏰ Auto-rotation scheduled in 90 days")
 
         st.divider()
-        st.subheader("Credential Access Log")
+        st.markdown("#### Credential Access Log")
 
         access_log = {
             "CREDENTIAL": ["slack_webhook", "dbt_api_token", "tableau_api_key"],

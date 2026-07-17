@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("👤 RBAC Orchestration")
+st.markdown("### 👤 RBAC Orchestration")
 st.caption("Complete Role-Based Access Control Lifecycle Management")
 
 # Show mode indicator
@@ -58,9 +58,9 @@ else:
 # Create tabs in left column
 with main_col:
     all_tabs = [
+        "🌳 Role Status",
         "📦 Quick Start Templates",
         "🚀 Lifecycle Provisioning",
-        "🌳 Role Hierarchy Diagram",
         "🔧 Role Mutation Studio",
         "📊 Reconciliation & Drift",
         "⚙️ Auto-Revoke & Guardrails",
@@ -73,9 +73,9 @@ with main_col:
 
 # Map tab names to components
 tab_components = {
+    "🌳 Role Status": HierarchyDiagramTab(container),
     "📦 Quick Start Templates": QuickStartTemplatesTab(container),
     "🚀 Lifecycle Provisioning": LifecycleProvisioningTab(container),
-    "🌳 Role Hierarchy Diagram": HierarchyDiagramTab(container),
     "🔧 Role Mutation Studio": RoleMutationStudioTab(container),
     "📊 Reconciliation & Drift": ReconciliationDriftTab(container),
     "⚙️ Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),

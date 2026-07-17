@@ -17,13 +17,13 @@ class RowAccessPoliciesTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Row Access Policies tab"""
-        st.header("Row-Level Security (RLS) Configuration")
+        st.markdown("#### Row-Level Security (RLS) Configuration")
         st.write("**Control which ROWS users can see** based on their role and data dimension")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Create RLS Policy")
+            st.markdown("#### Create RLS Policy")
             policy_name = st.text_input(
                 "Policy Name",
                 placeholder="sales_region_filter",
@@ -46,7 +46,7 @@ class RowAccessPoliciesTab(StreamlitComponent):
                 self._create_rls_policy(policy_name, table_name, row_filter_logic)
 
         with col2:
-            st.subheader("Existing RLS Policies")
+            st.markdown("#### Existing RLS Policies")
             st.info("RLS policies will appear here after creation")
 
     def _create_rls_policy(self, policy_name: str, table_name: str, row_filter_logic: str) -> None:

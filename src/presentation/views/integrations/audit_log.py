@@ -18,12 +18,12 @@ class AuditLogTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Integration Audit & Logging")
+        st.markdown("#### Integration Audit & Logging")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Audit Events")
+            st.markdown("#### Audit Events")
 
             audit_data = {
                 "TIMESTAMP": ["2026-06-05 10:30", "2026-06-05 10:15", "2026-06-05 09:45"],
@@ -36,7 +36,7 @@ class AuditLogTab(StreamlitComponent):
             st.dataframe(audit_data, width="stretch", hide_index=True)
 
         with col2:
-            st.subheader("Audit Filters")
+            st.markdown("#### Audit Filters")
 
             event_type = st.selectbox(
                 "Event Type",

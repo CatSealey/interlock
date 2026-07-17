@@ -16,7 +16,7 @@ class PlanDryRunTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📋 Plan & Dry Run")
+        st.markdown("#### 📋 Plan & Dry Run")
 
         st.markdown("Plan migration and execute dry run")
 

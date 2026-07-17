@@ -19,7 +19,7 @@ class DataToolsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Data Tool Integrations")
+        st.markdown("#### Data Tool Integrations")
 
         data_tool = st.selectbox(
             "Data Tool",
@@ -30,7 +30,7 @@ class DataToolsTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Configuration")
+            st.markdown("#### Configuration")
 
             if data_tool == "dbt Cloud":
                 dbt_account_id = st.text_input("Account ID", placeholder="123456")
@@ -66,7 +66,7 @@ class DataToolsTab(StreamlitComponent):
                 looker_secret = st.text_input("API Secret", type="password")
 
         with col2:
-            st.subheader("Status & Metrics")
+            st.markdown("#### Status & Metrics")
 
             st.metric("Status", "🟢 Connected", help="Integration status")
             st.metric("Last Sync", "1 hour ago", help="Last successful sync")

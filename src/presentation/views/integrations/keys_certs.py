@@ -18,12 +18,12 @@ class KeysCertsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Private Key & Certificate Management")
+        st.markdown("#### Private Key & Certificate Management")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Key Generation & Management")
+            st.markdown("#### Key Generation & Management")
 
             if st.button("🔐 Generate New Key Pair", key="generate_keypair", width="stretch"):
                 st.success("✅ Generated RSA 2048 key pair")
@@ -48,7 +48,7 @@ MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7...
             st.dataframe(keys_data, width="stretch", hide_index=True)
 
         with col2:
-            st.subheader("Certificate Management")
+            st.markdown("#### Certificate Management")
 
             st.write("**TLS Certificates**")
 

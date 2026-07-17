@@ -17,12 +17,12 @@ class NetworkRulesTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Network Rules & External Access Configuration")
+        st.markdown("#### Network Rules & External Access Configuration")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("External Access Rules")
+            st.markdown("#### External Access Rules")
 
             st.write("**Allowed Destinations**")
 
@@ -51,7 +51,7 @@ class NetworkRulesTab(StreamlitComponent):
             )
 
         with col2:
-            st.subheader("Rate Limiting & Rules")
+            st.markdown("#### Rate Limiting & Rules")
 
             rate_limit = st.slider(
                 "Rate Limit (requests/min per destination)",

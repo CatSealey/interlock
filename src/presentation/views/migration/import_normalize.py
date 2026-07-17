@@ -16,7 +16,7 @@ class ImportNormalizeTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📥 Import & Normalize")
+        st.markdown("#### 📥 Import & Normalize")
 
         st.markdown("Import and normalize roles from legacy system")
 

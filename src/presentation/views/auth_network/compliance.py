@@ -29,12 +29,12 @@ class ComplianceTab(StreamlitComponent):
 
     def _render_compliance_dashboard(self) -> None:
         """Render compliance & migration workflows"""
-        st.subheader("Compliance & Migration Workflows")
+        st.markdown("#### Compliance & Migration Workflows")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Compliance Dashboard")
+            st.markdown("#### Compliance Dashboard")
 
             compliance_score = 88
             st.metric("Overall Compliance Score", f"{compliance_score}%", "+5% ⬆️")
@@ -51,7 +51,7 @@ class ComplianceTab(StreamlitComponent):
             st.dataframe(compliance_df, width="stretch", hide_index=True)  
 
         with col2:
-            st.subheader("Migration Workflow")
+            st.markdown("#### Migration Workflow")
 
             st.warning("🔴 **8 users on deprecated Legacy OAuth** - Requires migration")
 
@@ -64,7 +64,7 @@ class ComplianceTab(StreamlitComponent):
                     st.info("📊 Step 5: Verify success and rollback if needed")
 
         st.divider()
-        st.subheader("Migration History")
+        st.markdown("#### Migration History")
 
         migration_df: pd.DataFrame = pd.DataFrame({
             "FROM_POLICY": ["Legacy OAuth", "Old SAML", "API Key Auth"],
@@ -78,12 +78,12 @@ class ComplianceTab(StreamlitComponent):
 
     def _render_mfa_management(self) -> None:
         """Render MFA management and enforcement"""
-        st.subheader("MFA Management & Enforcement")
+        st.markdown("#### MFA Management & Enforcement")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("MFA Enrollment")
+            st.markdown("#### MFA Enrollment")
 
             user_email = st.text_input(
                 "User Email",
@@ -106,14 +106,14 @@ class ComplianceTab(StreamlitComponent):
                     st.error("❌ Email required")
 
         with col2:
-            st.subheader("MFA Compliance Status")
+            st.markdown("#### MFA Compliance Status")
 
             st.metric("MFA Compliance", "92%", "+2% ⬆️")
             st.metric("Users Enrolled", "287 / 312")
             st.metric("High-Risk Users (No MFA)", 25)
 
         st.divider()
-        st.subheader("MFA Status & Management")
+        st.markdown("#### MFA Status & Management")
 
         mfa_df: pd.DataFrame = pd.DataFrame({
             "USER_EMAIL": ["john.doe@company.com", "jane.smith@company.com", "bob.jones@company.com"],

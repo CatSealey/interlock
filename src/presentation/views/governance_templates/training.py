@@ -13,7 +13,7 @@ class TrainingTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🎓 Training & Onboarding Materials")
+        st.markdown("#### 🎓 Training & Onboarding Materials")
 
         st.markdown("#### Governance Administrator Onboarding Checklist")
 

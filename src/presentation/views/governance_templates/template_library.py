@@ -13,7 +13,7 @@ class TemplateLibraryTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📖 Governance Template Library & Export")
+        st.markdown("#### 📖 Governance Template Library & Export")
 
         col1, col2 = st.columns([2, 1])
 

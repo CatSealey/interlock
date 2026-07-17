@@ -19,7 +19,7 @@ class ArchitectureTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Architecture Status tab"""
-        st.subheader("Architecture & Services")
+        st.markdown("#### Architecture & Services")
 
         st.markdown("""
         View the InterLock architecture and service registration status.
@@ -45,7 +45,7 @@ class ArchitectureTab(StreamlitComponent):
 
     def _render_services_status(self) -> None:
         """Render status of all registered services"""
-        st.subheader("Registered Services")
+        st.markdown("#### Registered Services")
 
         services_to_check = [
             ("rbac_service", "RBAC Service"),
@@ -96,7 +96,7 @@ class ArchitectureTab(StreamlitComponent):
 
     def _render_architecture_diagram(self) -> None:
         """Render architecture diagram"""
-        st.subheader("Architecture Overview")
+        st.markdown("#### Architecture Overview")
 
         st.markdown("""
         ### Layered Architecture

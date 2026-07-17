@@ -16,7 +16,7 @@ class PostMigrationTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("✅ Post-Migration Validation")
+        st.markdown("#### ✅ Post-Migration Validation")
 
         st.metric("Validation %", "100%")
         st.success("✅ All validations passed")

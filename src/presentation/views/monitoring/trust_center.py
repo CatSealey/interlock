@@ -16,7 +16,7 @@ class TrustCenterTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🏥 Trust Center & Compliance")
+        st.markdown("#### 🏥 Trust Center & Compliance")
 
         st.metric("Overall Trust Score", "A+")
 

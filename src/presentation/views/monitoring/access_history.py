@@ -16,7 +16,7 @@ class AccessHistoryTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("👤 Access History & Changes")
+        st.markdown("#### 👤 Access History & Changes")
 
         st.markdown("### Recent Access Changes")
         history = {

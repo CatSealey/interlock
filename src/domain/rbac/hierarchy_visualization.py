@@ -295,6 +295,30 @@ class HierarchyVisualizationService:
             print(f"❌ Error searching hierarchy: {str(e)}")
             return []
 
+    def get_role_lineage(self, role_name: str) -> Set[str]:
+        """Get all ancestors and descendants for a role to isolate it in the view"""
+        try:
+            lineage = {role_name}
+            
+            # Add Ancestors
+            all_roles = self.role_repo.find_all()
+            roles_map = {r.role_name: r for r in all_roles}
+            
+            current = roles_map.get(role_name)
+            while current and current.parent_role_name:
+                lineage.add(current.parent_role_name)
+                current = roles_map.get(current.parent_role_name)
+            
+            # Add Descendants
+            family = self.get_role_family(role_name)
+            if family and family.get("all_descendants"):
+                lineage.update(family["all_descendants"])
+                
+            return lineage
+        except Exception as e:
+            print(f"❌ Error getting lineage: {str(e)}")
+            return {role_name}
+
     def _get_match_type(self, role: RoleDefinitionDTO, search_term: str) -> str:
         """Determine what part of the role matched the search"""
         if search_term in role.role_name.lower():

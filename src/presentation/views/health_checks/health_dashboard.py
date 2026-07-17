@@ -17,7 +17,7 @@ class HealthDashboardTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Health Dashboard tab"""
-        st.header("Health Dashboard")
+        st.markdown("#### Health Dashboard")
         st.markdown("Overall health status across all checks")
 
         try:
@@ -50,7 +50,7 @@ class HealthDashboardTab(StreamlitComponent):
                 st.error(f"❌ System is critical (score: {score}%)")
 
             st.markdown("---")
-            st.subheader("Recommendations")
+            st.markdown("#### Recommendations")
             for recommendation in health_status.recommendations:
                 st.info(recommendation)
 

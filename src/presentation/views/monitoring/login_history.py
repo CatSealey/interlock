@@ -16,7 +16,7 @@ class LoginHistoryTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🔐 Login History & Sessions")
+        st.markdown("#### 🔐 Login History & Sessions")
 
         col1, col2 = st.columns(2)
 

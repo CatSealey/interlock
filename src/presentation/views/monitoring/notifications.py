@@ -16,7 +16,7 @@ class NotificationsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📮 Alert Notifications")
+        st.markdown("#### 📮 Alert Notifications")
 
         st.markdown("### Notification Channels")
         st.checkbox("📧 Email Alerts", value=True)

@@ -32,7 +32,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📚 Knowledge Base")
+st.markdown("### 📚 Knowledge Base")
 st.caption("Browse governance documentation, policies, and best practices for the InterLock platform")
 
 # Show mode indicator

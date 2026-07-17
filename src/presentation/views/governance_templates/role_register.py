@@ -13,7 +13,7 @@ class RoleRegisterTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📖 Role Definition Register & Repository")
+        st.markdown("#### 📖 Role Definition Register & Repository")
 
         col1, col2, col3 = st.columns(3)
 

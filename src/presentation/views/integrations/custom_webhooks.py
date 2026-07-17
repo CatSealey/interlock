@@ -17,12 +17,12 @@ class CustomWebhooksTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Custom Webhook & Event Trigger Support")
+        st.markdown("#### Custom Webhook & Event Trigger Support")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Webhook Builder")
+            st.markdown("#### Webhook Builder")
 
             webhook_name = st.text_input("Webhook Name", placeholder="role_change_notifier")
             webhook_url = st.text_input("Target URL", placeholder="https://api.company.com/webhooks")
@@ -48,7 +48,7 @@ class CustomWebhooksTab(StreamlitComponent):
                 st.success("✅ Webhook test successful (HTTP 200)")
 
         with col2:
-            st.subheader("Event Triggers")
+            st.markdown("#### Event Triggers")
 
             st.write("**Select events to trigger this webhook**")
 

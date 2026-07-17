@@ -16,7 +16,7 @@ class TaskMonitoringTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("⚙️ Task Monitoring & Execution")
+        st.markdown("#### ⚙️ Task Monitoring & Execution")
 
         col1, col2 = st.columns(2)
 

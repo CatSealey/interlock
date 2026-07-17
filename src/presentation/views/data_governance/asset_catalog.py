@@ -17,7 +17,7 @@ class AssetCatalogTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📚 Asset Catalog Management")
+        st.markdown("#### 📚 Asset Catalog Management")
 
         st.markdown("Register and manage data assets across the organization")
 

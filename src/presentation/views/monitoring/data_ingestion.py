@@ -16,7 +16,7 @@ class DataIngestionTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("📥 Data Ingestion & Processing")
+        st.markdown("#### 📥 Data Ingestion & Processing")
 
         col1, col2, col3 = st.columns(3)
 

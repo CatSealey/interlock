@@ -19,7 +19,7 @@ class NotificationsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Notification System Integrations")
+        st.markdown("#### Notification System Integrations")
 
         notification_type = st.selectbox(
             "Integration Type",
@@ -30,7 +30,7 @@ class NotificationsTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Configuration")
+            st.markdown("#### Configuration")
 
             if notification_type == "Slack":
                 slack_workspace = st.text_input("Workspace URL", placeholder="https://myworkspace.slack.com")
@@ -60,7 +60,7 @@ class NotificationsTab(StreamlitComponent):
                     st.success("✅ Test email sent successfully")
 
         with col2:
-            st.subheader("Status & Details")
+            st.markdown("#### Status & Details")
 
             st.metric("Status", "🟢 Connected", help="Integration status")
             st.metric("Last Used", "2 minutes ago", help="Last successful message")

@@ -18,13 +18,13 @@ class UserOffboardingTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the User Offboarding tab"""
-        st.header("User Offboarding & Deprovisioning")
+        st.markdown("#### User Offboarding & Deprovisioning")
         st.markdown("One-click offboarding with automated role revocation and access cleanup")
 
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Select User to Offboard")
+            st.markdown("#### Select User to Offboard")
             try:
                 user_service = self.container.get("user_service")
                 result = user_service.get_all_users() if user_service else None
@@ -60,7 +60,7 @@ class UserOffboardingTab(StreamlitComponent):
                 logger.exception("User loading error")
 
         with col2:
-            st.subheader("Offboarding Checklist")
+            st.markdown("#### Offboarding Checklist")
             st.checkbox("✅ Revoke all role assignments", key="revoke_roles_check")
             st.checkbox("✅ Disable database account", key="disable_account_check")
             st.checkbox("✅ Revoke authentication tokens", key="revoke_tokens_check")

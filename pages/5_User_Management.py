@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("👥 User Management")
+st.markdown("### 👥 User Management")
 st.caption("Complete User Lifecycle & Identity Management")
 
 # Show mode indicator

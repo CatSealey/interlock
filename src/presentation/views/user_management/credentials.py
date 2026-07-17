@@ -18,7 +18,7 @@ class CredentialsTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Credentials tab"""
-        st.header("Credential Management & Rotation")
+        st.markdown("#### Credential Management & Rotation")
         st.markdown("Manage API keys, tokens, and credential rotation policies")
 
         tabs = st.tabs(["API Keys", "PAT Tokens", "SCIM Tokens", "Rotation Policies"])
@@ -37,7 +37,7 @@ class CredentialsTab(StreamlitComponent):
 
     def _render_api_keys(self) -> None:
         """Render API Keys management"""
-        st.subheader("API Keys")
+        st.markdown("#### API Keys")
 
         try:
             user_service = self.container.get("user_service")
@@ -65,7 +65,7 @@ class CredentialsTab(StreamlitComponent):
 
     def _render_pat_tokens(self) -> None:
         """Render PAT Tokens management"""
-        st.subheader("Personal Access Tokens (PAT)")
+        st.markdown("#### Personal Access Tokens (PAT)")
 
         try:
             user_service = self.container.get("user_service")
@@ -101,7 +101,7 @@ class CredentialsTab(StreamlitComponent):
 
     def _render_scim_tokens(self) -> None:
         """Render SCIM Tokens management"""
-        st.subheader("SCIM Tokens")
+        st.markdown("#### SCIM Tokens")
         st.info("SCIM tokens are used for identity provisioning and deprovisioning")
 
         col1, col2 = st.columns(2)
@@ -116,7 +116,7 @@ class CredentialsTab(StreamlitComponent):
 
     def _render_rotation_policies(self) -> None:
         """Render credential rotation policies"""
-        st.subheader("Rotation Policies")
+        st.markdown("#### Rotation Policies")
 
         policy = st.selectbox(
             "Rotation Policy",

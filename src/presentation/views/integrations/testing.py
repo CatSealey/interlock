@@ -17,7 +17,7 @@ class TestingTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Integration Testing & Validation")
+        st.markdown("#### Integration Testing & Validation")
 
         integration_to_test = st.selectbox(
             "Select Integration to Test",
@@ -28,7 +28,7 @@ class TestingTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Test Configuration")
+            st.markdown("#### Test Configuration")
 
             if st.button("🧪 Test Connection", key="test_integration", width="stretch"):
                 with st.spinner(f"Testing {integration_to_test}..."):
@@ -46,14 +46,14 @@ class TestingTab(StreamlitComponent):
                         st.success("✅ Authentication successful")
 
         with col2:
-            st.subheader("Validation Results")
+            st.markdown("#### Validation Results")
 
             st.metric("Status", "✅ Healthy", help="Integration health")
             st.metric("Response Time", "245ms", help="API latency")
             st.metric("Last Test", "2 minutes ago", help="Last validation")
 
         st.divider()
-        st.subheader("Integration Test History")
+        st.markdown("#### Integration Test History")
 
         test_history = {
             "INTEGRATION": ["Slack", "dbt Cloud", "Tableau", "Azure Entra"],

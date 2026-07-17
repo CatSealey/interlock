@@ -50,7 +50,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("🔗 External Integrations Framework")
+st.markdown("### 🔗 External Integrations Framework")
 st.caption("Secure credential management and integration setup for 11+ external systems")
 
 # Show mode indicator

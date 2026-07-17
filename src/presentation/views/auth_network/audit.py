@@ -28,7 +28,7 @@ class AuditTab(StreamlitComponent):
 
     def _render_security_contexts(self) -> None:
         """Render combined auth + network security contexts"""
-        st.subheader("Security Contexts - Combined Auth + Network")
+        st.markdown("#### Security Contexts - Combined Auth + Network")
 
         st.info("""
         🎯 **Security Contexts** combine authentication policies with network policies
@@ -38,7 +38,7 @@ class AuditTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Create Security Context")
+            st.markdown("#### Create Security Context")
 
             context_name = st.text_input(
                 "Context Name",
@@ -73,7 +73,7 @@ class AuditTab(StreamlitComponent):
                     st.success(f"✅ Security context `{context_name}` created")
 
         with col2:
-            st.subheader("Pre-Built Context Templates")
+            st.markdown("#### Pre-Built Context Templates")
 
             templates: dict[str, dict[str, Union[str, int]]] = {
                 "🧑‍💻 Internal Developer": {
@@ -106,7 +106,7 @@ class AuditTab(StreamlitComponent):
 
     def _render_testing_validation(self) -> None:
         """Render policy testing and validation"""
-        st.subheader("Policy Testing & Validation")
+        st.markdown("#### Policy Testing & Validation")
 
         st.info("""
         🧪 **Test Policies** before deploying to production.
@@ -116,7 +116,7 @@ class AuditTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Test Configuration")
+            st.markdown("#### Test Configuration")
 
             test_policy = st.selectbox(
                 "Select Policy to Test",
@@ -147,7 +147,7 @@ class AuditTab(StreamlitComponent):
             )
 
         with col2:
-            st.subheader("Test Results")
+            st.markdown("#### Test Results")
 
             if st.button("🧪 Run Test", key="run_policy_test", width="stretch"):
                 with st.spinner("Testing policy..."):
@@ -171,7 +171,7 @@ class AuditTab(StreamlitComponent):
                         st.warning(f"⚠️ Scenario: {test_scenario} - Partial Access")
 
         st.divider()
-        st.subheader("Test History")
+        st.markdown("#### Test History")
 
         test_df: pd.DataFrame = pd.DataFrame({
             "POLICY": ["Standard_Employee_SSO", "Admin_Break_Glass", "Service_Account_OAuth"],

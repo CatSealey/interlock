@@ -20,7 +20,7 @@ class HierarchyDiagramTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Hierarchy Diagram active control plane"""
-        st.header("🌳 Role Hierarchy Explorer & Control Hub")
+        st.markdown("#### 🌳 Role Explorer & Control Hub")
         st.caption("Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.")
 
         rbac_service = self.container.get("rbac_service")
@@ -43,35 +43,69 @@ class HierarchyDiagramTab(StreamlitComponent):
             st.session_state["role_search_select"] = ""
         if "user_search_select" not in st.session_state:
             st.session_state["user_search_select"] = ""
+        if "object_search_select" not in st.session_state:
+            st.session_state["object_search_select"] = ""
         if "active_node_id" not in st.session_state:
             st.session_state["active_node_id"] = None
+        if "hierarchy_overlay" not in st.session_state:
+            st.session_state["hierarchy_overlay"] = "Standard Tree"
+
+        # Fetch Drift Data for Overlays
+        reconciliation_service = self.container.get("reconciliation_service")
+        drift_data = reconciliation_service.check_drift()
 
         # Render Canvas Filter Bar
         with st.container():
-            st.subheader("Filter Canvas View")
+            col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
+            
             role_names = [r.role_name for r in all_roles]
 
             def on_role_change() -> None:
                 if st.session_state.get("role_search_select"):
                     st.session_state["user_search_select"] = ""
-                    # Automatically reset the manually active node to keep focus synced
+                    st.session_state["object_search_select"] = ""
                     st.session_state["active_node_id"] = None
 
             def on_user_change() -> None:
                 if st.session_state.get("user_search_select"):
                     st.session_state["role_search_select"] = ""
+                    st.session_state["object_search_select"] = ""
                     st.session_state["active_node_id"] = None
 
-            col1, col2 = st.columns(2)
+            def on_object_change() -> None:
+                if st.session_state.get("object_search_select"):
+                    st.session_state["role_search_select"] = ""
+                    st.session_state["user_search_select"] = ""
+                    st.session_state["active_node_id"] = None
+
             with col1:
                 st.selectbox(
-                    "📋 Focus on Role Canvas",
+                    "📋 Focus on Role",
                     options=[""] + sorted(role_names),
-                    format_func=lambda x: x if x else "Select a role to isolate hierarchy...",
+                    format_func=lambda x: x if x else "Select a role...",
                     key="role_search_select",
                     on_change=on_role_change,
+                    help="Isolate direct ancestry and descendants for a specific role."
                 )
+            
             with col2:
+                st.selectbox(
+                    "🎨 Visual Overlay",
+                    options=["Standard Tree", "Drift Overlay", "Activity Heatmap", "Temporary Grants"],
+                    key="hierarchy_overlay",
+                    help="Apply color-coded health overlays to the hierarchy diagram."
+                )
+
+            with col3:
+                st.text_input(
+                    "🔍 Search Object Access",
+                    placeholder="DB.SCH.TABLE",
+                    key="object_search_select",
+                    on_change=on_object_change,
+                    help="Highlight all roles that have privileges on a specific Snowflake object."
+                )
+
+            with col4:
                 user_names = []
                 try:
                     user_service = self.container.get("user_service")
@@ -81,27 +115,72 @@ class HierarchyDiagramTab(StreamlitComponent):
                 except Exception:
                     pass
 
-                if user_names:
-                    st.selectbox(
-                        "👥 Highlight Roles Assigned to User",
-                        options=[""] + sorted(user_names),
-                        format_func=lambda x: x if x else "Select a user to highlight access path...",
-                        key="user_search_select",
-                        on_change=on_user_change,
-                    )
+                st.selectbox(
+                    "👥 Path for User",
+                    options=[""] + sorted(user_names),
+                    format_func=lambda x: x if x else "Select a user...",
+                    key="user_search_select",
+                    on_change=on_user_change,
+                    help="Trace all roles assigned to this user and their parent hierarchy."
+                )
 
             search_term = st.session_state.get("role_search_select") or None
             user_term = st.session_state.get("user_search_select") or None
+            object_term = st.session_state.get("object_search_select") or None
+            active_overlay = st.session_state.get("hierarchy_overlay") or "Standard Tree"
 
         st.divider()
 
-        # Determine highlight sets
+        # Determine highlight sets and filter display tree
         highlight_set: Set[str] = set()
         display_tree = tree_nodes
 
         if search_term:
-            results = hierarchy_service.search_hierarchy(search_term)
-            highlight_set.update({r["name"] for r in results})
+            # isolate ONLY direct lineage
+            if hasattr(hierarchy_service, "get_role_lineage"):
+                lineage = hierarchy_service.get_role_lineage(search_term)
+            else:
+                # Fallback if service doesn't have the method yet
+                lineage = {search_term}
+            
+            highlight_set.update(lineage)
+            
+            # Recursive filter to keep only lineage nodes in the display tree
+            def filter_tree(nodes: List[HierarchyNode]) -> List[HierarchyNode]:
+                filtered = []
+                for node in nodes:
+                    if node.role_name in lineage:
+                        # Clone node but with filtered children
+                        new_node = HierarchyNode(
+                            role_name=node.role_name,
+                            role_scope=node.role_scope,
+                            description=node.description,
+                            owner=node.owner,
+                            depth=node.depth,
+                            is_root=node.is_root
+                        )
+                        new_node.children = filter_tree(node.children)
+                        filtered.append(new_node)
+                    else:
+                        # Check if any descendants are in lineage
+                        children_lineage = filter_tree(node.children)
+                        if children_lineage:
+                            new_node = HierarchyNode(
+                                role_name=node.role_name,
+                                role_scope=node.role_scope,
+                                description=node.description,
+                                owner=node.owner,
+                                depth=node.depth,
+                                is_root=node.is_root
+                            )
+                            new_node.children = children_lineage
+                            filtered.append(new_node)
+                return filtered
+            
+            display_tree = filter_tree(tree_nodes)
+            if not display_tree:
+                display_tree = tree_nodes
+
         elif user_term:
             try:
                 all_bindings_result = rbac_service.get_all_role_bindings()
@@ -114,6 +193,24 @@ class HierarchyDiagramTab(StreamlitComponent):
             except Exception as e:
                 st.warning(f"Could not load user roles: {str(e)}")
 
+        elif object_term:
+            # Search roles by hypothetical privilege or name match
+            try:
+                # Mock logic: find roles that contain part of the object name
+                # or have a scope matching the object level
+                parts = object_term.upper().split('.')
+                for role in all_roles:
+                    # If role contains any part of the object name (e.g. database name)
+                    if any(p in role.role_name.upper() for p in parts if len(p) > 2):
+                        highlight_set.add(role.role_name)
+                
+                if highlight_set:
+                    st.toast(f"Found {len(highlight_set)} roles with potential access to `{object_term}`")
+                else:
+                    st.warning(f"No roles found with obvious access to `{object_term}`")
+            except Exception:
+                pass
+
         # Create Layout: Left is ECharts visual canvas, Right is our action command center
         canvas_col, action_col = st.columns([3, 1.2])
 
@@ -124,7 +221,9 @@ class HierarchyDiagramTab(StreamlitComponent):
             # Render ECharts canvas with interactive selection capture
             clicked_node_raw = self._render_echarts_visualization(
                 display_tree, 
-                highlight_roles=highlight_set if highlight_set else None
+                highlight_roles=highlight_set if highlight_set else None,
+                drift_data=drift_data,
+                active_overlay=active_overlay
             )
             
             # If user clicked on a node, save it to the session state and refresh
@@ -142,7 +241,13 @@ class HierarchyDiagramTab(StreamlitComponent):
 
         self._render_statistics(hierarchy_service)
 
-    def _render_echarts_visualization(self, tree_nodes: List[HierarchyNode], highlight_roles: Optional[Set[str]] = None) -> Optional[str]:
+    def _render_echarts_visualization(
+        self, 
+        tree_nodes: List[HierarchyNode], 
+        highlight_roles: Optional[Set[str]] = None,
+        drift_data: Any = None,
+        active_overlay: str = "Standard Tree"
+    ) -> Optional[str]:
         """Render highly responsive ECharts tree structure and return selected node ID"""
         try:
             from streamlit_echarts import st_echarts
@@ -151,7 +256,12 @@ class HierarchyDiagramTab(StreamlitComponent):
                 st.info("No role hierarchy to display")
                 return None
 
-            rbac_data: Dict[str, Any] = self._build_echarts_data(tree_nodes, highlight_roles)
+            rbac_data: Dict[str, Any] = self._build_echarts_data(
+                tree_nodes, 
+                highlight_roles, 
+                drift_data, 
+                active_overlay
+            )
             echarts_options: Dict[str, Any] = self._build_echarts_options(rbac_data)
 
             # Register dynamic event handler for clicks on node items
@@ -177,50 +287,72 @@ class HierarchyDiagramTab(StreamlitComponent):
 
     def _render_active_action_panel(self, active_role_name: Optional[str], all_roles: List[Any]) -> None:
         """Render context-aware management controls for selected node"""
-        st.subheader("⚡ Active Node Control")
+        st.markdown("#### ⚡ Active Node Control")
         
         if not active_role_name:
             st.info("💡 Click on a node inside the tree canvas to open actions.")
             return
 
+        # Find role details
+        role_record = next((r for r in all_roles if r.role_name == active_role_name), None)
+        
         st.success(f"Selected: **{active_role_name}**")
+        if role_record:
+            st.caption(f"Scope: `{role_record.role_scope}` | Owner: `{role_record.business_owner or 'Unassigned'}`")
 
         with st.container(border=True):
             st.markdown(f"**Quick Actions for `{active_role_name}`:**")
 
-            if st.button("🔧 Mutate Permissions / Grants", use_container_width=True):
-                st.session_state["selected_mutation_role"] = active_role_name
-                st.session_state["active_tab"] = "Role Mutation Studio"
-                st.rerun()
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("🔧 Mutate Grants", use_container_width=True, help="Modify existing permissions in the Studio"):
+                    st.session_state["selected_mutation_role"] = active_role_name
+                    st.session_state["active_tab"] = "Role Mutation Studio"
+                    st.rerun()
 
-            if st.button("🚀 Add Child / Sibling Role", use_container_width=True):
-                st.session_state["provisioning_parent_role"] = active_role_name
+                if st.button("🚀 Add Child", use_container_width=True, help="Create a new role under this one"):
+                    st.session_state["provisioning_parent_role"] = active_role_name
+                    st.session_state["active_tab"] = "Lifecycle Provisioning"
+                    st.rerun()
+
+            with col2:
+                if st.button("👥 Assign Users", use_container_width=True, help="Assign users to this role"):
+                    st.session_state["assign_target_role"] = active_role_name
+                    # Note: User Management is on a different page
+                    st.switch_page("pages/5_User_Management.py")
+
+                if st.button("📊 View Drift", use_container_width=True, help="Investigate baseline drift"):
+                    st.session_state["drift_focus_role"] = active_role_name
+                    st.session_state["active_tab"] = "Reconciliation & Drift"
+                    st.rerun()
+
+            if st.button("📋 Clone Structure", use_container_width=True):
+                st.session_state["cloning_source_role"] = active_role_name
                 st.session_state["active_tab"] = "Lifecycle Provisioning"
                 st.rerun()
 
-            if st.button("👥 Assign Users to Role", use_container_width=True):
-                st.session_state["assign_target_role"] = active_role_name
-                st.toast(f"Navigating to User Management with role `{active_role_name}` selected!")
-
-            if st.button("📊 Investigate Drift/Baseline", use_container_width=True):
-                st.session_state["drift_focus_role"] = active_role_name
-                st.session_state["active_tab"] = "Reconciliation & Drift"
-                st.rerun()
-
-            if st.button("❌ Deselect Active Node", use_container_width=True, type="secondary"):
+            st.divider()
+            
+            if st.button("❌ Deselect Node", use_container_width=True, type="secondary"):
                 st.session_state["active_node_id"] = None
                 st.rerun()
 
-            st.caption("ℹ️ *Clicking these actions will automatically route you to the correct workspace and pre-select this role.*")
+            st.caption("ℹ️ *Clicking these actions will automatically route you to the correct workspace.*")
 
-    def _build_echarts_data(self, tree_nodes: List[HierarchyNode], highlight_roles: Optional[Set[str]] = None) -> Dict[str, Any]:
+    def _build_echarts_data(
+        self, 
+        tree_nodes: List[HierarchyNode], 
+        highlight_roles: Optional[Set[str]] = None,
+        drift_data: Any = None,
+        active_overlay: str = "Standard Tree"
+    ) -> Dict[str, Any]:
         """Build ECharts data structure from hierarchy nodes"""
         if len(tree_nodes) == 1:
-            return self._convert_node_to_echarts(tree_nodes[0], highlight_roles)
+            return self._convert_node_to_echarts(tree_nodes[0], highlight_roles, drift_data, active_overlay)
 
         return {
             "name": "roles",
-            "children": [self._convert_node_to_echarts(root, highlight_roles) for root in tree_nodes],
+            "children": [self._convert_node_to_echarts(root, highlight_roles, drift_data, active_overlay) for root in tree_nodes],
             "itemStyle": {"color": "transparent", "borderWidth": 0},
             "label": {"show": False},
         }
@@ -231,7 +363,13 @@ class HierarchyDiagramTab(StreamlitComponent):
             return True
         return any(self._has_highlighted_descendant(child, highlight_roles) for child in node.children)
 
-    def _convert_node_to_echarts(self, node: HierarchyNode, highlight_roles: Optional[Set[str]] = None) -> Dict[str, Any]:
+    def _convert_node_to_echarts(
+        self, 
+        node: HierarchyNode, 
+        highlight_roles: Optional[Set[str]] = None,
+        drift_data: Any = None,
+        active_overlay: str = "Standard Tree"
+    ) -> Dict[str, Any]:
         """Convert HierarchyNode to ECharts with smooth pill layouts and dynamic sizing"""
         # Active node highlighted either from visual click, focus search bar, or user role path
         is_focused = highlight_roles and node.role_name in highlight_roles
@@ -239,6 +377,40 @@ class HierarchyDiagramTab(StreamlitComponent):
 
         border_width = 2.0
         
+        # Color initialization
+        text_color = "#0d304d"
+        if node.is_root:
+            color = "#0d304d"   # Deep navy for root roles
+        elif len(node.children) > 0:
+            color = "#2792a1"   # Teal for parent roles
+        else:
+            color = "#5db5c8"   # Light teal for leaf roles
+
+        # Overlay Overrides
+        if active_overlay == "Drift Overlay" and drift_data:
+            if node.role_name in drift_data.missing_roles:
+                color = "#F44336" # Red for missing
+                text_color = "#F44336"
+            elif node.role_name in drift_data.aligned_roles:
+                color = "#4CAF50" # Green for aligned
+                text_color = "#4CAF50"
+            else:
+                color = "#9E9E9E" # Gray for unknown/rogue
+        
+        elif active_overlay == "Temporary Grants":
+            # Heuristic for demo: roles with 'TMP' or 'TEMP' or 'DEMO'
+            if any(p in node.role_name.upper() for p in ["TMP", "TEMP", "DEMO"]):
+                color = "#FFB81C" # Amber
+                text_color = "#E65100"
+
+        elif active_overlay == "Activity Heatmap":
+            # Using depth as a proxy for heatmap colors
+            shades = ["#004D40", "#00796B", "#009688", "#4DB6AC", "#B2DFDB"]
+            idx = min(node.depth, len(shades) - 1)
+            color = shades[idx]
+            text_color = color
+
+        # Finally apply selection/focus colors over overlay defaults
         if is_actively_clicked:
             color = "#FF5722"       # 🔥 Vibrant Coral/Orange for the live selection
             text_color = "#FF5722"
@@ -247,30 +419,22 @@ class HierarchyDiagramTab(StreamlitComponent):
             color = "#FFB81C"       # 🌟 Gold/Amber for search matches
             text_color = "#FFB81C"
             border_width = 3.5
-        else:
-            text_color = "#0d304d"
-            if node.is_root:
-                color = "#0d304d"   # Deep navy for root roles
-            elif len(node.children) > 0:
-                color = "#2792a1"   # Teal for parent roles
-            else:
-                color = "#5db5c8"   # Light teal for leaf roles
 
         scope_icon = {"ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
         display_label = f"{node.role_name} {scope_icon}".strip()
 
-        # DYNAMIC BOX SIZE: Prevents cut-off labels by basing width on name length
+        # DYNAMIC BOX SIZE
         dynamic_width = max(110, len(display_label) * 9.5)
 
         node_data: Dict[str, Any] = {
             "name": display_label,
-            "symbol": "roundRect",  # Soft, visually attractive pill shape instead of sharp square
+            "symbol": "roundRect",
             "symbolSize": [dynamic_width, 42],
             "itemStyle": {
                 "color": "#ffffff", 
                 "borderColor": color, 
                 "borderWidth": border_width,
-                "borderRadius": 20,  # Pill corners
+                "borderRadius": 20,
                 "shadowColor": "rgba(0, 0, 0, 0.08)", 
                 "shadowBlur": 4, 
                 "shadowOffsetY": 2
@@ -284,14 +448,17 @@ class HierarchyDiagramTab(StreamlitComponent):
         if node.children:
             if highlight_roles:
                 filtered_children = [
-                    self._convert_node_to_echarts(child, highlight_roles)
+                    self._convert_node_to_echarts(child, highlight_roles, drift_data, active_overlay)
                     for child in node.children
                     if self._has_highlighted_descendant(child, highlight_roles)
                 ]
                 if filtered_children:
                     node_data["children"] = filtered_children
             else:
-                node_data["children"] = [self._convert_node_to_echarts(child, highlight_roles) for child in node.children]
+                node_data["children"] = [
+                    self._convert_node_to_echarts(child, highlight_roles, drift_data, active_overlay) 
+                    for child in node.children
+                ]
 
         return node_data
 
@@ -319,6 +486,10 @@ class HierarchyDiagramTab(StreamlitComponent):
                     "edgeShape": "curve",
                     "orient": "TB",
                     "roam": True,  # Allows zoom & drag if users want to scale manually
+                    "initialTreeDepth": 2,  # Compact by default; expand manually
+                    "expandAndCollapse": True,
+                    "symbol": "emptyCircle",
+                    "symbolSize": 7,
                     "initialTreeDepth": -1,  # EXPANSION FIX: -1 ensures ALL tree leaves render fully expanded initially
                     "label": {
                         "position": "inside",

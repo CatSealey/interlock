@@ -13,7 +13,7 @@ class ApprovalsTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🔐 Bespoke Role Approval Form & Exception Management")
+        st.markdown("#### 🔐 Bespoke Role Approval Form & Exception Management")
 
         with st.form("bespoke_role_form", clear_on_submit=True):
             st.markdown("#### Step 1: Exception Details")

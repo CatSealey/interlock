@@ -19,7 +19,7 @@ class IdentityProvidersTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("Identity Provider Integrations")
+        st.markdown("#### Identity Provider Integrations")
 
         idp_type = st.selectbox(
             "IdP Type",
@@ -30,7 +30,7 @@ class IdentityProvidersTab(StreamlitComponent):
         col1, col2 = st.columns(2)
 
         with col1:
-            st.subheader("Configuration")
+            st.markdown("#### Configuration")
 
             if idp_type == "Azure Entra ID":
                 azure_tenant = st.text_input("Tenant ID", placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")
@@ -73,7 +73,7 @@ class IdentityProvidersTab(StreamlitComponent):
                 auto_delete_users = st.checkbox("Auto-delete deprovisioned users", value=True)
 
         with col2:
-            st.subheader("Status & Metrics")
+            st.markdown("#### Status & Metrics")
 
             st.metric("Status", "🟢 Connected", help="Integration status")
             st.metric("Last Sync", "30 minutes ago", help="Last sync")

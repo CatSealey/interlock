@@ -41,7 +41,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📚 Governance Templates & Compliance Documentation")
+st.markdown("### 📚 Governance Templates & Compliance Documentation")
 st.caption("Comprehensive template library, sector-specific guidance, compliance documentation, and audit trails")
 
 # Show mode indicator

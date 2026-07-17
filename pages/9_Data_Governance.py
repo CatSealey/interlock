@@ -34,7 +34,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📊 Data Governance")
+st.markdown("### 📊 Data Governance")
 st.caption("Manage data assets, track lineage, classify sensitivity, and monitor quality")
 
 # Show mode indicator

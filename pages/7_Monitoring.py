@@ -40,7 +40,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📊 Monitoring & Observability")
+st.markdown("### 📊 Monitoring & Observability")
 st.caption("Centralized Governance Health Monitoring with Real-Time Alerts")
 
 # Show mode indicator

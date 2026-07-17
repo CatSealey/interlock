@@ -37,7 +37,7 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("🔄 Migration Studio & Legacy Environment Conversion")
+st.markdown("### 🔄 Migration Studio & Legacy Environment Conversion")
 st.caption("Complete migration from legacy RBAC systems to InterLock governance model")
 
 # Show mode indicator

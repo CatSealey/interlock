@@ -16,7 +16,7 @@ class DataLineageTab(StreamlitComponent):
         super().__init__(container)
 
     def render(self) -> None:
-        st.subheader("🔀 Data Lineage & Tracking")
+        st.markdown("#### 🔀 Data Lineage & Tracking")
 
         st.markdown("Visualize data flow and dependencies across the organization")
 

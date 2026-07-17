@@ -58,7 +58,7 @@ if not detector.is_local_dev():
 
 container = get_application_container()
 
-st.title("🧪 Testing Dashboard")
+st.markdown("### 🧪 Testing Dashboard")
 st.caption("Local Development & Testing Tools")
 
 # Show development environment indicator

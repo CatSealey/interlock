@@ -17,7 +17,7 @@ class BreakGlassExceptionsTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Break-Glass Exceptions tab"""
-        st.header("Break-Glass Justification & Temporary Vault")
+        st.markdown("#### Break-Glass Justification & Temporary Vault")
         st.markdown("Request emergency exceptions to SoD violations with approval workflow")
 
         col1, col2 = st.columns(2)
@@ -26,12 +26,12 @@ class BreakGlassExceptionsTab(StreamlitComponent):
             self._render_exception_request()
 
         with col2:
-            st.subheader("Active Exceptions")
+            st.markdown("#### Active Exceptions")
             st.info("Active exceptions will appear here")
 
     def _render_exception_request(self) -> None:
         """Render exception request form"""
-        st.subheader("Request Exception")
+        st.markdown("#### Request Exception")
 
         user = st.selectbox(
             "User",

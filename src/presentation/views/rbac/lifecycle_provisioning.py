@@ -21,7 +21,7 @@ class LifecycleProvisioningTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Lifecycle Provisioning tab"""
-        st.header("Create & Manage Roles with Enforced Naming Rules")
+        st.markdown("#### Create & Manage Roles with Enforced Naming Rules")
 
         col1, col2 = st.columns(2)
 
@@ -33,7 +33,7 @@ class LifecycleProvisioningTab(StreamlitComponent):
 
     def _render_role_wizard(self) -> None:
         """Render the role definition wizard form"""
-        st.subheader("Role Definition Wizard")
+        st.markdown("#### Role Definition Wizard")
 
         role_name_prefix = st.text_input(
             "Role Name Prefix (e.g., ANALYTICS, FINANCE)",
@@ -106,7 +106,7 @@ class LifecycleProvisioningTab(StreamlitComponent):
 
     def _render_preview_and_create(self) -> None:
         """Render role preview and creation button"""
-        st.subheader("Preview & Create")
+        st.markdown("#### Preview & Create")
 
         wizard_data = st.session_state.get("role_wizard", {})
         role_name_prefix = wizard_data.get("prefix", "")
