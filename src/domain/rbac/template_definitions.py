@@ -66,11 +66,6 @@ def _create_base_grants() -> list[TemplateGrant]:
             child_role_name="READER",
             description="Analysts inherit read-only reader permissions"
         ),
-        TemplateGrant(
-            parent_role_name="METADATA",
-            child_role_name="READER",
-            description="Metadata role inherits basic read connectivity"
-        ),
     ]
 
 

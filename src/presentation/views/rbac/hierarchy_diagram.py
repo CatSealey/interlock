@@ -342,7 +342,7 @@ class HierarchyDiagramTab(StreamlitComponent):
             clicked_value = st_echarts(
                 options=echarts_options, 
                 events=events, 
-                height="550px",  # Compact, tighter canvas view height
+                height="700px",  # Further expansion to allow for deeper/wider structures
                 key="interactive_hierarchy_canvas"
             )
             return clicked_value
@@ -425,6 +425,7 @@ class HierarchyDiagramTab(StreamlitComponent):
             "name": "roles",
             "children": [self._convert_node_to_echarts(root, highlight_roles, drift_data, active_overlay, node_status_color_func) for root in tree_nodes],
             "itemStyle": {"color": "transparent", "borderWidth": 0},
+            "lineStyle": {"color": "transparent", "width": 0},
             "label": {"show": False},
         }
 
@@ -499,13 +500,13 @@ class HierarchyDiagramTab(StreamlitComponent):
         scope_icon = {"ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
         display_label = f"{node.role_name} {scope_icon}".strip()
 
-        # DYNAMIC BOX SIZE
-        dynamic_width = max(110, len(display_label) * 9.5)
+        # DYNAMIC BOX SIZE - Slightly more compact to reduce horizontal footprint
+        dynamic_width = max(100, len(display_label) * 8.5)
 
         node_data: Dict[str, Any] = {
             "name": display_label,
             "symbol": "roundRect",
-            "symbolSize": [dynamic_width, 42],
+            "symbolSize": [dynamic_width, 36],
             "itemStyle": {
                 "color": "#ffffff", 
                 "borderColor": color, 
@@ -515,16 +516,18 @@ class HierarchyDiagramTab(StreamlitComponent):
                 "shadowBlur": 4, 
                 "shadowOffsetY": 2
             },
+            "lineStyle": {"color": "transparent", "width": 0} if node.is_root else {},
             "label": {
                 "color": text_color,
-                "fontWeight": "bold" if (is_focused or is_actively_clicked) else "normal"
+                "fontWeight": "bold" if (is_focused or is_actively_clicked) else "normal",
+                "padding": [0, 10], # Internal padding for text breathing room
             }
         }
 
         if node.children:
             if highlight_roles:
                 filtered_children = [
-                    self._convert_node_to_echarts(child, highlight_roles, drift_data, active_overlay)
+                    self._convert_node_to_echarts(child, highlight_roles, drift_data, active_overlay, node_status_color_func)
                     for child in node.children
                     if self._has_highlighted_descendant(child, highlight_roles)
                 ]
@@ -532,7 +535,7 @@ class HierarchyDiagramTab(StreamlitComponent):
                     node_data["children"] = filtered_children
             else:
                 node_data["children"] = [
-                    self._convert_node_to_echarts(child, highlight_roles, drift_data, active_overlay) 
+                    self._convert_node_to_echarts(child, highlight_roles, drift_data, active_overlay, node_status_color_func) 
                     for child in node.children
                 ]
 
@@ -554,19 +557,20 @@ class HierarchyDiagramTab(StreamlitComponent):
                 {
                     "type": "tree",
                     "data": [rbac_data],
-                    # SPACING FIX: Tighter padding margins around the series keeps structure visible on canvas
-                    "top": "8%",
-                    "left": "10%",
-                    "bottom": "8%",
-                    "right": "10%",
+                    # Expanded margins to use more of the available canvas
+                    "top": "5%",
+                    "left": "8%",
+                    "bottom": "5%",
+                    "right": "8%",
                     "edgeShape": "curve",
                     "orient": "TB",
-                    "roam": True,  # Allows zoom & drag if users want to scale manually
-                    "initialTreeDepth": 2,  # Compact by default; expand manually
+                    "roam": True,  # Allows zoom & drag
                     "expandAndCollapse": True,
-                    "symbol": "emptyCircle",
-                    "symbolSize": 7,
-                    "initialTreeDepth": -1,  # EXPANSION FIX: -1 ensures ALL tree leaves render fully expanded initially
+                    "symbol": "roundRect",
+                    "symbolSize": [160, 34], # LAYOUT HINT: Tells ECharts to reserve horizontal space for pills
+                    "initialTreeDepth": -1,
+                    "edgeForkPosition": "33%", # Moves the fork point higher up to avoid line clutter
+                    "separation": [1.5, 3], # MARGIN FIX: Increased multipliers to ensure nodes NEVER touch
                     "label": {
                         "position": "inside",
                         "verticalAlign": "middle",
@@ -576,8 +580,15 @@ class HierarchyDiagramTab(StreamlitComponent):
                         "fontFamily": "Monaco, 'Courier New', monospace",
                         "overflow": "truncate",
                     },
+                    "leaves": {
+                        "label": {
+                            "position": "inside",
+                        }
+                    },
                     "lineStyle": {"color": "#cbd5e1", "width": 2, "opacity": 0.8, "curveness": 0.4},
-                    "expandAndCollapse": True,
+                    "itemStyle": {
+                        "borderWidth": 1.5,
+                    },
                     "animationDuration": 400,
                     "animationDurationUpdate": 400,
                 }

@@ -163,18 +163,24 @@ class TemplateService:
                                 break
 
                     if child_meta:
-                        updated_role = RoleDefinitionDTO(
-                            role_name=child_meta.role_name,
-                            role_scope=child_meta.role_scope,
-                            access_level=child_meta.access_level,
-                            database_name=child_meta.database_name,
-                            schema_name=child_meta.schema_name,
-                            parent_role_name=p_name,
-                            is_bespoke=child_meta.is_bespoke,
-                            business_owner=child_meta.business_owner,
-                            is_enabled=child_meta.is_enabled
-                        )
-                        self.role_repo.save(updated_role)
+                        # Only update if the parent is NOT a system role or if we don't have a parent yet
+                        # In the case of multiple parents, the metadata table only stores one 'primary' parent.
+                        # We prefer the one that isn't METADATA if it's currently METADATA.
+                        is_current_parent_metadata = (child_meta.parent_role_name or "").upper() == "METADATA"
+                        
+                        if not child_meta.parent_role_name or is_current_parent_metadata or p_name != "METADATA":
+                            updated_role = RoleDefinitionDTO(
+                                role_name=child_meta.role_name,
+                                role_scope=child_meta.role_scope,
+                                access_level=child_meta.access_level,
+                                database_name=child_meta.database_name,
+                                schema_name=child_meta.schema_name,
+                                parent_role_name=p_name,
+                                is_bespoke=child_meta.is_bespoke,
+                                business_owner=child_meta.business_owner,
+                                is_enabled=child_meta.is_enabled
+                            )
+                            self.role_repo.save(updated_role)
 
                     applied_grants.append(f"{p_name} → {c_name}")
 
