@@ -9,7 +9,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.migration_components import (
+from src.presentation.views.migration import (
     AssessmentTab,
     CleanupTab,
     ImportNormalizeTab,
@@ -18,7 +18,6 @@ from src.presentation.migration_components import (
     SectorSpecificTab,
     StagedExecutionTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -38,12 +37,10 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("🔄 Migration Studio & Legacy Environment Conversion")
+st.markdown("### 🔄 Migration Studio & Legacy Environment Conversion")
 st.caption("Complete migration from legacy RBAC systems to InterLock governance model")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

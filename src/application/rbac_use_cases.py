@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List, Dict, Any
-from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
+from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.offboarding import OffboardingService
 from src.domain.rbac.template_service import TemplateService
@@ -322,6 +322,11 @@ class DeployTemplateUseCase:
     def execute(self, request: DeployTemplateRequest) -> DeployTemplateResponse:
         """Execute template deployment"""
         try:
+            # DEBUG: Log the request to see what's being sent
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.info(f"🚀 Execute DeployTemplate: {request.template_type}")
+
             if not request.template_type:
                 return DeployTemplateResponse(
                     success=False,
@@ -357,6 +362,11 @@ class DeployTemplateUseCase:
                     role_names=data.get("role_names"),
                 )
             else:
+                # Log the actual failure to terminal
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"❌ Deployment failed in Service: {result.errors}")
+                
                 return DeployTemplateResponse(
                     success=False,
                     errors=result.errors,

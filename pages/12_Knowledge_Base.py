@@ -8,12 +8,11 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.knowledge_base_components import (
+from src.presentation.views.knowledge_base import (
     BrowseTab,
     InfoTab,
     SearchTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +32,10 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📚 Knowledge Base")
+st.markdown("### 📚 Knowledge Base")
 st.caption("Browse governance documentation, policies, and best practices for the InterLock platform")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

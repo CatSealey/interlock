@@ -15,7 +15,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.user_management_components import (
+from src.presentation.views.user_management import (
     AuthPoliciesTab,
     CredentialsTab,
     NetworkPoliciesTab,
@@ -24,7 +24,6 @@ from src.presentation.user_management_components import (
     UserOffboardingTab,
     UserProvisioningTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -34,12 +33,10 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("👥 User Management")
+st.markdown("### 👥 User Management")
 st.caption("Complete User Lifecycle & Identity Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

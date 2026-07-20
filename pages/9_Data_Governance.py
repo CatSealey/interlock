@@ -9,13 +9,12 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.data_governance_components import (
+from src.presentation.views.data_governance import (
     AssetCatalogTab,
     DataLineageTab,
     QualityMetricsTab,
     SensitivityLabelsTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -35,12 +34,10 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📊 Data Governance")
+st.markdown("### 📊 Data Governance")
 st.caption("Manage data assets, track lineage, classify sensitivity, and monitor quality")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

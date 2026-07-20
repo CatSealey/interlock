@@ -3,15 +3,15 @@
 from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.integrations.models import IntegrationDefinition, IntegrationLog
-from src.domain.contracts.common import Result
-from src.domain.contracts.integrations import (
+from src.domain.core.contracts import Result
+from src.domain.integrations.contracts import (
     IntegrationRepository,
     IntegrationLogRepository,
     IntegrationValidator,
     IntegrationDTO,
     IntegrationLogDTO,
 )
-from src.domain.contracts.common import AuditLogger
+from src.domain.core.contracts import AuditLogger
 
 
 class IntegrationService:

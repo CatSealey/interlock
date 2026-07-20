@@ -1,8 +1,9 @@
 """Dependency Injection Container - Wires all dependencies"""
 
 from typing import Dict, Callable, Any
+import logging
 import streamlit as st
-from src.domain.contracts.rbac import RBACExecutionGateway
+from src.domain.rbac.contracts import RBACExecutionGateway
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
 from src.domain.rbac.offboarding import OffboardingService
@@ -32,31 +33,30 @@ from src.domain.migration.services import MigrationService
 from src.domain.migration.validators import MigrationValidator
 from src.domain.audit.services import AuditService
 from src.domain.notifications.services import NotificationService
-from src.infrastructure.persistence.streamlit_state_store import StreamlitStateStore
-from src.infrastructure.snowflake.setup_service import SetupService
-from src.infrastructure.rbac.repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
-from src.infrastructure.rls.repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
-from src.infrastructure.sod.repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
-from src.infrastructure.user.repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
-from src.infrastructure.integrations.repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
-from src.infrastructure.auth_network.repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
-from src.infrastructure.templates.repository import (
+from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
+from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
+from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
+from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
+from src.infrastructure.auth_network_repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
+from src.infrastructure.templates_repository import (
     TemplateRepositoryImpl,
     ComplianceDocumentRepositoryImpl,
     AuditRepositoryImpl,
 )
-from src.infrastructure.monitoring.repository import MetricRepositoryImpl, AlertRepositoryImpl
-from src.infrastructure.health_checks.repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
-from src.infrastructure.data_governance.repository import (
+from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
+from src.infrastructure.health_checks_repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
+from src.infrastructure.data_governance_repository import (
     AssetRepositoryImpl,
     LineageRepositoryImpl,
     ClassificationRepositoryImpl,
     QualityMetricRepositoryImpl,
 )
-from src.infrastructure.migration.repository import PlanRepositoryImpl, AssessmentRepositoryImpl
-from src.infrastructure.logging.audit_logger import StreamlitAuditLogger
-from src.infrastructure.snowflake.rbac_execution_gateway import SnowflakeRBACExecutor
-from src.infrastructure.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.migration_repository import PlanRepositoryImpl, AssessmentRepositoryImpl
+from src.infrastructure.persistence.audit_logger import StreamlitAuditLogger
+from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
+from src.infrastructure.snowflake_gateway.snowflake_client import get_snowflake_connection
 from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase, DeployTemplateUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
@@ -68,6 +68,8 @@ from src.application.auth_network_use_cases import (
     ValidateComplianceUseCase,
     GetComplianceRulesUseCase,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ApplicationContainer:
@@ -90,13 +92,14 @@ class ApplicationContainer:
         # INFRASTRUCTURE LAYER SINGLETONS
         # =====================================================================
 
-        def create_state_store() -> StreamlitStateStore:
-            return StreamlitStateStore(namespace="interlock")
+        def create_snowflake_client():
+            """Get cached Snowflake client (shared across all services)"""
+            return get_snowflake_connection()
 
         def create_audit_logger() -> StreamlitAuditLogger:
             return StreamlitAuditLogger()
 
-        self.register('state_store', create_state_store, singleton=True)
+        self.register('snowflake_client', create_snowflake_client, singleton=True)
         self.register('audit_logger', create_audit_logger, singleton=True)
 
         # =====================================================================
@@ -104,79 +107,79 @@ class ApplicationContainer:
         # =====================================================================
 
         def create_role_repo() -> RoleRepositoryImpl:
-            return RoleRepositoryImpl(self.get('state_store'))
+            return RoleRepositoryImpl(self.get('snowflake_client'))
 
         def create_binding_repo() -> RoleBindingRepositoryImpl:
-            return RoleBindingRepositoryImpl(self.get('state_store'))
+            return RoleBindingRepositoryImpl(self.get('snowflake_client'))
 
         def create_rls_policy_repo() -> RLSPolicyRepositoryImpl:
-            return RLSPolicyRepositoryImpl(self.get('state_store'))
+            return RLSPolicyRepositoryImpl(self.get('snowflake_client'))
 
         def create_rls_assignment_repo() -> RLSAssignmentRepositoryImpl:
-            return RLSAssignmentRepositoryImpl(self.get('state_store'))
+            return RLSAssignmentRepositoryImpl(self.get('snowflake_client'))
 
         def create_sod_constraint_repo() -> SoDConstraintRepositoryImpl:
-            return SoDConstraintRepositoryImpl(self.get('state_store'))
+            return SoDConstraintRepositoryImpl(self.get('snowflake_client'))
 
         def create_sod_violation_repo() -> SoDViolationRepositoryImpl:
-            return SoDViolationRepositoryImpl(self.get('state_store'))
+            return SoDViolationRepositoryImpl(self.get('snowflake_client'))
 
         def create_user_repo() -> UserRepositoryImpl:
-            return UserRepositoryImpl(self.get('state_store'))
+            return UserRepositoryImpl(self.get('snowflake_client'))
 
         def create_auth_policy_repo() -> AuthPolicyRepositoryImpl:
-            return AuthPolicyRepositoryImpl(self.get('state_store'))
+            return AuthPolicyRepositoryImpl(self.get('snowflake_client'))
 
         def create_integration_repo() -> IntegrationRepositoryImpl:
-            return IntegrationRepositoryImpl(self.get('state_store'))
+            return IntegrationRepositoryImpl(self.get('snowflake_client'))
 
         def create_integration_log_repo() -> IntegrationLogRepositoryImpl:
-            return IntegrationLogRepositoryImpl(self.get('state_store'))
+            return IntegrationLogRepositoryImpl(self.get('snowflake_client'))
 
         def create_auth_network_policy_repo() -> PolicyRepositoryImpl:
-            return PolicyRepositoryImpl(self.get('state_store'))
+            return PolicyRepositoryImpl(self.get('snowflake_client'))
 
         def create_ip_whitelist_repo() -> IPWhitelistRepositoryImpl:
-            return IPWhitelistRepositoryImpl(self.get('state_store'))
+            return IPWhitelistRepositoryImpl(self.get('snowflake_client'))
 
         def create_template_repo() -> TemplateRepositoryImpl:
-            return TemplateRepositoryImpl(self.get('state_store'))
+            return TemplateRepositoryImpl(self.get('snowflake_client'))
 
         def create_document_repo() -> ComplianceDocumentRepositoryImpl:
-            return ComplianceDocumentRepositoryImpl(self.get('state_store'))
+            return ComplianceDocumentRepositoryImpl(self.get('snowflake_client'))
 
         def create_audit_repo() -> AuditRepositoryImpl:
-            return AuditRepositoryImpl(self.get('state_store'))
+            return AuditRepositoryImpl(self.get('snowflake_client'))
 
         def create_metric_repo() -> MetricRepositoryImpl:
-            return MetricRepositoryImpl(self.get('state_store'))
+            return MetricRepositoryImpl(self.get('snowflake_client'))
 
         def create_alert_repo() -> AlertRepositoryImpl:
-            return AlertRepositoryImpl(self.get('state_store'))
+            return AlertRepositoryImpl(self.get('snowflake_client'))
 
         def create_health_scan_repo() -> HealthScanRepositoryImpl:
-            return HealthScanRepositoryImpl(self.get('state_store'))
+            return HealthScanRepositoryImpl(self.get('snowflake_client'))
 
         def create_violation_repo() -> ViolationRepositoryImpl:
-            return ViolationRepositoryImpl(self.get('state_store'))
+            return ViolationRepositoryImpl(self.get('snowflake_client'))
 
         def create_asset_repo() -> AssetRepositoryImpl:
-            return AssetRepositoryImpl(self.get('state_store'))
+            return AssetRepositoryImpl(self.get('snowflake_client'))
 
         def create_lineage_repo() -> LineageRepositoryImpl:
-            return LineageRepositoryImpl(self.get('state_store'))
+            return LineageRepositoryImpl(self.get('snowflake_client'))
 
         def create_classification_repo() -> ClassificationRepositoryImpl:
-            return ClassificationRepositoryImpl(self.get('state_store'))
+            return ClassificationRepositoryImpl(self.get('snowflake_client'))
 
         def create_quality_metric_repo() -> QualityMetricRepositoryImpl:
-            return QualityMetricRepositoryImpl(self.get('state_store'))
+            return QualityMetricRepositoryImpl(self.get('snowflake_client'))
 
         def create_migration_plan_repo() -> PlanRepositoryImpl:
-            return PlanRepositoryImpl(self.get('state_store'))
+            return PlanRepositoryImpl(self.get('snowflake_client'))
 
         def create_assessment_repo() -> AssessmentRepositoryImpl:
-            return AssessmentRepositoryImpl(self.get('state_store'))
+            return AssessmentRepositoryImpl(self.get('snowflake_client'))
 
         self.register('role_repository', create_role_repo, singleton=True)
         self.register('binding_repository', create_binding_repo, singleton=True)
@@ -258,11 +261,9 @@ class ApplicationContainer:
         # =====================================================================
 
         def create_rbac_executor() -> RBACExecutionGateway:
-            from src.utils.mock_mode import is_mock_mode_enabled
-
-            # Define MockRBACExecutor for use in all non-live modes
+            # Define MockRBACExecutor as fallback only if real connection fails
             class MockRBACExecutor:
-                """Mock executor for testing - all operations succeed without executing"""
+                """Fallback executor when Snowflake connection is unavailable"""
                 def create_account_role(self, role_name: str, comment: str = "") -> bool:
                     return True
                 def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
@@ -280,21 +281,17 @@ class ApplicationContainer:
                 def get_actual_role_hierarchy(self) -> Dict[str, list]:
                     return {}
 
-            # In explicit mock mode, return a no-op executor
-            if is_mock_mode_enabled():
-                return MockRBACExecutor()
-
-            # Try to create a real Snowflake executor, fall back to mock if it fails
+            # Try to create a real Snowflake executor, fall back to mock only if connection fails
             try:
-                snowflake_client = SnowflakeClient()
+                snowflake_client = self.get('snowflake_client')
                 return SnowflakeRBACExecutor(
                     session=snowflake_client,
                     role_repo=self.get('role_repository'),
                 )
             except Exception as e:
-                # No real Snowflake connection available - use mock mode
+                # No real Snowflake connection available - use fallback executor
                 print(f"⚠️  No Snowflake connection available: {str(e)}")
-                print("    Using mock executor for template deployment")
+                print("    Using fallback executor - operations will not persist to Snowflake")
                 return MockRBACExecutor()
 
         def create_rbac_service() -> RBACService:
@@ -320,13 +317,9 @@ class ApplicationContainer:
             )
 
         def create_template_service() -> TemplateService:
-            # In mock mode, don't use a real executor - just update the repository
-            from src.utils.mock_mode import is_mock_mode_enabled
-            executor = None if is_mock_mode_enabled() else self.get('rbac_executor')
-
             return TemplateService(
                 role_repository=self.get('role_repository'),
-                executor=executor,
+                executor=self.get('rbac_executor'),
                 audit_logger=self.get('audit_logger'),
             )
 
@@ -425,7 +418,7 @@ class ApplicationContainer:
 
         def create_setup_service() -> SetupService:
             try:
-                snowflake_client = SnowflakeClient()
+                snowflake_client = self.get('snowflake_client')
                 return SetupService(client=snowflake_client)
             except Exception as e:
                 print(f"⚠️  Could not initialize SetupService: {str(e)}")
@@ -608,13 +601,18 @@ class ApplicationContainer:
         self._singletons.clear()
 
 
-def get_application_container() -> ApplicationContainer:
+def get_application_container(force_refresh: bool = False) -> ApplicationContainer:
     """
     Get or create global application container in session state.
+
+    Args:
+        force_refresh: If True, recreate the container (clearing all singletons)
 
     Returns:
         ApplicationContainer instance
     """
-    if 'app_container' not in st.session_state:
+    if 'app_container' not in st.session_state or force_refresh:
+        if force_refresh:
+            logger.info("Forcing refresh of application container")
         st.session_state['app_container'] = ApplicationContainer()
     return st.session_state['app_container']

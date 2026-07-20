@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.user import UserDTO, AuthPolicyDTO
+from src.domain.user.contracts import UserDTO, AuthPolicyDTO
 from src.domain.user.services import UserService
 
 

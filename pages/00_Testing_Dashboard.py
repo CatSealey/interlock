@@ -1,11 +1,11 @@
 """
-InterLock Testing Dashboard - Development & Testing Tools
+InterLock Testing Dashboard - Local Development & Testing Tools
 
+Only visible when running in local development mode.
 Test and verify:
 1. Overview - Test overview and status
-2. Mock Data - Mock data generation
-3. Feature Test - Feature testing
-4. Architecture - Architecture information
+2. Feature Test - Feature testing
+3. Architecture - Architecture information
 """
 
 import logging
@@ -13,13 +13,12 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.testing_components import (
+from src.presentation.views.testing import (
     ArchitectureTab,
     FeatureTestTab,
-    MockDataTab,
     OverviewTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.platform.environment_detector import get_environment_detector
 
 logger = logging.getLogger(__name__)
 
@@ -34,17 +33,36 @@ st.set_page_config(
 )
 
 # ============================================================================
+# ENVIRONMENT CHECK - HIDE TESTING DASHBOARD IN DEPLOYED APPS
+# ============================================================================
+
+detector = get_environment_detector()
+
+if not detector.is_local_dev():
+    st.error(
+        f"""
+        ❌ **Testing Dashboard Not Available**
+
+        This page is only available in local development mode.
+
+        Current Environment: {detector.get_display_name()}
+
+        If you're developing locally, ensure you're using a personal development connection.
+        """
+    )
+    st.stop()
+
+# ============================================================================
 # INITIALIZATION
 # ============================================================================
 
 container = get_application_container()
 
-st.title("🧪 Testing Dashboard")
-st.caption("Development & Testing Tools")
+st.markdown("### 🧪 Testing Dashboard")
+st.caption("Local Development & Testing Tools")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
+# Show development environment indicator
+st.info(f"📍 {detector.get_display_name()}")
 
 # ============================================================================
 # TABS
@@ -52,7 +70,6 @@ if is_mock_mode_enabled():
 
 tabs = st.tabs([
     "📊 Overview",
-    "🎭 Mock Data",
     "🧪 Feature Test",
     "🏗️ Architecture",
 ])
@@ -65,12 +82,9 @@ with tabs[0]:
     OverviewTab(container).render()
 
 with tabs[1]:
-    MockDataTab(container).render()
-
-with tabs[2]:
     FeatureTestTab(container).render()
 
-with tabs[3]:
+with tabs[2]:
     ArchitectureTab(container).render()
 
 # ============================================================================

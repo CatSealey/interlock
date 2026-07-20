@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 import pytest
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
-from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 
 
 class MockRLSPolicyRepository:

@@ -2,12 +2,12 @@
 level = "info"
 
 [client]
-toolbarMode = "minimal"
+showErrorDetails = true
 
 [server]
 fileWatcherType = "poll"
-fileWatcherDelay = 2
 maxUploadSize = 200
+runOnSave = true
 
 [theme]
 primaryColor = "#1f77b4"

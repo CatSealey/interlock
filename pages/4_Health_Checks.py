@@ -14,7 +14,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.health_checks_components import (
+from src.presentation.views.health_checks import (
     DormancySweeperTab,
     FutureGrantsTab,
     HealthDashboardTab,
@@ -22,7 +22,6 @@ from src.presentation.health_checks_components import (
     PrivilegeFootprintTab,
     ResourceAuditorTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -32,12 +31,10 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("🏥 Health Checks")
+st.markdown("### 🏥 Health Checks")
 st.caption("Continuous Posture Auditing & Configuration Health Monitoring")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

@@ -9,7 +9,7 @@ from src.domain.health_checks.models import (
     ResourceViolation,
     ScanType,
 )
-from src.domain.contracts.health_checks import (
+from src.domain.health_checks.contracts import (
     HealthCheckValidator,
     HealthScanDefinitionDTO,
 )

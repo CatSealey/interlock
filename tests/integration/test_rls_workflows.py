@@ -2,7 +2,7 @@
 
 from typing import Any
 import pytest
-from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 
 
 class TestRLSMultiRoleWorkflow:

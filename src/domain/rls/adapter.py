@@ -8,8 +8,8 @@ Architecture:
 
 from typing import Any, Dict, List, Optional
 from src.domain.rls.services import RLSService
-from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
-from src.domain.contracts.common import Result
+from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
+from src.domain.core.contracts import Result
 
 
 class RLSServiceAdapter:

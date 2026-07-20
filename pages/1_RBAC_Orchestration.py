@@ -14,7 +14,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.rbac_components import (
+from src.presentation.views.rbac import (
     AutoRevokeGuardrailsTab,
     HierarchyDiagramTab,
     LifecycleProvisioningTab,
@@ -22,9 +22,8 @@ from src.presentation.rbac_components import (
     ReconciliationDriftTab,
     RoleMutationStudioTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
-from src.utils.tab_visibility_helper import create_visible_tabs
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -32,14 +31,23 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
-container = get_application_container()
+# Use force_refresh if requested via query param (helps resolve stale container issues)
+force_refresh = (st.query_params.get("refresh_container") == "true" or 
+                 st.session_state.get("refresh_container") == True)
+container = get_application_container(force_refresh=force_refresh)
 
-st.title("👤 RBAC Orchestration")
+if force_refresh:
+    # Clear the triggers
+    if "refresh_container" in st.session_state:
+        st.session_state["refresh_container"] = False
+    if "refresh_container" in st.query_params:
+        st.query_params.pop("refresh_container")
+    st.toast("Application container refreshed!")
+
+st.markdown("### 👤 RBAC Orchestration")
 st.caption("Complete Role-Based Access Control Lifecycle Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Guide toggle button
 if st.button("📖 Guide", width="content", key="guide_btn"):
@@ -61,9 +69,9 @@ else:
 # Create tabs in left column
 with main_col:
     all_tabs = [
+        "🌳 Role Status",
         "📦 Quick Start Templates",
         "🚀 Lifecycle Provisioning",
-        "🌳 Role Hierarchy Diagram",
         "🔧 Role Mutation Studio",
         "📊 Reconciliation & Drift",
         "⚙️ Auto-Revoke & Guardrails",
@@ -76,9 +84,9 @@ with main_col:
 
 # Map tab names to components
 tab_components = {
+    "🌳 Role Status": HierarchyDiagramTab(container),
     "📦 Quick Start Templates": QuickStartTemplatesTab(container),
     "🚀 Lifecycle Provisioning": LifecycleProvisioningTab(container),
-    "🌳 Role Hierarchy Diagram": HierarchyDiagramTab(container),
     "🔧 Role Mutation Studio": RoleMutationStudioTab(container),
     "📊 Reconciliation & Drift": ReconciliationDriftTab(container),
     "⚙️ Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),

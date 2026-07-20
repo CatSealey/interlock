@@ -1,1 +1,0 @@
-"""Templates infrastructure module"""

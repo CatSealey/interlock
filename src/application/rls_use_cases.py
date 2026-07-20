@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 from src.domain.rls.services import RLSService
 
 

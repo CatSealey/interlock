@@ -15,13 +15,12 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.auth_network_components import (
+from src.presentation.views.auth_network import (
     AuditTab,
     AuthenticationTab,
     ComplianceTab,
     NetworkPoliciesTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +40,10 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("🔐 Authentication & Network Security Policies")
+st.markdown("### 🔐 Authentication & Network Security Policies")
 st.caption("Composable Security Controls for Enterprise Access Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

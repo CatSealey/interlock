@@ -1,8 +1,8 @@
 """Templates Service - Domain business logic orchestration"""
 
 from typing import Any, Dict, List, Optional
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.templates import (
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.templates.contracts import (
     TemplateDTO,
     ComplianceDocumentDTO,
     AuditTrailDTO,

@@ -173,11 +173,20 @@ class SPCSRegistryAuthenticator:
 
 class SPCSDeployer:
     """Orchestrates SPCS-based Native App deployment using Docker images."""
-    def __init__(self, context: SnowflakeConnectionContext):
+    def __init__(self, context: SnowflakeConnectionContext, environment: str = "prod"):
         self.context = context
-        self.package_name = "INTERLOCK_PKG"
-        self.app_name = "INTERLOCK"
-        self.image_repo = "interlock_images"
+        self.environment = environment.lower()
+
+        # Environment-specific naming
+        if self.environment == "dev":
+            self.package_name = "INTERLOCK_DEV_PKG"
+            self.app_name = "INTERLOCK_DEV"
+            self.image_repo = "interlock_dev_images"
+        else:  # prod
+            self.package_name = "INTERLOCK_PKG"
+            self.app_name = "INTERLOCK"
+            self.image_repo = "interlock_images"
+
         self.image_tag = "latest"
 
     def setup_image_repository(self, conn: snowflake.connector.SnowflakeConnection) -> str:
@@ -287,28 +296,38 @@ def main():
         description="InterLock SPCS Deployment - Deploy to Snowflake Native App using Docker",
         epilog="""
 Environment Variables (for CI/CD):
-  SNOWFLAKE_CONNECTION  Snowflake connection profile name (default: personal-testing)
+  SNOWFLAKE_CONNECTION  Snowflake connection profile name
   SNOWFLAKE_PASSWORD    Password for Snowflake account (required for registry auth)
   DOCKERFILE_PATH       Path to Dockerfile (default: Dockerfile)
+  DEPLOY_ENV            Environment: 'dev' or 'prod' (default: prod)
 
-For local development:
-  python deploy-app-package.py --connection personal-testing
+Examples:
+  Local development:
+    export SNOWFLAKE_PASSWORD='your_password'
+    python deploy-app-package.py --connection personal-testing --environment dev
 
-For CI/CD (GitHub Actions, GitLab CI):
-  Set SNOWFLAKE_PASSWORD as a secret in your CI/CD platform
-  export SNOWFLAKE_PASSWORD=${{ secrets.SNOWFLAKE_PASSWORD }}
-  python deploy-app-package.py
+  CI/CD - Development (dev-layer branch):
+    python deploy-app-package.py --connection dev-interlock --environment dev
+
+  CI/CD - Production (main branch):
+    python deploy-app-package.py --connection prod-interlock --environment prod
         """
     )
     parser.add_argument(
         "--connection",
         default=os.environ.get("SNOWFLAKE_CONNECTION", "personal-testing"),
-        help="Snowflake profile (default: personal-testing or $SNOWFLAKE_CONNECTION)"
+        help="Snowflake connection profile (from ~/.snowflake/config.toml)"
     )
     parser.add_argument(
         "--dockerfile",
         default=os.environ.get("DOCKERFILE_PATH", "Dockerfile"),
-        help="Path to Dockerfile (default: Dockerfile or $DOCKERFILE_PATH)"
+        help="Path to Dockerfile (default: Dockerfile)"
+    )
+    parser.add_argument(
+        "--environment",
+        default=os.environ.get("DEPLOY_ENV", "dev"),
+        choices=["dev", "prod"],
+        help="Deployment environment: 'dev' or 'prod' (default: dev or $DEPLOY_ENV)"
     )
     args = parser.parse_args()
 
@@ -319,11 +338,13 @@ For CI/CD (GitHub Actions, GitLab CI):
         Logger.info("For CI/CD: Set as a secret in GitHub Actions or GitLab CI")
         sys.exit(1)
 
+    Logger.header(f"🚀 Deploying to {args.environment.upper()} environment")
+
     context = SnowflakeConnectionContext(connection_name=args.connection)
     success = False
 
     try:
-        deployer = SPCSDeployer(context)
+        deployer = SPCSDeployer(context, environment=args.environment)
         success = deployer.run(args.dockerfile)
     finally:
         context.close()

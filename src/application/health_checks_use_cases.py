@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.health_checks import HealthScanDefinitionDTO
+from src.domain.health_checks.contracts import HealthScanDefinitionDTO
 from src.domain.health_checks.services import HealthCheckService
 
 

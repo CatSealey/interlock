@@ -9,7 +9,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.monitoring_components import (
+from src.presentation.views.monitoring import (
     AccessHistoryTab,
     AlertMonitoringTab,
     ConfigurationTab,
@@ -21,7 +21,6 @@ from src.presentation.monitoring_components import (
     TaskMonitoringTab,
     TrustCenterTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +40,10 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📊 Monitoring & Observability")
+st.markdown("### 📊 Monitoring & Observability")
 st.caption("Centralized Governance Health Monitoring with Real-Time Alerts")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

@@ -10,7 +10,7 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.governance_templates_components import (
+from src.presentation.views.governance_templates import (
     AccessReviewTab,
     ApprovalsTab,
     AuditTrailTab,
@@ -22,7 +22,6 @@ from src.presentation.governance_templates_components import (
     TemplateLibraryTab,
     TrainingTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -42,12 +41,10 @@ st.set_page_config(
 
 container = get_application_container()
 
-st.title("📚 Governance Templates & Compliance Documentation")
+st.markdown("### 📚 Governance Templates & Compliance Documentation")
 st.caption("Comprehensive template library, sector-specific guidance, compliance documentation, and audit trails")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # ============================================================================
 # TABS

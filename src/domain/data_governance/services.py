@@ -1,10 +1,10 @@
 """Data Governance Service - Business logic orchestration"""
 
 from typing import Any, List, Optional
-from src.domain.contracts.common import Result, AuditLogger
+from src.domain.core.contracts import Result, AuditLogger
 from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
 from src.domain.data_governance.validators import DataGovernanceValidator
-from src.domain.contracts.data_governance import AssetRepository, LineageRepository, ClassificationRepository, QualityMetricRepository
+from src.domain.data_governance.contracts import AssetRepository, LineageRepository, ClassificationRepository, QualityMetricRepository
 
 
 class DataGovernanceService:

@@ -13,14 +13,13 @@ import logging
 import streamlit as st
 
 from src.application.container import get_application_container
-from src.presentation.sod_components import (
+from src.presentation.views.sod import (
     BreakGlassExceptionsTab,
     ConflictMatrixTab,
     ExceptionAuditTab,
     ViolationScannerTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -30,12 +29,10 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("⚖️ SoD Workspace")
+st.markdown("### ⚖️ SoD Workspace")
 st.caption("Segregation of Duties - Conflict Detection & Exception Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Guide toggle button
 if st.button("📖 Guide", width="content", key="guide_btn"):

@@ -2,7 +2,7 @@
 
 from typing import Any, List, Dict, Optional, Set
 from dataclasses import dataclass, field
-from src.domain.contracts.rbac import RoleRepository, RoleDefinitionDTO
+from src.domain.rbac.contracts import RoleRepository, RoleDefinitionDTO
 
 
 @dataclass
@@ -52,10 +52,24 @@ class HierarchyVisualizationService:
     def __init__(self, role_repository: RoleRepository):
         self.role_repo = role_repository
 
-    def build_hierarchy_tree(self) -> List[HierarchyNode]:
-        """Build complete role hierarchy tree (returns root nodes only)"""
+    def build_hierarchy_tree(self, rbac_source: str = "CONTROL") -> List[HierarchyNode]:
+        """
+        Build complete role hierarchy tree (returns root nodes only).
+        
+        Args:
+            rbac_source: "CONTROL" (Interlock tables), "SNOWFLAKE" (Live SF), or "HYBRID" (Both)
+        """
         try:
-            all_roles = self.role_repo.find_all()
+            # Detect source and fetch roles
+            if rbac_source == "SNOWFLAKE":
+                # We need the executor to get actual roles and hierarchy
+                from src.domain.rbac.reconciliation import ReconciliationService
+                # This is a bit of a shortcut - usually we'd pass this in during DI
+                # But to maintain compatibility with existing constructor:
+                all_roles = self._fetch_live_snowflake_roles()
+            else:
+                all_roles = self.role_repo.find_all()
+
             if not all_roles:
                 return []
 
@@ -72,20 +86,51 @@ class HierarchyVisualizationService:
                 nodes_map[role.role_name] = node
 
             # Build parent-child relationships
+            # 1. First capture every relationship we know about
+            child_has_parent = set()
             for role in all_roles:
-                if role.parent_role_name and role.parent_role_name in nodes_map:
-                    parent_node = nodes_map[role.parent_role_name]
-                    child_node = nodes_map[role.role_name]
-                    parent_node.add_child(child_node)
-                elif not role.parent_role_name:
-                    # Mark root nodes
-                    nodes_map[role.role_name].is_root = True
+                parent_name = role.parent_role_name.upper() if role.parent_role_name else None
+                current_name = role.role_name.upper()
+                
+                if parent_name:
+                    # SYSTEM ROLE ANCHORING: If the parent is a system role (like SYSADMIN)
+                    # and NOT in our node map (e.g. from InterLock source), 
+                    # create a virtual node for it so it appears in the tree.
+                    if parent_name not in nodes_map and parent_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"]:
+                         nodes_map[parent_name] = HierarchyNode(
+                            role_name=parent_name,
+                            role_scope="SYSTEM",
+                            description="Snowflake System Role",
+                            owner="Snowflake",
+                            depth=0,
+                        )
+                    
+                    if parent_name in nodes_map:
+                        parent_node = nodes_map[parent_name]
+                        child_node = nodes_map[current_name]
+                        parent_node.add_child(child_node)
+                        child_has_parent.add(current_name)
+
+            # 2. Second pass: Determine roots
+            # A node is only a root if NOBODY was found to be its parent.
+            for node_name, node in nodes_map.items():
+                if node_name not in child_has_parent:
+                    node.is_root = True
+                else:
+                    node.is_root = False
 
             # Calculate depths
-            def set_depths(node: HierarchyNode, current_depth: int = 0):
+            def set_depths(node: HierarchyNode, current_depth: int = 0, current_visited: Optional[Set[str]] = None):
+                if current_visited is None:
+                    current_visited = set()
+                
+                if node.role_name in current_visited:
+                    return # Avoid infinite recursion on cycles
+                
+                current_visited.add(node.role_name)
                 node.depth = current_depth
                 for child in node.children:
-                    set_depths(child, current_depth + 1)
+                    set_depths(child, current_depth + 1, current_visited.copy())
 
             # Set root nodes
             root_nodes: List[HierarchyNode] = [node for node in nodes_map.values() if node.is_root]
@@ -97,6 +142,43 @@ class HierarchyVisualizationService:
         except Exception as e:
             print(f"❌ Error building hierarchy tree: {str(e)}")
             return []
+
+    def _fetch_live_snowflake_roles(self) -> List[RoleDefinitionDTO]:
+        """Internal helper to fetch all roles + hierarchy from Snowflake live"""
+        try:
+            from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
+            client = getattr(self.role_repo, 'client', None)
+            if not client:
+                return self.role_repo.find_all()
+            
+            executor = SnowflakeRBACExecutor(client, self.role_repo)
+            sf_roles = executor.get_actual_snowflake_roles()
+            sf_hierarchy = executor.get_actual_role_hierarchy() # Returns PARENT -> [CHILDREN]
+            
+            # Create a reverse map for easier lookup: CHILD -> PARENT
+            child_to_parent = {}
+            for parent, children in sf_hierarchy.items():
+                for child in children:
+                    # If multiple parents, this version picks the last one found
+                    # for the 'tree' view. Improvements could handle DAGs better.
+                    child_to_parent[child.upper()] = parent.upper()
+            
+            roles_dto = []
+            for role_name in sf_roles:
+                role_name_up = role_name.upper()
+                parent_role = child_to_parent.get(role_name_up)
+                
+                roles_dto.append(RoleDefinitionDTO(
+                    role_name=role_name_up,
+                    role_scope="ACCOUNT", # Default for live discovery
+                    parent_role_name=parent_role,
+                    business_owner=None,
+                    is_enabled=True
+                ))
+            return roles_dto
+        except Exception as e:
+            print(f"❌ Error fetching live SF roles: {str(e)}")
+            return self.role_repo.find_all()
 
     def get_role_family(self, role_name: str) -> Optional[Dict[str, Any]]:
         """Get a role's parent chain and children (the 'family tree')"""
@@ -294,6 +376,30 @@ class HierarchyVisualizationService:
         except Exception as e:
             print(f"❌ Error searching hierarchy: {str(e)}")
             return []
+
+    def get_role_lineage(self, role_name: str) -> Set[str]:
+        """Get all ancestors and descendants for a role to isolate it in the view"""
+        try:
+            lineage = {role_name}
+            
+            # Add Ancestors
+            all_roles = self.role_repo.find_all()
+            roles_map = {r.role_name: r for r in all_roles}
+            
+            current = roles_map.get(role_name)
+            while current and current.parent_role_name:
+                lineage.add(current.parent_role_name)
+                current = roles_map.get(current.parent_role_name)
+            
+            # Add Descendants
+            family = self.get_role_family(role_name)
+            if family and family.get("all_descendants"):
+                lineage.update(family["all_descendants"])
+                
+            return lineage
+        except Exception as e:
+            print(f"❌ Error getting lineage: {str(e)}")
+            return {role_name}
 
     def _get_match_type(self, role: RoleDefinitionDTO, search_term: str) -> str:
         """Determine what part of the role matched the search"""
