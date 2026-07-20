@@ -21,6 +21,7 @@ from src.presentation.views.rbac import (
     QuickStartTemplatesTab,
     ReconciliationDriftTab,
     RoleMutationStudioTab,
+    DatabaseRoleGovernanceTab,
 )
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
 from src.utils.platform.guide_renderer import render_guide_sidebar
@@ -69,8 +70,9 @@ else:
 # Create tabs in left column
 with main_col:
     all_tabs = [
-        "🌳 Role Status",
+        "🌳 Account Roles",
         "📦 Quick Start Templates",
+        "🗄️ Database Roles",
         "🚀 Lifecycle Provisioning",
         "🔧 Role Mutation Studio",
         "📊 Reconciliation & Drift",
@@ -84,8 +86,9 @@ with main_col:
 
 # Map tab names to components
 tab_components = {
-    "🌳 Role Status": HierarchyDiagramTab(container),
+    "🌳 Account Roles": HierarchyDiagramTab(container),
     "📦 Quick Start Templates": QuickStartTemplatesTab(container),
+    "🗄️ Database Roles": DatabaseRoleGovernanceTab(container),
     "🚀 Lifecycle Provisioning": LifecycleProvisioningTab(container),
     "🔧 Role Mutation Studio": RoleMutationStudioTab(container),
     "📊 Reconciliation & Drift": ReconciliationDriftTab(container),

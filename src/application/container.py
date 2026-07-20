@@ -3,7 +3,7 @@
 from typing import Dict, Callable, Any
 import logging
 import streamlit as st
-from src.domain.rbac.contracts import RBACExecutionGateway
+from src.domain.rbac.contracts import RBACExecutionGateway, GovernanceRepository
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
 from src.domain.rbac.offboarding import OffboardingService
@@ -11,6 +11,7 @@ from src.domain.rbac.reconciliation import ReconciliationService
 from src.domain.rbac.template_service import TemplateService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
 from src.domain.rbac.expiration_service import ExpirationService
+from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
 from src.domain.sod.services import SoDService
@@ -35,6 +36,7 @@ from src.domain.audit.services import AuditService
 from src.domain.notifications.services import NotificationService
 from src.infrastructure.snowflake_gateway.setup_service import SetupService
 from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
 from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
 from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
@@ -181,6 +183,9 @@ class ApplicationContainer:
         def create_assessment_repo() -> AssessmentRepositoryImpl:
             return AssessmentRepositoryImpl(self.get('snowflake_client'))
 
+        def create_governance_repo() -> GovernanceRepositoryImpl:
+            return GovernanceRepositoryImpl(self.get('snowflake_client'))
+
         self.register('role_repository', create_role_repo, singleton=True)
         self.register('binding_repository', create_binding_repo, singleton=True)
         self.register('rls_policy_repository', create_rls_policy_repo, singleton=True)
@@ -206,6 +211,7 @@ class ApplicationContainer:
         self.register('quality_metric_repository', create_quality_metric_repo, singleton=True)
         self.register('migration_plan_repository', create_migration_plan_repo, singleton=True)
         self.register('assessment_repository', create_assessment_repo, singleton=True)
+        self.register('governance_repository', create_governance_repo, singleton=True)
 
         # =====================================================================
         # VALIDATORS SINGLETONS
@@ -430,8 +436,12 @@ class ApplicationContainer:
         def create_notification_service() -> NotificationService:
             return NotificationService(audit_logger=self.get('audit_logger'))
 
+        def create_database_role_service() -> DatabaseRoleServiceImpl:
+            return DatabaseRoleServiceImpl(repository=self.get('governance_repository'))
+
         self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
+        self.register('database_role_service', create_database_role_service, singleton=True)
         self.register('offboarding_service', create_offboarding_service, singleton=True)
         self.register('reconciliation_service', create_reconciliation_service, singleton=True)
         self.register('template_service', create_template_service, singleton=True)

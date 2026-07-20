@@ -1,7 +1,12 @@
 """RBAC-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict
+from typing import Protocol, List, Optional, Dict, Any
 from dataclasses import dataclass
+from src.domain.rbac.governance_models import (
+    GovAccessPrivilege,
+    GovAccessHierarchyNode,
+    GovManagedDatabase
+)
 
 
 @dataclass(frozen=True)
@@ -145,11 +150,60 @@ class RBACExecutionGateway(Protocol):
     def delete_role(self, role_name: str) -> bool:
         """Delete role from Snowflake"""
         ...
-
     def get_actual_snowflake_roles(self) -> List[str]:
-        """Get list of all roles from Snowflake"""
+        """Fetch all account roles currently in Snowflake"""
         ...
 
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
-        """Get role hierarchy from Snowflake (parent -> [children])"""
+        """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
+        ...
+# ============================================================================
+# DATABASE ROLE GOVERNANCE CONTRACTS
+# ============================================================================
+
+class GovernanceRepository(Protocol):
+    """Contract for database role governance persistence and discovery"""
+
+    def initialize_governance_tables(self) -> bool:
+        """Create and seed governance control tables if missing"""
+        ...
+
+    def get_managed_databases(self) -> List[GovManagedDatabase]:
+        """Fetch databases explicitly under management"""
+        ...
+
+    def get_unmanaged_databases(self) -> List[str]:
+        """Fetch standard databases not yet managed"""
+        ...
+
+    def get_privilege_matrix(self) -> List[GovAccessPrivilege]:
+        """Fetch standardized privilege mappings"""
+        ...
+
+    def get_access_hierarchy(self) -> List[GovAccessHierarchyNode]:
+        """Fetch standardized hierarchy mappings"""
+        ...
+
+    def update_managed_database(self, db_name: str, is_managed: bool) -> bool:
+        """Toggle database management status"""
+        ...
+
+
+class DatabaseRoleService(Protocol):
+    """Contract for generating and enforcing standardized database roles"""
+
+    def calculate_deployment_plan(self, database_name: str) -> List[str]:
+        """Compute the set of DDL statements for a specific database"""
+        ...
+
+    def deploy_database_governance(self, database_name: str) -> bool:
+        """Execute the deployment plan for a specific database"""
+        ...
+
+    def get_actual_snowflake_roles(self) -> List[str]:
+        """Fetch all account roles currently in Snowflake"""
+        ...
+
+    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+        """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
         ...
