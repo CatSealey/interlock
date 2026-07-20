@@ -64,7 +64,7 @@ class SetupWizardComponent(StreamlitComponent):
                     **Q: What does each stage do?**
                     - **Stage 1**: Verify Snowflake Native App context
                     - **Stage 2**: Create governance database and schema
-                    - **Stage 3**: Create 9 control tables
+                    - **Stage 3**: Create 12 control tables (9 RBAC + 3 Database Role Governance)
                     - **Stage 4**: Grant permissions for metadata access
 
                     **Q: Can I skip Any stages?**
@@ -140,6 +140,7 @@ class SetupWizardComponent(StreamlitComponent):
                             success, message = setup_service.create_database_and_schema()
                             if success:
                                 st.success(f"✅ {message}")
+                                st.cache_data.clear()
                                 st.rerun()
                             else:
                                 st.error(f"❌ {message}")
@@ -171,6 +172,7 @@ class SetupWizardComponent(StreamlitComponent):
                             success, message = setup_service.create_control_tables()
                             if success:
                                 st.success(f"✅ {message}")
+                                st.cache_data.clear()
                                 st.rerun()
                             else:
                                 st.error(f"❌ {message}")
@@ -206,6 +208,7 @@ class SetupWizardComponent(StreamlitComponent):
                                 success, message = setup_service.grant_permissions()
                                 if success:
                                     st.success(f"✅ {message}")
+                                    st.cache_data.clear()
                                     st.rerun()
                                 else:
                                     st.error(f"❌ {message}")
@@ -220,6 +223,7 @@ class SetupWizardComponent(StreamlitComponent):
                             perm_status = setup_service._check_permissions()
                             if perm_status['complete']:
                                 st.success("✅ Permissions verified!")
+                                st.cache_data.clear()
                                 st.rerun()
                             else:
                                 st.error(f"❌ {perm_status['message']}")

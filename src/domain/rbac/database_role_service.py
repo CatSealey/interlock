@@ -93,3 +93,47 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         # This is a complex query handled in the primary executor
         # We redirect to the executor instance if needed, or return empty
         return {}
+
+    def verify_database_roles(self, database_name: str) -> bool:
+        """Verify that all required standardized roles exist in the database"""
+        try:
+            # Get the roles that should exist
+            privileges = self.repo.get_privilege_matrix()
+            expected_levels = sorted(list(set(
+                p.access_level for p in privileges
+                if p.layer == GovLayer.DATABASE or p.layer == GovLayer.SCHEMA
+            )))
+
+            # Get the client to query actual roles
+            client = getattr(self.repo, 'client', None)
+            if not client:
+                logger.warning(f"No client available to verify roles for {database_name}")
+                return False
+
+            # Check if each expected role exists
+            cursor, err = client.execute(f"SHOW DATABASE ROLES IN {database_name}")
+            if err:
+                logger.warning(f"Error querying database roles in {database_name}: {err}")
+                return False
+
+            if not cursor:
+                return False
+
+            actual_roles = set()
+            for row in cursor.fetchall():
+                # SHOW DATABASE ROLES returns role names in the result
+                role_name = row.get('name') or row.get('NAME')
+                if role_name:
+                    actual_roles.add(role_name.lower())
+
+            # Check if all expected roles exist
+            for level in expected_levels:
+                expected_role = f"{database_name}__db_{level}".lower()
+                if expected_role not in actual_roles:
+                    logger.warning(f"Missing expected role {expected_role} in {database_name}")
+                    return False
+
+            return True
+        except Exception as e:
+            logger.error(f"Error verifying database roles for {database_name}: {str(e)}")
+            return False

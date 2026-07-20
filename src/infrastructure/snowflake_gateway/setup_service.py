@@ -152,6 +152,9 @@ class SetupService:
             'USER_PROFILES',
             'CREDENTIALS_VAULT',
             'MONITORING_CONFIGURATION',
+            'GOV_MANAGED_DATABASES',
+            'GOV_ACCESS_PRIVILEGES',
+            'GOV_ACCESS_HIERARCHY',
         ]
 
         try:
@@ -232,6 +235,70 @@ class SetupService:
                 'account_metadata': False,
                 'governance_admin': False,
             }
+
+    def _seed_governance_tables(self) -> bool:
+        """Seed governance tables with standardized privilege and hierarchy definitions."""
+        try:
+            # Check if GOV_ACCESS_PRIVILEGES is already seeded
+            try:
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_PRIVILEGES")
+                count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        count = row.get('CNT') or row.get('cnt') or 0
+            except Exception:
+                count = 0
+
+            if count == 0:
+                _, err = self.client.execute("""
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_PRIVILEGES
+                    VALUES
+                        ('DATABASE', 'OWNER', 'DIRECT', 'CREATE SCHEMA', NULL),
+                        ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', NULL),
+                        ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
+                        ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'VIEW'),
+                        ('SCHEMA', 'WRITER', 'CHILD', 'INSERT', 'TABLE'),
+                        ('SCHEMA', 'WRITER', 'CHILD', 'UPDATE', 'TABLE'),
+                        ('SCHEMA', 'WRITER', 'CHILD', 'DELETE', 'TABLE'),
+                        ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'TABLE'),
+                        ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'VIEW'),
+                        ('SCHEMA', 'METADATA', 'DIRECT', 'USAGE', NULL)
+                """)
+                if err:
+                    logger.warning(f"Could not seed GOV_ACCESS_PRIVILEGES: {err}")
+
+            # Check if GOV_ACCESS_HIERARCHY is already seeded
+            try:
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_HIERARCHY")
+                count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        count = row.get('CNT') or row.get('cnt') or 0
+            except Exception:
+                count = 0
+
+            if count == 0:
+                _, err = self.client.execute("""
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_HIERARCHY
+                    VALUES
+                        ('DATABASE', 'OWNER', 'PLATFORM', NULL),
+                        ('DATABASE', 'WRITER', 'DATABASE', 'OWNER'),
+                        ('DATABASE', 'READER', 'DATABASE', 'WRITER'),
+                        ('DATABASE', 'METADATA', 'DATABASE', 'READER'),
+                        ('SCHEMA', 'OWNER', 'DATABASE', 'OWNER'),
+                        ('SCHEMA', 'WRITER', 'SCHEMA', 'OWNER'),
+                        ('SCHEMA', 'READER', 'SCHEMA', 'WRITER'),
+                        ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
+                """)
+                if err:
+                    logger.warning(f"Could not seed GOV_ACCESS_HIERARCHY: {err}")
+
+            return True
+        except Exception as e:
+            logger.error(f"Error in _seed_governance_tables: {str(e)}")
+            return False
 
     def create_database_and_schema(self) -> Tuple[bool, str]:
         """Create INTERLOCK_DB and INTERLOCK_CONTROLS if they don't exist."""
@@ -337,15 +404,44 @@ class SetupService:
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOV_MANAGED_DATABASES (
+                    DATABASE_NAME STRING NOT NULL PRIMARY KEY
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOV_ACCESS_PRIVILEGES (
+                    LAYER STRING NOT NULL,
+                    ACCESS_LEVEL STRING NOT NULL,
+                    PRIVILEGE_TYPE STRING NOT NULL,
+                    PRIVILEGE STRING NOT NULL,
+                    CHILD_OBJECT_TYPE STRING
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOV_ACCESS_HIERARCHY (
+                    LAYER STRING NOT NULL,
+                    ACCESS_LEVEL STRING NOT NULL,
+                    PARENT_LAYER STRING NOT NULL,
+                    PARENT_ACCESS_LEVEL STRING
+                )""",
             ]
 
+            created_count = 0
+            errors = []
             for sql in sql_statements:
                 cursor, error = self.client.execute(sql)
-                if error:
-                    return False, f"Error creating tables: {error}"
+                # CREATE TABLE IF NOT EXISTS succeeds silently for existing tables
+                # Only track actual errors (permission issues, syntax errors, etc.)
+                if error and "already exists" not in error.lower():
+                    errors.append(error)
+                created_count += 1
 
-            return True, "All control tables created successfully"
+            # Seed governance privilege and hierarchy tables if empty
+            self._seed_governance_tables()
+
+            if errors:
+                logger.warning(f"Some table creation errors: {errors}")
+                return False, f"Failed to create some tables: {errors[0]}"
+
+            return True, f"All {created_count} control tables verified/created successfully"
         except Exception as e:
+            logger.error(f"Error in create_control_tables: {str(e)}")
             return False, f"Error creating tables: {str(e)}"
 
     def grant_permissions(self) -> Tuple[bool, str]:

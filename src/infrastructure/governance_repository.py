@@ -197,11 +197,15 @@ class GovernanceRepositoryImpl(GovernanceRepository):
     def update_managed_database(self, db_name: str, is_managed: bool) -> bool:
         """Toggle database management status"""
         try:
+            # Escape single quotes in database name for SQL safety
+            escaped_db_name = db_name.replace("'", "''")
             if is_managed:
-                _, err = self.client.execute(f"INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES (DATABASE_NAME) VALUES ('{db_name}')")
+                sql = f"INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES (DATABASE_NAME) VALUES ('{escaped_db_name}')"
             else:
-                _, err = self.client.execute(f"DELETE FROM {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES WHERE DATABASE_NAME = '{db_name}'")
-            
+                sql = f"DELETE FROM {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES WHERE DATABASE_NAME = '{escaped_db_name}'"
+
+            _, err = self.client.execute(sql)
+
             if err:
                 logger.error(f"Error updating managed database {db_name}: {err}")
                 return False

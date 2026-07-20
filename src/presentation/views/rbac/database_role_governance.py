@@ -58,9 +58,46 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             if not managed:
                 st.caption("No databases are currently under management.")
             else:
-                # Top controls for Managed
+                # Show status of each managed database
+                st.markdown("**Database Status & Health**")
+                repair_dbs = []
+                with st.container(border=True):
+                    for db in managed:
+                        col_status, col_repair = st.columns([3, 1])
+
+                        # Check if database has all required roles
+                        try:
+                            has_all_roles = self.service.verify_database_roles(db.database_name)
+                            if has_all_roles:
+                                status_icon = "✅"
+                                status_text = "All roles present"
+                            else:
+                                status_icon = "⚠️"
+                                status_text = "Missing roles - click repair"
+                                repair_dbs.append(db.database_name)
+                        except Exception as e:
+                            status_icon = "❌"
+                            status_text = "Error checking status"
+                            logger.warning(f"Error verifying roles for {db.database_name}: {str(e)}")
+
+                        with col_status:
+                            st.caption(f"{status_icon} {db.database_name} — {status_text}")
+
+                        with col_repair:
+                            if st.button("🔧", key=f"repair_{db.database_name}", help="Repair/redeploy missing roles", use_container_width=True):
+                                with st.spinner(f"Repairing {db.database_name}..."):
+                                    if self.service.deploy_database_governance(db.database_name):
+                                        st.success(f"Repaired {db.database_name}")
+                                        st.rerun()
+                                    else:
+                                        st.error(f"Failed to repair {db.database_name}. Check logs.")
+
+                st.divider()
+
+                # Offboard section
+                st.markdown("**Offboard Databases**")
                 col_btn, col_all = st.columns([1, 1])
-                
+
                 # Update function for Select All
                 def on_all_managed_change():
                     for db in managed:
@@ -68,13 +105,13 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
 
                 with col_all:
                     st.checkbox("Select All", key="all_managed", on_change=on_all_managed_change)
-                
+
                 to_offboard = []
                 with st.container(border=True):
                     for db in managed:
                         if st.checkbox(f"📦 {db.database_name}", key=f"check_off_{db.database_name}"):
                             to_offboard.append(db.database_name)
-                
+
                 with col_btn:
                     if st.button(f"❌ Offboard ({len(to_offboard)})", type="secondary", disabled=len(to_offboard)==0, use_container_width=True):
                         success_count = 0
@@ -84,7 +121,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                                 # Clear state on success
                                 if f"check_off_{db_name}" in st.session_state:
                                     del st.session_state[f"check_off_{db_name}"]
-                        
+
                         if success_count > 0:
                             st.success(f"Offboarded {success_count} database(s)")
                             st.rerun()
@@ -112,18 +149,34 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                             to_onboard.append(db_name)
                 
                 with col_btn:
-                    if st.button(f"➕ Onboard ({len(to_onboard)})", type="primary", disabled=len(to_onboard)==0, use_container_width=True):
-                        success_count = 0
-                        for db_name in to_onboard:
-                            if self.repo.update_managed_database(db_name, True):
-                                success_count += 1
-                                # Clear state on success
-                                if f"check_on_{db_name}" in st.session_state:
-                                    del st.session_state[f"check_on_{db_name}"]
-                                    
-                        if success_count > 0:
-                            st.success(f"Successfully onboarded {success_count} database(s)")
+                    if st.button(f"➕ Onboard & Deploy ({len(to_onboard)})", type="primary", disabled=len(to_onboard)==0, use_container_width=True):
+                        with st.spinner(f"Onboarding and deploying standardized roles to {len(to_onboard)} database(s)..."):
+                            success_count = 0
+                            failed_count = 0
+                            for db_name in to_onboard:
+                                # Step 1: Deploy standardized roles first
+                                if self.service.deploy_database_governance(db_name):
+                                    # Step 2: Only mark as managed if deployment succeeded
+                                    if self.repo.update_managed_database(db_name, True):
+                                        success_count += 1
+                                        # Clear state on success
+                                        if f"check_on_{db_name}" in st.session_state:
+                                            del st.session_state[f"check_on_{db_name}"]
+                                    else:
+                                        failed_count += 1
+                                        logger.warning(f"Deployed roles to {db_name} but failed to mark as managed")
+                                else:
+                                    failed_count += 1
+                                    logger.warning(f"Failed to deploy standardized roles to {db_name}")
+
+                        if success_count > 0 and failed_count == 0:
+                            st.success(f"Successfully onboarded and deployed {success_count} database(s) with standardized roles")
                             st.rerun()
+                        elif success_count > 0:
+                            st.warning(f"Onboarded and deployed {success_count} database(s), but {failed_count} failed. Check logs for details.")
+                            st.rerun()
+                        else:
+                            st.error(f"Failed to onboard and deploy {failed_count} database(s). Check logs for details.")
 
     def _render_matrix(self) -> None:
         """Render the privilege and hierarchy visualization"""
