@@ -33,7 +33,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             # 2. Create Schema Roles
             for level in schema_levels:
-                role_name = f"{database_name}__SCHEMA_{level}"
+                role_name = f"{database_name}__SCH_{level}"
                 ddl_statements.append(f"CREATE DATABASE ROLE IF NOT EXISTS {database_name}.{role_name};")
 
             # 3. Assign Database-level hierarchy (Database Role to Database Role)
@@ -44,8 +44,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             # 5. Assign Schema-level hierarchy (Schema Role to Schema Role)
             for child, parent in model['schema_grants']:
-                child_role = f"{database_name}.{database_name}__SCHEMA_{child}"
-                parent_role = f"{database_name}.{database_name}__SCHEMA_{parent}"
+                child_role = f"{database_name}.{database_name}__SCH_{child}"
+                parent_role = f"{database_name}.{database_name}__SCH_{parent}"
                 ddl_statements.append(f"GRANT DATABASE ROLE {child_role} TO DATABASE ROLE {parent_role};")
 
             return ddl_statements
@@ -104,6 +104,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
     def get_standardized_model(self) -> Dict:
         """Return the standardized RBAC model that all databases should conform to.
         Based on: Documentation/Archive/Standardised RBAC via Database Roles/1a - Access Control Tables.sql
+        Naming: DB_ for database roles, SCH_ for schema roles
         """
         return {
             'database_roles': ['OWNER', 'WRITER', 'VIEW_WRITER', 'READER', 'METADATA'],
@@ -157,7 +158,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             schema_roles_exist = {}
             for role in model['schema_roles']:
-                role_full = f"{database_name}__schema_{role}".lower()
+                role_full = f"{database_name}__sch_{role}".lower()
                 schema_roles_exist[role] = role_full in actual_roles
 
             # Get actual grants
@@ -189,8 +190,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             schema_grants_exist = {}
             for child, parent in model['schema_grants']:
-                child_full = f"{database_name}__schema_{child}".lower()
-                parent_full = f"{database_name}__schema_{parent}".lower()
+                child_full = f"{database_name}__sch_{child}".lower()
+                parent_full = f"{database_name}__sch_{parent}".lower()
                 # Check if the grant tuple (parent, child) exists
                 schema_grants_exist[f"{child}→{parent}"] = (parent_full, child_full) in actual_grants
 
@@ -199,7 +200,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             for role in model['database_roles']:
                 standard_role_names.add(f"{database_name}__db_{role}".lower())
             for role in model['schema_roles']:
-                standard_role_names.add(f"{database_name}__schema_{role}".lower())
+                standard_role_names.add(f"{database_name}__sch_{role}".lower())
 
             non_standard_roles = [r for r in actual_roles if r not in standard_role_names]
 
@@ -210,8 +211,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 parent_full = f"{database_name}__db_{parent}".lower()
                 expected_grants.add((parent_full, child_full))
             for child, parent in model['schema_grants']:
-                child_full = f"{database_name}__schema_{child}".lower()
-                parent_full = f"{database_name}__schema_{parent}".lower()
+                child_full = f"{database_name}__sch_{child}".lower()
+                parent_full = f"{database_name}__sch_{parent}".lower()
                 expected_grants.add((parent_full, child_full))
 
             non_standard_grants = [g for g in actual_grants if g not in expected_grants]
@@ -283,7 +284,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             for level in db_levels:
                 standard_patterns.add(f"{database_name}__db_{level}".lower())
             for level in schema_levels:
-                standard_patterns.add(f"{database_name}__schema_{level}".lower())
+                standard_patterns.add(f"{database_name}__sch_{level}".lower())
 
             # Find non-standard roles
             non_standard = [r for r in actual_roles if r not in standard_patterns]
@@ -352,7 +353,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             # Count schema roles
             schema_roles_present = 0
             for level in schema_levels:
-                expected_role = f"{database_name}__schema_{level}".lower()
+                expected_role = f"{database_name}__sch_{level}".lower()
                 if expected_role in actual_roles:
                     schema_roles_present += 1
 
@@ -417,8 +418,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 parent_layer_value = node.parent_layer.value if hasattr(node.parent_layer, 'value') else str(node.parent_layer)
 
                 if parent_layer_value == layer_value:  # Only check same-layer hierarchy
-                    # Use abbreviated layer name (DB for DATABASE, SCHEMA for SCHEMA) to match deployment naming
-                    layer_abbr = "DB" if layer_value.upper() == "DATABASE" else "SCHEMA"
+                    # Use abbreviated layer name (DB for DATABASE, SCH for SCHEMA) to match deployment naming
+                    layer_abbr = "DB" if layer_value.upper() == "DATABASE" else "SCH"
                     child_role = f"{database_name}__{layer_abbr}_{node.access_level}".lower()
                     parent_role = f"{database_name}__{layer_abbr}_{node.parent_access_level}".lower()
 
