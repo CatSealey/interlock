@@ -179,7 +179,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                         if st.button(
                             "Deploy",
                             key=f"deploy_{db_name}",
-                            use_container_width=True
+                            width="stretch"
                         ):
                             self._show_deploy_confirmation(db_name, status_info)
 
@@ -189,7 +189,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                         if st.button(
                             "Standardize",
                             key=f"standardize_{db_name}",
-                            use_container_width=True
+                            width="stretch"
                         ):
                             self._show_standardize_confirmation(db_name, status_info)
 
@@ -198,189 +198,189 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                     if st.button(
                         "Offboard",
                         key=f"offboard_{db_name}",
-                        use_container_width=True
+                        width="stretch"
                     ):
                         self._show_offboard_confirmation(db_name)
 
     def _render_matrix(self) -> None:
         """Render the standardized model configuration with editing capabilities"""
         st.markdown("##### 📊 Standardization Blueprint")
-        st.caption("Configure the account-wide standard database and schema roles with their inheritance hierarchy.")
+        st.caption("Define the account-wide standard database and schema roles that get deployed to every managed database.")
 
         # Tabs for different views
-        tab_roles, tab_grants, tab_audit = st.tabs([
-            "🎯 Standardized Roles",
-            "⛓️ Role Hierarchy",
+        tab_model, tab_audit = st.tabs([
+            "🎯 Standardized Model",
             "📋 Audit Trail"
         ])
 
-        with tab_roles:
-            self._render_roles_editor()
-
-        with tab_grants:
-            self._render_grants_editor()
+        with tab_model:
+            self._render_model_editor()
 
         with tab_audit:
             self._render_audit_trail()
 
-    def _render_roles_editor(self) -> None:
-        """Render editable roles configuration"""
-        st.markdown("#### Database and Schema Roles")
-        st.caption("Define which roles should exist in every standardized database.")
+    def _render_model_editor(self) -> None:
+        """Render standardized model configuration in table format"""
+        from src.domain.rbac.standard_model import STANDARD_ACCESS_LEVELS
 
         roles = self.repo.get_standardized_roles_config()
-
-        if not roles:
-            st.warning("No standardized roles configured.")
-            return
-
-        # Display roles by layer
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.markdown("**DATABASE Roles**")
-            db_roles = [r for r in roles if r.get('LAYER') == 'DATABASE' or r.get('layer') == 'DATABASE']
-            self._display_roles_table(db_roles, 'DATABASE')
-
-        with col2:
-            st.markdown("**SCHEMA Roles**")
-            schema_roles = [r for r in roles if r.get('LAYER') == 'SCHEMA' or r.get('layer') == 'SCHEMA']
-            self._display_roles_table(schema_roles, 'SCHEMA')
-
-        st.divider()
-
-        # Add new role
-        st.markdown("#### Add New Role")
-        col1, col2, col3, col4 = st.columns(4)
-        with col1:
-            layer = st.selectbox("Layer", ["DATABASE", "SCHEMA"], key="new_role_layer")
-        with col2:
-            role_level = st.text_input("Role Level", key="new_role_level", placeholder="e.g., ANALYST")
-        with col3:
-            description = st.text_input("Description", key="new_role_desc")
-        with col4:
-            reason = st.text_input("Reason for Change", key="new_role_reason")
-
-        if st.button("Add Role", type="primary", use_container_width=True):
-            if role_level:
-                import uuid
-                role_id = f"ROLE_{uuid.uuid4().hex[:8].upper()}"
-                if self.repo.save_standardized_role(role_id, layer, role_level, description, True, reason):
-                    st.success(f"✅ Added {layer} role: {role_level}")
-                    st.rerun()
-                else:
-                    st.error("Failed to add role")
-            else:
-                st.error("Role Level is required")
-
-    def _display_roles_table(self, roles: list, layer: str) -> None:
-        """Display roles in a table with edit/delete options"""
-        if not roles:
-            st.caption("—")
-            return
-
-        for role in roles:
-            role_id = role.get('ROLE_ID') or role.get('role_id')
-            level = role.get('ROLE_LEVEL') or role.get('role_level')
-            description = role.get('DESCRIPTION') or role.get('description') or ""
-            is_active = role.get('IS_ACTIVE') or role.get('is_active')
-
-            col1, col2, col3, col4 = st.columns([1, 2, 2, 1])
-            with col1:
-                st.caption(f"**{level}**")
-            with col2:
-                st.caption(description)
-            with col3:
-                status = "🟢 Active" if is_active else "🔴 Inactive"
-                st.caption(status)
-            with col4:
-                if st.button("🗑️", key=f"del_role_{role_id}", help=f"Delete {level}"):
-                    if self.repo.delete_standardized_role(role_id, "User deleted via UI"):
-                        st.success(f"Deleted {level}")
-                        st.rerun()
-                    else:
-                        st.error(f"Failed to delete {level}")
-
-    def _render_grants_editor(self) -> None:
-        """Render editable grants configuration"""
-        st.markdown("#### Role Hierarchy (Inheritance)")
-        st.caption("Define how roles inherit permissions from other roles.")
-
         grants = self.repo.get_standardized_grants_config()
 
-        if not grants:
-            st.warning("No grants configured.")
+        if not roles or not grants:
+            st.warning("Standardized model not configured")
             return
 
-        # Display grants by layer
-        col1, col2 = st.columns(2)
-
-        with col1:
-            st.markdown("**DATABASE Role Hierarchy**")
-            db_grants = [g for g in grants if g.get('LAYER') == 'DATABASE' or g.get('layer') == 'DATABASE']
-            self._display_grants_table(db_grants, 'DATABASE')
-
-        with col2:
-            st.markdown("**SCHEMA Role Hierarchy**")
-            schema_grants = [g for g in grants if g.get('LAYER') == 'SCHEMA' or g.get('layer') == 'SCHEMA']
-            self._display_grants_table(schema_grants, 'SCHEMA')
+        # Build roles table
+        st.markdown("#### 📋 Standardized Roles")
+        self._render_roles_table(roles, grants)
 
         st.divider()
 
-        # Add new grant
-        st.markdown("#### Add New Grant")
-        col1, col2, col3, col4, col5 = st.columns(5)
-        with col1:
-            layer = st.selectbox("Layer", ["DATABASE", "SCHEMA"], key="new_grant_layer")
-        with col2:
-            child = st.text_input("Child Role", key="new_grant_child", placeholder="e.g., READER")
-        with col3:
-            parent = st.text_input("Parent Role", key="new_grant_parent", placeholder="e.g., OWNER")
-        with col4:
-            description = st.text_input("Description", key="new_grant_desc")
-        with col5:
-            reason = st.text_input("Reason", key="new_grant_reason")
-
-        if st.button("Add Grant", type="primary", use_container_width=True):
-            if child and parent and child != parent:
-                import uuid
-                grant_id = f"GRANT_{uuid.uuid4().hex[:8].upper()}"
-                if self.repo.save_standardized_grant(grant_id, layer, child, parent, description, True, reason):
-                    st.success(f"✅ Added grant: {child} → {parent}")
-                    st.rerun()
-                else:
-                    st.error("Failed to add grant")
-            else:
-                st.error("Child and Parent roles must be different and non-empty")
-
-    def _display_grants_table(self, grants: list, layer: str) -> None:
-        """Display grants in a table with edit/delete options"""
-        if not grants:
-            st.caption("—")
-            return
-
-        for grant in grants:
-            grant_id = grant.get('GRANT_ID') or grant.get('grant_id')
-            child = grant.get('CHILD_LEVEL') or grant.get('child_level')
-            parent = grant.get('PARENT_LEVEL') or grant.get('parent_level')
-            description = grant.get('DESCRIPTION') or grant.get('description') or ""
-            is_active = grant.get('IS_ACTIVE') or grant.get('is_active')
-
-            col1, col2, col3, col4 = st.columns([1.5, 2, 1.5, 1])
+        # Add new role form
+        with st.expander("➕ Add New Role with Grants"):
+            col1, col2 = st.columns(2)
             with col1:
-                st.caption(f"**{child}** → **{parent}**")
+                layer = st.selectbox("Type", ["DATABASE", "SCHEMA"], key="new_role_layer")
+                role_level = st.selectbox("Level", STANDARD_ACCESS_LEVELS, key="new_role_level")
             with col2:
-                st.caption(description)
-            with col3:
-                status = "🟢 Active" if is_active else "🔴 Inactive"
-                st.caption(status)
-            with col4:
-                if st.button("🗑️", key=f"del_grant_{grant_id}", help=f"Delete {child} → {parent}"):
-                    if self.repo.delete_standardized_grant(grant_id, "User deleted via UI"):
-                        st.success(f"Deleted grant")
+                description = st.text_input("Description", key="new_role_desc")
+                reason = st.text_input("Reason for Change", key="new_role_reason")
+
+            # Get available parent roles for grants
+            available_parents = [r for r in roles if (r.get('LAYER') or r.get('layer')) == layer]
+            parent_options = [r.get('ROLE_LEVEL') or r.get('role_level') for r in available_parents]
+
+            st.markdown("**Configure Grants (optional)**")
+            selected_grants = []
+            for parent_level in parent_options:
+                if parent_level != role_level:
+                    if st.checkbox(f"Grant to {parent_level}", key=f"grant_to_{parent_level}"):
+                        selected_grants.append(parent_level)
+
+            if st.button("✅ Add Role", type="primary", width="stretch"):
+                if role_level and role_level not in [r.get('ROLE_LEVEL') or r.get('role_level') for r in roles if (r.get('LAYER') or r.get('layer')) == layer]:
+                    role_id = f"{layer[0:3]}_{role_level}"
+                    if self.repo.save_standardized_role(role_id, layer, role_level, description, True, reason):
+                        # Add grants if selected
+                        for parent_level in selected_grants:
+                            grant_id = f"GRANT_{layer[0:3]}_{''.join([r.get('ROLE_ID') or r.get('role_id') for r in roles if (r.get('ROLE_LEVEL') or r.get('role_level')) == role_level])}"
+                            self.repo.save_standardized_grant(grant_id, layer, role_level, parent_level, f"{role_level} grants to {parent_level}", True, reason)
+                        st.success(f"✅ Added {layer} role: {role_level}")
                         st.rerun()
                     else:
-                        st.error(f"Failed to delete grant")
+                        st.error("Failed to add role")
+                else:
+                    st.error("Level required and must be unique for this type")
+
+    def _render_roles_table(self, roles: list, grants: list) -> None:
+        """Render roles in a compact table format"""
+        # Build a mapping of role level to its parents for path building
+        parents_map = {}
+        for grant in grants:
+            grant_layer = grant.get('LAYER') or grant.get('layer')
+            child = grant.get('CHILD_LEVEL') or grant.get('child_level')
+            parent = grant.get('PARENT_LEVEL') or grant.get('parent_level')
+
+            key = (grant_layer, child)
+            if key not in parents_map:
+                parents_map[key] = []
+            parents_map[key].append(parent)
+
+        # Display table header (compact)
+        col1, col2, col3, col4, col5, col6 = st.columns([0.8, 0.9, 1, 2.5, 0.8, 1.2])
+        with col1:
+            st.markdown("<small><b>Layer</b></small>", unsafe_allow_html=True)
+        with col2:
+            st.markdown("<small><b>Level</b></small>", unsafe_allow_html=True)
+        with col3:
+            st.markdown("<small><b>Role ID</b></small>", unsafe_allow_html=True)
+        with col4:
+            st.markdown("<small><b>Grants</b></small>", unsafe_allow_html=True)
+        with col5:
+            st.markdown("<small><b>Status</b></small>", unsafe_allow_html=True)
+        with col6:
+            st.markdown("<small><b>Actions</b></small>", unsafe_allow_html=True)
+
+        st.divider()
+
+        # Display rows
+        for role in roles:
+            layer = role.get('LAYER') or role.get('layer')
+            level = role.get('ROLE_LEVEL') or role.get('role_level')
+            role_id = role.get('ROLE_ID') or role.get('role_id')
+            is_active = role.get('IS_ACTIVE') or role.get('is_active')
+
+            # Build hierarchy path from top (OWNER) down to this role
+            hierarchy_path = self._build_hierarchy_path(level, layer, parents_map)
+
+            col1, col2, col3, col4, col5, col6 = st.columns([0.8, 0.9, 1, 2.5, 0.8, 1.2])
+
+            with col1:
+                st.markdown(f"<small>{layer}</small>", unsafe_allow_html=True)
+            with col2:
+                st.markdown(f"<small>{level}</small>", unsafe_allow_html=True)
+            with col3:
+                st.markdown(f"<small>`{role_id}`</small>", unsafe_allow_html=True)
+            with col4:
+                if hierarchy_path:
+                    st.markdown(f"<small>{hierarchy_path}</small>", unsafe_allow_html=True)
+                else:
+                    st.markdown("<small>—</small>", unsafe_allow_html=True)
+            with col5:
+                status = "🟢" if is_active else "🔴"
+                st.markdown(f"<small>{status}</small>", unsafe_allow_html=True)
+            with col6:
+                # Action buttons in a row
+                action_col1, action_col2, action_col3 = st.columns(3, gap="small")
+                with action_col1:
+                    if st.button("✏️", key=f"edit_{role_id}", help="Edit (coming soon)", disabled=True):
+                        pass
+                with action_col2:
+                    if not is_active:
+                        if st.button("✓", key=f"activate_{role_id}", help="Activate"):
+                            if self.repo.toggle_standardized_role_active(role_id, True, "User activated via UI"):
+                                st.rerun()
+                    else:
+                        if st.button("🔇", key=f"deactivate_{role_id}", help="Deactivate"):
+                            if self.repo.toggle_standardized_role_active(role_id, False, "User deactivated via UI"):
+                                st.rerun()
+                with action_col3:
+                    if st.button("🗑️", key=f"del_role_{role_id}", help="Delete"):
+                        if self.repo.delete_standardized_role(role_id, "User deleted via UI"):
+                            st.rerun()
+
+    def _build_hierarchy_path(self, level: str, layer: str, parents_map: Dict) -> str:
+        """Build the full hierarchy path from OWNER down to the current level"""
+        # Find all paths from OWNER to this role
+        def find_path(current_level, target_level, layer, parents_map, visited=None):
+            if visited is None:
+                visited = set()
+
+            if current_level == target_level:
+                return [current_level]
+
+            if current_level in visited:
+                return None
+
+            visited.add(current_level)
+
+            # Find children of current_level (roles that have current_level as parent)
+            for (check_layer, child), parents in parents_map.items():
+                if check_layer == layer and current_level in parents:
+                    path = find_path(child, target_level, layer, parents_map, visited.copy())
+                    if path:
+                        return [current_level] + path
+
+            return None
+
+        # Start from OWNER and build path down
+        path = find_path('OWNER', level, layer, parents_map)
+
+        if path:
+            return " → ".join(path)
+
+        # If no path found (shouldn't happen), return empty
+        return ""
 
     def _render_audit_trail(self) -> None:
         """Render audit trail of standardized model changes"""
@@ -405,7 +405,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                 "Reason": entry.get('REASON') or entry.get('reason') or "—"
             })
 
-        st.dataframe(audit_data, use_container_width=True)
+        st.dataframe(audit_data, width="stretch")
 
     def _show_deploy_confirmation(self, db_name: str, status_info: Optional[Dict]) -> None:
         """Show confirmation dialog for deploying roles"""
@@ -433,10 +433,10 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("Cancel", use_container_width=True):
+                if st.button("Cancel", width="stretch"):
                     st.rerun()
             with col2:
-                if st.button("✓ Deploy", type="primary", use_container_width=True):
+                if st.button("✓ Deploy", type="primary", width="stretch"):
                     with st.spinner(f"Deploying standardized roles to {db_name}..."):
                         if self.service.deploy_database_governance(db_name):
                             # Mark as managed if not already
@@ -477,10 +477,10 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("Cancel", use_container_width=True):
+                if st.button("Cancel", width="stretch"):
                     st.rerun()
             with col2:
-                if st.button("✓ Standardize", type="primary", use_container_width=True):
+                if st.button("✓ Standardize", type="primary", width="stretch"):
                     with st.spinner(f"Standardizing {db_name}..."):
                         client = self.container.get("snowflake_client")
                         success = True
@@ -531,10 +531,10 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("Cancel", use_container_width=True):
+                if st.button("Cancel", width="stretch"):
                     st.rerun()
             with col2:
-                if st.button("✓ Confirm Offboard", type="primary", use_container_width=True):
+                if st.button("✓ Confirm Offboard", type="primary", width="stretch"):
                     if self.repo.update_managed_database(db_name, False):
                         st.success(f"Offboarded {db_name}")
                         st.rerun()

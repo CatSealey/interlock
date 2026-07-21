@@ -204,6 +204,10 @@ class GovernanceRepository(Protocol):
         """Save or update a standardized grant with audit trail"""
         ...
 
+    def toggle_standardized_role_active(self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
+        """Toggle a standardized role's active status with audit trail"""
+        ...
+
     def delete_standardized_role(self, role_id: str, reason: Optional[str] = None) -> bool:
         """Delete a standardized role with audit trail"""
         ...

@@ -35,7 +35,7 @@ class HierarchyDiagramTab(StreamlitComponent):
             )
             rbac_source = "CONTROL" if discovery_mode == "InterLock Control Table" else "SNOWFLAKE"
             
-            if st.button("🔄 Force Refresh Visual Explorer", use_container_width=True):
+            if st.button("🔄 Force Refresh Visual Explorer", width="stretch"):
                 st.session_state["refresh_container"] = True
                 st.rerun()
 
@@ -375,35 +375,35 @@ class HierarchyDiagramTab(StreamlitComponent):
 
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("🔧 Mutate Grants", use_container_width=True, help="Modify existing permissions in the Studio"):
+                if st.button("🔧 Mutate Grants", width="stretch", help="Modify existing permissions in the Studio"):
                     st.session_state["selected_mutation_role"] = active_role_name
                     st.session_state["active_tab"] = "Role Mutation Studio"
                     st.rerun()
 
-                if st.button("🚀 Add Child", use_container_width=True, help="Create a new role under this one"):
+                if st.button("🚀 Add Child", width="stretch", help="Create a new role under this one"):
                     st.session_state["provisioning_parent_role"] = active_role_name
                     st.session_state["active_tab"] = "Lifecycle Provisioning"
                     st.rerun()
 
             with col2:
-                if st.button("👥 Assign Users", use_container_width=True, help="Assign users to this role"):
+                if st.button("👥 Assign Users", width="stretch", help="Assign users to this role"):
                     st.session_state["assign_target_role"] = active_role_name
                     # Note: User Management is on a different page
                     st.switch_page("pages/5_User_Management.py")
 
-                if st.button("📊 View Drift", use_container_width=True, help="Investigate baseline drift"):
+                if st.button("📊 View Drift", width="stretch", help="Investigate baseline drift"):
                     st.session_state["drift_focus_role"] = active_role_name
                     st.session_state["active_tab"] = "Reconciliation & Drift"
                     st.rerun()
 
-            if st.button("📋 Clone Structure", use_container_width=True):
+            if st.button("📋 Clone Structure", width="stretch"):
                 st.session_state["cloning_source_role"] = active_role_name
                 st.session_state["active_tab"] = "Lifecycle Provisioning"
                 st.rerun()
 
             st.divider()
             
-            if st.button("❌ Deselect Node", use_container_width=True, type="secondary"):
+            if st.button("❌ Deselect Node", width="stretch", type="secondary"):
                 st.session_state["active_node_id"] = None
                 st.rerun()
 

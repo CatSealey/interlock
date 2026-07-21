@@ -2,10 +2,15 @@
 
 This is the canonical definition of the account-wide standardized database role model.
 Used as the default template when initializing governance tables and as fallback in the service.
+
+Based on: Documentation/Archive/Standardised RBAC via Database Roles/1a - Access Control Tables.sql
 """
 
-STANDARD_DATABASE_ROLES = ['OWNER', 'WRITER', 'VIEW_WRITER', 'READER', 'METADATA']
-STANDARD_SCHEMA_ROLES = ['OWNER', 'WRITER', 'VIEW_WRITER', 'READER', 'METADATA']
+# Standard access levels from the documented model
+STANDARD_ACCESS_LEVELS = ['OWNER', 'WRITER', 'VIEW_WRITER', 'READER', 'METADATA']
+
+STANDARD_DATABASE_ROLES = STANDARD_ACCESS_LEVELS
+STANDARD_SCHEMA_ROLES = STANDARD_ACCESS_LEVELS
 
 STANDARD_DATABASE_GRANTS = [
     ('WRITER', 'OWNER'),
@@ -39,7 +44,7 @@ def seed_standard_roles_config() -> list:
     roles = []
     for role_level in STANDARD_DATABASE_ROLES:
         roles.append({
-            'ROLE_ID': f'DB_ROLE_{role_level}',
+            'ROLE_ID': f'DB_{role_level}',
             'LAYER': 'DATABASE',
             'ROLE_LEVEL': role_level,
             'DESCRIPTION': f'Database {role_level.lower()} with {get_role_description(role_level, "DATABASE")}',
@@ -47,7 +52,7 @@ def seed_standard_roles_config() -> list:
 
     for role_level in STANDARD_SCHEMA_ROLES:
         roles.append({
-            'ROLE_ID': f'SCH_ROLE_{role_level}',
+            'ROLE_ID': f'SCH_{role_level}',
             'LAYER': 'SCHEMA',
             'ROLE_LEVEL': role_level,
             'DESCRIPTION': f'Schema {role_level.lower()} with {get_role_description(role_level, "SCHEMA")}',

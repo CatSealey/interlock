@@ -326,6 +326,22 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error(f"Failed to save standardized grant: {str(e)}")
             return False
 
+    def toggle_standardized_role_active(self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
+        """Toggle a standardized role's active status with audit trail"""
+        try:
+            sql = f"UPDATE {self.control_db}.{self.control_schema}.{self.prefix}STANDARDIZED_ROLES SET IS_ACTIVE = {is_active}, UPDATED_AT = CURRENT_TIMESTAMP() WHERE ROLE_ID = '{role_id}'"
+            _, err = self.client.execute(sql)
+            if err:
+                logger.error(f"Error toggling role {role_id}: {err}")
+                return False
+
+            action = "ACTIVATE" if is_active else "DEACTIVATE"
+            self._audit_change("ROLE", role_id, action, reason)
+            return True
+        except Exception as e:
+            logger.error(f"Failed to toggle standardized role: {str(e)}")
+            return False
+
     def delete_standardized_role(self, role_id: str, reason: Optional[str] = None) -> bool:
         """Delete a standardized role with audit trail"""
         try:
