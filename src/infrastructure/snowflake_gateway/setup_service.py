@@ -152,9 +152,9 @@ class SetupService:
             'USER_PROFILES',
             'CREDENTIALS_VAULT',
             'MONITORING_CONFIGURATION',
-            'GOV_MANAGED_DATABASES',
-            'GOV_ACCESS_PRIVILEGES',
-            'GOV_ACCESS_HIERARCHY',
+            'DB_MANAGED_DATABASES',
+            'DB_ACCESS_PRIVILEGES',
+            'DB_ACCESS_HIERARCHY',
         ]
 
         try:
@@ -239,9 +239,9 @@ class SetupService:
     def _seed_governance_tables(self) -> bool:
         """Seed governance tables with standardized privilege and hierarchy definitions."""
         try:
-            # Check if GOV_ACCESS_PRIVILEGES is already seeded
+            # Check if DB_ACCESS_PRIVILEGES is already seeded
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_PRIVILEGES")
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_PRIVILEGES")
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -252,9 +252,12 @@ class SetupService:
 
             if count == 0:
                 _, err = self.client.execute("""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_PRIVILEGES
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_PRIVILEGES
                     VALUES
                         ('DATABASE', 'OWNER', 'DIRECT', 'CREATE SCHEMA', NULL),
+                        ('DATABASE', 'WRITER', 'DIRECT', 'USAGE', NULL),
+                        ('DATABASE', 'READER', 'DIRECT', 'USAGE', NULL),
+                        ('DATABASE', 'METADATA', 'DIRECT', 'USAGE', NULL),
                         ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', NULL),
                         ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
                         ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'VIEW'),
@@ -266,11 +269,11 @@ class SetupService:
                         ('SCHEMA', 'METADATA', 'DIRECT', 'USAGE', NULL)
                 """)
                 if err:
-                    logger.warning(f"Could not seed GOV_ACCESS_PRIVILEGES: {err}")
+                    logger.warning(f"Could not seed DB_ACCESS_PRIVILEGES: {err}")
 
-            # Check if GOV_ACCESS_HIERARCHY is already seeded
+            # Check if DB_ACCESS_HIERARCHY is already seeded
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_HIERARCHY")
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY")
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -281,7 +284,7 @@ class SetupService:
 
             if count == 0:
                 _, err = self.client.execute("""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOV_ACCESS_HIERARCHY
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY
                     VALUES
                         ('DATABASE', 'OWNER', 'PLATFORM', NULL),
                         ('DATABASE', 'WRITER', 'DATABASE', 'OWNER'),
@@ -293,7 +296,7 @@ class SetupService:
                         ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
                 """)
                 if err:
-                    logger.warning(f"Could not seed GOV_ACCESS_HIERARCHY: {err}")
+                    logger.warning(f"Could not seed DB_ACCESS_HIERARCHY: {err}")
 
             return True
         except Exception as e:
@@ -404,17 +407,17 @@ class SetupService:
                     CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOV_MANAGED_DATABASES (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_MANAGED_DATABASES (
                     DATABASE_NAME STRING NOT NULL PRIMARY KEY
                 )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOV_ACCESS_PRIVILEGES (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ACCESS_PRIVILEGES (
                     LAYER STRING NOT NULL,
                     ACCESS_LEVEL STRING NOT NULL,
                     PRIVILEGE_TYPE STRING NOT NULL,
                     PRIVILEGE STRING NOT NULL,
                     CHILD_OBJECT_TYPE STRING
                 )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOV_ACCESS_HIERARCHY (
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY (
                     LAYER STRING NOT NULL,
                     ACCESS_LEVEL STRING NOT NULL,
                     PARENT_LAYER STRING NOT NULL,

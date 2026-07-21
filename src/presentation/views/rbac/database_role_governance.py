@@ -2,7 +2,7 @@
 
 import logging
 import streamlit as st
-from typing import List, Dict, Any, Optional
+from typing import Dict, Optional
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.domain.rbac.governance_models import GovLayer
 
@@ -44,139 +44,163 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             self._render_deployment()
 
     def _render_discovery(self) -> None:
-        """Render the database discovery and onboarding section"""
-        st.markdown("##### 🔍 Managed vs Unmanaged Databases")
-        st.info("Onboard databases into InterLock's automated governance lifecycle to enforce standardized roles.")
+        """Render the database discovery and role deployment section"""
+        st.markdown("##### 🔍 Database Roles Overview")
+        st.info("Deploy standardized database and schema roles to your databases. Monitor and repair role deployments.")
 
-        col1, col2 = st.columns(2)
-        
-        managed = self.repo.get_managed_databases()
-        unmanaged = self.repo.get_unmanaged_databases()
+        managed = {db.database_name for db in self.repo.get_managed_databases()}
+        unmanaged = set(self.repo.get_unmanaged_databases())
+        all_databases = sorted(list(managed | unmanaged))
 
-        with col1:
-            st.markdown(f"**Managed Databases ({len(managed)})**")
-            if not managed:
-                st.caption("No databases are currently under management.")
-            else:
-                # Show status of each managed database
-                st.markdown("**Database Status & Health**")
-                repair_dbs = []
-                with st.container(border=True):
-                    for db in managed:
-                        col_status, col_repair = st.columns([3, 1])
+        if not all_databases:
+            st.warning("No databases available.")
+            return
 
-                        # Check if database has all required roles
-                        try:
-                            has_all_roles = self.service.verify_database_roles(db.database_name)
-                            if has_all_roles:
-                                status_icon = "✅"
-                                status_text = "All roles present"
-                            else:
-                                status_icon = "⚠️"
-                                status_text = "Missing roles - click repair"
-                                repair_dbs.append(db.database_name)
-                        except Exception as e:
-                            status_icon = "❌"
-                            status_text = "Error checking status"
-                            logger.warning(f"Error verifying roles for {db.database_name}: {str(e)}")
+        # Create table header
+        col_status, col_db, col_db_roles, col_db_grants, col_schema_roles, col_schema_grants, col_nonstd, col_actions = st.columns([0.7, 1.5, 1.2, 1.2, 1.2, 1.2, 1.2, 2])
+        with col_status:
+            st.markdown("**Status**")
+        with col_db:
+            st.markdown("**Database**")
+        with col_db_roles:
+            st.markdown("**DB Roles**")
+        with col_db_grants:
+            st.markdown("**DB Grants**")
+        with col_schema_roles:
+            st.markdown("**Schema Roles**")
+        with col_schema_grants:
+            st.markdown("**Schema Grants**")
+        with col_nonstd:
+            st.markdown("**Non-Standard**")
+        with col_actions:
+            st.markdown("**Actions**")
 
-                        with col_status:
-                            st.caption(f"{status_icon} {db.database_name} — {status_text}")
+        st.divider()
 
-                        with col_repair:
-                            if st.button("🔧", key=f"repair_{db.database_name}", help="Repair/redeploy missing roles", use_container_width=True):
-                                with st.spinner(f"Repairing {db.database_name}..."):
-                                    if self.service.deploy_database_governance(db.database_name):
-                                        st.success(f"Repaired {db.database_name}")
-                                        st.rerun()
-                                    else:
-                                        st.error(f"Failed to repair {db.database_name}. Check logs.")
+        # Create table rows
+        for db_name in all_databases:
+            col_status, col_db, col_db_roles, col_db_grants, col_schema_roles, col_schema_grants, col_nonstd, col_actions = st.columns([0.7, 1.5, 1.2, 1.2, 1.2, 1.2, 1.2, 2])
 
-                st.divider()
+            # Get comprehensive status
+            status_info = self.service.get_database_role_status(db_name)
 
-                # Offboard section
-                st.markdown("**Offboard Databases**")
-                col_btn, col_all = st.columns([1, 1])
+            if not status_info:
+                continue
 
-                # Update function for Select All
-                def on_all_managed_change():
-                    for db in managed:
-                        st.session_state[f"check_off_{db.database_name}"] = st.session_state.all_managed
+            status_type = status_info['status']
 
-                with col_all:
-                    st.checkbox("Select All", key="all_managed", on_change=on_all_managed_change)
+            # Determine status icon
+            if status_type == "dropped":
+                status_icon = "🧹"
+            elif status_type == "ok":
+                status_icon = "✅"
+            elif status_type == "non_standard":
+                status_icon = "🔴"
+            elif status_type == "partial":
+                status_icon = "⚠️"
+            else:  # missing
+                status_icon = "❌"
 
-                to_offboard = []
-                with st.container(border=True):
-                    for db in managed:
-                        if st.checkbox(f"📦 {db.database_name}", key=f"check_off_{db.database_name}"):
-                            to_offboard.append(db.database_name)
+            # Status column
+            with col_status:
+                st.caption(status_icon)
 
-                with col_btn:
-                    if st.button(f"❌ Offboard ({len(to_offboard)})", type="secondary", disabled=len(to_offboard)==0, use_container_width=True):
-                        success_count = 0
-                        for db_name in to_offboard:
-                            if self.repo.update_managed_database(db_name, False):
-                                success_count += 1
-                                # Clear state on success
-                                if f"check_off_{db_name}" in st.session_state:
-                                    del st.session_state[f"check_off_{db_name}"]
+            # Database name
+            with col_db:
+                st.caption(db_name)
 
-                        if success_count > 0:
-                            st.success(f"Offboarded {success_count} database(s)")
-                            st.rerun()
+            # DB Roles count
+            with col_db_roles:
+                if status_type != "dropped":
+                    present, total = status_info['db_roles_count']
+                    color = "✓" if present == total else "⚠️"
+                    st.caption(f"{color} {present}/{total}")
+                else:
+                    st.caption("N/A")
 
-        with col2:
-            st.markdown(f"**Unmanaged Databases ({len(unmanaged)})**")
-            if not unmanaged:
-                st.caption("All available databases are currently managed.")
-            else:
-                # Top controls for Unmanaged
-                col_btn, col_all = st.columns([1, 1])
-                
-                # Update function for Select All
-                def on_all_unmanaged_change():
-                    for db_name in unmanaged:
-                        st.session_state[f"check_on_{db_name}"] = st.session_state.all_unmanaged
+            # DB Grants status
+            with col_db_grants:
+                if status_type != "dropped":
+                    db_grants = status_info['db_grants_exist']
+                    if db_grants:
+                        present = sum(1 for v in db_grants.values() if v)
+                        total = len(db_grants)
+                        color = "✓" if present == total else "⚠️"
+                        st.caption(f"{color} {present}/{total}")
+                    else:
+                        st.caption("—")
+                else:
+                    st.caption("N/A")
 
-                with col_all:
-                    st.checkbox("Select All", key="all_unmanaged", on_change=on_all_unmanaged_change)
-                
-                to_onboard = []
-                with st.container(border=True):
-                    for db_name in unmanaged:
-                        if st.checkbox(f"⚪ {db_name}", key=f"check_on_{db_name}"):
-                            to_onboard.append(db_name)
-                
-                with col_btn:
-                    if st.button(f"➕ Onboard & Deploy ({len(to_onboard)})", type="primary", disabled=len(to_onboard)==0, use_container_width=True):
-                        with st.spinner(f"Onboarding and deploying standardized roles to {len(to_onboard)} database(s)..."):
-                            success_count = 0
-                            failed_count = 0
-                            for db_name in to_onboard:
-                                # Step 1: Deploy standardized roles first
-                                if self.service.deploy_database_governance(db_name):
-                                    # Step 2: Only mark as managed if deployment succeeded
-                                    if self.repo.update_managed_database(db_name, True):
-                                        success_count += 1
-                                        # Clear state on success
-                                        if f"check_on_{db_name}" in st.session_state:
-                                            del st.session_state[f"check_on_{db_name}"]
-                                    else:
-                                        failed_count += 1
-                                        logger.warning(f"Deployed roles to {db_name} but failed to mark as managed")
-                                else:
-                                    failed_count += 1
-                                    logger.warning(f"Failed to deploy standardized roles to {db_name}")
+            # Schema Roles count
+            with col_schema_roles:
+                if status_type != "dropped":
+                    present, total = status_info['schema_roles_count']
+                    color = "✓" if present == total else "⚠️"
+                    st.caption(f"{color} {present}/{total}")
+                else:
+                    st.caption("N/A")
 
-                        if success_count > 0 and failed_count == 0:
-                            st.success(f"Successfully onboarded and deployed {success_count} database(s) with standardized roles")
-                            st.rerun()
-                        elif success_count > 0:
-                            st.warning(f"Onboarded and deployed {success_count} database(s), but {failed_count} failed. Check logs for details.")
-                            st.rerun()
-                        else:
-                            st.error(f"Failed to onboard and deploy {failed_count} database(s). Check logs for details.")
+            # Schema Grants status
+            with col_schema_grants:
+                if status_type != "dropped":
+                    schema_grants = status_info['schema_grants_exist']
+                    if schema_grants:
+                        present = sum(1 for v in schema_grants.values() if v)
+                        total = len(schema_grants)
+                        color = "✓" if present == total else "⚠️"
+                        st.caption(f"{color} {present}/{total}")
+                    else:
+                        st.caption("—")
+                else:
+                    st.caption("N/A")
+
+            # Non-Standard items count
+            with col_nonstd:
+                if status_type != "dropped":
+                    non_std_roles = len(status_info.get('non_standard_roles', []))
+                    non_std_grants = len(status_info.get('non_standard_grants', []))
+                    total_non_std = non_std_roles + non_std_grants
+
+                    if total_non_std > 0:
+                        st.caption(f"⚠️ {total_non_std}")
+                    else:
+                        st.caption("✓ 0")
+                else:
+                    st.caption("N/A")
+
+            # Action buttons
+            with col_actions:
+                button_cols = st.columns(3)
+
+                # Deploy button (not shown if dropped or ok)
+                if status_type not in ("dropped", "ok"):
+                    with button_cols[0]:
+                        if st.button(
+                            "Deploy",
+                            key=f"deploy_{db_name}",
+                            use_container_width=True
+                        ):
+                            self._show_deploy_confirmation(db_name, status_info)
+
+                # Standardize button (only if non-standard roles/grants exist)
+                if status_type == "non_standard":
+                    with button_cols[1]:
+                        if st.button(
+                            "Standardize",
+                            key=f"standardize_{db_name}",
+                            use_container_width=True
+                        ):
+                            self._show_standardize_confirmation(db_name, status_info)
+
+                # Offboard button (always visible)
+                with button_cols[2]:
+                    if st.button(
+                        "Offboard",
+                        key=f"offboard_{db_name}",
+                        use_container_width=True
+                    ):
+                        self._show_offboard_confirmation(db_name)
 
     def _render_matrix(self) -> None:
         """Render the privilege and hierarchy visualization"""
@@ -213,6 +237,182 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                     "Parent Level": h.parent_access_level or "PLATFORM"
                 })
             st.table(h_data)
+
+    def _show_deploy_confirmation(self, db_name: str, status_info: Optional[Dict]) -> None:
+        """Show confirmation dialog for deploying roles"""
+        @st.dialog("Deploy Standardized Roles", width="large")
+        def deploy_dialog():
+            st.markdown(f"## Deploy Standardized Roles to {db_name}")
+
+            if status_info:
+                st.markdown("### Standardized Model:")
+                st.markdown("**Database Roles:** OWNER, WRITER, READER, METADATA")
+                st.markdown("**Schema Roles:** OWNER, WRITER, READER, METADATA")
+
+                st.markdown("### Current State:")
+                db_present, db_total = status_info['db_roles_count']
+                schema_present, schema_total = status_info['schema_roles_count']
+                st.markdown(f"- Database Roles: {db_present}/{db_total}")
+                st.markdown(f"- Schema Roles: {schema_present}/{schema_total}")
+
+                st.markdown("### Will Create/Fix:")
+                db_to_create = db_total - db_present
+                schema_to_create = schema_total - schema_present
+                st.markdown(f"- {db_to_create} database role(s)")
+                st.markdown(f"- {schema_to_create} schema role(s)")
+                st.markdown("- All role hierarchy grants")
+
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("Cancel", use_container_width=True):
+                    st.rerun()
+            with col2:
+                if st.button("✓ Deploy", type="primary", use_container_width=True):
+                    with st.spinner(f"Deploying standardized roles to {db_name}..."):
+                        if self.service.deploy_database_governance(db_name):
+                            # Mark as managed if not already
+                            self.repo.update_managed_database(db_name, True)
+                            st.success(f"Successfully deployed standardized roles to {db_name}")
+                            st.rerun()
+                        else:
+                            st.error(f"Failed to deploy roles to {db_name}. Check logs.")
+
+        deploy_dialog()
+
+    def _show_standardize_confirmation(self, db_name: str, status_info: Dict) -> None:
+        """Show confirmation dialog for standardizing (removing non-standard roles/grants)"""
+        @st.dialog("Standardize to Model", width="large")
+        def standardize_dialog():
+            st.markdown(f"## Standardize {db_name}")
+            st.markdown("### Current Non-Standard Items:")
+
+            non_standard_roles = status_info.get('non_standard_roles', [])
+            non_standard_grants = status_info.get('non_standard_grants', [])
+
+            if non_standard_roles:
+                st.markdown("**Non-Standard Roles:**")
+                for role in sorted(non_standard_roles):
+                    st.markdown(f"- `{role}`")
+
+            if non_standard_grants:
+                st.markdown("**Non-Standard Grants:**")
+                for parent, child in sorted(non_standard_grants):
+                    st.markdown(f"- `{child}` → `{parent}`")
+
+            st.markdown("### Actions:")
+            st.markdown(f"- Delete {len(non_standard_roles)} non-standard role(s)")
+            st.markdown(f"- Remove {len(non_standard_grants)} non-standard grant(s)")
+            st.markdown("- Ensure all standardized roles and grants are present")
+
+            st.warning(f"⚠️ This will delete {len(non_standard_roles)} role(s) and remove {len(non_standard_grants)} grant(s)")
+
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("Cancel", use_container_width=True):
+                    st.rerun()
+            with col2:
+                if st.button("✓ Standardize", type="primary", use_container_width=True):
+                    with st.spinner(f"Standardizing {db_name}..."):
+                        client = self.container.get("snowflake_client")
+                        success = True
+
+                        # Deploy standard roles and grants
+                        if not self.service.deploy_database_governance(db_name):
+                            success = False
+                            st.error("Failed to deploy standard roles")
+
+                        # Remove non-standard grants
+                        for parent, child in non_standard_grants:
+                            revoke_sql = f"REVOKE DATABASE ROLE {db_name}.{child} FROM DATABASE ROLE {db_name}.{parent}"
+                            _, err = client.execute(revoke_sql)
+                            if err:
+                                logger.error(f"Error revoking grant {child} from {parent}: {err}")
+                                success = False
+
+                        # Delete non-standard roles
+                        for role in non_standard_roles:
+                            _, err = client.execute(f"DROP DATABASE ROLE IF EXISTS {db_name}.{role}")
+                            if err:
+                                logger.error(f"Error deleting role {role}: {err}")
+                                success = False
+
+                        if success:
+                            st.success(f"Successfully standardized {db_name}")
+                            st.rerun()
+                        else:
+                            st.error("Standardization completed with errors. Check logs.")
+
+        standardize_dialog()
+
+    def _show_offboard_confirmation(self, db_name: str) -> None:
+        """Show confirmation dialog for offboarding"""
+        @st.dialog("Confirm Offboarding", width="large")
+        def offboard_dialog():
+            st.markdown(f"## Offboard {db_name}?")
+            st.markdown("""
+            **What happens when you offboard:**
+            - ✅ Database will be removed from governance tracking
+            - ✅ Database name removed from control table
+            - ❌ Standardized roles **WILL NOT be deleted** (they stay in Snowflake)
+            - ❌ Privileges **WILL NOT be revoked** (they stay in effect)
+            - ❌ No data is affected
+
+            The roles and permissions remain active in Snowflake. You can re-onboard this database later.
+            """)
+
+            col1, col2 = st.columns(2)
+            with col1:
+                if st.button("Cancel", use_container_width=True):
+                    st.rerun()
+            with col2:
+                if st.button("✓ Confirm Offboard", type="primary", use_container_width=True):
+                    if self.repo.update_managed_database(db_name, False):
+                        st.success(f"Offboarded {db_name}")
+                        st.rerun()
+                    else:
+                        st.error(f"Failed to offboard {db_name}")
+
+        offboard_dialog()
+
+    def _check_dropped_databases(self) -> None:
+        """Check for databases that have been dropped from Snowflake but still in control table"""
+        try:
+            managed = {db.database_name for db in self.repo.get_managed_databases()}
+            if not managed:
+                return
+
+            # Get actual databases from Snowflake
+            cursor, err = self.container.get("snowflake_client").execute("SHOW DATABASES")
+            if err or not cursor:
+                return
+
+            actual_dbs = set()
+            for row in cursor.fetchall():
+                name = row.get('NAME') or row.get('name')
+                if name:
+                    actual_dbs.add(name)
+
+            # Find dropped databases
+            dropped = managed - actual_dbs
+            if not dropped:
+                return
+
+            # Show warning and cleanup option
+            st.warning(f"⚠️ Detected {len(dropped)} dropped database(s) in control table")
+            st.markdown(f"**Dropped databases:** {', '.join(sorted(dropped))}")
+
+            if st.button("🧹 Clean Up Dropped Databases", type="primary"):
+                with st.spinner("Removing dropped databases from control table..."):
+                    success_count = 0
+                    for db_name in dropped:
+                        if self.repo.update_managed_database(db_name, False):
+                            success_count += 1
+
+                    st.success(f"Removed {success_count} dropped database(s)")
+                    st.rerun()
+
+        except Exception as e:
+            logger.warning(f"Error checking for dropped databases: {str(e)}")
 
     def _render_deployment(self) -> None:
         """Render the DDL generation and enforcement interface"""

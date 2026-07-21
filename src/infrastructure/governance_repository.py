@@ -23,7 +23,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         self.client = client
         self.control_db = "INTERLOCK_DB"
         self.control_schema = "INTERLOCK_CONTROLS"
-        self.prefix = "GOV_"
+        self.prefix = "DB_"
 
     def initialize_governance_tables(self) -> bool:
         """Create and seed governance control tables if missing"""
@@ -50,11 +50,14 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                     count = rows[0].get('CNT') or rows[0].get('cnt') or 0
 
             if count == 0:
-                logger.info("Seeding GOV_ACCESS_PRIVILEGES...")
+                logger.info("Seeding DB_ACCESS_PRIVILEGES...")
                 self.client.execute(f"""
                     INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES
-                    VALUES 
+                    VALUES
                         ('DATABASE', 'OWNER', 'DIRECT', 'CREATE SCHEMA', NULL),
+                        ('DATABASE', 'WRITER', 'DIRECT', 'USAGE', NULL),
+                        ('DATABASE', 'READER', 'DIRECT', 'USAGE', NULL),
+                        ('DATABASE', 'METADATA', 'DIRECT', 'USAGE', NULL),
                         ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', NULL),
                         ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
                         ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'VIEW'),
@@ -85,7 +88,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                     count = rows[0].get('CNT') or rows[0].get('cnt') or 0
 
             if count == 0:
-                logger.info("Seeding GOV_ACCESS_HIERARCHY...")
+                logger.info("Seeding DB_ACCESS_HIERARCHY...")
                 self.client.execute(f"""
                     INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_HIERARCHY
                     VALUES
