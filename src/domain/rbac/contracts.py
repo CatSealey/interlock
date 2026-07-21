@@ -188,6 +188,34 @@ class GovernanceRepository(Protocol):
         """Toggle database management status"""
         ...
 
+    def get_standardized_roles_config(self) -> List[Dict]:
+        """Fetch the account-wide standardized role configuration"""
+        ...
+
+    def get_standardized_grants_config(self) -> List[Dict]:
+        """Fetch the account-wide standardized grant configuration"""
+        ...
+
+    def save_standardized_role(self, role_id: str, layer: str, role_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+        """Save or update a standardized role with audit trail"""
+        ...
+
+    def save_standardized_grant(self, grant_id: str, layer: str, child_level: str, parent_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+        """Save or update a standardized grant with audit trail"""
+        ...
+
+    def delete_standardized_role(self, role_id: str, reason: Optional[str] = None) -> bool:
+        """Delete a standardized role with audit trail"""
+        ...
+
+    def delete_standardized_grant(self, grant_id: str, reason: Optional[str] = None) -> bool:
+        """Delete a standardized grant with audit trail"""
+        ...
+
+    def get_standardized_audit_trail(self, limit: int = 100) -> List[Dict]:
+        """Fetch audit trail for standardized model changes"""
+        ...
+
 
 class DatabaseRoleService(Protocol):
     """Contract for generating and enforcing standardized database roles"""

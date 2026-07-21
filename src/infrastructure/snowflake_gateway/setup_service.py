@@ -7,6 +7,7 @@ Performs actual Snowflake checks and setup operations.
 from typing import Any, Dict, Tuple
 import logging
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.domain.rbac.standard_model import seed_standard_roles_config, seed_standard_grants_config
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +156,9 @@ class SetupService:
             'DB_MANAGED_DATABASES',
             'DB_ACCESS_PRIVILEGES',
             'DB_ACCESS_HIERARCHY',
+            'DB_STANDARDIZED_ROLES',
+            'DB_STANDARDIZED_GRANTS',
+            'DB_STANDARDIZED_AUDIT',
         ]
 
         try:
@@ -298,6 +302,58 @@ class SetupService:
                 if err:
                     logger.warning(f"Could not seed DB_ACCESS_HIERARCHY: {err}")
 
+            # Seed DB_STANDARDIZED_ROLES
+            try:
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES")
+                count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        count = row.get('CNT') or row.get('cnt') or 0
+            except Exception:
+                count = 0
+
+            if count == 0:
+                logger.info("Seeding DB_STANDARDIZED_ROLES...")
+                roles = seed_standard_roles_config()
+                values_clause = ",".join([
+                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{r['ROLE_LEVEL']}', '{r['DESCRIPTION']}', TRUE)"
+                    for r in roles
+                ])
+                _, err = self.client.execute(f"""
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES
+                    (ROLE_ID, LAYER, ROLE_LEVEL, DESCRIPTION, IS_ACTIVE)
+                    VALUES {values_clause}
+                """)
+                if err:
+                    logger.warning(f"Could not seed DB_STANDARDIZED_ROLES: {err}")
+
+            # Seed DB_STANDARDIZED_GRANTS
+            try:
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS")
+                count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        count = row.get('CNT') or row.get('cnt') or 0
+            except Exception:
+                count = 0
+
+            if count == 0:
+                logger.info("Seeding DB_STANDARDIZED_GRANTS...")
+                grants = seed_standard_grants_config()
+                values_clause = ",".join([
+                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', '{g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
+                    for g in grants
+                ])
+                _, err = self.client.execute(f"""
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS
+                    (GRANT_ID, LAYER, CHILD_LEVEL, PARENT_LEVEL, DESCRIPTION, IS_ACTIVE)
+                    VALUES {values_clause}
+                """)
+                if err:
+                    logger.warning(f"Could not seed DB_STANDARDIZED_GRANTS: {err}")
+
             return True
         except Exception as e:
             logger.error(f"Error in _seed_governance_tables: {str(e)}")
@@ -422,6 +478,36 @@ class SetupService:
                     ACCESS_LEVEL STRING NOT NULL,
                     PARENT_LAYER STRING NOT NULL,
                     PARENT_ACCESS_LEVEL STRING
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES (
+                    ROLE_ID VARCHAR PRIMARY KEY,
+                    LAYER STRING NOT NULL,
+                    ROLE_LEVEL STRING NOT NULL,
+                    DESCRIPTION VARCHAR,
+                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS (
+                    GRANT_ID VARCHAR PRIMARY KEY,
+                    LAYER STRING NOT NULL,
+                    CHILD_LEVEL STRING NOT NULL,
+                    PARENT_LEVEL STRING NOT NULL,
+                    DESCRIPTION VARCHAR,
+                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_AUDIT (
+                    AUDIT_ID VARCHAR PRIMARY KEY,
+                    OBJECT_TYPE STRING NOT NULL,
+                    OBJECT_ID VARCHAR NOT NULL,
+                    ACTION STRING NOT NULL,
+                    CHANGED_BY VARCHAR NOT NULL,
+                    CHANGED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    BEFORE_STATE VARCHAR,
+                    AFTER_STATE VARCHAR,
+                    REASON VARCHAR
                 )""",
             ]
 

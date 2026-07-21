@@ -203,40 +203,209 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                         self._show_offboard_confirmation(db_name)
 
     def _render_matrix(self) -> None:
-        """Render the privilege and hierarchy visualization"""
+        """Render the standardized model configuration with editing capabilities"""
         st.markdown("##### 📊 Standardization Blueprint")
-        st.caption("These mappings define exactly which privileges are granted to each standardized role level.")
+        st.caption("Configure the account-wide standard database and schema roles with their inheritance hierarchy.")
 
-        privileges = self.repo.get_privilege_matrix()
-        if not privileges:
-            st.warning("No privilege mappings found. Please initialize the control tables.")
+        # Tabs for different views
+        tab_roles, tab_grants, tab_audit = st.tabs([
+            "🎯 Standardized Roles",
+            "⛓️ Role Hierarchy",
+            "📋 Audit Trail"
+        ])
+
+        with tab_roles:
+            self._render_roles_editor()
+
+        with tab_grants:
+            self._render_grants_editor()
+
+        with tab_audit:
+            self._render_audit_trail()
+
+    def _render_roles_editor(self) -> None:
+        """Render editable roles configuration"""
+        st.markdown("#### Database and Schema Roles")
+        st.caption("Define which roles should exist in every standardized database.")
+
+        roles = self.repo.get_standardized_roles_config()
+
+        if not roles:
+            st.warning("No standardized roles configured.")
             return
 
-        # Simple data view
-        data = []
-        for p in privileges:
-            data.append({
-                "Layer": p.layer.value,
-                "Level": p.access_level,
-                "Type": p.privilege_type.value,
-                "Privilege": p.privilege,
-                "Object": p.child_object_type or "SELF"
-            })
-        st.table(data)
+        # Display roles by layer
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("**DATABASE Roles**")
+            db_roles = [r for r in roles if r.get('LAYER') == 'DATABASE' or r.get('layer') == 'DATABASE']
+            self._display_roles_table(db_roles, 'DATABASE')
+
+        with col2:
+            st.markdown("**SCHEMA Roles**")
+            schema_roles = [r for r in roles if r.get('LAYER') == 'SCHEMA' or r.get('layer') == 'SCHEMA']
+            self._display_roles_table(schema_roles, 'SCHEMA')
 
         st.divider()
-        st.markdown("##### ⛓️ Inheritance Hierarchy")
-        hierarchy = self.repo.get_access_hierarchy()
-        if hierarchy:
-            h_data = []
-            for h in hierarchy:
-                h_data.append({
-                    "Child layer": h.layer.value,
-                    "Child Level": h.access_level,
-                    "Parent Layer": h.parent_layer,
-                    "Parent Level": h.parent_access_level or "PLATFORM"
-                })
-            st.table(h_data)
+
+        # Add new role
+        st.markdown("#### Add New Role")
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            layer = st.selectbox("Layer", ["DATABASE", "SCHEMA"], key="new_role_layer")
+        with col2:
+            role_level = st.text_input("Role Level", key="new_role_level", placeholder="e.g., ANALYST")
+        with col3:
+            description = st.text_input("Description", key="new_role_desc")
+        with col4:
+            reason = st.text_input("Reason for Change", key="new_role_reason")
+
+        if st.button("Add Role", type="primary", use_container_width=True):
+            if role_level:
+                import uuid
+                role_id = f"ROLE_{uuid.uuid4().hex[:8].upper()}"
+                if self.repo.save_standardized_role(role_id, layer, role_level, description, True, reason):
+                    st.success(f"✅ Added {layer} role: {role_level}")
+                    st.rerun()
+                else:
+                    st.error("Failed to add role")
+            else:
+                st.error("Role Level is required")
+
+    def _display_roles_table(self, roles: list, layer: str) -> None:
+        """Display roles in a table with edit/delete options"""
+        if not roles:
+            st.caption("—")
+            return
+
+        for role in roles:
+            role_id = role.get('ROLE_ID') or role.get('role_id')
+            level = role.get('ROLE_LEVEL') or role.get('role_level')
+            description = role.get('DESCRIPTION') or role.get('description') or ""
+            is_active = role.get('IS_ACTIVE') or role.get('is_active')
+
+            col1, col2, col3, col4 = st.columns([1, 2, 2, 1])
+            with col1:
+                st.caption(f"**{level}**")
+            with col2:
+                st.caption(description)
+            with col3:
+                status = "🟢 Active" if is_active else "🔴 Inactive"
+                st.caption(status)
+            with col4:
+                if st.button("🗑️", key=f"del_role_{role_id}", help=f"Delete {level}"):
+                    if self.repo.delete_standardized_role(role_id, "User deleted via UI"):
+                        st.success(f"Deleted {level}")
+                        st.rerun()
+                    else:
+                        st.error(f"Failed to delete {level}")
+
+    def _render_grants_editor(self) -> None:
+        """Render editable grants configuration"""
+        st.markdown("#### Role Hierarchy (Inheritance)")
+        st.caption("Define how roles inherit permissions from other roles.")
+
+        grants = self.repo.get_standardized_grants_config()
+
+        if not grants:
+            st.warning("No grants configured.")
+            return
+
+        # Display grants by layer
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.markdown("**DATABASE Role Hierarchy**")
+            db_grants = [g for g in grants if g.get('LAYER') == 'DATABASE' or g.get('layer') == 'DATABASE']
+            self._display_grants_table(db_grants, 'DATABASE')
+
+        with col2:
+            st.markdown("**SCHEMA Role Hierarchy**")
+            schema_grants = [g for g in grants if g.get('LAYER') == 'SCHEMA' or g.get('layer') == 'SCHEMA']
+            self._display_grants_table(schema_grants, 'SCHEMA')
+
+        st.divider()
+
+        # Add new grant
+        st.markdown("#### Add New Grant")
+        col1, col2, col3, col4, col5 = st.columns(5)
+        with col1:
+            layer = st.selectbox("Layer", ["DATABASE", "SCHEMA"], key="new_grant_layer")
+        with col2:
+            child = st.text_input("Child Role", key="new_grant_child", placeholder="e.g., READER")
+        with col3:
+            parent = st.text_input("Parent Role", key="new_grant_parent", placeholder="e.g., OWNER")
+        with col4:
+            description = st.text_input("Description", key="new_grant_desc")
+        with col5:
+            reason = st.text_input("Reason", key="new_grant_reason")
+
+        if st.button("Add Grant", type="primary", use_container_width=True):
+            if child and parent and child != parent:
+                import uuid
+                grant_id = f"GRANT_{uuid.uuid4().hex[:8].upper()}"
+                if self.repo.save_standardized_grant(grant_id, layer, child, parent, description, True, reason):
+                    st.success(f"✅ Added grant: {child} → {parent}")
+                    st.rerun()
+                else:
+                    st.error("Failed to add grant")
+            else:
+                st.error("Child and Parent roles must be different and non-empty")
+
+    def _display_grants_table(self, grants: list, layer: str) -> None:
+        """Display grants in a table with edit/delete options"""
+        if not grants:
+            st.caption("—")
+            return
+
+        for grant in grants:
+            grant_id = grant.get('GRANT_ID') or grant.get('grant_id')
+            child = grant.get('CHILD_LEVEL') or grant.get('child_level')
+            parent = grant.get('PARENT_LEVEL') or grant.get('parent_level')
+            description = grant.get('DESCRIPTION') or grant.get('description') or ""
+            is_active = grant.get('IS_ACTIVE') or grant.get('is_active')
+
+            col1, col2, col3, col4 = st.columns([1.5, 2, 1.5, 1])
+            with col1:
+                st.caption(f"**{child}** → **{parent}**")
+            with col2:
+                st.caption(description)
+            with col3:
+                status = "🟢 Active" if is_active else "🔴 Inactive"
+                st.caption(status)
+            with col4:
+                if st.button("🗑️", key=f"del_grant_{grant_id}", help=f"Delete {child} → {parent}"):
+                    if self.repo.delete_standardized_grant(grant_id, "User deleted via UI"):
+                        st.success(f"Deleted grant")
+                        st.rerun()
+                    else:
+                        st.error(f"Failed to delete grant")
+
+    def _render_audit_trail(self) -> None:
+        """Render audit trail of standardized model changes"""
+        st.markdown("#### Change History")
+        st.caption("Track all modifications to the standardized model.")
+
+        audit = self.repo.get_standardized_audit_trail(limit=100)
+
+        if not audit:
+            st.caption("No changes recorded.")
+            return
+
+        # Display in a table
+        audit_data = []
+        for entry in audit:
+            audit_data.append({
+                "Type": entry.get('OBJECT_TYPE') or entry.get('object_type'),
+                "ID": entry.get('OBJECT_ID') or entry.get('object_id'),
+                "Action": entry.get('ACTION') or entry.get('action'),
+                "Changed By": entry.get('CHANGED_BY') or entry.get('changed_by'),
+                "When": entry.get('CHANGED_AT') or entry.get('changed_at'),
+                "Reason": entry.get('REASON') or entry.get('reason') or "—"
+            })
+
+        st.dataframe(audit_data, use_container_width=True)
 
     def _show_deploy_confirmation(self, db_name: str, status_info: Optional[Dict]) -> None:
         """Show confirmation dialog for deploying roles"""

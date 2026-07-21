@@ -4,6 +4,7 @@ import logging
 from typing import List, Dict, Optional
 from src.domain.rbac.contracts import DatabaseRoleService, GovernanceRepository
 from src.domain.rbac.governance_models import GovLayer
+from src.domain.rbac.standard_model import get_standard_model
 
 logger = logging.getLogger(__name__)
 
@@ -102,28 +103,58 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         return {}
 
     def get_standardized_model(self) -> Dict:
-        """Return the standardized RBAC model that all databases should conform to.
-        Based on: Documentation/Archive/Standardised RBAC via Database Roles/1a - Access Control Tables.sql
-        Naming: DB_ for database roles, SCH_ for schema roles
+        """Return the standardized RBAC model from control tables.
+        Falls back to hard-coded defaults if control tables are not available.
         """
-        return {
-            'database_roles': ['OWNER', 'WRITER', 'VIEW_WRITER', 'READER', 'METADATA'],
-            'schema_roles': ['OWNER', 'WRITER', 'VIEW_WRITER', 'READER', 'METADATA'],
-            'database_grants': [
-                ('WRITER', 'OWNER'),
-                ('VIEW_WRITER', 'OWNER'),
-                ('READER', 'WRITER'),
-                ('READER', 'VIEW_WRITER'),
-                ('METADATA', 'READER'),
-            ],
-            'schema_grants': [
-                ('WRITER', 'OWNER'),
-                ('VIEW_WRITER', 'OWNER'),
-                ('READER', 'WRITER'),
-                ('READER', 'VIEW_WRITER'),
-                ('METADATA', 'READER'),
-            ]
-        }
+        try:
+            # Fetch from control tables
+            roles_config = self.repo.get_standardized_roles_config()
+            grants_config = self.repo.get_standardized_grants_config()
+
+            if not roles_config or not grants_config:
+                return self._get_default_model()
+
+            # Build model from config
+            database_roles = []
+            schema_roles = []
+            for role in roles_config:
+                layer = role.get('LAYER') or role.get('layer')
+                level = role.get('ROLE_LEVEL') or role.get('role_level')
+                is_active = role.get('IS_ACTIVE') or role.get('is_active')
+
+                if is_active and level:
+                    if layer == 'DATABASE':
+                        database_roles.append(level)
+                    elif layer == 'SCHEMA':
+                        schema_roles.append(level)
+
+            database_grants = []
+            schema_grants = []
+            for grant in grants_config:
+                layer = grant.get('LAYER') or grant.get('layer')
+                child = grant.get('CHILD_LEVEL') or grant.get('child_level')
+                parent = grant.get('PARENT_LEVEL') or grant.get('parent_level')
+                is_active = grant.get('IS_ACTIVE') or grant.get('is_active')
+
+                if is_active and child and parent:
+                    if layer == 'DATABASE':
+                        database_grants.append((child, parent))
+                    elif layer == 'SCHEMA':
+                        schema_grants.append((child, parent))
+
+            return {
+                'database_roles': database_roles,
+                'schema_roles': schema_roles,
+                'database_grants': database_grants,
+                'schema_grants': schema_grants
+            }
+        except Exception as e:
+            logger.error(f"Error loading standardized model from control tables: {str(e)}")
+            return self._get_default_model()
+
+    def _get_default_model(self) -> Dict:
+        """Default standardized RBAC model (fallback) - uses the standard model definition"""
+        return get_standard_model()
 
     def get_database_role_status(self, database_name: str) -> Optional[Dict]:
         """Get comprehensive status of a database's roles and grants vs standardized model"""
