@@ -220,6 +220,18 @@ class GovernanceRepository(Protocol):
         """Fetch audit trail for standardized model changes"""
         ...
 
+    def has_permission_config(self) -> bool:
+        """Check if any permissions are configured for standardized roles"""
+        ...
+
+    def get_role_permissions(self, role_id: str) -> List[Dict]:
+        """Fetch permissions assigned to a specific role"""
+        ...
+
+    def get_privileges_for_level(self, layer: str, access_level: str) -> List[Dict]:
+        """Fetch privileges for a specific access level and layer"""
+        ...
+
 
 class DatabaseRoleService(Protocol):
     """Contract for generating and enforcing standardized database roles"""

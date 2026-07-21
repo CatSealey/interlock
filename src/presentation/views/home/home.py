@@ -12,6 +12,121 @@ class HomeComponent(StreamlitComponent):
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
+        self.repo = self.container.get("governance_repository")
 
     def render(self) -> None:
-        st.info("Home page content will appear here")
+        st.markdown("## 🏠 Welcome")
+
+        # Governance Tables Status Section
+        st.markdown("### 🛡️ Governance Tables Status")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            if st.button("🔍 Check Governance Status", width="stretch", use_container_width=True):
+                self._show_governance_status()
+
+        with col2:
+            if st.button("🛠️ Initialize Governance Tables", width="stretch", use_container_width=True):
+                self._initialize_governance()
+
+        with col3:
+            if st.button("📊 View Control Tables", width="stretch", use_container_width=True):
+                self._show_control_tables()
+
+    def _show_governance_status(self) -> None:
+        """Display governance tables status"""
+        try:
+            st.markdown("#### Checking Governance Tables...")
+
+            with st.spinner("Fetching status..."):
+                client = getattr(self.repo, 'client', None)
+                if not client:
+                    st.error("No database client available")
+                    return
+
+                # Check ACCESS_HIERARCHY
+                cursor, err = client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY")
+                ah_count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        ah_count = row.get('CNT') or row.get('cnt') or 0
+
+                # Check ROLE_PERMISSIONS
+                cursor, err = client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS")
+                rp_count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        rp_count = row.get('CNT') or row.get('cnt') or 0
+
+                col1, col2 = st.columns(2)
+
+                with col1:
+                    status = "✅" if ah_count >= 15 else "⚠️"
+                    st.metric("ACCESS_HIERARCHY", ah_count, f"{status} Rows (Reference)")
+
+                with col2:
+                    status = "✅" if rp_count > 0 else "⚠️"
+                    st.metric("ROLE_PERMISSIONS", rp_count, f"{status} Rows (Configured)")
+
+                # Status summary
+                if ah_count >= 15 and rp_count > 0:
+                    st.success("✅ Governance tables are properly initialized!")
+                elif ah_count > 0 and rp_count > 0:
+                    st.warning(f"⚠️ Tables exist but may be incomplete:\n- ACCESS_HIERARCHY: {ah_count} (expected 15)\n- ROLE_PERMISSIONS: {rp_count} configured")
+                else:
+                    st.error("❌ Governance tables not properly initialized. Click 'Initialize Governance Tables' button below.")
+
+        except Exception as e:
+            st.error(f"Error checking governance status: {str(e)}")
+
+    def _initialize_governance(self) -> None:
+        """Initialize governance tables"""
+        try:
+            with st.spinner("Initializing governance tables..."):
+                if self.repo.initialize_governance_tables():
+                    st.success("✅ Governance tables initialized successfully!")
+                    st.balloons()
+                else:
+                    st.error("❌ Failed to initialize governance tables")
+        except Exception as e:
+            st.error(f"Error initializing governance tables: {str(e)}")
+
+    def _show_control_tables(self) -> None:
+        """Display control table contents"""
+        try:
+            client = getattr(self.repo, 'client', None)
+            if not client:
+                st.error("No database client available")
+                return
+
+            tab1, tab2 = st.tabs(["ACCESS_HIERARCHY", "ROLE_PERMISSIONS"])
+
+            with tab1:
+                st.subheader("ACCESS_HIERARCHY")
+                cursor, err = client.execute("SELECT * FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY ORDER BY LAYER, ACCESS_LEVEL")
+                if not err and cursor:
+                    rows = cursor.fetchall()
+                    if rows:
+                        st.dataframe(rows, use_container_width=True)
+                    else:
+                        st.info("No data in ACCESS_HIERARCHY")
+                else:
+                    st.error(f"Error fetching data: {err}")
+
+            with tab2:
+                st.subheader("ROLE_PERMISSIONS (User-Configured)")
+                cursor, err = client.execute("SELECT * FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS WHERE IS_ACTIVE = TRUE ORDER BY ROLE_ID")
+                if not err and cursor:
+                    rows = cursor.fetchall()
+                    if rows:
+                        st.dataframe(rows, use_container_width=True)
+                    else:
+                        st.info("No custom permissions configured yet")
+                else:
+                    st.error(f"Error fetching data: {err}")
+
+        except Exception as e:
+            st.error(f"Error displaying control tables: {str(e)}")

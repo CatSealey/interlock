@@ -7,7 +7,7 @@ Performs actual Snowflake checks and setup operations.
 from typing import Any, Dict, Tuple
 import logging
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.domain.rbac.standard_model import seed_standard_roles_config, seed_standard_grants_config
+from src.domain.rbac.standard_model import seed_standard_roles_config, seed_standard_grants_config, seed_standard_role_permissions
 
 logger = logging.getLogger(__name__)
 
@@ -154,11 +154,11 @@ class SetupService:
             'CREDENTIALS_VAULT',
             'MONITORING_CONFIGURATION',
             'DB_MANAGED_DATABASES',
-            'DB_ACCESS_PRIVILEGES',
             'DB_ACCESS_HIERARCHY',
             'DB_STANDARDIZED_ROLES',
             'DB_STANDARDIZED_GRANTS',
             'DB_STANDARDIZED_AUDIT',
+            'DB_ROLE_PERMISSIONS',
         ]
 
         try:
@@ -243,39 +243,7 @@ class SetupService:
     def _seed_governance_tables(self) -> bool:
         """Seed governance tables with standardized privilege and hierarchy definitions."""
         try:
-            # Check if DB_ACCESS_PRIVILEGES is already seeded
-            try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_PRIVILEGES")
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except Exception:
-                count = 0
-
-            if count == 0:
-                _, err = self.client.execute("""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_PRIVILEGES
-                    VALUES
-                        ('DATABASE', 'OWNER', 'DIRECT', 'CREATE SCHEMA', NULL),
-                        ('DATABASE', 'WRITER', 'DIRECT', 'USAGE', NULL),
-                        ('DATABASE', 'READER', 'DIRECT', 'USAGE', NULL),
-                        ('DATABASE', 'METADATA', 'DIRECT', 'USAGE', NULL),
-                        ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', NULL),
-                        ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
-                        ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'VIEW'),
-                        ('SCHEMA', 'WRITER', 'CHILD', 'INSERT', 'TABLE'),
-                        ('SCHEMA', 'WRITER', 'CHILD', 'UPDATE', 'TABLE'),
-                        ('SCHEMA', 'WRITER', 'CHILD', 'DELETE', 'TABLE'),
-                        ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'TABLE'),
-                        ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'VIEW'),
-                        ('SCHEMA', 'METADATA', 'DIRECT', 'USAGE', NULL)
-                """)
-                if err:
-                    logger.warning(f"Could not seed DB_ACCESS_PRIVILEGES: {err}")
-
-            # Check if DB_ACCESS_HIERARCHY is already seeded
+# Check if DB_ACCESS_HIERARCHY is already seeded
             try:
                 cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY")
                 count = 0
@@ -353,6 +321,34 @@ class SetupService:
                 """)
                 if err:
                     logger.warning(f"Could not seed DB_STANDARDIZED_GRANTS: {err}")
+
+            # Seed DB_ROLE_PERMISSIONS
+            try:
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS")
+                count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        count = row.get('CNT') or row.get('cnt') or 0
+            except Exception:
+                count = 0
+
+            if count == 0:
+                logger.info("Seeding DB_ROLE_PERMISSIONS...")
+                permissions = seed_standard_role_permissions()
+                if permissions:
+                    values = []
+                    for p in permissions:
+                        child_obj_type = f"'{p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
+                        values.append(f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', '{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
+                    values_clause = ",".join(values)
+                    _, err = self.client.execute(f"""
+                        INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS
+                        (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE, PRIVILEGE_TYPE, IS_ACTIVE)
+                        VALUES {values_clause}
+                    """)
+                    if err:
+                        logger.warning(f"Could not seed DB_ROLE_PERMISSIONS: {err}")
 
             return True
         except Exception as e:
@@ -466,18 +462,21 @@ class SetupService:
                 """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_MANAGED_DATABASES (
                     DATABASE_NAME STRING NOT NULL PRIMARY KEY
                 )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ACCESS_PRIVILEGES (
-                    LAYER STRING NOT NULL,
-                    ACCESS_LEVEL STRING NOT NULL,
-                    PRIVILEGE_TYPE STRING NOT NULL,
-                    PRIVILEGE STRING NOT NULL,
-                    CHILD_OBJECT_TYPE STRING
-                )""",
                 """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY (
                     LAYER STRING NOT NULL,
                     ACCESS_LEVEL STRING NOT NULL,
                     PARENT_LAYER STRING NOT NULL,
                     PARENT_ACCESS_LEVEL STRING
+                )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS (
+                    ROLE_PERMISSION_ID VARCHAR PRIMARY KEY,
+                    ROLE_ID VARCHAR NOT NULL,
+                    PRIVILEGE STRING NOT NULL,
+                    CHILD_OBJECT_TYPE VARCHAR,
+                    PRIVILEGE_TYPE STRING,
+                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )""",
                 """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES (
                     ROLE_ID VARCHAR PRIMARY KEY,

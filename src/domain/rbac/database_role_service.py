@@ -3,7 +3,6 @@
 import logging
 from typing import List, Dict, Optional
 from src.domain.rbac.contracts import DatabaseRoleService, GovernanceRepository
-from src.domain.rbac.governance_models import GovLayer
 from src.domain.rbac.standard_model import get_standard_model
 
 logger = logging.getLogger(__name__)
@@ -43,11 +42,56 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 parent_role = f"{database_name}.{database_name}__DB_{parent}"
                 ddl_statements.append(f"GRANT DATABASE ROLE {child_role} TO DATABASE ROLE {parent_role};")
 
-            # 5. Assign Schema-level hierarchy (Schema Role to Schema Role)
+            # 4. Assign Schema-level hierarchy (Schema Role to Schema Role)
             for child, parent in model['schema_grants']:
                 child_role = f"{database_name}.{database_name}__SCH_{child}"
                 parent_role = f"{database_name}.{database_name}__SCH_{parent}"
                 ddl_statements.append(f"GRANT DATABASE ROLE {child_role} TO DATABASE ROLE {parent_role};")
+
+            # 5. Grant privileges from DB_ROLE_PERMISSIONS (configured permissions per role)
+            roles_config = self.repo.get_standardized_roles_config()
+
+            if roles_config:
+                # For each active role, grant its explicitly configured permissions
+                for role_config in roles_config:
+                    role_id: Optional[str] = role_config.get('ROLE_ID') or role_config.get('role_id')
+                    layer = role_config.get('LAYER') or role_config.get('layer')
+                    role_level = role_config.get('ROLE_LEVEL') or role_config.get('role_level')
+                    is_active = role_config.get('IS_ACTIVE') or role_config.get('is_active')
+
+                    if not is_active or not role_id:
+                        continue
+
+                    # Get permissions explicitly configured for this role (role_id guaranteed to be str)
+                    role_permissions = self.repo.get_role_permissions(role_id)  # type: ignore
+
+                    # Build the role name
+                    layer_abbr = 'DB' if layer == 'DATABASE' else 'SCH'
+                    role_name = f"{database_name}.{database_name}__{layer_abbr}_{role_level}"
+
+                    # Grant each configured permission to the role
+                    for perm in role_permissions:
+                        privilege = perm.get('PRIVILEGE') or perm.get('privilege')
+                        priv_type = perm.get('PRIVILEGE_TYPE') or perm.get('privilege_type')
+                        child_obj_type = perm.get('CHILD_OBJECT_TYPE') or perm.get('child_object_type')
+
+                        if layer == 'DATABASE':
+                            if priv_type == 'DIRECT':
+                                ddl_statements.append(f"GRANT {privilege} ON DATABASE {database_name} TO DATABASE ROLE {role_name};")
+                                logger.info(f"Added privilege grant: {privilege} to {role_name}")
+                        elif layer == 'SCHEMA':
+                            if priv_type == 'DIRECT':
+                                # OWNERSHIP grants need REVOKE CURRENT GRANTS to handle dependent grants
+                                if privilege and privilege.upper() == 'OWNERSHIP':
+                                    ddl_statements.append(f"GRANT {privilege} ON ALL SCHEMAS IN DATABASE {database_name} TO DATABASE ROLE {role_name} REVOKE CURRENT GRANTS;")
+                                else:
+                                    ddl_statements.append(f"GRANT {privilege} ON ALL SCHEMAS IN DATABASE {database_name} TO DATABASE ROLE {role_name};")
+                                logger.info(f"Added schema privilege grant: {privilege} to {role_name}")
+                            elif priv_type == 'CHILD' and child_obj_type:
+                                ddl_statements.append(f"GRANT {privilege} ON ALL {child_obj_type.upper()}S IN DATABASE {database_name} TO DATABASE ROLE {role_name};")
+                                logger.info(f"Added child privilege grant: {privilege} on {child_obj_type} to {role_name}")
+            else:
+                logger.warning("No standardized roles configured")
 
             return ddl_statements
 
@@ -248,6 +292,13 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             non_standard_grants = [g for g in actual_grants if g not in expected_grants]
 
+            # Verify that privileges are actually granted in Snowflake
+            privilege_status = self._verify_privileges_granted(database_name)
+            privileges_granted = privilege_status.get('db_privileges_ok', False) and privilege_status.get('schema_privileges_ok', False)
+
+            # Get permission configuration status
+            has_permission_config = self.repo.has_permission_config()
+
             # Determine overall status
             all_db_roles = all(db_roles_exist.values())
             all_schema_roles = all(schema_roles_exist.values())
@@ -255,12 +306,16 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             all_schema_grants = all(schema_grants_exist.values())
             has_non_standard = len(non_standard_roles) > 0 or len(non_standard_grants) > 0
 
-            if all_db_roles and all_schema_roles and all_db_grants and all_schema_grants and not has_non_standard:
-                status = 'ok'
+            if all_db_roles and all_schema_roles and all_db_grants and all_schema_grants and not has_non_standard and has_permission_config:
+                status = 'ok'  # All roles, grants, and permissions configured
             elif has_non_standard:
                 status = 'non_standard'  # Has non-standard roles/grants
+            elif not has_permission_config:
+                status = 'partial'  # Missing permission configuration
+            elif all_db_roles and all_schema_roles and all_db_grants and all_schema_grants:
+                status = 'partial'  # All structure exists but permissions may need verification
             elif all_db_roles and all_schema_roles:
-                status = 'partial'  # Missing grants
+                status = 'partial'  # Roles exist but missing grants
             elif db_roles_exist.get('OWNER') or schema_roles_exist.get('OWNER'):
                 status = 'partial'  # Some roles exist
             else:
@@ -275,9 +330,11 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 'schema_roles_count': (sum(1 for v in schema_roles_exist.values() if v), len(model['schema_roles'])),
                 'db_grants_exist': db_grants_exist,
                 'schema_grants_exist': schema_grants_exist,
+                'db_privileges_granted': privilege_status.get('db_privileges_ok', False),
+                'schema_privileges_granted': privilege_status.get('schema_privileges_ok', False),
                 'non_standard_roles': non_standard_roles,
                 'non_standard_grants': non_standard_grants,
-                'all_correct': all_db_roles and all_schema_roles and all_db_grants and all_schema_grants and not has_non_standard
+                'all_correct': all_db_roles and all_schema_roles and all_db_grants and all_schema_grants and not has_non_standard and privileges_granted
             }
 
         except Exception as e:
@@ -306,10 +363,10 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 if role_name:
                     actual_roles.add(role_name.lower())
 
-            # Get standardized role patterns
-            privileges = self.repo.get_privilege_matrix()
-            db_levels = sorted(list(set(p.access_level for p in privileges if p.layer == GovLayer.DATABASE)))
-            schema_levels = sorted(list(set(p.access_level for p in privileges if p.layer == GovLayer.SCHEMA)))
+            # Get standardized role patterns from configured roles
+            model = self.get_standardized_model()
+            db_levels = model['database_roles']
+            schema_levels = model['schema_roles']
 
             standard_patterns = set()
             for level in db_levels:
@@ -336,16 +393,10 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
     def get_database_role_counts(self, database_name: str) -> Optional[Dict]:
         """Get counts of database and schema roles present vs expected, including hierarchy verification"""
         try:
-            # Get the roles that should exist
-            privileges = self.repo.get_privilege_matrix()
-            hierarchy = self.repo.get_access_hierarchy()
-
-            db_levels = sorted(list(set(
-                p.access_level for p in privileges if p.layer == GovLayer.DATABASE
-            )))
-            schema_levels = sorted(list(set(
-                p.access_level for p in privileges if p.layer == GovLayer.SCHEMA
-            )))
+            # Get the roles that should exist from standardized model
+            model = self.get_standardized_model()
+            db_levels = model['database_roles']
+            schema_levels = model['schema_roles']
 
             # Get the client to query actual roles
             client = getattr(self.repo, 'client', None)
@@ -389,7 +440,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                     schema_roles_present += 1
 
             # Check hierarchy grants
-            grants_correct = self._verify_role_hierarchy(database_name, hierarchy)
+            grants_correct = self._verify_role_hierarchy(database_name, model)
 
             return {
                 'db_roles_present': db_roles_present,
@@ -404,7 +455,120 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             logger.error(f"Error getting role counts for {database_name}: {str(e)}")
             return None
 
-    def _verify_role_hierarchy(self, database_name: str, hierarchy) -> bool:
+    def _verify_privileges_granted(self, database_name: str) -> Dict[str, bool]:
+        """Verify that all configured privileges are granted to roles in Snowflake.
+        Returns dict with keys: db_privileges_ok, schema_privileges_ok
+        """
+        try:
+            client = getattr(self.repo, 'client', None)
+            if not client:
+                return {'db_privileges_ok': False, 'schema_privileges_ok': False}
+
+            # Get all roles in the database
+            cursor, err = client.execute(f"SHOW DATABASE ROLES IN {database_name}")
+            if err or not cursor:
+                return {'db_privileges_ok': False, 'schema_privileges_ok': False}
+
+            roles_list = []
+            for row in cursor.fetchall():
+                role_name = row.get('name') or row.get('NAME')
+                if role_name:
+                    roles_list.append(role_name)
+
+            # Get expected privileges from configured roles
+            model = self.get_standardized_model()
+            roles_config = self.repo.get_standardized_roles_config()
+            db_privs_by_level = {}
+            schema_privs_by_level = {}
+
+            # Build privilege map from configured role permissions
+            for role_config in roles_config:
+                role_id: Optional[str] = role_config.get('ROLE_ID') or role_config.get('role_id')
+                layer = role_config.get('LAYER') or role_config.get('layer')
+                role_level = role_config.get('ROLE_LEVEL') or role_config.get('role_level')
+                is_active = role_config.get('IS_ACTIVE') or role_config.get('is_active')
+
+                if not is_active or not role_id:
+                    continue
+
+                # Get permissions for this role (role_id is guaranteed to be str here)
+                perms = self.repo.get_role_permissions(role_id)  # type: ignore
+                privs = [p.get('PRIVILEGE') or p.get('privilege') for p in perms]
+
+                if layer == 'DATABASE':
+                    db_privs_by_level[role_level] = privs
+                elif layer == 'SCHEMA':
+                    schema_privs_by_level[role_level] = privs
+
+            # Check database-level privileges
+            db_privileges_ok = True
+            for level in model['database_roles']:
+                role_name = f"{database_name}__db_{level}"
+                expected_privs = db_privs_by_level.get(level, [])
+                if not expected_privs:
+                    continue
+
+                # Check if role has any database privileges granted
+                cursor, err = client.execute(f"SHOW GRANTS TO DATABASE ROLE {database_name}.{role_name}")
+                if err or not cursor:
+                    db_privileges_ok = False
+                    break
+
+                actual_privs = set()
+                for row in cursor.fetchall():
+                    priv = row.get('privilege') or row.get('PRIVILEGE')
+                    if priv:
+                        actual_privs.add(priv.upper())
+
+                # Check if all expected privileges are present
+                for expected_priv in expected_privs:
+                    if expected_priv.upper() not in actual_privs:
+                        logger.info(f"Missing privilege for {role_name}: {expected_priv}")
+                        db_privileges_ok = False
+                        break
+
+            # Check schema-level privileges
+            schema_privileges_ok = True
+            for level in model['schema_roles']:
+                role_pattern = f"{database_name}__sch_{level}"
+                expected_privs = schema_privs_by_level.get(level, [])
+                if not expected_privs:
+                    continue
+
+                # Check if at least one schema role has the expected privileges
+                found_with_privs = False
+                for role_name in roles_list:
+                    if role_pattern.lower() == role_name.lower():
+                        cursor, err = client.execute(f"SHOW GRANTS TO DATABASE ROLE {database_name}.{role_name}")
+                        if err or not cursor:
+                            continue
+
+                        actual_privs = set()
+                        for row in cursor.fetchall():
+                            priv = row.get('privilege') or row.get('PRIVILEGE')
+                            if priv:
+                                actual_privs.add(priv.upper())
+
+                        # Check if all expected privileges are present
+                        all_present = all(exp.upper() in actual_privs for exp in expected_privs)
+                        if all_present:
+                            found_with_privs = True
+                            break
+
+                if not found_with_privs and expected_privs:
+                    logger.info(f"Schema privileges not found for level {level}")
+                    schema_privileges_ok = False
+
+            return {
+                'db_privileges_ok': db_privileges_ok,
+                'schema_privileges_ok': schema_privileges_ok
+            }
+
+        except Exception as e:
+            logger.error(f"Error verifying privileges for {database_name}: {str(e)}")
+            return {'db_privileges_ok': False, 'schema_privileges_ok': False}
+
+    def _verify_role_hierarchy(self, database_name: str, model: Dict) -> bool:
         """Verify that role hierarchy grants are correctly established"""
         try:
             client = getattr(self.repo, 'client', None)
@@ -442,24 +606,23 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                         if granted_on == 'DATABASE ROLE' and granted_role and grantee:
                             actual_grants.add((grantee.lower(), granted_role.lower()))
 
-            # Check expected hierarchy grants
-            for node in hierarchy:
-                # Get layer names (handle both enum and string types)
-                layer_value = node.layer.value if hasattr(node.layer, 'value') else str(node.layer)
-                parent_layer_value = node.parent_layer.value if hasattr(node.parent_layer, 'value') else str(node.parent_layer)
+            # Check expected database grants
+            for child, parent in model['database_grants']:
+                child_role = f"{database_name}__db_{child}".lower()
+                parent_role = f"{database_name}__db_{parent}".lower()
+                grant_found = (parent_role, child_role) in actual_grants
+                if not grant_found:
+                    logger.warning(f"Missing database grant: {child_role} granted to {parent_role}")
+                    return False
 
-                if parent_layer_value == layer_value:  # Only check same-layer hierarchy
-                    # Use abbreviated layer name (DB for DATABASE, SCH for SCHEMA) to match deployment naming
-                    layer_abbr = "DB" if layer_value.upper() == "DATABASE" else "SCH"
-                    child_role = f"{database_name}__{layer_abbr}_{node.access_level}".lower()
-                    parent_role = f"{database_name}__{layer_abbr}_{node.parent_access_level}".lower()
-
-                    # Check if this grant exists (parent grants child role to itself)
-                    grant_found = (parent_role, child_role) in actual_grants
-
-                    if not grant_found:
-                        logger.warning(f"Missing grant: {child_role} granted to {parent_role}")
-                        return False
+            # Check expected schema grants
+            for child, parent in model['schema_grants']:
+                child_role = f"{database_name}__sch_{child}".lower()
+                parent_role = f"{database_name}__sch_{parent}".lower()
+                grant_found = (parent_role, child_role) in actual_grants
+                if not grant_found:
+                    logger.warning(f"Missing schema grant: {child_role} granted to {parent_role}")
+                    return False
 
             return True
 

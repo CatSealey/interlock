@@ -56,8 +56,11 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             st.warning("No databases available.")
             return
 
+        # Get permission counts
+        perm_counts = self.repo.get_permission_counts()
+
         # Create table header
-        col_status, col_db, col_db_roles, col_db_grants, col_schema_roles, col_schema_grants, col_nonstd, col_actions = st.columns([0.7, 1.5, 1.2, 1.2, 1.2, 1.2, 1.2, 2])
+        col_status, col_db, col_db_roles, col_db_grants, col_db_perms, col_schema_roles, col_schema_grants, col_schema_perms, col_nonstd, col_actions = st.columns([0.5, 1.3, 1, 1, 1, 1, 1, 1, 1, 1.5])
         with col_status:
             st.markdown("**Status**")
         with col_db:
@@ -66,10 +69,14 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             st.markdown("**DB Roles**")
         with col_db_grants:
             st.markdown("**DB Grants**")
+        with col_db_perms:
+            st.markdown("**DB Perms**")
         with col_schema_roles:
             st.markdown("**Schema Roles**")
         with col_schema_grants:
             st.markdown("**Schema Grants**")
+        with col_schema_perms:
+            st.markdown("**Schema Perms**")
         with col_nonstd:
             st.markdown("**Non-Standard**")
         with col_actions:
@@ -78,8 +85,8 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
         st.divider()
 
         # Create table rows
-        for db_name in all_databases:
-            col_status, col_db, col_db_roles, col_db_grants, col_schema_roles, col_schema_grants, col_nonstd, col_actions = st.columns([0.7, 1.5, 1.2, 1.2, 1.2, 1.2, 1.2, 2])
+        for idx, db_name in enumerate(all_databases):
+            col_status, col_db, col_db_roles, col_db_grants, col_db_perms, col_schema_roles, col_schema_grants, col_schema_perms, col_nonstd, col_actions = st.columns([0.5, 1.3, 1, 1, 1, 1, 1, 1, 1, 1.5])
 
             # Get comprehensive status
             status_info = self.service.get_database_role_status(db_name)
@@ -88,9 +95,12 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                 continue
 
             status_type = status_info['status']
+            is_managed = db_name in managed
 
             # Determine status icon
-            if status_type == "dropped":
+            if not is_managed:
+                status_icon = "📤"  # Ready to deploy (unmanaged)
+            elif status_type == "dropped":
                 status_icon = "🧹"
             elif status_type == "ok":
                 status_icon = "✅"
@@ -103,7 +113,10 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
 
             # Status column
             with col_status:
-                st.caption(status_icon)
+                if not is_managed:
+                    st.caption(f"{status_icon} Unmanaged")
+                else:
+                    st.caption(status_icon)
 
             # Database name
             with col_db:
@@ -132,6 +145,19 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                 else:
                     st.caption("N/A")
 
+            # DB Permissions (configured in DB_ROLE_PERMISSIONS)
+            with col_db_perms:
+                if status_type != "dropped":
+                    db_total = perm_counts['db_total']
+                    if is_managed:
+                        db_present = perm_counts['db_roles_with_perms']
+                    else:
+                        db_present = 0  # Unmanaged - no permissions deployed
+                    color = "✓" if db_present == db_total else "⚠️"
+                    st.caption(f"{color} {db_present}/{db_total}")
+                else:
+                    st.caption("N/A")
+
             # Schema Roles count
             with col_schema_roles:
                 if status_type != "dropped":
@@ -152,6 +178,19 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                         st.caption(f"{color} {present}/{total}")
                     else:
                         st.caption("—")
+                else:
+                    st.caption("N/A")
+
+            # Schema Permissions (configured in DB_ROLE_PERMISSIONS)
+            with col_schema_perms:
+                if status_type != "dropped":
+                    schema_total = perm_counts['schema_total']
+                    if is_managed:
+                        schema_present = perm_counts['schema_roles_with_perms']
+                    else:
+                        schema_present = 0  # Unmanaged - no permissions deployed
+                    color = "✓" if schema_present == schema_total else "⚠️"
+                    st.caption(f"{color} {schema_present}/{schema_total}")
                 else:
                     st.caption("N/A")
 
@@ -178,7 +217,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                     with button_cols[0]:
                         if st.button(
                             "Deploy",
-                            key=f"deploy_{db_name}",
+                            key=f"deploy_{idx}_{db_name}",
                             width="stretch"
                         ):
                             self._show_deploy_confirmation(db_name, status_info)
@@ -188,7 +227,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                     with button_cols[1]:
                         if st.button(
                             "Standardize",
-                            key=f"standardize_{db_name}",
+                            key=f"standardize_{idx}_{db_name}",
                             width="stretch"
                         ):
                             self._show_standardize_confirmation(db_name, status_info)
@@ -197,7 +236,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                 with button_cols[2]:
                     if st.button(
                         "Offboard",
-                        key=f"offboard_{db_name}",
+                        key=f"offboard_{idx}_{db_name}",
                         width="stretch"
                     ):
                         self._show_offboard_confirmation(db_name)
@@ -287,7 +326,7 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             parents_map[key].append(parent)
 
         # Display table header (compact)
-        col1, col2, col3, col4, col5, col6 = st.columns([0.8, 0.9, 1, 2.5, 0.8, 1.2])
+        col1, col2, col3, col4, col5, col6, col7 = st.columns([0.7, 0.8, 0.9, 1.8, 1.8, 0.7, 1.1])
         with col1:
             st.markdown("<small><b>Layer</b></small>", unsafe_allow_html=True)
         with col2:
@@ -297,8 +336,10 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
         with col4:
             st.markdown("<small><b>Grants</b></small>", unsafe_allow_html=True)
         with col5:
-            st.markdown("<small><b>Status</b></small>", unsafe_allow_html=True)
+            st.markdown("<small><b>Permissions</b></small>", unsafe_allow_html=True)
         with col6:
+            st.markdown("<small><b>Status</b></small>", unsafe_allow_html=True)
+        with col7:
             st.markdown("<small><b>Actions</b></small>", unsafe_allow_html=True)
 
         st.divider()
@@ -309,11 +350,16 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             level = role.get('ROLE_LEVEL') or role.get('role_level')
             role_id = role.get('ROLE_ID') or role.get('role_id')
             is_active = role.get('IS_ACTIVE') or role.get('is_active')
+            description = role.get('DESCRIPTION') or role.get('description') or ""
 
             # Build hierarchy path from top (OWNER) down to this role
             hierarchy_path = self._build_hierarchy_path(level, layer, parents_map)
 
-            col1, col2, col3, col4, col5, col6 = st.columns([0.8, 0.9, 1, 2.5, 0.8, 1.2])
+            # Get assigned permissions for this role (or fallback to level privileges)
+            assigned_permissions = self.repo.get_role_permissions(role_id)
+            privileges = assigned_permissions if assigned_permissions else self.repo.get_privileges_for_level(layer, level)
+
+            col1, col2, col3, col4, col5, col6, col7 = st.columns([0.7, 0.8, 0.9, 1.8, 1.8, 0.7, 1.1])
 
             with col1:
                 st.markdown(f"<small>{layer}</small>", unsafe_allow_html=True)
@@ -322,19 +368,35 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             with col3:
                 st.markdown(f"<small>`{role_id}`</small>", unsafe_allow_html=True)
             with col4:
+                # Grants column - shows hierarchy path
                 if hierarchy_path:
                     st.markdown(f"<small>{hierarchy_path}</small>", unsafe_allow_html=True)
                 else:
                     st.markdown("<small>—</small>", unsafe_allow_html=True)
             with col5:
+                # Permissions column - direct list
+                if privileges:
+                    perms_list = []
+                    for p in privileges:
+                        priv = p.get('PRIVILEGE') or p.get('privilege')
+                        obj_type = p.get('CHILD_OBJECT_TYPE') or p.get('child_object_type')
+                        if obj_type:
+                            perms_list.append(f"{priv} ({obj_type})")
+                        else:
+                            perms_list.append(priv)
+                    perms_display = "<br>".join([f"{perm}" for perm in perms_list])
+                    st.markdown(f"<small>{perms_display}</small>", unsafe_allow_html=True)
+                else:
+                    st.markdown("<small>—</small>", unsafe_allow_html=True)
+            with col6:
                 status = "🟢" if is_active else "🔴"
                 st.markdown(f"<small>{status}</small>", unsafe_allow_html=True)
-            with col6:
+            with col7:
                 # Action buttons in a row
                 action_col1, action_col2, action_col3 = st.columns(3, gap="small")
                 with action_col1:
-                    if st.button("✏️", key=f"edit_{role_id}", help="Edit (coming soon)", disabled=True):
-                        pass
+                    if st.button("✏️", key=f"edit_{role_id}", help="Edit role"):
+                        self._show_edit_role_dialog(role_id, layer, level, description, is_active, privileges)
                 with action_col2:
                     if not is_active:
                         if st.button("✓", key=f"activate_{role_id}", help="Activate"):
@@ -348,6 +410,79 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                     if st.button("🗑️", key=f"del_role_{role_id}", help="Delete"):
                         if self.repo.delete_standardized_role(role_id, "User deleted via UI"):
                             st.rerun()
+
+    def _show_edit_role_dialog(self, role_id: str, layer: str, level: str, description: str, is_active: bool, privileges: list) -> None:
+        """Show dialog to edit a standardized role"""
+        @st.dialog("Edit Role", width="large")
+        def edit_dialog():
+            st.markdown(f"## Edit {layer} Role: {level}")
+
+            col1, col2 = st.columns(2)
+            with col1:
+                st.markdown("### Basic Info")
+                new_level = st.text_input("Level", value=level, key=f"edit_level_{role_id}", disabled=True)
+                new_description = st.text_area("Description", value=description, key=f"edit_desc_{role_id}", height=80)
+
+            with col2:
+                st.markdown("### Permissions")
+                st.caption(f"Select permissions for {level}:")
+
+                # Get all available permissions for this layer/level
+                available_perms = self.repo.get_privileges_for_level(layer, level)
+                assigned_perm_strs = set()
+                for p in privileges:
+                    priv = p.get('PRIVILEGE') or p.get('privilege')
+                    obj = p.get('CHILD_OBJECT_TYPE') or p.get('child_object_type') or ""
+                    assigned_perm_strs.add((priv, obj))
+
+                selected_perms = []
+                for perm in available_perms:
+                    priv = perm.get('PRIVILEGE') or perm.get('privilege')
+                    obj_type = perm.get('CHILD_OBJECT_TYPE') or perm.get('child_object_type') or ""
+                    priv_type = perm.get('PRIVILEGE_TYPE') or perm.get('privilege_type')
+
+                    label = f"{priv}" + (f" ({obj_type})" if obj_type else "")
+                    is_checked = (priv, obj_type) in assigned_perm_strs
+
+                    if st.checkbox(label, value=is_checked, key=f"perm_{role_id}_{priv}_{obj_type}"):
+                        selected_perms.append((priv, obj_type, priv_type))
+
+            st.divider()
+
+            reason = st.text_input("Reason for Change", key=f"edit_reason_{role_id}")
+
+            col1, col2, col3 = st.columns(3)
+            with col1:
+                if st.button("Cancel", width="stretch"):
+                    st.rerun()
+            with col2:
+                st.empty()
+            with col3:
+                if st.button("✅ Save Changes", type="primary", width="stretch"):
+                    success = True
+
+                    # Update role info if description changed
+                    if new_description != description:
+                        if not self.repo.save_standardized_role(role_id, layer, level, new_description, is_active, reason or "User edited description"):
+                            success = False
+
+                    # Update permissions
+                    if success:
+                        # Clear existing permissions
+                        self.repo.delete_role_permissions(role_id)
+
+                        # Add new permissions
+                        for priv, obj_type, priv_type in selected_perms:
+                            if not self.repo.save_role_permission(role_id, priv, obj_type, priv_type):
+                                success = False
+
+                    if success:
+                        st.success(f"✅ Updated role")
+                        st.rerun()
+                    else:
+                        st.error("Failed to save role or permissions")
+
+        edit_dialog()
 
     def _build_hierarchy_path(self, level: str, layer: str, parents_map: Dict) -> str:
         """Build the full hierarchy path from OWNER down to the current level"""
@@ -520,13 +655,13 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             st.markdown(f"## Offboard {db_name}?")
             st.markdown("""
             **What happens when you offboard:**
+            - 🗑️ All standardized database roles **WILL be deleted**
+            - 🗑️ All role grants **WILL be revoked**
+            - 🗑️ All permissions **WILL be revoked**
             - ✅ Database will be removed from governance tracking
-            - ✅ Database name removed from control table
-            - ❌ Standardized roles **WILL NOT be deleted** (they stay in Snowflake)
-            - ❌ Privileges **WILL NOT be revoked** (they stay in effect)
-            - ❌ No data is affected
+            - ✅ No data is affected (only roles and grants)
 
-            The roles and permissions remain active in Snowflake. You can re-onboard this database later.
+            **This action cannot be undone. The roles must be redeployed to restore governance.**
             """)
 
             col1, col2 = st.columns(2)
@@ -534,12 +669,34 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
                 if st.button("Cancel", width="stretch"):
                     st.rerun()
             with col2:
-                if st.button("✓ Confirm Offboard", type="primary", width="stretch"):
-                    if self.repo.update_managed_database(db_name, False):
-                        st.success(f"Offboarded {db_name}")
-                        st.rerun()
-                    else:
-                        st.error(f"Failed to offboard {db_name}")
+                if st.button("✓ Confirm Offboard & Cleanup", type="primary", width="stretch"):
+                    with st.spinner(f"Offboarding {db_name}..."):
+                        client = self.container.get("snowflake_client")
+                        success = True
+
+                        # Get all roles that need to be deleted
+                        cursor, err = client.execute(f"SHOW DATABASE ROLES IN {db_name}")
+                        if not err and cursor:
+                            roles_to_delete = []
+                            for row in cursor.fetchall():
+                                role_name = row.get('name') or row.get('NAME')
+                                if role_name:
+                                    roles_to_delete.append(role_name)
+
+                            # Delete each role (cascades to revoke grants and permissions)
+                            for role_name in roles_to_delete:
+                                drop_sql = f"DROP DATABASE ROLE IF EXISTS {db_name}.{role_name}"
+                                _, err = client.execute(drop_sql)
+                                if err:
+                                    logger.error(f"Error deleting role {role_name}: {err}")
+                                    success = False
+
+                        # Remove from governance tracking
+                        if success and self.repo.update_managed_database(db_name, False):
+                            st.success(f"✅ Offboarded {db_name} and cleaned up all roles, grants, and permissions")
+                            st.rerun()
+                        else:
+                            st.error(f"❌ Failed to offboard {db_name}. Check logs for details.")
 
         offboard_dialog()
 

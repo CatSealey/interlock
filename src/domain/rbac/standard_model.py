@@ -101,3 +101,104 @@ def get_role_description(role_level: str, layer: str) -> str:
         ('METADATA', 'SCHEMA'): 'metadata viewer',
     }
     return descriptions.get((role_level, layer), 'standard permission level')
+
+
+def seed_standard_role_permissions() -> list:
+    """Generate role permission mappings from standard privilege definitions
+
+    Creates the junction between standardized roles and their assigned privileges.
+    Each role gets the privileges defined for its access level in the privilege matrix.
+    """
+    permissions = []
+    permission_id_counter = 1
+
+    # Standard privilege matrix: maps (LAYER, ACCESS_LEVEL) -> list of (PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE)
+    standard_privileges = {
+        ('DATABASE', 'OWNER'): [
+            ('DIRECT', 'CREATE SCHEMA', None),
+        ],
+        ('DATABASE', 'WRITER'): [
+            ('DIRECT', 'USAGE', None),
+        ],
+        ('DATABASE', 'VIEW_WRITER'): [
+            ('DIRECT', 'USAGE', None),
+        ],
+        ('DATABASE', 'READER'): [
+            ('DIRECT', 'USAGE', None),
+        ],
+        ('DATABASE', 'METADATA'): [
+            ('DIRECT', 'USAGE', None),
+        ],
+        ('SCHEMA', 'OWNER'): [
+            ('DIRECT', 'OWNERSHIP', None),
+            ('CHILD', 'OWNERSHIP', 'TABLE'),
+            ('CHILD', 'OWNERSHIP', 'SEQUENCE'),
+            ('CHILD', 'OWNERSHIP', 'FILE FORMAT'),
+        ],
+        ('SCHEMA', 'WRITER'): [
+            ('CHILD', 'INSERT', 'TABLE'),
+            ('CHILD', 'UPDATE', 'TABLE'),
+            ('CHILD', 'TRUNCATE', 'TABLE'),
+            ('CHILD', 'DELETE', 'TABLE'),
+            ('CHILD', 'INSERT', 'ICEBERG TABLE'),
+            ('CHILD', 'UPDATE', 'ICEBERG TABLE'),
+            ('CHILD', 'TRUNCATE', 'ICEBERG TABLE'),
+            ('CHILD', 'DELETE', 'ICEBERG TABLE'),
+            ('CHILD', 'OPERATE', 'DYNAMIC TABLE'),
+            ('CHILD', 'USAGE', 'PROCEDURE'),
+            ('CHILD', 'USAGE', 'STAGE'),
+            ('CHILD', 'USAGE', 'FILE FORMAT'),
+        ],
+        ('SCHEMA', 'VIEW_WRITER'): [
+            ('DIRECT', 'CREATE VIEW', None),
+        ],
+        ('SCHEMA', 'READER'): [
+            ('CHILD', 'SELECT', 'TABLE'),
+            ('CHILD', 'SELECT', 'VIEW'),
+            ('CHILD', 'SELECT', 'MATERIALIZED VIEW'),
+            ('CHILD', 'SELECT', 'ICEBERG TABLE'),
+            ('CHILD', 'SELECT', 'EXTERNAL TABLE'),
+            ('CHILD', 'SELECT', 'DYNAMIC TABLE'),
+            ('CHILD', 'USAGE', 'SEQUENCE'),
+            ('CHILD', 'USAGE', 'FUNCTION'),
+        ],
+        ('SCHEMA', 'METADATA'): [
+            ('DIRECT', 'USAGE', None),
+            ('DIRECT', 'MONITOR', None),
+            ('CHILD', 'REFERENCES', 'TABLE'),
+            ('CHILD', 'REFERENCES', 'VIEW'),
+            ('CHILD', 'REFERENCES', 'MATERIALIZED VIEW'),
+            ('CHILD', 'REFERENCES', 'ICEBERG TABLE'),
+            ('CHILD', 'REFERENCES', 'EXTERNAL TABLE'),
+            ('CHILD', 'MONITOR', 'DYNAMIC TABLE'),
+        ],
+    }
+
+    # Generate permissions for each standardized role
+    for role_level in STANDARD_DATABASE_ROLES:
+        role_id = f'DB_{role_level}'
+        for priv_type, privilege, child_obj_type in standard_privileges.get(('DATABASE', role_level), []):
+            perm_id = f'ROLEPERM_{permission_id_counter:05d}'
+            permission_id_counter += 1
+            permissions.append({
+                'ROLE_PERMISSION_ID': perm_id,
+                'ROLE_ID': role_id,
+                'PRIVILEGE': privilege,
+                'PRIVILEGE_TYPE': priv_type,
+                'CHILD_OBJECT_TYPE': child_obj_type,
+            })
+
+    for role_level in STANDARD_SCHEMA_ROLES:
+        role_id = f'SCH_{role_level}'
+        for priv_type, privilege, child_obj_type in standard_privileges.get(('SCHEMA', role_level), []):
+            perm_id = f'ROLEPERM_{permission_id_counter:05d}'
+            permission_id_counter += 1
+            permissions.append({
+                'ROLE_PERMISSION_ID': perm_id,
+                'ROLE_ID': role_id,
+                'PRIVILEGE': privilege,
+                'PRIVILEGE_TYPE': priv_type,
+                'CHILD_OBJECT_TYPE': child_obj_type,
+            })
+
+    return permissions

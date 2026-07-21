@@ -1,7 +1,7 @@
 """Governance Repository - Persistence for Database Role Governance"""
 
 import logging
-from typing import List, Optional
+from typing import List, Optional, Dict
 from src.domain.rbac.contracts import GovernanceRepository
 from src.domain.rbac.governance_models import (
     GovAccessPrivilege,
@@ -28,49 +28,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
     def initialize_governance_tables(self) -> bool:
         """Create and seed governance control tables if missing"""
         try:
-            # 1. ACCESS_PRIVILEGES
-            _, err = self.client.execute(f"""
-                CREATE TABLE IF NOT EXISTS {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES (
-                    LAYER STRING NOT NULL,
-                    ACCESS_LEVEL STRING NOT NULL,
-                    PRIVILEGE_TYPE STRING NOT NULL,
-                    PRIVILEGE STRING NOT NULL,
-                    CHILD_OBJECT_TYPE STRING
-                )
-            """)
-            if err:
-                logger.error(f"Error creating ACCESS_PRIVILEGES: {err}")
-
-            # Seed if empty
-            cursor, err = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES")
-            count = 0
-            if cursor:
-                rows = cursor.fetchall()
-                if rows:
-                    count = rows[0].get('CNT') or rows[0].get('cnt') or 0
-
-            if count == 0:
-                logger.info("Seeding DB_ACCESS_PRIVILEGES...")
-                self.client.execute(f"""
-                    INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES
-                    VALUES
-                        ('DATABASE', 'OWNER', 'DIRECT', 'CREATE SCHEMA', NULL),
-                        ('DATABASE', 'WRITER', 'DIRECT', 'USAGE', NULL),
-                        ('DATABASE', 'READER', 'DIRECT', 'USAGE', NULL),
-                        ('DATABASE', 'METADATA', 'DIRECT', 'USAGE', NULL),
-                        ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', NULL),
-                        ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
-                        ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'VIEW'),
-                        ('SCHEMA', 'WRITER', 'CHILD', 'INSERT', 'TABLE'),
-                        ('SCHEMA', 'WRITER', 'CHILD', 'UPDATE', 'TABLE'),
-                        ('SCHEMA', 'WRITER', 'CHILD', 'DELETE', 'TABLE'),
-                        ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'TABLE'),
-                        ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'VIEW'),
-                        ('SCHEMA', 'METADATA', 'DIRECT', 'USAGE', NULL)
-                """)
-
-            # 2. ACCESS_HIERARCHY
-            _, err = self.client.execute(f"""
+            # ACCESS_HIERARCHY
+            self.client.execute(f"""
                 CREATE TABLE IF NOT EXISTS {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_HIERARCHY (
                     LAYER STRING NOT NULL,
                     ACCESS_LEVEL STRING NOT NULL,
@@ -80,7 +39,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             """)
 
             # Seed if empty
-            cursor, err = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_HIERARCHY")
+            cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_HIERARCHY")
             count = 0
             if cursor:
                 rows = cursor.fetchall()
@@ -94,11 +53,19 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                     VALUES
                         ('DATABASE', 'OWNER', 'PLATFORM', NULL),
                         ('DATABASE', 'WRITER', 'DATABASE', 'OWNER'),
+                        ('DATABASE', 'VIEW_WRITER', 'DATABASE', 'OWNER'),
                         ('DATABASE', 'READER', 'DATABASE', 'WRITER'),
+                        ('DATABASE', 'READER', 'DATABASE', 'VIEW_WRITER'),
                         ('DATABASE', 'METADATA', 'DATABASE', 'READER'),
                         ('SCHEMA', 'OWNER', 'DATABASE', 'OWNER'),
+                        ('SCHEMA', 'WRITER', 'DATABASE', 'WRITER'),
                         ('SCHEMA', 'WRITER', 'SCHEMA', 'OWNER'),
+                        ('SCHEMA', 'VIEW_WRITER', 'DATABASE', 'VIEW_WRITER'),
+                        ('SCHEMA', 'VIEW_WRITER', 'SCHEMA', 'OWNER'),
+                        ('SCHEMA', 'READER', 'DATABASE', 'READER'),
                         ('SCHEMA', 'READER', 'SCHEMA', 'WRITER'),
+                        ('SCHEMA', 'READER', 'SCHEMA', 'VIEW_WRITER'),
+                        ('SCHEMA', 'METADATA', 'DATABASE', 'METADATA'),
                         ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
                 """)
 
@@ -168,7 +135,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             cursor, err = self.client.execute(f"SELECT LAYER, ACCESS_LEVEL, PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES")
             if err or not cursor:
                 return []
-            
+
             rows = cursor.fetchall()
             return [GovAccessPrivilege(
                 layer=GovLayer(r.get('LAYER') or r.get('layer')),
@@ -179,6 +146,132 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             ) for r in rows]
         except Exception:
             return []
+
+    def get_privileges_for_level(self, layer: str, access_level: str) -> list:
+        """Fetch privileges for a specific access level and layer"""
+        try:
+            cursor, err = self.client.execute(f"""
+                SELECT DISTINCT PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE
+                FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES
+                WHERE LAYER = '{layer}' AND ACCESS_LEVEL = '{access_level}'
+                ORDER BY PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE
+            """)
+            if err or not cursor:
+                return []
+
+            rows = cursor.fetchall()
+            return [dict(r) for r in rows]
+        except Exception as e:
+            logger.error(f"Error fetching privileges for {layer}/{access_level}: {str(e)}")
+            return []
+
+    def get_role_permissions(self, role_id: str) -> list:
+        """Fetch permissions assigned to a specific role"""
+        try:
+            cursor, err = self.client.execute(f"""
+                SELECT ROLE_PERMISSION_ID, PRIVILEGE, CHILD_OBJECT_TYPE, PRIVILEGE_TYPE, IS_ACTIVE
+                FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS
+                WHERE ROLE_ID = '{role_id}' AND IS_ACTIVE = TRUE
+                ORDER BY PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE
+            """)
+            if err or not cursor:
+                return []
+
+            rows = cursor.fetchall()
+            return [dict(r) for r in rows]
+        except Exception as e:
+            logger.error(f"Error fetching role permissions for {role_id}: {str(e)}")
+            return []
+
+    def save_role_permission(self, role_id: str, privilege: str, child_object_type: Optional[str] = None, privilege_type: Optional[str] = None) -> bool:
+        """Add a permission to a role"""
+        try:
+            import uuid
+            perm_id = f"ROLEPERM_{uuid.uuid4().hex[:12].upper()}"
+
+            sql = f"""
+                INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS
+                (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE, PRIVILEGE_TYPE, IS_ACTIVE)
+                VALUES ('{perm_id}', '{role_id}', '{privilege}', {f"'{child_object_type}'" if child_object_type else "NULL"}, {f"'{privilege_type}'" if privilege_type else "NULL"}, TRUE)
+            """
+            _, err = self.client.execute(sql)
+            if err:
+                logger.error(f"Error saving role permission: {err}")
+                return False
+
+            self._audit_change("ROLE_PERMISSION", perm_id, "ADD", f"Added permission {privilege} to role {role_id}")
+            return True
+        except Exception as e:
+            logger.error(f"Failed to save role permission: {str(e)}")
+            return False
+
+    def delete_role_permissions(self, role_id: str) -> bool:
+        """Delete all permissions for a role"""
+        try:
+            sql = f"DELETE FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS WHERE ROLE_ID = '{role_id}'"
+            _, err = self.client.execute(sql)
+            if err:
+                logger.error(f"Error deleting role permissions: {err}")
+                return False
+
+            self._audit_change("ROLE_PERMISSION", role_id, "DELETE_ALL", "Removed all permissions")
+            return True
+        except Exception as e:
+            logger.error(f"Failed to delete role permissions: {str(e)}")
+            return False
+
+    def has_permission_config(self) -> bool:
+        """Check if any permissions are configured for standardized roles"""
+        try:
+            cursor, err = self.client.execute(f"""
+                SELECT COUNT(*) as cnt
+                FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS
+                WHERE IS_ACTIVE = TRUE
+            """)
+            if err or not cursor:
+                return False
+
+            row = cursor.fetchone()
+            if row:
+                count = row.get('CNT') or row.get('cnt') or 0
+                return count > 0
+            return False
+        except Exception as e:
+            logger.error(f"Error checking permission config: {str(e)}")
+            return False
+
+    def get_permission_counts(self) -> Dict:
+        """Get counts of total permissions configured for database and schema roles"""
+        try:
+            # Count configured permissions from DB_ROLE_PERMISSIONS (single source of truth)
+            cursor_configured, err = self.client.execute(f"""
+                SELECT
+                    SUM(CASE WHEN sr.LAYER = 'DATABASE' THEN 1 ELSE 0 END) as db_perms_configured,
+                    SUM(CASE WHEN sr.LAYER = 'SCHEMA' THEN 1 ELSE 0 END) as schema_perms_configured
+                FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS rp
+                JOIN {self.control_db}.{self.control_schema}.{self.prefix}STANDARDIZED_ROLES sr
+                    ON rp.ROLE_ID = sr.ROLE_ID
+                WHERE rp.IS_ACTIVE = TRUE AND sr.IS_ACTIVE = TRUE
+            """)
+
+            db_configured = 0
+            schema_configured = 0
+            if cursor_configured and not err:
+                row = cursor_configured.fetchone()
+                if row:
+                    db_configured = row.get('DB_PERMS_CONFIGURED') or row.get('db_perms_configured') or 0
+                    schema_configured = row.get('SCHEMA_PERMS_CONFIGURED') or row.get('schema_perms_configured') or 0
+
+            # Total is now the same as configured (DB_ROLE_PERMISSIONS is the single source of truth)
+            return {
+                'db_roles_with_perms': db_configured,
+                'schema_roles_with_perms': schema_configured,
+                'db_total': db_configured,
+                'schema_total': schema_configured
+            }
+        except Exception as e:
+            logger.error(f"Error getting permission counts: {str(e)}")
+            return {'db_roles_with_perms': 0, 'schema_roles_with_perms': 0, 'db_total': 0, 'schema_total': 0}
 
     def get_access_hierarchy(self) -> List[GovAccessHierarchyNode]:
         """Fetch standardized hierarchy mappings"""
