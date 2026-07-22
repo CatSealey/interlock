@@ -5,76 +5,47 @@ from typing import Any
 
 import streamlit as st
 
-from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.presentation.base_component import ContainerProtocol
+from src.presentation.views.rbac.base import RBACComponent
+from src.presentation.views.rbac.components.recon_metrics import ReconMetrics
+from src.presentation.views.rbac.components.recon_analysis import ReconAnalysis
 
 logger = logging.getLogger(__name__)
 
 
-class ReconciliationDriftTab(StreamlitComponent):
+class ReconciliationDriftTab(RBACComponent):
     """Component for detecting drift between control layer and actual Snowflake state"""
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
+        self.metrics = ReconMetrics(container)
+        self.analysis = ReconAnalysis(container)
 
     def render(self) -> None:
         """Render the Reconciliation & Drift Detection tab"""
-        st.markdown("#### Detect Drift Between Control Layer & Actual Snowflake")
+        st.markdown("#### ⚖️ Reconciliation & Drift Analysis")
+        st.markdown("Compare the InterLock control table (intent) against the actual Snowflake environment (reality).")
 
-        if st.button("🔍 Run Reconciliation", key="run_reconciliation_btn"):
-            self._execute_reconciliation()
+        col1, col2 = st.columns([1, 1])
+        with col1:
+            if st.button("🔍 Run Full Reconciliation", key="run_reconciliation_btn", type="primary", use_container_width=True):
+                self._execute_reconciliation()
+        
+        with col2:
+            if st.button("♻️ Sync Control Table", key="sync_control_btn", use_container_width=True):
+                st.info("Sync logic is being integrated into the RBACService layer.")
 
     def _execute_reconciliation(self) -> None:
         """Execute reconciliation check"""
-        with st.spinner("Scanning roles for drift..."):
-            try:
-                recon_service = self.container.get("reconciliation_service")
+        try:
+            recon_service = self.container.get("reconciliation_service")
+            with st.spinner("Analyzing environment..."):
                 result = recon_service.check_drift()
 
-                self._display_metrics(result)
-                self._display_drift_results(result)
+            self.metrics.render(result)
+            self.analysis.render(result)
 
-            except Exception as e:
-                st.error(f"❌ Error running reconciliation: {str(e)}")
-                logger.exception("Reconciliation error")
+        except Exception as e:
+            st.error(f"❌ Reconciliation failed: {str(e)}")
+            logger.exception("Reconciliation error")
 
-    def _display_metrics(self, result: Any) -> None:
-        """Display reconciliation metrics"""
-        col1, col2, col3 = st.columns(3)
-        col1.metric("Control Roles", result.total_control)
-        col2.metric("Actual Roles", result.total_actual)
-        col3.metric("Compliance Score", f"{result.compliance_score:.1f}%")
-
-    def _display_drift_results(self, result: Any) -> None:
-        """Display detailed drift results"""
-        st.markdown("### Reconciliation Details")
-
-        if result.missing_roles:
-            st.warning(f"⚠️ Missing Roles ({len(result.missing_roles)})")
-            st.markdown("Defined in control layer but not in Snowflake:")
-            for role in result.missing_roles:
-                st.write(f"  • {role}")
-
-        if result.rogue_roles:
-            st.error(f"❌ Rogue Roles ({len(result.rogue_roles)})")
-            st.markdown("In Snowflake but not in control layer:")
-            for role in result.rogue_roles:
-                st.write(f"  • {role}")
-
-        if result.aligned_roles:
-            st.success(f"✅ Aligned Roles ({len(result.aligned_roles)})")
-            if len(result.aligned_roles) <= 10:
-                for role in result.aligned_roles:
-                    st.write(f"  • {role}")
-            else:
-                st.write(f"All {len(result.aligned_roles)} roles are in sync")
-
-        self._display_overall_status(result)
-
-    def _display_overall_status(self, result: Any) -> None:
-        """Display overall compliance status"""
-        if result.compliance_score == 100:
-            st.success("✅ Complete alignment - no drift detected")
-        elif result.compliance_score >= 80:
-            st.warning(f"⚠️ Minor drift detected - {result.compliance_score:.1f}% aligned")
-        else:
-            st.error(f"❌ Significant drift - only {result.compliance_score:.1f}% aligned")
