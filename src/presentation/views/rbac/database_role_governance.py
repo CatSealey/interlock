@@ -28,20 +28,24 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
             else:
                 st.error("❌ Failed to initialize governance tables.")
 
-        tab_discovery, tab_matrix, tab_deployment = st.tabs([
-            "🔍 Database Discovery", 
-            "📈 Privilege Matrix", 
-            "🚀 Standardized Deployment"
+        tab_discovery, tab_matrix, tab_deployment, tab_audit = st.tabs([
+            "🔍 Database Discovery",
+            "📈 Privilege Matrix",
+            "🚀 Standardized Deployment",
+            "📋 Audit Trail"
         ])
 
         with tab_discovery:
             self._render_discovery()
 
         with tab_matrix:
-            self._render_matrix()
+            self._render_model_editor()
 
         with tab_deployment:
             self._render_deployment()
+
+        with tab_audit:
+            self._render_audit_trail()
 
     def _render_discovery(self) -> None:
         """Render the database discovery and role deployment section"""
@@ -243,20 +247,9 @@ class DatabaseRoleGovernanceTab(StreamlitComponent):
 
     def _render_matrix(self) -> None:
         """Render the standardized model configuration with editing capabilities"""
-        st.markdown("##### 📊 Standardization Blueprint")
-        st.caption("Define the account-wide standard database and schema roles that get deployed to every managed database.")
-
-        # Tabs for different views
-        tab_model, tab_audit = st.tabs([
-            "🎯 Standardized Model",
-            "📋 Audit Trail"
-        ])
-
-        with tab_model:
-            self._render_model_editor()
-
-        with tab_audit:
-            self._render_audit_trail()
+        # This method is kept for backwards compatibility
+        # Main tabs now call _render_model_editor() and _render_audit_trail() directly
+        self._render_model_editor()
 
     def _render_model_editor(self) -> None:
         """Render standardized model configuration in table format"""
