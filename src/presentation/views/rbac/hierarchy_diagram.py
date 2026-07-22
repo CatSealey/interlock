@@ -26,6 +26,13 @@ class HierarchyDiagramTab(RBACComponent):
 
     def render(self) -> None:
         """Render the Hierarchy Diagram explorer"""
+        # 0. Critical State Management: Clear filters before widget instantiation if a node was clicked
+        if st.session_state.get("pending_filter_reset"):
+            st.session_state["role_search_select"] = ""
+            st.session_state["user_search_select"] = ""
+            st.session_state["object_search_select"] = ""
+            st.session_state["pending_filter_reset"] = False
+
         st.markdown("#### 🌳 Role Explorer & Control Hub")
         st.caption("Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.")
 
@@ -149,11 +156,11 @@ class HierarchyDiagramTab(RBACComponent):
         clean_clicked = re.sub(r'[\s]?[👤🗄️📁]$', '', clicked_node_raw).strip()
         
         if clean_clicked != "roles" and clean_clicked != st.session_state.get("active_node_id"):
+            # Set the new active role
             st.session_state["active_node_id"] = clean_clicked
-            # Clear filters to focus on specifically clicked node
-            st.session_state["role_search_select"] = ""
-            st.session_state["user_search_select"] = ""
-            st.session_state["object_search_select"] = ""
+            
+            # Queue filter reset for the START of the next run (to avoid StreamlitAPIException)
+            st.session_state["pending_filter_reset"] = True
             st.rerun()
 
     def _render_statistics(self, hierarchy_service: Any) -> None:
