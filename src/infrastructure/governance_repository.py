@@ -26,19 +26,11 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         self.prefix = "DB_"
 
     def initialize_governance_tables(self) -> bool:
-        """Create and seed governance control tables if missing"""
+        """Seed governance control tables with default model data.
+        Creation is handled by the AutoInitializer.
+        """
         try:
-            # ACCESS_HIERARCHY
-            self.client.execute(f"""
-                CREATE TABLE IF NOT EXISTS {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_HIERARCHY (
-                    LAYER STRING NOT NULL,
-                    ACCESS_LEVEL STRING NOT NULL,
-                    PARENT_LAYER STRING NOT NULL,
-                    PARENT_ACCESS_LEVEL STRING
-                )
-            """)
-
-            # Seed if empty
+            # 1. Seed ACCESS_HIERARCHY if empty
             cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_HIERARCHY")
             count = 0
             if cursor:
@@ -69,16 +61,96 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                         ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
                 """)
 
-            # 3. MANAGED_DATABASES
-            self.client.execute(f"""
-                CREATE TABLE IF NOT EXISTS {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES (
-                    DATABASE_NAME STRING NOT NULL PRIMARY KEY
-                )
-            """)
+            # 2. Seed STANDARDIZED_ROLES if empty
+            cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}STANDARDIZED_ROLES")
+            count_r = 0
+            if cursor:
+                rows = cursor.fetchall()
+                if rows:
+                    count_r = rows[0].get('CNT') or rows[0].get('cnt') or 0
+
+            if count_r == 0:
+                from src.domain.rbac.standard_model import seed_standard_roles_config
+                roles = seed_standard_roles_config()
+                for r in roles:
+                    self.save_standardized_role(r['ROLE_ID'], r['LAYER'], r['ROLE_LEVEL'], r.get('DESCRIPTION'))
+
+            # 3. Seed STANDARDIZED_GRANTS if empty
+            cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}STANDARDIZED_GRANTS")
+            count_g = 0
+            if cursor:
+                rows = cursor.fetchall()
+                if rows:
+                    count_g = rows[0].get('CNT') or rows[0].get('cnt') or 0
+
+            if count_g == 0:
+                from src.domain.rbac.standard_model import seed_standard_grants_config
+                grants = seed_standard_grants_config()
+                for g in grants:
+                    self.save_standardized_grant(g['GRANT_ID'], g['LAYER'], g['CHILD_LEVEL'], g['PARENT_LEVEL'], g.get('DESCRIPTION'))
+
+            # 4. Seed ROLE_PERMISSIONS if empty
+            cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS")
+            count_p = 0
+            if cursor:
+                rows = cursor.fetchall()
+                if rows:
+                    count_p = rows[0].get('CNT') or rows[0].get('cnt') or 0
+
+            if count_p == 0:
+                from src.domain.rbac.standard_model import seed_standard_permissions_config
+                perms = seed_standard_permissions_config()
+                for p in perms:
+                    # Use unique ID generation for permissions
+                    import uuid
+                    pid = str(uuid.uuid4())[:8]
+                    self.client.execute(f"""
+                        INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS 
+                        (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE, PRIVILEGE_TYPE)
+                        VALUES ('PERM_{pid}', '{p['ROLE_ID']}', '{p['PRIVILEGE']}', 
+                                {'NULL' if p['CHILD_OBJECT_TYPE'] is None else f"'{p['CHILD_OBJECT_TYPE']}'"}, 
+                                '{p['PRIVILEGE_TYPE']}')
+                    """)
+
+            # 5. Seed SOD_CONFLICT_RULES if empty
+            cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.SOD_CONFLICT_RULES")
+            count_s = 0
+            if cursor:
+                rows = cursor.fetchall()
+                if rows:
+                    count_s = rows[0].get('CNT') or rows[0].get('cnt') or 0
+
+            if count_s == 0:
+                logger.info("Seeding SOD_CONFLICT_RULES...")
+                import uuid
+                rules = [
+                    ('SYSADMIN', 'SECURITYADMIN', 'CRITICAL', 'Cannot hold both System Admin and Security Admin roles'),
+                    ('ACCOUNTADMIN', 'SECURITYADMIN', 'CRITICAL', 'Account Admin and Security Admin should be separate'),
+                    ('DB_OWNER', 'SEC_AUDIT', 'HIGH', 'Database Owner cannot also be the Security Auditor'),
+                    ('DATA_ENG', 'DATA_ANALYST', 'MEDIUM', 'Data Engineer and Data Analyst separation for production data')
+                ]
+                for r1, r2, sev, desc in rules:
+                    rid = str(uuid.uuid4())[:8]
+                    self.client.execute(f"""
+                        INSERT INTO {self.control_db}.{self.control_schema}.SOD_CONFLICT_RULES (RULE_ID, ROLE_1, ROLE_2, SEVERITY, DESCRIPTION)
+                        VALUES ('RULE_{rid}', '{r1}', '{r2}', '{sev}', '{desc}')
+                    """)
+
+            # 6. Seed MANAGED_DATABASES with the control database itself
+            cursor, _ = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES")
+            count_m = 0
+            if cursor:
+                rows = cursor.fetchall()
+                if rows:
+                    count_m = rows[0].get('CNT') or rows[0].get('cnt') or 0
+
+            if count_m == 0:
+                logger.info(f"Seeding {self.control_db} into MANAGED_DATABASES...")
+                self.client.execute(f"INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES (DATABASE_NAME) VALUES ('{self.control_db}')")
 
             return True
         except Exception as e:
-            logger.error(f"Failed to initialize governance tables: {str(e)}")
+            logger.error(f"Failed to seed governance tables: {str(e)}")
             return False
 
     def get_managed_databases(self) -> List[GovManagedDatabase]:
@@ -130,9 +202,16 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             return []
 
     def get_privilege_matrix(self) -> List[GovAccessPrivilege]:
-        """Fetch standardized privilege mappings"""
+        """Fetch standardized privilege mappings from ROLE_PERMISSIONS and STANDARDIZED_ROLES"""
         try:
-            cursor, err = self.client.execute(f"SELECT LAYER, ACCESS_LEVEL, PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES")
+            sql = f"""
+                SELECT sr.LAYER, sr.ROLE_LEVEL as ACCESS_LEVEL, rp.PRIVILEGE_TYPE, rp.PRIVILEGE, rp.CHILD_OBJECT_TYPE 
+                FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS rp
+                JOIN {self.control_db}.{self.control_schema}.{self.prefix}STANDARDIZED_ROLES sr
+                    ON rp.ROLE_ID = sr.ROLE_ID
+                WHERE rp.IS_ACTIVE = TRUE AND sr.IS_ACTIVE = TRUE
+            """
+            cursor, err = self.client.execute(sql)
             if err or not cursor:
                 return []
 
@@ -148,19 +227,48 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             return []
 
     def get_privileges_for_level(self, layer: str, access_level: str) -> list:
-        """Fetch privileges for a specific access level and layer"""
+        """Fetch all possible available privileges for a specific layer to show in the UI"""
         try:
+            from src.domain.rbac.standard_model import STANDARD_PERMISSIONS
+            
+            # 1. Get standard privileges for this layer from the domain model
+            # This serves as our "Catalog" since we removed the DB table
+            available = []
+            seen = set()
+            
+            for p_layer, p_level, p_type, priv, obj in STANDARD_PERMISSIONS:
+                if p_layer == layer:
+                    key = (priv, obj, p_type)
+                    if key not in seen:
+                        available.append({
+                            'PRIVILEGE': priv,
+                            'CHILD_OBJECT_TYPE': obj,
+                            'PRIVILEGE_TYPE': p_type
+                        })
+                        seen.add(key)
+            
+            # 2. Mix in any bespoke ones currently in the DB for this layer
             cursor, err = self.client.execute(f"""
-                SELECT DISTINCT PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE
-                FROM {self.control_db}.{self.control_schema}.{self.prefix}ACCESS_PRIVILEGES
-                WHERE LAYER = '{layer}' AND ACCESS_LEVEL = '{access_level}'
-                ORDER BY PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE
+                SELECT DISTINCT rp.PRIVILEGE, rp.CHILD_OBJECT_TYPE, rp.PRIVILEGE_TYPE
+                FROM {self.control_db}.{self.control_schema}.{self.prefix}ROLE_PERMISSIONS rp
+                JOIN {self.control_db}.{self.control_schema}.{self.prefix}STANDARDIZED_ROLES sr
+                    ON rp.ROLE_ID = sr.ROLE_ID
+                WHERE sr.LAYER = '{layer}' AND rp.IS_ACTIVE = TRUE
             """)
-            if err or not cursor:
-                return []
+            
+            if not err and cursor:
+                for r in cursor.fetchall():
+                    priv, obj, p_type = r.get('PRIVILEGE'), r.get('CHILD_OBJECT_TYPE'), r.get('PRIVILEGE_TYPE')
+                    key = (priv, obj, p_type)
+                    if key not in seen:
+                        available.append({
+                            'PRIVILEGE': priv,
+                            'CHILD_OBJECT_TYPE': obj,
+                            'PRIVILEGE_TYPE': p_type
+                        })
+                        seen.add(key)
 
-            rows = cursor.fetchall()
-            return [dict(r) for r in rows]
+            return sorted(available, key=lambda x: x['PRIVILEGE'])
         except Exception as e:
             logger.error(f"Error fetching privileges for {layer}/{access_level}: {str(e)}")
             return []

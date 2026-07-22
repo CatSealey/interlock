@@ -28,6 +28,44 @@ STANDARD_SCHEMA_GRANTS = [
     ('METADATA', 'READER'),
 ]
 
+STANDARD_PERMISSIONS = [
+    # Database Layer
+    ('DATABASE', 'OWNER', 'DIRECT', 'CREATE SCHEMA', None),
+    ('DATABASE', 'OWNER', 'DIRECT', 'MODIFY', None),
+    ('DATABASE', 'OWNER', 'DIRECT', 'MONITOR', None),
+    ('DATABASE', 'WRITER', 'DIRECT', 'USAGE', None),
+    ('DATABASE', 'VIEW_WRITER', 'DIRECT', 'USAGE', None),
+    ('DATABASE', 'READER', 'DIRECT', 'USAGE', None),
+    ('DATABASE', 'METADATA', 'DIRECT', 'USAGE', None),
+    
+    # Schema Layer
+    ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', None),
+    ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
+    ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'SEQUENCE'),
+    ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'FILE FORMAT'),
+    
+    ('SCHEMA', 'WRITER', 'CHILD', 'INSERT', 'TABLE'),
+    ('SCHEMA', 'WRITER', 'CHILD', 'UPDATE', 'TABLE'),
+    ('SCHEMA', 'WRITER', 'CHILD', 'TRUNCATE', 'TABLE'),
+    ('SCHEMA', 'WRITER', 'CHILD', 'DELETE', 'TABLE'),
+    ('SCHEMA', 'WRITER', 'CHILD', 'USAGE', 'PROCEDURE'),
+    ('SCHEMA', 'WRITER', 'CHILD', 'USAGE', 'STAGE'),
+    ('SCHEMA', 'WRITER', 'CHILD', 'USAGE', 'FILE FORMAT'),
+    
+    ('SCHEMA', 'VIEW_WRITER', 'DIRECT', 'CREATE VIEW', None),
+    
+    ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'TABLE'),
+    ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'VIEW'),
+    ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'MATERIALIZED VIEW'),
+    ('SCHEMA', 'READER', 'CHILD', 'USAGE', 'SEQUENCE'),
+    ('SCHEMA', 'READER', 'CHILD', 'USAGE', 'FUNCTION'),
+    
+    ('SCHEMA', 'METADATA', 'DIRECT', 'USAGE', None),
+    ('SCHEMA', 'METADATA', 'DIRECT', 'MONITOR', None),
+    ('SCHEMA', 'METADATA', 'CHILD', 'REFERENCES', 'TABLE'),
+    ('SCHEMA', 'METADATA', 'CHILD', 'REFERENCES', 'VIEW')
+]
+
 
 def get_standard_model() -> dict:
     """Return the standard RBAC model definition"""
@@ -36,6 +74,7 @@ def get_standard_model() -> dict:
         'schema_roles': STANDARD_SCHEMA_ROLES,
         'database_grants': STANDARD_DATABASE_GRANTS,
         'schema_grants': STANDARD_SCHEMA_GRANTS,
+        'permissions': STANDARD_PERMISSIONS
     }
 
 
@@ -84,6 +123,26 @@ def seed_standard_grants_config() -> list:
         })
 
     return grants
+
+
+def seed_standard_permissions_config() -> list:
+    """Generate permission records for seeding"""
+    permissions = []
+    
+    # Map the canonical permissions to specific Role IDs
+    for layer, level, p_type, privilege, obj in STANDARD_PERMISSIONS:
+        # Determine Role ID Based on Layer and Level
+        prefix = 'DB_' if layer == 'DATABASE' else 'SCH_'
+        role_id = f"{prefix}{level}"
+        
+        permissions.append({
+            'ROLE_ID': role_id,
+            'PRIVILEGE': privilege,
+            'CHILD_OBJECT_TYPE': obj,
+            'PRIVILEGE_TYPE': p_type
+        })
+        
+    return permissions
 
 
 def get_role_description(role_level: str, layer: str) -> str:

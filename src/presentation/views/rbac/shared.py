@@ -3,9 +3,7 @@
 from typing import Dict
 import streamlit as st
 from src.domain.rbac.hierarchy_visualization import HierarchyNode
-
-# Protected roles that can never be altered
-PROTECTED_ROLES: set[str] = {"ACCOUNTADMIN", "SECURITYADMIN", "USERADMIN", "SYSADMIN", "PUBLIC"}
+from src.domain.rbac.models import PROTECTED_ROLES
 
 # Role suffix rules
 ROLE_SUFFIXES: Dict[str, str] = {

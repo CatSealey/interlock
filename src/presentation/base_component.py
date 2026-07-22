@@ -91,7 +91,7 @@ class BaseDialog(BaseComponent):
 
 class ContainerProtocol(Protocol):
     """Protocol for container objects that can hold components"""
-    pass
+    def get(self, key: str) -> Any: ...
 
 
 class StreamlitComponent(ABC):

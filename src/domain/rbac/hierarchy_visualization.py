@@ -245,6 +245,62 @@ class HierarchyVisualizationService:
             print(f"❌ Error getting role family: {str(e)}")
             return None
 
+    def get_role_lineage(self, role_name: str) -> Set[str]:
+        """Get full lineage (ancestors + descendants) for a role"""
+        lineage = {role_name}
+        family = self.get_role_family(role_name)
+        if family:
+            lineage.update(a["name"] for a in family.get("ancestors", []))
+            lineage.update(family.get("all_descendants", []))
+        return lineage
+
+    def filter_tree_by_lineage(self, nodes: List[HierarchyNode], lineage: Set[str]) -> List[HierarchyNode]:
+        """Recursive filter to keep only lineage nodes in the display tree"""
+        filtered = []
+        for node in nodes:
+            if node.role_name in lineage:
+                # Clone node but with filtered children
+                new_node = HierarchyNode(
+                    role_name=node.role_name,
+                    role_scope=node.role_scope,
+                    description=node.description,
+                    owner=node.owner,
+                    depth=node.depth,
+                    is_root=node.is_root
+                )
+                new_node.children = self.filter_tree_by_lineage(node.children, lineage)
+                filtered.append(new_node)
+            else:
+                # Check if any descendants are in lineage
+                children_lineage = self.filter_tree_by_lineage(node.children, lineage)
+                if children_lineage:
+                    new_node = HierarchyNode(
+                        role_name=node.role_name,
+                        role_scope=node.role_scope,
+                        description=node.description,
+                        owner=node.owner,
+                        depth=node.depth,
+                        is_root=node.is_root
+                    )
+                    new_node.children = children_lineage
+                    filtered.append(new_node)
+        return filtered
+
+    def find_roles_by_object_access(self, object_path: str, roles: List[RoleDefinitionDTO]) -> Set[str]:
+        """Heuristic search for roles that might have access to an object based on name/scope"""
+        if not object_path:
+            return set()
+            
+        parts = object_path.upper().split('.')
+        highlight_set = set()
+        
+        for role in roles:
+            # Simple heuristic: if role name contains parts of the object path
+            if any(p in role.role_name.upper() for p in parts if len(p) > 2):
+                highlight_set.add(role.role_name)
+        
+        return highlight_set
+
     def get_hierarchy_stats(self) -> Dict[str, Any]:
         """Get statistics about the role hierarchy"""
         try:
@@ -377,31 +433,8 @@ class HierarchyVisualizationService:
             print(f"❌ Error searching hierarchy: {str(e)}")
             return []
 
-    def get_role_lineage(self, role_name: str) -> Set[str]:
-        """Get all ancestors and descendants for a role to isolate it in the view"""
-        try:
-            lineage = {role_name}
-            
-            # Add Ancestors
-            all_roles = self.role_repo.find_all()
-            roles_map = {r.role_name: r for r in all_roles}
-            
-            current = roles_map.get(role_name)
-            while current and current.parent_role_name:
-                lineage.add(current.parent_role_name)
-                current = roles_map.get(current.parent_role_name)
-            
-            # Add Descendants
-            family = self.get_role_family(role_name)
-            if family and family.get("all_descendants"):
-                lineage.update(family["all_descendants"])
-                
-            return lineage
-        except Exception as e:
-            print(f"❌ Error getting lineage: {str(e)}")
-            return {role_name}
-
     def _get_match_type(self, role: RoleDefinitionDTO, search_term: str) -> str:
+
         """Determine what part of the role matched the search"""
         if search_term in role.role_name.lower():
             return "name"

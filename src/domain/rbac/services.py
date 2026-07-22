@@ -30,6 +30,18 @@ class RBACService:
     # ROLE MANAGEMENT
     # ============================================================================
 
+    def generate_role_name(self, prefix: str, suffix: str) -> str:
+        """
+        Produce a standard role name based on the naming policy.
+        Example: Produce 'ANALYTICS__READ' from ('ANALYTICS', 'READ')
+        """
+        prefix_clean = prefix.upper().strip()
+        suffix_clean = suffix.strip()
+        if suffix_clean.startswith("_"):
+            suffix_clean = suffix_clean[1:]
+        
+        return f"{prefix_clean}__{suffix_clean}"
+
     def create_role(self, role_def: RoleDefinitionDTO) -> Result[RoleDefinitionDTO]:
         """
         Create new role with validation.
