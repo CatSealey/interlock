@@ -1,7 +1,23 @@
 """Page and tab visibility settings management"""
 
 import streamlit as st
-from typing import Dict, List, Set
+from typing import Dict, List, Set, Optional
+
+
+# Cache key for settings service
+SETTINGS_SERVICE_CACHE_KEY = "_settings_service_cache"
+
+
+def _get_settings_service():
+    """Get settings service from cache or create new one"""
+    if SETTINGS_SERVICE_CACHE_KEY not in st.session_state:
+        try:
+            from src.application.container import get_application_container
+            container = get_application_container()
+            st.session_state[SETTINGS_SERVICE_CACHE_KEY] = container.get('settings_service')
+        except Exception:
+            st.session_state[SETTINGS_SERVICE_CACHE_KEY] = None
+    return st.session_state.get(SETTINGS_SERVICE_CACHE_KEY)
 
 
 # Default page configurations
@@ -166,63 +182,34 @@ def initialize_visibility_settings() -> None:
 
 def get_page_visibility(page_id: str) -> bool:
     """Check if a page is visible (from database via settings service)"""
-    try:
-        from src.application.container import get_application_container
-        container = get_application_container()
-        settings_service = container.get('settings_service')
+    settings_service = _get_settings_service()
+    if settings_service:
         return settings_service.get_page_visibility(page_id)
-    except Exception:
-        # Fallback to session state if service unavailable
-        initialize_visibility_settings()
-        return st.session_state.page_visibility.get(page_id, {}).get("visible", True)
+    # Fallback to True if service unavailable
+    return True
 
 
 def set_page_visibility(page_id: str, visible: bool) -> None:
     """Set page visibility (updates database via settings service)"""
-    try:
-        from src.application.container import get_application_container
-        container = get_application_container()
-        settings_service = container.get('settings_service')
+    settings_service = _get_settings_service()
+    if settings_service:
         settings_service.set_page_visibility(page_id, visible)
-    except Exception:
-        # Fallback to session state if service unavailable
-        initialize_visibility_settings()
-        if page_id not in st.session_state.page_visibility:
-            st.session_state.page_visibility[page_id] = {"visible": visible, "tabs": {}}
-        st.session_state.page_visibility[page_id]["visible"] = visible
 
 
 def get_tab_visibility(page_id: str, tab_name: str) -> bool:
     """Check if a tab is visible (from database via settings service)"""
-    try:
-        from src.application.container import get_application_container
-        container = get_application_container()
-        settings_service = container.get('settings_service')
+    settings_service = _get_settings_service()
+    if settings_service:
         return settings_service.get_tab_visibility(page_id, tab_name)
-    except Exception:
-        # Fallback to session state if service unavailable
-        initialize_visibility_settings()
-        tabs = st.session_state.page_visibility.get(page_id, {}).get("tabs", {})
-        return tabs.get(tab_name, True)
+    # Fallback to True if service unavailable
+    return True
 
 
 def set_tab_visibility(page_id: str, tab_name: str, visible: bool) -> None:
     """Set tab visibility (updates database via settings service)"""
-    try:
-        from src.application.container import get_application_container
-        container = get_application_container()
-        settings_service = container.get('settings_service')
+    settings_service = _get_settings_service()
+    if settings_service:
         settings_service.set_tab_visibility(page_id, tab_name, visible)
-    except Exception:
-        # Fallback to session state if service unavailable
-        initialize_visibility_settings()
-        if page_id not in st.session_state.page_visibility:
-            st.session_state.page_visibility[page_id] = {"visible": True, "tabs": {}}
-
-        if "tabs" not in st.session_state.page_visibility[page_id]:
-            st.session_state.page_visibility[page_id]["tabs"] = {}
-
-        st.session_state.page_visibility[page_id]["tabs"][tab_name] = visible
 
 
 def get_visible_tabs(page_id: str, all_tabs: List[str]) -> List[str]:

@@ -15,7 +15,7 @@ import logging
 logging.getLogger("watchdog").setLevel(logging.ERROR)
 
 import glob
-from typing import Any, List
+from typing import Any, Dict, List
 
 import streamlit as st
 
@@ -90,27 +90,35 @@ def get_page_number(filepath: str) -> int:
 
 page_files.sort(key=get_page_number)
 
-# Get settings service to check page visibility
+# Get all visibility settings once (single DB query) for performance
+all_page_settings: Dict[str, bool] = {}
 try:
-    settings_service = container.get('settings_service')
+    if 'app_settings_service' not in st.session_state:
+        st.session_state.app_settings_service = container.get('settings_service')
+    settings_service = st.session_state.app_settings_service
+
+    if settings_service:
+        # Load all settings at once instead of per-page queries
+        all_settings = settings_service.get_all_settings()
+        for page_id, settings in all_settings.items():
+            all_page_settings[page_id] = settings.get('visible', True)
 except Exception:
-    settings_service = None
+    # Default to showing all pages if error
+    for filepath in page_files:
+        filename = os.path.basename(filepath)
+        page_id = filename.replace(".py", "")
+        all_page_settings[page_id] = True
 
 pages_list: List[Any] = []
 for filepath in page_files:
     filename: str = os.path.basename(filepath)
     clean_title: str = filename.replace(".py", "").split("_", 1)[-1].replace("_", " ")
 
-    # Get page ID from filename (e.g., "1_RBAC_Orchestration.py" -> "1_RBAC_Orchestration")
+    # Get page ID from filename
     page_id: str = filename.replace(".py", "")
 
-    # Check if page is visible in settings
-    page_visible: bool = True
-    if settings_service:
-        try:
-            page_visible = settings_service.get_page_visibility(page_id)
-        except Exception:
-            page_visible = True  # Default to visible if check fails
+    # Check if page is visible using pre-loaded settings
+    page_visible: bool = all_page_settings.get(page_id, True)
 
     # Only add page to navigation if visible
     if page_visible:

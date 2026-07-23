@@ -228,3 +228,65 @@ class SettingsRepository:
         except Exception as e:
             logger.error(f"Error initializing settings table: {str(e)}", exc_info=True)
             return False
+        
+    def save_batch_settings(self, settings_payload: Dict[str, Dict]) -> bool:
+        """Save all page and tab visibility settings in 1 single Snowflake query execution."""
+        try:
+            select_subqueries = []
+
+            for page_id, config in settings_payload.items():
+                if page_id == "13_Settings":
+                    continue
+
+                safe_page_id = page_id.replace("'", "''")
+                page_setting_id = f"PAGE_{safe_page_id}"
+                page_is_active = str(config.get("visible", True)).upper()
+
+                # Add Page record
+                select_subqueries.append(
+                    f"SELECT '{page_setting_id}' AS SETTING_ID, 'PAGE' AS FEATURE_TYPE, "
+                    f"'{safe_page_id}' AS PAGE_ID, NULL AS TAB_NAME, {page_is_active} AS IS_ACTIVE"
+                )
+
+                # Add Tab records
+                tabs = config.get("tabs", {})
+                for tab_name, tab_is_active in tabs.items():
+                    safe_tab_name = tab_name.replace("'", "''")
+                    tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
+                    tab_active_str = str(tab_is_active).upper()
+
+                    select_subqueries.append(
+                        f"SELECT '{tab_setting_id}' AS SETTING_ID, 'TAB' AS FEATURE_TYPE, "
+                        f"'{safe_page_id}' AS PAGE_ID, '{safe_tab_name}' AS TAB_NAME, {tab_active_str} AS IS_ACTIVE"
+                    )
+
+            if not select_subqueries:
+                return True
+
+            # Combine all records using UNION ALL into a single CTE payload
+            staged_data = "\n            UNION ALL\n            ".join(select_subqueries)
+
+            sql = f"""
+            MERGE INTO {self.table} t
+            USING (
+                {staged_data}
+            ) s
+            ON t.SETTING_ID = s.SETTING_ID
+            WHEN MATCHED THEN UPDATE SET
+                IS_ACTIVE = s.IS_ACTIVE,
+                UPDATED_AT = CURRENT_TIMESTAMP
+            WHEN NOT MATCHED THEN INSERT
+                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
+                VALUES (s.SETTING_ID, s.FEATURE_TYPE, s.PAGE_ID, s.TAB_NAME, s.IS_ACTIVE);
+            """
+
+            cursor, error = self.client.execute(sql)
+            if error:
+                logger.error(f"Error executing batch MERGE for settings: {error}")
+                return False
+
+            return True
+
+        except Exception as e:
+            logger.error(f"Error in save_batch_settings: {str(e)}", exc_info=True)
+            return False

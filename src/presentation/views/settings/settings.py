@@ -1,10 +1,9 @@
 """Settings component for managing app configuration"""
 
 import logging
-from typing import Dict
+from typing import Dict, Any
 
 import streamlit as st
-
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 
 logger = logging.getLogger(__name__)
@@ -151,10 +150,12 @@ class SettingsComponent(StreamlitComponent):
         self.settings_service = self.container.get('settings_service')
 
     def render(self) -> None:
-        """Render the settings component"""
+        """Render the settings component inside a batch form"""
         st.caption("Select which pages and tabs to show in the app")
 
-        # Quick actions
+        cache = self.settings_service._get_cache() or {}
+
+        # Quick actions outside the form
         col1, col2 = st.columns(2)
         with col1:
             if st.button("✓ Show All", use_container_width=True, key="show_all"):
@@ -167,96 +168,79 @@ class SettingsComponent(StreamlitComponent):
 
         st.divider()
 
-        # Load all settings once for performance
-        cache = self.settings_service._get_cache()
+        # Wrap in form to prevent script reruns on every individual checkbox click
+        with st.form(key="visibility_settings_form", clear_on_submit=False):
+            form_state: Dict[str, Any] = {}
 
-        # CSS to reduce spacing
-        st.markdown("""
-        <style>
-        .stCheckbox {
-            margin-bottom: -15px;
-        }
-        </style>
-        """, unsafe_allow_html=True)
-
-        # Track changes
-        changes_made = False
-
-        # Render compact list in app order (exclude Settings page itself)
-        for page_id, config in PAGES_CONFIG.items():
-            if page_id == "13_Settings":
-                continue  # Skip Settings page itself
-
-            page_label = config["label"]
-            page_visible = cache.get(page_id, {}).get("visible", True)
-            tabs = config.get("tabs", [])
-
-            # Page checkbox - use session state for temp changes
-            col_checkbox, col_label = st.columns([0.08, 9.92])
-            with col_checkbox:
-                new_page_visible = st.checkbox(
-                    "P",
-                    value=page_visible,
-                    key=f"page_{page_id}",
-                    label_visibility="collapsed",
-                )
-                if new_page_visible != page_visible:
-                    changes_made = True
-
-            with col_label:
-                st.write(page_label)
-
-            # Render tabs indented under page
-            if tabs:
-                for tab_name in tabs:
-                    tab_visible = cache.get(page_id, {}).get("tabs", {}).get(tab_name, True)
-
-                    col_indent, col_checkbox, col_label = st.columns([0.5, 0.08, 9.42])
-                    with col_indent:
-                        pass  # Indentation
-
-                    with col_checkbox:
-                        new_tab_visible = st.checkbox(
-                            "T",
-                            value=tab_visible,
-                            key=f"tab_{page_id}_{tab_name}",
-                            label_visibility="collapsed",
-                        )
-                        if new_tab_visible != tab_visible:
-                            changes_made = True
-
-                    with col_label:
-                        st.caption(tab_name)
-
-        st.divider()
-
-        # Save button
-        if st.button("💾 Save Settings", use_container_width=True, key="save_settings"):
-            self._save_changes()
-            st.rerun()
-
-    def _save_changes(self) -> None:
-        """Save all visibility changes to the database"""
-        try:
-            # Iterate through all pages and save their current state
             for page_id, config in PAGES_CONFIG.items():
                 if page_id == "13_Settings":
                     continue
 
-                # Save page visibility
-                page_visible = st.session_state.get(f"page_{page_id}", True)
-                self.settings_service.repository.set_page_visibility(page_id, page_visible)
-
-                # Save tab visibility
+                page_label = config["label"]
+                page_visible = cache.get(page_id, {}).get("visible", True)
                 tabs = config.get("tabs", [])
-                for tab_name in tabs:
-                    tab_visible = st.session_state.get(f"tab_{page_id}_{tab_name}", True)
-                    self.settings_service.repository.set_tab_visibility(page_id, tab_name, tab_visible)
 
-            # Invalidate cache so fresh data loads
+                col_checkbox, col_label = st.columns([0.08, 9.92])
+                with col_checkbox:
+                    page_val = st.checkbox(
+                        "P",
+                        value=page_visible,
+                        key=f"form_page_{page_id}",
+                        label_visibility="collapsed"
+                    )
+                with col_label:
+                    st.write(page_label)
+
+                tabs_state = {}
+                if tabs:
+                    for tab_name in tabs:
+                        tab_visible = cache.get(page_id, {}).get("tabs", {}).get(tab_name, True)
+
+                        col_indent, col_checkbox, col_label = st.columns([0.5, 0.08, 9.42])
+                        with col_checkbox:
+                            tab_val = st.checkbox(
+                                "T",
+                                value=tab_visible,
+                                key=f"form_tab_{page_id}_{tab_name}",
+                                label_visibility="collapsed"
+                            )
+                        with col_label:
+                            st.caption(tab_name)
+                        
+                        tabs_state[tab_name] = tab_val
+
+                form_state[page_id] = {
+                    "visible": page_val,
+                    "tabs": tabs_state
+                }
+
+            st.divider()
+
+            submitted = st.form_submit_button("💾 Save Settings", use_container_width=True)
+            if submitted:
+                self.settings_service.save_batch_settings(form_state)
+                st.success("✅ Settings saved successfully!")
+                st.rerun()
+
+    def _save_changes_batch(self, updated_settings: Dict[str, Any]) -> None:
+        """Batch save settings to DB in a single execution step"""
+        try:
+            # Pass the aggregated data structure to a batch update method
+            if hasattr(self.settings_service, 'save_batch_settings'):
+                self.settings_service.save_batch_settings(updated_settings)
+            else:
+                # Fallback repository bulk loop if batch service method not present yet
+                self.settings_service.repository.save_batch(updated_settings)
+
+            # Clear cache cleanly
             self.settings_service._invalidate_cache()
 
-            st.success("✅ Settings saved! Refresh the app to see changes.")
+            if "_settings_service_cache" in st.session_state:
+                del st.session_state["_settings_service_cache"]
+            if "app_settings_service" in st.session_state:
+                del st.session_state["app_settings_service"]
+
+            st.success("✅ Settings saved successfully!")
         except Exception as e:
             logger.error(f"Error saving settings: {str(e)}")
             st.error(f"❌ Error saving settings: {str(e)}")
