@@ -34,9 +34,11 @@ from src.domain.migration.services import MigrationService
 from src.domain.migration.validators import MigrationValidator
 from src.domain.audit.services import AuditService
 from src.domain.notifications.services import NotificationService
+from src.domain.settings.services import SettingsService
 from src.infrastructure.snowflake_gateway.setup_service import SetupService
 from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
 from src.infrastructure.governance_repository import GovernanceRepositoryImpl
+from src.infrastructure.settings_repository import SettingsRepository
 from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
 from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
 from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
@@ -186,6 +188,9 @@ class ApplicationContainer:
         def create_governance_repo() -> GovernanceRepositoryImpl:
             return GovernanceRepositoryImpl(self.get('snowflake_client'))
 
+        def create_settings_repo() -> SettingsRepository:
+            return SettingsRepository(self.get('snowflake_client'))
+
         self.register('role_repository', create_role_repo, singleton=True)
         self.register('binding_repository', create_binding_repo, singleton=True)
         self.register('rls_policy_repository', create_rls_policy_repo, singleton=True)
@@ -212,6 +217,7 @@ class ApplicationContainer:
         self.register('migration_plan_repository', create_migration_plan_repo, singleton=True)
         self.register('assessment_repository', create_assessment_repo, singleton=True)
         self.register('governance_repository', create_governance_repo, singleton=True)
+        self.register('settings_repository', create_settings_repo, singleton=True)
 
         # =====================================================================
         # VALIDATORS SINGLETONS
@@ -348,6 +354,11 @@ class ApplicationContainer:
                 audit_logger=self.get('audit_logger'),
             )
 
+        def create_settings_service() -> SettingsService:
+            return SettingsService(
+                repository=self.get('settings_repository'),
+            )
+
         def create_rls_service() -> RLSService:
             return RLSService(
                 policy_repository=self.get('rls_policy_repository'),
@@ -441,6 +452,7 @@ class ApplicationContainer:
 
         self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
+        self.register('settings_service', create_settings_service, singleton=True)
         self.register('database_role_service', create_database_role_service, singleton=True)
         self.register('offboarding_service', create_offboarding_service, singleton=True)
         self.register('reconciliation_service', create_reconciliation_service, singleton=True)

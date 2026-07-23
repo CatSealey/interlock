@@ -159,6 +159,7 @@ class SetupService:
             'DB_STANDARDIZED_GRANTS',
             'DB_STANDARDIZED_AUDIT',
             'DB_ROLE_PERMISSIONS',
+            'APP_FEATURE_SETTINGS',
         ]
 
         try:
@@ -355,6 +356,54 @@ class SetupService:
             logger.error(f"Error in _seed_governance_tables: {str(e)}")
             return False
 
+    def _seed_settings_table(self) -> bool:
+        """Seed APP_FEATURE_SETTINGS with default page and tab visibility settings."""
+        try:
+            # Check if APP_FEATURE_SETTINGS is already seeded
+            try:
+                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS")
+                count = 0
+                if cursor and not err:
+                    row = cursor.fetchone()
+                    if row:
+                        count = row.get('CNT') or row.get('cnt') or 0
+            except Exception:
+                count = 0
+
+            if count == 0:
+                logger.info("Seeding APP_FEATURE_SETTINGS...")
+                # Import the actual pages config from the settings component
+                from src.presentation.views.settings.settings import PAGES_CONFIG
+
+                values = []
+                for page_id, config in PAGES_CONFIG.items():
+                    page_is_active = 'TRUE'  # All pages enabled by default
+                    values.append(f"('PAGE_{page_id}', 'PAGE', '{page_id}', NULL, {page_is_active})")
+
+                    # Add tabs for this page
+                    tabs = config.get('tabs', [])
+                    for tab_name in tabs:
+                        tab_is_active = 'TRUE'  # All tabs enabled by default
+                        # Escape single quotes in tab names
+                        escaped_tab_name = tab_name.replace("'", "''")
+                        values.append(f"('TAB_{page_id}_{escaped_tab_name}', 'TAB', '{page_id}', '{escaped_tab_name}', {tab_is_active})")
+
+                values_clause = ",".join(values)
+                _, err = self.client.execute(f"""
+                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS
+                    (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
+                    VALUES {values_clause}
+                """)
+                if err:
+                    logger.warning(f"Could not seed APP_FEATURE_SETTINGS: {err}")
+                else:
+                    logger.info(f"✅ Seeded APP_FEATURE_SETTINGS with {len(values)} records")
+
+            return True
+        except Exception as e:
+            logger.error(f"Error in _seed_settings_table: {str(e)}", exc_info=True)
+            return False
+
     def create_database_and_schema(self) -> Tuple[bool, str]:
         """Create INTERLOCK_DB and INTERLOCK_CONTROLS if they don't exist."""
         try:
@@ -508,6 +557,15 @@ class SetupService:
                     AFTER_STATE VARCHAR,
                     REASON VARCHAR
                 )""",
+                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS (
+                    SETTING_ID VARCHAR PRIMARY KEY,
+                    FEATURE_TYPE VARCHAR NOT NULL,
+                    PAGE_ID VARCHAR,
+                    TAB_NAME VARCHAR,
+                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
+                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )""",
             ]
 
             created_count = 0
@@ -522,6 +580,9 @@ class SetupService:
 
             # Seed governance privilege and hierarchy tables if empty
             self._seed_governance_tables()
+
+            # Seed settings table with default page/tab visibility
+            self._seed_settings_table()
 
             if errors:
                 logger.warning(f"Some table creation errors: {errors}")

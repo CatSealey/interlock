@@ -90,11 +90,31 @@ def get_page_number(filepath: str) -> int:
 
 page_files.sort(key=get_page_number)
 
+# Get settings service to check page visibility
+try:
+    settings_service = container.get('settings_service')
+except Exception:
+    settings_service = None
+
 pages_list: List[Any] = []
 for filepath in page_files:
     filename: str = os.path.basename(filepath)
     clean_title: str = filename.replace(".py", "").split("_", 1)[-1].replace("_", " ")
-    pages_list.append(st.Page(filepath, title=clean_title))
+
+    # Get page ID from filename (e.g., "1_RBAC_Orchestration.py" -> "1_RBAC_Orchestration")
+    page_id: str = filename.replace(".py", "")
+
+    # Check if page is visible in settings
+    page_visible: bool = True
+    if settings_service:
+        try:
+            page_visible = settings_service.get_page_visibility(page_id)
+        except Exception:
+            page_visible = True  # Default to visible if check fails
+
+    # Only add page to navigation if visible
+    if page_visible:
+        pages_list.append(st.Page(filepath, title=clean_title))
 
 pg = st.navigation(pages_list)
 

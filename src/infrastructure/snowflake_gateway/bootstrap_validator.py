@@ -27,6 +27,7 @@ class BootstrapValidator:
         "USER_PROFILES": ["USER_ID", "EMAIL", "USER_TYPE", "STATUS"],
         "CREDENTIALS_VAULT": ["CREDENTIAL_ID", "CREDENTIAL_TYPE", "ENCRYPTED_VALUE"],
         "MONITORING_CONFIGURATION": ["CONFIG_ID", "SETTING_KEY", "SETTING_VALUE"],
+        "APP_FEATURE_SETTINGS": ["SETTING_ID", "FEATURE_TYPE", "IS_ACTIVE"],
     }
 
     def __init__(self, connection):
