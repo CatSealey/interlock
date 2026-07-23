@@ -1,21 +1,22 @@
 """Settings Repository - Persistence for app feature visibility settings"""
 
 import logging
-from typing import Optional, Dict, List
+from typing import Dict, Optional
+
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 
 
 class SettingsRepository:
-    """Repository for managing APP_FEATURE_SETTINGS control table"""
+    """Repository for managing APP_FEATURE_SETTINGS control table in Snowflake."""
 
     def __init__(self, client: SnowflakeClient) -> None:
         self.client = client
         self.table = "INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS"
 
     def get_page_visibility(self, page_id: str) -> bool:
-        """Get visibility status for a page"""
+        """Get visibility status for a specific page."""
         try:
             sql = f"""
             SELECT IS_ACTIVE FROM {self.table}
@@ -30,14 +31,14 @@ class SettingsRepository:
             if cursor:
                 rows = cursor.fetchall()
                 if rows:
-                    return bool(rows[0].get('IS_ACTIVE', True))
+                    return bool(rows[0].get("IS_ACTIVE", True))
             return True
         except Exception as e:
             logger.error(f"Error getting page visibility for {page_id}: {str(e)}")
             return True
 
     def set_page_visibility(self, page_id: str, is_active: bool) -> bool:
-        """Set visibility status for a page"""
+        """Set visibility status for a page using MERGE INTO."""
         try:
             setting_id = f"PAGE_{page_id}"
             sql = f"""
@@ -67,13 +68,11 @@ class SettingsRepository:
             return False
 
     def get_tab_visibility(self, page_id: str, tab_name: str) -> bool:
-        """Get visibility status for a tab (if page is inactive, tab is also inactive)"""
+        """Get visibility status for a tab (if parent page is inactive, tab evaluates to inactive)."""
         try:
-            # First check if page is active
             if not self.get_page_visibility(page_id):
                 return False
 
-            # Then check tab visibility
             sql = f"""
             SELECT IS_ACTIVE FROM {self.table}
             WHERE FEATURE_TYPE = 'TAB' AND PAGE_ID = '{page_id}' AND TAB_NAME = '{tab_name}'
@@ -87,14 +86,14 @@ class SettingsRepository:
             if cursor:
                 rows = cursor.fetchall()
                 if rows:
-                    return bool(rows[0].get('IS_ACTIVE', True))
+                    return bool(rows[0].get("IS_ACTIVE", True))
             return True
         except Exception as e:
             logger.error(f"Error getting tab visibility for {page_id}/{tab_name}: {str(e)}")
             return True
 
     def set_tab_visibility(self, page_id: str, tab_name: str, is_active: bool) -> bool:
-        """Set visibility status for a tab"""
+        """Set visibility status for a single tab."""
         try:
             setting_id = f"TAB_{page_id}_{tab_name}"
             sql = f"""
@@ -124,7 +123,7 @@ class SettingsRepository:
             return False
 
     def get_all_settings(self) -> Dict[str, Dict]:
-        """Get all page and tab visibility settings from database"""
+        """Get all page and tab visibility settings from Snowflake as a dictionary."""
         try:
             sql = f"""
             SELECT FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE
@@ -140,17 +139,17 @@ class SettingsRepository:
             if cursor:
                 rows = cursor.fetchall()
                 for row in rows:
-                    feature_type = row.get('FEATURE_TYPE')
-                    page_id = row.get('PAGE_ID')
-                    tab_name = row.get('TAB_NAME')
-                    is_active = bool(row.get('IS_ACTIVE', True))
+                    feature_type = row.get("FEATURE_TYPE")
+                    page_id = row.get("PAGE_ID")
+                    tab_name = row.get("TAB_NAME")
+                    is_active = bool(row.get("IS_ACTIVE", True))
 
-                    if feature_type == 'PAGE':
+                    if feature_type == "PAGE":
                         if page_id not in settings:
                             settings[page_id] = {"visible": is_active, "tabs": {}}
                         else:
                             settings[page_id]["visible"] = is_active
-                    elif feature_type == 'TAB' and page_id:
+                    elif feature_type == "TAB" and page_id:
                         if page_id not in settings:
                             settings[page_id] = {"visible": True, "tabs": {}}
                         settings[page_id]["tabs"][tab_name] = is_active
@@ -161,7 +160,7 @@ class SettingsRepository:
             return {}
 
     def reset_all_settings(self) -> bool:
-        """Reset all settings to defaults (delete all records)"""
+        """Reset all custom settings by truncating/deleting the control table."""
         try:
             sql = f"DELETE FROM {self.table}"
             cursor, error = self.client.execute(sql)
@@ -173,64 +172,8 @@ class SettingsRepository:
             logger.error(f"Error resetting settings: {str(e)}")
             return False
 
-    def initialize_settings_table(self) -> bool:
-        """Seed APP_FEATURE_SETTINGS with default page and tab visibility settings"""
-        try:
-            # Check if table has any data
-            cursor, error = self.client.execute(f"SELECT COUNT(*) as CNT FROM {self.table}")
-            count: int = 0
-            if cursor:
-                rows = cursor.fetchall()
-                if rows:
-                    cnt_value = rows[0].get('CNT') or rows[0].get('cnt') or 0
-                    count = int(cnt_value)  # type: ignore
-
-            if count > 0:
-                logger.info("APP_FEATURE_SETTINGS already seeded")
-                return True
-
-            logger.info("Seeding APP_FEATURE_SETTINGS with default visibility settings...")
-
-            # Import default pages config
-            from src.utils.ui.visibility_settings import DEFAULT_PAGES
-
-            # Build INSERT statements for all pages and tabs
-            insert_statements = []
-            for page_id, config in DEFAULT_PAGES.items():
-                page_visible = config.get('visible', True)
-                page_insert = f"""
-                INSERT INTO {self.table}
-                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                VALUES ('PAGE_{page_id}', 'PAGE', '{page_id}', NULL, {str(page_visible).upper()})
-                """
-                insert_statements.append(page_insert)
-
-                # Insert tabs for this page
-                tabs = config.get('tabs', {})
-                for tab_name, tab_visible in tabs.items():
-                    tab_insert = f"""
-                    INSERT INTO {self.table}
-                    (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                    VALUES ('TAB_{page_id}_{tab_name}', 'TAB', '{page_id}', '{tab_name}', {str(tab_visible).upper()})
-                    """
-                    insert_statements.append(tab_insert)
-
-            # Execute all inserts
-            for insert_sql in insert_statements:
-                cursor, error = self.client.execute(insert_sql)
-                if error:
-                    logger.error(f"Error seeding settings: {error}")
-                    return False
-
-            logger.info(f"✅ Seeded APP_FEATURE_SETTINGS with {len(insert_statements)} records")
-            return True
-
-        except Exception as e:
-            logger.error(f"Error initializing settings table: {str(e)}", exc_info=True)
-            return False
-        
     def save_batch_settings(self, settings_payload: Dict[str, Dict]) -> bool:
-        """Save all page and tab visibility settings in 1 single Snowflake query execution."""
+        """Save all page and tab visibility settings in 1 single Snowflake MERGE query."""
         try:
             select_subqueries = []
 
@@ -263,7 +206,6 @@ class SettingsRepository:
             if not select_subqueries:
                 return True
 
-            # Combine all records using UNION ALL into a single CTE payload
             staged_data = "\n            UNION ALL\n            ".join(select_subqueries)
 
             sql = f"""
@@ -290,19 +232,11 @@ class SettingsRepository:
         except Exception as e:
             logger.error(f"Error in save_batch_settings: {str(e)}", exc_info=True)
             return False
-    
+
     def sync_and_initialize_settings(self, pages_config: Dict[str, Dict]) -> bool:
-        """Syncs dynamically discovered pages and tabs into Snowflake APP_FEATURE_SETTINGS table.
+        """Sync dynamically discovered pages and tabs into Snowflake APP_FEATURE_SETTINGS table.
 
-        Inserts missing records for newly discovered pages and tabs without overwriting
-        existing user preferences.
-
-        Args:
-            pages_config: Dictionary mapping page_id to page metadata
-                          e.g., {"1_RBAC_Orchestration": {"label": "...", "tabs": [...]}}
-
-        Returns:
-            bool: True if sync succeeded or nothing to update, False otherwise.
+        Inserts missing records for newly discovered pages/tabs without overwriting existing user preferences.
         """
         try:
             select_subqueries = []
@@ -331,10 +265,8 @@ class SettingsRepository:
             if not select_subqueries:
                 return True
 
-            # Combine records into CTE staging query
             staged_data = "\n            UNION ALL\n            ".join(select_subqueries)
 
-            # Execution statement using WHEN NOT MATCHED (preserves existing IS_ACTIVE values)
             sql = f"""
             MERGE INTO {self.table} t
             USING (
@@ -357,3 +289,4 @@ class SettingsRepository:
         except Exception as e:
             logger.error(f"Error in sync_and_initialize_settings: {str(e)}", exc_info=True)
             return False
+        

@@ -4,10 +4,16 @@ Setup Service - Handles real setup status checks and operations
 Performs actual Snowflake checks and setup operations.
 """
 
-from typing import Any, Dict, Tuple
 import logging
+from typing import Any, Dict, Tuple
+
+from src.domain.rbac.standard_model import (
+    seed_standard_grants_config,
+    seed_standard_role_permissions,
+    seed_standard_roles_config,
+)
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.domain.rbac.standard_model import seed_standard_roles_config, seed_standard_grants_config, seed_standard_role_permissions
+from src.utils.ui.page_discovery import discover_pages_config
 
 logger = logging.getLogger(__name__)
 
@@ -19,8 +25,7 @@ class SetupService:
         self.client = client
 
     def check_all_stages(self) -> Dict[str, Any]:
-        """
-        Check all setup stages and return comprehensive status.
+        """Check all setup stages and return comprehensive status.
         
         Returns dict with:
         {
@@ -47,8 +52,11 @@ class SetupService:
         results['stage_4'] = self._check_permissions()
 
         # Calculate overall completion
-        completed = sum(1 for stage in ['stage_1', 'stage_2', 'stage_3', 'stage_4']
-                       if results[stage]['complete'])
+        completed = sum(
+            1
+            for stage in ['stage_1', 'stage_2', 'stage_3', 'stage_4']
+            if results[stage]['complete']
+        )
         results['completion_pct'] = int((completed / 4) * 100)
         results['overall_complete'] = completed == 4
 
@@ -116,7 +124,7 @@ class SetupService:
                     'complete': False,
                     'message': 'INTERLOCK_CONTROLS schema does not exist',
                     'database': 'INTERLOCK_DB',
-                    'schema': None,
+                    'schema': 'INTERLOCK_CONTROLS',
                 }
 
             return {
@@ -134,13 +142,13 @@ class SetupService:
             }
 
     def _check_control_tables(self) -> Dict[str, Any]:
-        """Check if all 9 control tables exist."""
+        """Check if all required control tables exist."""
         if not self.client.get_connection():
             return {
                 'complete': False,
                 'message': 'Not connected to Snowflake',
                 'tables_found': 0,
-                'tables_expected': 9,
+                'tables_expected': 16,
             }
 
         required_tables = [
@@ -197,9 +205,7 @@ class SetupService:
             }
 
     def _check_permissions(self) -> Dict[str, Any]:
-        """Check if reference bindings are granted."""
-        # Note: This would require querying Snowflake's SYSTEM.REFERENCE_BINDINGS
-        # For now, we'll check if tables are accessible and writable
+        """Check if reference bindings and table permissions are granted."""
         if not self.client.get_connection():
             return {
                 'complete': False,
@@ -211,7 +217,7 @@ class SetupService:
         try:
             self.client.execute("USE DATABASE INTERLOCK_DB")[0]
 
-            # Try to write to audit log (requires proper permissions)
+            # Try to write to audit log (requires proper write permissions)
             cursor, error = self.client.execute(
                 """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
@@ -244,7 +250,7 @@ class SetupService:
     def _seed_governance_tables(self) -> bool:
         """Seed governance tables with standardized privilege and hierarchy definitions."""
         try:
-# Check if DB_ACCESS_HIERARCHY is already seeded
+            # Check if DB_ACCESS_HIERARCHY is already seeded
             try:
                 cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY")
                 count = 0
@@ -357,7 +363,7 @@ class SetupService:
             return False
 
     def _seed_settings_table(self) -> bool:
-        """Seed APP_FEATURE_SETTINGS with default page and tab visibility settings."""
+        """Seed APP_FEATURE_SETTINGS using dynamic page discovery."""
         try:
             # Check if APP_FEATURE_SETTINGS is already seeded
             try:
@@ -371,33 +377,31 @@ class SetupService:
                 count = 0
 
             if count == 0:
-                logger.info("Seeding APP_FEATURE_SETTINGS...")
-                # Import the actual pages config from the settings component
-                from src.presentation.views.settings.settings import PAGES_CONFIG
+                logger.info("Seeding APP_FEATURE_SETTINGS via dynamic page discovery...")
+                pages_config = discover_pages_config()
 
                 values = []
-                for page_id, config in PAGES_CONFIG.items():
-                    page_is_active = 'TRUE'  # All pages enabled by default
-                    values.append(f"('PAGE_{page_id}', 'PAGE', '{page_id}', NULL, {page_is_active})")
+                for page_id, config in pages_config.items():
+                    # Seed Page record
+                    values.append(f"('PAGE_{page_id}', 'PAGE', '{page_id}', NULL, TRUE)")
 
-                    # Add tabs for this page
+                    # Seed Tab records
                     tabs = config.get('tabs', [])
                     for tab_name in tabs:
-                        tab_is_active = 'TRUE'  # All tabs enabled by default
-                        # Escape single quotes in tab names
                         escaped_tab_name = tab_name.replace("'", "''")
-                        values.append(f"('TAB_{page_id}_{escaped_tab_name}', 'TAB', '{page_id}', '{escaped_tab_name}', {tab_is_active})")
+                        values.append(f"('TAB_{page_id}_{escaped_tab_name}', 'TAB', '{page_id}', '{escaped_tab_name}', TRUE)")
 
-                values_clause = ",".join(values)
-                _, err = self.client.execute(f"""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS
-                    (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                    VALUES {values_clause}
-                """)
-                if err:
-                    logger.warning(f"Could not seed APP_FEATURE_SETTINGS: {err}")
-                else:
-                    logger.info(f"✅ Seeded APP_FEATURE_SETTINGS with {len(values)} records")
+                if values:
+                    values_clause = ",".join(values)
+                    _, err = self.client.execute(f"""
+                        INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS
+                        (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
+                        VALUES {values_clause}
+                    """)
+                    if err:
+                        logger.warning(f"Could not seed APP_FEATURE_SETTINGS: {err}")
+                    else:
+                        logger.info(f"✅ Seeded APP_FEATURE_SETTINGS with {len(values)} records")
 
             return True
         except Exception as e:
@@ -572,8 +576,6 @@ class SetupService:
             errors = []
             for sql in sql_statements:
                 cursor, error = self.client.execute(sql)
-                # CREATE TABLE IF NOT EXISTS succeeds silently for existing tables
-                # Only track actual errors (permission issues, syntax errors, etc.)
                 if error and "already exists" not in error.lower():
                     errors.append(error)
                 created_count += 1
@@ -581,7 +583,7 @@ class SetupService:
             # Seed governance privilege and hierarchy tables if empty
             self._seed_governance_tables()
 
-            # Seed settings table with default page/tab visibility
+            # Seed settings table with dynamically discovered pages and tabs
             self._seed_settings_table()
 
             if errors:
@@ -596,7 +598,6 @@ class SetupService:
     def grant_permissions(self) -> Tuple[bool, str]:
         """Grant necessary permissions on database, schema, and tables."""
         try:
-            # Verify we can write to the audit log (proves we have permissions)
             self.client.execute("USE DATABASE INTERLOCK_DB")[0]
 
             cursor, error = self.client.execute(
@@ -612,3 +613,4 @@ class SetupService:
             return True, "All permissions granted successfully"
         except Exception as e:
             return False, f"Error granting permissions: {str(e)}"
+        

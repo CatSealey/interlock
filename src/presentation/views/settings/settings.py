@@ -5,141 +5,9 @@ from typing import Dict, Any
 
 import streamlit as st
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.utils.ui.page_discovery import discover_pages_config
 
 logger = logging.getLogger(__name__)
-
-# Page configurations with actual tabs as they appear in the app
-PAGES_CONFIG = {
-    "1_RBAC_Orchestration": {
-        "label": "🔐 RBAC Orchestration",
-        "tabs": [
-            "🌳 Account Roles",
-            "📦 Quick Start Templates",
-            "🗄️ Database Roles",
-            "🚀 Lifecycle Provisioning",
-            "🔧 Role Mutation Studio",
-            "📊 Reconciliation & Drift",
-            "⚙️ Auto-Revoke & Guardrails",
-        ]
-    },
-    "2_RLS_and_CLS_Planner": {
-        "label": "📊 RLS & CLS Planner",
-        "tabs": [
-            "📋 Policy Builder",
-            "🏷️ Column Tagging",
-            "🔀 Role-to-Filter Mapping",
-            "🧪 Dry-Run Testing",
-        ]
-    },
-    "3_SoD_Workspace": {
-        "label": "🚫 SoD Workspace",
-        "tabs": [
-            "⚠️ Conflict Rules",
-            "🔍 Conflict Detection",
-            "✋ Exception Management",
-            "📊 Monitoring",
-        ]
-    },
-    "4_Health_Checks": {
-        "label": "🏥 Health Checks",
-        "tabs": [
-            "👻 Dormancy Sweeper",
-            "👑 Privilege Footprint",
-            "🎁 Future Grants",
-            "🌐 Network Perimeter",
-            "📈 Dashboard",
-        ]
-    },
-    "5_User_Management": {
-        "label": "👤 User Management",
-        "tabs": [
-            "✨ Provisioning",
-            "🚪 Offboarding",
-            "🔐 Authentication Policies",
-            "🌐 Network Policies",
-            "🔑 Credentials",
-            "🤝 Partner Access",
-        ]
-    },
-    "6_Auth_Network_Security": {
-        "label": "🔒 Auth & Network Security",
-        "tabs": [
-            "🌐 Network Policies",
-            "🔐 Authentication",
-            "✅ Compliance",
-            "📋 Audit",
-        ]
-    },
-    "7_Monitoring": {
-        "label": "📈 Monitoring",
-        "tabs": [
-            "📊 RBAC Drift",
-            "⏱️ Task Monitoring",
-            "🚨 Alert Monitoring",
-            "📥 Data Ingestion",
-            "📖 Access History",
-            "🔑 Login History",
-            "🔔 Notifications",
-            "⚙️ Configuration",
-            "📊 Dashboard",
-        ]
-    },
-    "8_Integrations": {
-        "label": "🔌 Integrations",
-        "tabs": [
-            "🔔 Notifications",
-            "🛠️ Data Tools",
-            "👥 Identity Providers",
-            "🪝 Custom Webhooks",
-            "🔐 Credentials",
-            "🧪 Testing",
-            "⚙️ Configuration",
-        ]
-    },
-    "9_Data_Governance": {
-        "label": "📊 Data Governance",
-        "tabs": [
-            "📚 Asset Catalog",
-            "🔗 Lineage",
-            "🏷️ Sensitivity Assessment",
-            "📈 Quality Metrics",
-        ]
-    },
-    "10_Migration_Studio": {
-        "label": "🔄 Migration Studio",
-        "tabs": [
-            "📋 Assessment",
-            "📥 Import & Normalize",
-            "🧪 Plan & Dry-Run",
-            "🚀 Staged Execution",
-            "🧹 Cleanup",
-            "✅ Post-Migration",
-        ]
-    },
-    "11_Governance_Templates": {
-        "label": "📚 Governance Templates",
-        "tabs": [
-            "📚 Template Library",
-            "🏗️ Sector Guidance",
-            "👁️ Access Review",
-            "📖 Role Register",
-            "📝 Change Requests",
-            "✅ Approvals",
-            "📄 Compliance Docs",
-            "💡 Best Practices",
-            "🎓 Training",
-        ]
-    },
-    "12_Knowledge_Base": {
-        "label": "📖 Knowledge Base",
-        "tabs": [
-            "📚 Browse Documentation",
-            "🔍 Search",
-            "🎓 Training",
-            "ℹ️ About",
-        ]
-    },
-}
 
 
 class SettingsComponent(StreamlitComponent):
@@ -150,10 +18,13 @@ class SettingsComponent(StreamlitComponent):
         self.settings_service = self.container.get('settings_service')
 
     def render(self) -> None:
-        """Render the settings component inside a batch form"""
+        """Render the settings component inside a batch form using dynamically discovered pages."""
         st.caption("Select which pages and tabs to show in the app")
 
         cache = self.settings_service._get_cache() or {}
+
+        # Dynamically discover real application metadata from files instead of hardcoding
+        pages_config = discover_pages_config()
 
         # Quick actions outside the form
         col1, col2 = st.columns(2)
@@ -172,11 +43,11 @@ class SettingsComponent(StreamlitComponent):
         with st.form(key="visibility_settings_form", clear_on_submit=False):
             form_state: Dict[str, Any] = {}
 
-            for page_id, config in PAGES_CONFIG.items():
-                if page_id == "13_Settings":
+            for page_id, config in pages_config.items():
+                if page_id in ("0_Home", "13_Settings"):
                     continue
 
-                page_label = config["label"]
+                page_label = config.get("label", page_id)
                 page_visible = cache.get(page_id, {}).get("visible", True)
                 tabs = config.get("tabs", [])
 
@@ -189,7 +60,7 @@ class SettingsComponent(StreamlitComponent):
                         label_visibility="collapsed"
                     )
                 with col_label:
-                    st.write(page_label)
+                    st.markdown(f"**{page_label}**")
 
                 tabs_state = {}
                 if tabs:
@@ -218,22 +89,20 @@ class SettingsComponent(StreamlitComponent):
 
             submitted = st.form_submit_button("💾 Save Settings", use_container_width=True)
             if submitted:
-                self.settings_service.save_batch_settings(form_state)
-                st.success("✅ Settings saved successfully!")
+                self._save_changes_batch(form_state)
                 st.rerun()
 
     def _save_changes_batch(self, updated_settings: Dict[str, Any]) -> None:
         """Batch save settings to DB in a single execution step"""
         try:
-            # Pass the aggregated data structure to a batch update method
             if hasattr(self.settings_service, 'save_batch_settings'):
                 self.settings_service.save_batch_settings(updated_settings)
             else:
-                # Fallback repository bulk loop if batch service method not present yet
                 self.settings_service.repository.save_batch(updated_settings)
 
             # Clear cache cleanly
-            self.settings_service._invalidate_cache()
+            if hasattr(self.settings_service, '_invalidate_cache'):
+                self.settings_service._invalidate_cache()
 
             if "_settings_service_cache" in st.session_state:
                 del st.session_state["_settings_service_cache"]
