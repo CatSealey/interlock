@@ -9,32 +9,71 @@ logger = logging.getLogger(__name__)
 
 
 class SettingsComponent(StreamlitComponent):
-    """Compact Tree View Component for settings with inline expand/collapse controls."""
+    """Compact Tree View Component with tightened layout spacing."""
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
         self.settings_service = self.container.get('settings_service')
 
+    def _inject_compact_css(self) -> None:
+        """Inject custom CSS to shrink buttons and tighten row spacing."""
+        st.markdown(
+            """
+            <style>
+            /* Make chevron expand buttons small, square, and compact */
+            div[data-testid="stColumn"] button[aria-label="Toggle sub-tabs"] {
+                min-height: 24px !important;
+                height: 24px !important;
+                width: 24px !important;
+                padding: 0px !important;
+                font-size: 12px !important;
+                line-height: 1 !important;
+                margin-top: 2px !important;
+            }
+
+            /* Tighten vertical spacing between all rows in this component */
+            div[data-testid="stHorizontalBlock"] {
+                gap: 0.2rem !important;
+                align-items: center !important;
+                margin-bottom: -6px !important;
+            }
+
+            /* Reduce padding around checkboxes */
+            div[data-testid="stCheckbox"] {
+                min-height: 0px !important;
+                margin-top: 2px !important;
+            }
+
+            /* Align captions and markdown text cleanly with checkboxes */
+            div[data-testid="stMarkdownContainer"] p {
+                margin-bottom: 0px !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True
+        )
+
     def render(self) -> None:
         st.caption("Select which pages and tabs to show in the app")
+
+        # Apply CSS overrides for compact layout
+        self._inject_compact_css()
 
         cache = self.settings_service._get_cache() or {}
         pages_config = discover_pages_config()
 
-        # Initialize session states for check values and expander states
         self._initialize_state(pages_config, cache)
 
         # Quick Actions
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("✓ Show All", use_container_width=True, key="show_all"):
+            if st.button("✓ Show All", use_container_width=True, key="btn_show_all"):
                 self._bulk_toggle(pages_config, True)
                 st.rerun()
         with col2:
-            # Save Button
-            if st.button("💾 Save Settings", type="primary", use_container_width=True):
-                updated_settings = self._collect_form_state(pages_config)
-                self._save_changes_batch(updated_settings)
+            if st.button("✗ Hide All", use_container_width=True, key="btn_hide_all"):
+                self._bulk_toggle(pages_config, False)
+                st.rerun()
 
         st.divider()
 
@@ -49,16 +88,20 @@ class SettingsComponent(StreamlitComponent):
             expand_key = f"expand_{page_id}"
 
             # ------------------------------------------------------------------
-            # Parent Row Layout: [ Toggle Chevron | Checkbox | Page Label ]
+            # Parent Row Layout: [ Small Chevron | Checkbox | Page Label ]
+            # Column ratios adjusted to keep elements tight together
             # ------------------------------------------------------------------
             if tabs:
-                col_chevron, col_cb, col_lbl = st.columns([0.05, 0.05, 0.90])
+                col_chevron, col_cb, col_lbl = st.columns([0.03, 0.03, 0.94])
                 
                 with col_chevron:
-                    # Toggle expand/collapse inline button
                     is_expanded = st.session_state.get(expand_key, False)
-                    icon = "∨" if is_expanded else "＞"
-                    if st.button(icon, key=f"btn_expand_{page_id}", help="Toggle sub-tabs"):
+                    icon = "▼" if is_expanded else "❯"
+                    
+                    if st.button(
+                        icon, 
+                        key=f"btn_expand_toggle_{page_id}"
+                    ):
                         st.session_state[expand_key] = not is_expanded
                         st.rerun()
 
@@ -75,14 +118,14 @@ class SettingsComponent(StreamlitComponent):
                     st.markdown(f"**{page_label}**")
 
                 # --------------------------------------------------------------
-                # Child Tabs Layout (Only rendered if expanded)
+                # Child Tabs Layout (Rendered if expanded)
                 # --------------------------------------------------------------
                 if st.session_state.get(expand_key, False):
                     for tab_name in tabs:
                         tab_key = f"tab_val_{page_id}_{tab_name}"
                         
-                        # Indented columns: [ Blank Indent | Checkbox | Tab Name ]
-                        col_indent, col_cb_child, col_lbl_child = st.columns([0.08, 0.05, 0.87])
+                        # Indented columns: [ Blank Spacer | Checkbox | Tab Label ]
+                        col_indent, col_cb_child, col_lbl_child = st.columns([0.05, 0.03, 0.92])
                         
                         with col_cb_child:
                             st.checkbox(
@@ -97,7 +140,7 @@ class SettingsComponent(StreamlitComponent):
 
             else:
                 # Flat row layout for pages without child tabs
-                col_spacer, col_cb, col_lbl = st.columns([0.05, 0.05, 0.90])
+                col_spacer, col_cb, col_lbl = st.columns([0.03, 0.03, 0.94])
                 with col_cb:
                     st.checkbox(
                         "P",
@@ -110,7 +153,7 @@ class SettingsComponent(StreamlitComponent):
         st.divider()
 
         # Save Button
-        if st.button("💾 Save Settings", type="primary", use_container_width=True):
+        if st.button("💾 Save Settings", type="primary", use_container_width=True, key="btn_save_settings"):
             updated_settings = self._collect_form_state(pages_config)
             self._save_changes_batch(updated_settings)
 
@@ -124,17 +167,14 @@ class SettingsComponent(StreamlitComponent):
             if page_id in ("0_Home", "13_Settings"):
                 continue
 
-            # Parent checkbox state
             page_key = f"page_val_{page_id}"
             if page_key not in st.session_state:
                 st.session_state[page_key] = cache.get(page_id, {}).get("visible", True)
 
-            # Expansion state (default = False for collapsed)
             expand_key = f"expand_{page_id}"
             if expand_key not in st.session_state:
                 st.session_state[expand_key] = False
 
-            # Child checkbox state
             for tab_name in config.get("tabs", []):
                 tab_key = f"tab_val_{page_id}_{tab_name}"
                 if tab_key not in st.session_state:
