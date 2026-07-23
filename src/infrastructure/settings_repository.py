@@ -290,3 +290,70 @@ class SettingsRepository:
         except Exception as e:
             logger.error(f"Error in save_batch_settings: {str(e)}", exc_info=True)
             return False
+    
+    def sync_and_initialize_settings(self, pages_config: Dict[str, Dict]) -> bool:
+        """Syncs dynamically discovered pages and tabs into Snowflake APP_FEATURE_SETTINGS table.
+
+        Inserts missing records for newly discovered pages and tabs without overwriting
+        existing user preferences.
+
+        Args:
+            pages_config: Dictionary mapping page_id to page metadata
+                          e.g., {"1_RBAC_Orchestration": {"label": "...", "tabs": [...]}}
+
+        Returns:
+            bool: True if sync succeeded or nothing to update, False otherwise.
+        """
+        try:
+            select_subqueries = []
+
+            for page_id, meta in pages_config.items():
+                safe_page_id = page_id.replace("'", "''")
+                page_setting_id = f"PAGE_{safe_page_id}"
+
+                # 1. Page Record
+                select_subqueries.append(
+                    f"SELECT '{page_setting_id}' AS SETTING_ID, 'PAGE' AS FEATURE_TYPE, "
+                    f"'{safe_page_id}' AS PAGE_ID, NULL AS TAB_NAME, TRUE AS IS_ACTIVE"
+                )
+
+                # 2. Tab Records
+                tabs = meta.get("tabs", [])
+                for tab_name in tabs:
+                    safe_tab_name = tab_name.replace("'", "''")
+                    tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
+
+                    select_subqueries.append(
+                        f"SELECT '{tab_setting_id}' AS SETTING_ID, 'TAB' AS FEATURE_TYPE, "
+                        f"'{safe_page_id}' AS PAGE_ID, '{safe_tab_name}' AS TAB_NAME, TRUE AS IS_ACTIVE"
+                    )
+
+            if not select_subqueries:
+                return True
+
+            # Combine records into CTE staging query
+            staged_data = "\n            UNION ALL\n            ".join(select_subqueries)
+
+            # Execution statement using WHEN NOT MATCHED (preserves existing IS_ACTIVE values)
+            sql = f"""
+            MERGE INTO {self.table} t
+            USING (
+                {staged_data}
+            ) s
+            ON t.SETTING_ID = s.SETTING_ID
+            WHEN NOT MATCHED THEN INSERT
+                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
+                VALUES (s.SETTING_ID, s.FEATURE_TYPE, s.PAGE_ID, s.TAB_NAME, s.IS_ACTIVE);
+            """
+
+            cursor, error = self.client.execute(sql)
+            if error:
+                logger.error(f"Error syncing settings during initialization: {error}")
+                return False
+
+            logger.info("✅ Successfully reconciled dynamic pages and tabs with APP_FEATURE_SETTINGS.")
+            return True
+
+        except Exception as e:
+            logger.error(f"Error in sync_and_initialize_settings: {str(e)}", exc_info=True)
+            return False

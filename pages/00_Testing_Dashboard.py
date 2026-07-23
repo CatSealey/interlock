@@ -9,8 +9,19 @@ Test and verify:
 """
 
 import logging
-
 import streamlit as st
+
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "🧪 Testing Dashboard",
+    "tabs": [
+        "📊 Overview",
+        "🧪 Feature Test",
+        "🏗️ Architecture",
+    ],
+}
 
 from src.application.container import get_application_container
 from src.presentation.views.testing import (
@@ -19,18 +30,10 @@ from src.presentation.views.testing import (
     OverviewTab,
 )
 from src.utils.platform.environment_detector import get_environment_detector
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="InterLock Testing Dashboard",
-    page_icon="🧪",
-    layout="wide",
-)
 
 # ============================================================================
 # ENVIRONMENT CHECK - HIDE TESTING DASHBOARD IN DEPLOYED APPS
@@ -56,6 +59,7 @@ if not detector.is_local_dev():
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "00_Testing_Dashboard"
 container = get_application_container()
 
 st.markdown("### 🧪 Testing Dashboard")
@@ -64,28 +68,46 @@ st.caption("Local Development & Testing Tools")
 # Show development environment indicator
 st.info(f"📍 {detector.get_display_name()}")
 
-# ============================================================================
-# TABS
-# ============================================================================
+# Guide toggle button
+if st.button("📖 Guide", key=f"guide_btn_{PAGE_ID}"):
+    st.session_state.show_testing_guide = not st.session_state.get("show_testing_guide", False)
 
-tabs = st.tabs([
-    "📊 Overview",
-    "🧪 Feature Test",
-    "🏗️ Architecture",
-])
+show_guide = st.session_state.get("show_testing_guide", False)
 
 # ============================================================================
-# RENDER TAB COMPONENTS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-with tabs[0]:
-    OverviewTab(container).render()
+# Responsive layout: Full-width when guide hidden, 60/40 split when active
+guide_col = None
+if show_guide:
+    main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+else:
+    main_col = st.container()
 
-with tabs[1]:
-    FeatureTestTab(container).render()
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-with tabs[2]:
-    ArchitectureTab(container).render()
+# Map metadata tab names to component instances
+tab_components = {
+    "📊 Overview": OverviewTab(container),
+    "🧪 Feature Test": FeatureTestTab(container),
+    "🏗️ Architecture": ArchitectureTab(container),
+}
+
+# Dynamic rendering loop preventing index errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
+
+# ============================================================================
+# GUIDE SIDEBAR
+# ============================================================================
+
+if show_guide and guide_col is not None:
+    with guide_col:
+        render_guide_sidebar("src/domain/documentation/guides/testing_dashboard_guide.md", show_guide)
 
 # ============================================================================
 # FOOTER

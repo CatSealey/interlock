@@ -13,6 +13,22 @@ import logging
 
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "🔑 RBAC Orchestration",
+    "tabs": [
+        "🌳 Account Roles",
+        "📦 Quick Start Templates",
+        "🗄️ Database Roles",
+        "🚀 Lifecycle Provisioning",
+        "🔧 Role Mutation Studio",
+        "📊 Reconciliation & Drift",
+        "⚙️ Auto-Revoke & Guardrails",
+    ],
+}
+
 from src.application.container import get_application_container
 from src.presentation.views.rbac import (
     AutoRevokeGuardrailsTab,
@@ -51,7 +67,9 @@ st.caption("Complete Role-Based Access Control Lifecycle Management")
 # Show mode indicator
 
 # Guide toggle button
-if st.button("📖 Guide", width="content", key="guide_btn"):
+PAGE_ID = "1_RBAC_Orchestration"
+
+if st.button("📖 Guide", width="content", key=f"guide_btn_{PAGE_ID}"):
     st.session_state.show_rbac_guide = not st.session_state.get("show_rbac_guide", False)
 
 # ============================================================================
@@ -67,18 +85,10 @@ if show_guide:
 else:
     main_col = st.container()
 
-# Create tabs in left column
+# Create tabs in left column using PAGE_METADATA directly
 with main_col:
-    all_tabs = [
-        "🌳 Account Roles",
-        "📦 Quick Start Templates",
-        "🗄️ Database Roles",
-        "🚀 Lifecycle Provisioning",
-        "🔧 Role Mutation Studio",
-        "📊 Reconciliation & Drift",
-        "⚙️ Auto-Revoke & Guardrails",
-    ]
-    tabs, visible_tabs = create_visible_tabs("1_RBAC_Orchestration", all_tabs)
+    # Use PAGE_METADATA["tabs"] instead of hardcoding all_tabs
+    tabs, visible_tabs = create_visible_tabs("1_RBAC_Orchestration", PAGE_METADATA["tabs"])
 
 # ============================================================================
 # RENDER TAB COMPONENTS

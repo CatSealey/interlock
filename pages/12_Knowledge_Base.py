@@ -1,11 +1,23 @@
 """
 Knowledge Base - Governance documentation and best practices
+
 Browse, search, and manage governance documentation for the InterLock platform.
 """
 
 import logging
-
 import streamlit as st
+
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "📚 Knowledge Base",
+    "tabs": [
+        "📖 Browse Documentation",
+        "🔍 Search",
+        "ℹ️ Information",
+    ],
+}
 
 from src.application.container import get_application_container
 from src.presentation.views.knowledge_base import (
@@ -13,60 +25,71 @@ from src.presentation.views.knowledge_base import (
     InfoTab,
     SearchTab,
 )
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="Knowledge Base",
-    page_icon="📚",
-    layout="wide",
-)
 
 # ============================================================================
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "12_Knowledge_Base"
 container = get_application_container()
 
 st.markdown("### 📚 Knowledge Base")
 st.caption("Browse governance documentation, policies, and best practices for the InterLock platform")
 
-# Show mode indicator
+# Guide toggle button
+if st.button("📖 Guide", key=f"guide_btn_{PAGE_ID}"):
+    st.session_state.show_kb_guide = not st.session_state.get("show_kb_guide", False)
+
+show_guide = st.session_state.get("show_kb_guide", False)
 
 # ============================================================================
-# TABS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "📖 Browse Documentation",
-    "🔍 Search",
-    "ℹ️ Information"
-])
+# Responsive layout: Full-width when guide hidden, 60/40 split when active
+guide_col = None
+if show_guide:
+    main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+else:
+    main_col = st.container()
+
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
+
+# Map metadata tab names to component instances
+tab_components = {
+    "📖 Browse Documentation": BrowseTab(container),
+    "🔍 Search": SearchTab(container),
+    "ℹ️ Information": InfoTab(container),
+}
+
+# Dynamic rendering loop preventing index errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
-# RENDER TAB COMPONENTS
+# GUIDE SIDEBAR
 # ============================================================================
 
-with tabs[0]:
-    BrowseTab(container).render()
-
-with tabs[1]:
-    SearchTab(container).render()
-
-with tabs[2]:
-    InfoTab(container).render()
+if show_guide and guide_col is not None:
+    with guide_col:
+        render_guide_sidebar("src/domain/documentation/guides/knowledge_base_guide.md", show_guide)
 
 # ============================================================================
 # FOOTER
 # ============================================================================
 
 st.divider()
-st.caption("""
+st.caption(
+    """
 📚 **Knowledge Base** — Component-based architecture
 Centralized access to all governance documentation and best practices.
 For more information, check the Documentation folder in the project root.
-""")
+"""
+)
