@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 
 
 class SettingsComponent(StreamlitComponent):
-    """Component for managing app feature visibility with dynamic parent/child toggles."""
+    """Compact Tree View Component for settings with inline expand/collapse controls."""
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
@@ -21,7 +21,7 @@ class SettingsComponent(StreamlitComponent):
         cache = self.settings_service._get_cache() or {}
         pages_config = discover_pages_config()
 
-        # Initialize Session State values from cache if not already loaded
+        # Initialize session states for check values and expander states
         self._initialize_state(pages_config, cache)
 
         # Quick Actions
@@ -31,13 +31,14 @@ class SettingsComponent(StreamlitComponent):
                 self._bulk_toggle(pages_config, True)
                 st.rerun()
         with col2:
-            if st.button("✗ Hide All", use_container_width=True, key="hide_all"):
-                self._bulk_toggle(pages_config, False)
-                st.rerun()
+            # Save Button
+            if st.button("💾 Save Settings", type="primary", use_container_width=True):
+                updated_settings = self._collect_form_state(pages_config)
+                self._save_changes_batch(updated_settings)
 
         st.divider()
 
-        # Tree-view UI
+        # Tree View Implementation
         for page_id, config in pages_config.items():
             if page_id in ("0_Home", "13_Settings"):
                 continue
@@ -45,36 +46,66 @@ class SettingsComponent(StreamlitComponent):
             page_label = config.get("label", page_id)
             tabs = config.get("tabs", [])
             page_key = f"page_val_{page_id}"
+            expand_key = f"expand_{page_id}"
 
-            # Parent Checkbox Row
-            col_cb, col_lbl = st.columns([0.08, 9.92])
-            with col_cb:
-                st.checkbox(
-                    "P",
-                    key=page_key,
-                    on_change=self._on_parent_change,
-                    args=(page_id, tabs),
-                    label_visibility="collapsed"
-                )
-            with col_lbl:
-                st.markdown(f"**{page_label}**")
-
-            # Child Checkboxes Row
+            # ------------------------------------------------------------------
+            # Parent Row Layout: [ Toggle Chevron | Checkbox | Page Label ]
+            # ------------------------------------------------------------------
             if tabs:
-                for tab_name in tabs:
-                    tab_key = f"tab_val_{page_id}_{tab_name}"
-                    col_indent, col_cb_child, col_lbl_child = st.columns([0.5, 0.08, 9.42])
+                col_chevron, col_cb, col_lbl = st.columns([0.05, 0.05, 0.90])
+                
+                with col_chevron:
+                    # Toggle expand/collapse inline button
+                    is_expanded = st.session_state.get(expand_key, False)
+                    icon = "∨" if is_expanded else "＞"
+                    if st.button(icon, key=f"btn_expand_{page_id}", help="Toggle sub-tabs"):
+                        st.session_state[expand_key] = not is_expanded
+                        st.rerun()
 
-                    with col_cb_child:
-                        st.checkbox(
-                            "T",
-                            key=tab_key,
-                            on_change=self._on_child_change,
-                            args=(page_id, tabs),
-                            label_visibility="collapsed"
-                        )
-                    with col_lbl_child:
-                        st.caption(tab_name)
+                with col_cb:
+                    st.checkbox(
+                        "P",
+                        key=page_key,
+                        on_change=self._on_parent_change,
+                        args=(page_id, tabs),
+                        label_visibility="collapsed"
+                    )
+
+                with col_lbl:
+                    st.markdown(f"**{page_label}**")
+
+                # --------------------------------------------------------------
+                # Child Tabs Layout (Only rendered if expanded)
+                # --------------------------------------------------------------
+                if st.session_state.get(expand_key, False):
+                    for tab_name in tabs:
+                        tab_key = f"tab_val_{page_id}_{tab_name}"
+                        
+                        # Indented columns: [ Blank Indent | Checkbox | Tab Name ]
+                        col_indent, col_cb_child, col_lbl_child = st.columns([0.08, 0.05, 0.87])
+                        
+                        with col_cb_child:
+                            st.checkbox(
+                                "T",
+                                key=tab_key,
+                                on_change=self._on_child_change,
+                                args=(page_id, tabs),
+                                label_visibility="collapsed"
+                            )
+                        with col_lbl_child:
+                            st.caption(tab_name)
+
+            else:
+                # Flat row layout for pages without child tabs
+                col_spacer, col_cb, col_lbl = st.columns([0.05, 0.05, 0.90])
+                with col_cb:
+                    st.checkbox(
+                        "P",
+                        key=page_key,
+                        label_visibility="collapsed"
+                    )
+                with col_lbl:
+                    st.markdown(f"**{page_label}**")
 
         st.divider()
 
@@ -88,15 +119,22 @@ class SettingsComponent(StreamlitComponent):
     # ------------------------------------------------------------------
 
     def _initialize_state(self, pages_config: Dict[str, Any], cache: Dict[str, Any]) -> None:
-        """Populate initial session state variables if they don't exist yet."""
+        """Populate initial session state variables for checkboxes and expansion state."""
         for page_id, config in pages_config.items():
             if page_id in ("0_Home", "13_Settings"):
                 continue
 
+            # Parent checkbox state
             page_key = f"page_val_{page_id}"
             if page_key not in st.session_state:
                 st.session_state[page_key] = cache.get(page_id, {}).get("visible", True)
 
+            # Expansion state (default = False for collapsed)
+            expand_key = f"expand_{page_id}"
+            if expand_key not in st.session_state:
+                st.session_state[expand_key] = False
+
+            # Child checkbox state
             for tab_name in config.get("tabs", []):
                 tab_key = f"tab_val_{page_id}_{tab_name}"
                 if tab_key not in st.session_state:
@@ -161,4 +199,3 @@ class SettingsComponent(StreamlitComponent):
         except Exception as e:
             logger.error(f"Error saving settings: {str(e)}")
             st.error(f"❌ Error saving settings: {str(e)}")
-            
