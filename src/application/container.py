@@ -1,6 +1,6 @@
 """Dependency Injection Container - Wires all dependencies"""
 
-from typing import Dict, Callable, Any
+from typing import Dict, Callable, Any, Optional
 import logging
 import streamlit as st
 from src.domain.rbac.contracts import RBACExecutionGateway, GovernanceRepository
@@ -276,6 +276,11 @@ class ApplicationContainer:
             # Define MockRBACExecutor as fallback only if real connection fails
             class MockRBACExecutor:
                 """Fallback executor when Snowflake connection is unavailable"""
+                session: Optional[Any] = None
+
+                def __init__(self):
+                    self.session = None
+
                 def create_account_role(self, role_name: str, comment: str = "") -> bool:
                     return True
                 def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:

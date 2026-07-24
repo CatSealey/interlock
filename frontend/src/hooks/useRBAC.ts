@@ -1,0 +1,104 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  rbacAPI,
+  CreateRoleRequest,
+  GrantRoleRequest,
+  OffboardUserRequest,
+  DeployTemplateRequest,
+} from '@/lib/api'
+
+export const rbacQueryKeys = {
+  all: ['rbac'] as const,
+  roleHierarchy: () => [...rbacQueryKeys.all, 'hierarchy'] as const,
+  reconciliationDrift: () => [...rbacQueryKeys.all, 'drift'] as const,
+  templates: () => [...rbacQueryKeys.all, 'templates'] as const,
+}
+
+export function useRoleHierarchy() {
+  return useQuery({
+    queryKey: rbacQueryKeys.roleHierarchy(),
+    queryFn: async () => {
+      const { data } = await rbacAPI.getRoleHierarchy()
+      return data
+    },
+    refetchInterval: 10000,
+    staleTime: 5000,
+  })
+}
+
+export function useReconciliationDrift() {
+  return useQuery({
+    queryKey: rbacQueryKeys.reconciliationDrift(),
+    queryFn: async () => {
+      const { data } = await rbacAPI.getReconciliationDrift()
+      return data
+    },
+    refetchInterval: 15000,
+    staleTime: 5000,
+  })
+}
+
+export function useTemplates() {
+  return useQuery({
+    queryKey: rbacQueryKeys.templates(),
+    queryFn: async () => {
+      const { data } = await rbacAPI.getTemplates()
+      return data
+    },
+    staleTime: 60000,
+  })
+}
+
+export function useCreateRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (request: CreateRoleRequest) => {
+      const { data } = await rbacAPI.createRole(request)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roleHierarchy() })
+    },
+  })
+}
+
+export function useGrantRole() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (request: GrantRoleRequest) => {
+      const { data } = await rbacAPI.grantRole(request)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roleHierarchy() })
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.reconciliationDrift() })
+    },
+  })
+}
+
+export function useOffboardUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (request: OffboardUserRequest) => {
+      const { data } = await rbacAPI.offboardUser(request)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roleHierarchy() })
+    },
+  })
+}
+
+export function useDeployTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (request: DeployTemplateRequest) => {
+      const { data } = await rbacAPI.deployTemplate(request)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roleHierarchy() })
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.reconciliationDrift() })
+    },
+  })
+}

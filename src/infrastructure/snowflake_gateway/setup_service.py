@@ -613,4 +613,53 @@ class SetupService:
             return True, "All permissions granted successfully"
         except Exception as e:
             return False, f"Error granting permissions: {str(e)}"
+
+    def get_environment_metadata(self) -> Dict[str, Any]:
+        """
+        Fetch current environment metadata including account, role, warehouse, and database info.
+
+        Returns:
+            dict with environment metadata and available resources
+        """
+        try:
+            if not self.client.is_configured():
+                return {
+                    'environment': None,
+                    'warehouses': [],
+                    'databases': [],
+                    'error': 'Snowflake connection not available',
+                }
+
+            env_info = self.client.get_environment_info()
+            if env_info.get('error'):
+                return {
+                    'environment': env_info,
+                    'warehouses': [],
+                    'databases': [],
+                    'error': env_info.get('error'),
+                }
+
+            warehouses = self.client.get_warehouses()
+            databases = self.client.get_databases()
+
+            return {
+                'environment': {
+                    'account': env_info.get('account'),
+                    'role': env_info.get('role'),
+                    'warehouse': env_info.get('warehouse'),
+                    'database': env_info.get('database'),
+                    'user': env_info.get('user'),
+                },
+                'warehouses': warehouses,
+                'databases': databases,
+                'error': None,
+            }
+        except Exception as e:
+            logger.error(f"Error fetching environment metadata: {str(e)}")
+            return {
+                'environment': None,
+                'warehouses': [],
+                'databases': [],
+                'error': f"Failed to fetch environment metadata: {str(e)}",
+            }
         

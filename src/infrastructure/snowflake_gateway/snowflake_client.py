@@ -254,6 +254,114 @@ class SnowflakeClient:
         except Exception as e:
             return None, str(e)
 
+    def get_environment_info(self) -> dict:
+        """
+        Fetch current environment information (account, role, warehouse, database).
+
+        Returns:
+            dict with keys: account, role, warehouse, database, user
+        """
+        try:
+            session = self.get_connection()
+            if not session:
+                return {
+                    "account": None,
+                    "role": None,
+                    "warehouse": None,
+                    "database": None,
+                    "user": None,
+                    "error": self._connection_error or "Not connected",
+                }
+
+            result = session.sql(
+                "SELECT CURRENT_ACCOUNT() as account, CURRENT_ROLE() as role, "
+                "CURRENT_WAREHOUSE() as warehouse, CURRENT_DATABASE() as database, "
+                "CURRENT_USER() as user"
+            ).collect()
+
+            if result:
+                row = result[0]
+                return {
+                    "account": row.get("account") or row.get("ACCOUNT"),
+                    "role": row.get("role") or row.get("ROLE"),
+                    "warehouse": row.get("warehouse") or row.get("WAREHOUSE"),
+                    "database": row.get("database") or row.get("DATABASE"),
+                    "user": row.get("user") or row.get("USER"),
+                    "error": None,
+                }
+            return {
+                "account": None,
+                "role": None,
+                "warehouse": None,
+                "database": None,
+                "user": None,
+                "error": "Failed to fetch environment info",
+            }
+        except Exception as e:
+            return {
+                "account": None,
+                "role": None,
+                "warehouse": None,
+                "database": None,
+                "user": None,
+                "error": str(e),
+            }
+
+    def get_warehouses(self) -> list[dict]:
+        """
+        Fetch list of available warehouses.
+
+        Returns:
+            list of warehouse information dicts
+        """
+        try:
+            session = self.get_connection()
+            if not session:
+                return []
+
+            result = session.sql(
+                "SHOW WAREHOUSES"
+            ).collect()
+
+            warehouses = []
+            for row in result:
+                warehouses.append({
+                    "name": row.get("name") or row.get("NAME"),
+                    "type": row.get("type") or row.get("TYPE"),
+                    "size": row.get("size") or row.get("SIZE"),
+                    "state": row.get("state") or row.get("STATE"),
+                })
+            return warehouses
+        except Exception as e:
+            return []
+
+    def get_databases(self) -> list[dict]:
+        """
+        Fetch list of accessible databases.
+
+        Returns:
+            list of database information dicts
+        """
+        try:
+            session = self.get_connection()
+            if not session:
+                return []
+
+            result = session.sql(
+                "SHOW DATABASES"
+            ).collect()
+
+            databases = []
+            for row in result:
+                databases.append({
+                    "name": row.get("name") or row.get("NAME"),
+                    "type": row.get("type") or row.get("TYPE"),
+                    "owner": row.get("owner") or row.get("OWNER"),
+                })
+            return databases
+        except Exception as e:
+            return []
+
     def close(self):
         """Close Snowflake connection (no-op for Native App)."""
         pass  # Snowpark session managed by Snowflake

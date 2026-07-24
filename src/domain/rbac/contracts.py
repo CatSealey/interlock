@@ -1,12 +1,15 @@
 """RBAC-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict, Any
+from typing import Protocol, List, Optional, Dict, Any, TYPE_CHECKING
 from dataclasses import dataclass
 from src.domain.rbac.governance_models import (
     GovAccessPrivilege,
     GovAccessHierarchyNode,
     GovManagedDatabase
 )
+
+if TYPE_CHECKING:
+    from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,8 @@ class RoleValidator(Protocol):
 class RBACExecutionGateway(Protocol):
     """Contract for RBAC Snowflake execution"""
 
+    session: Optional['SnowflakeClient']
+
     def create_account_role(self, role_name: str, comment: str = "") -> bool:
         """Create account-level role in Snowflake"""
         ...
@@ -230,6 +235,20 @@ class GovernanceRepository(Protocol):
 
     def get_privileges_for_level(self, layer: str, access_level: str) -> List[Dict]:
         """Fetch privileges for a specific access level and layer"""
+        ...
+
+    def save_role_permission(
+        self,
+        role_id: str,
+        privilege: str,
+        child_object_type: Optional[str] = None,
+        privilege_type: str = "GRANT"
+    ) -> bool:
+        """Save or update a role permission with audit trail"""
+        ...
+
+    def get_permission_counts(self) -> Dict[str, int]:
+        """Get counts of total permissions configured for database and schema roles"""
         ...
 
 

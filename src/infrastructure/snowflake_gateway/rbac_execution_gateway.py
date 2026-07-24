@@ -4,7 +4,7 @@ Executes RBAC metadata (from control tables) as actual Snowflake role deployment
 Handles role creation, grants, revocation, and circular dependency detection.
 """
 
-from typing import Dict, List, Optional, Set, Any
+from typing import Dict, List, Optional, Set, Any, cast
 from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 
@@ -20,6 +20,12 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         self.session = session
         self.role_repo = role_repo
 
+    def _get_session(self) -> SnowflakeClient:
+        """Get session, asserting it is not None"""
+        if self.session is None:
+            raise RuntimeError("Snowflake session is not available")
+        return cast(SnowflakeClient, self.session)
+
     # =========================================================================
     # ROLE CREATION
     # =========================================================================
@@ -33,7 +39,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
             comment_clause = f" COMMENT = '{comment}'" if comment else ""
             sql = f"CREATE ROLE IF NOT EXISTS {role_name}{comment_clause}"
 
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -47,7 +53,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
             comment_clause = f" COMMENT = '{comment}'" if comment else ""
             sql = f"CREATE DATABASE ROLE IF NOT EXISTS {database_name}.{role_name}{comment_clause}"
 
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -62,7 +68,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         """Grant role to user in Snowflake"""
         try:
             sql = f"GRANT ROLE {role_name} TO USER {user_name}"
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -79,7 +85,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
                 return True
 
             sql = f"GRANT ROLE {child_role} TO ROLE {parent_role}"
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -94,7 +100,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         """Revoke role from user"""
         try:
             sql = f"REVOKE ROLE {role_name} FROM USER {user_name}"
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -105,7 +111,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         """Revoke role from role (break hierarchy)"""
         try:
             sql = f"REVOKE ROLE {child_role} FROM ROLE {parent_role}"
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -123,7 +129,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
                 raise ValueError(f"Cannot delete protected role: {role_name}")
 
             sql = f"DROP ROLE IF EXISTS {role_name}"
-            self.session.execute(sql)
+            self._get_session().execute(sql)
             return True
 
         except Exception as e:
@@ -212,7 +218,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         """Query Snowflake for actual roles (used for drift detection)"""
         try:
             sql = "SHOW ROLES"
-            cursor, error = self.session.execute(sql)
+            cursor, error = self._get_session().execute(sql)
 
             if error:
                 print(f"❌ Failed to fetch roles: {error}")
@@ -269,7 +275,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
               AND GRANTED_ON = 'ROLE'
               AND DELETED_ON IS NULL
             """
-            cursor, error = self.session.execute(sql)
+            cursor, error = self._get_session().execute(sql)
 
             hierarchy = {}
             if cursor:
@@ -303,7 +309,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         try:
             # SHOW GRANTS without parameters shows grants to current user/role
             sql = "SHOW GRANTS"
-            cursor, error = self.session.execute(sql)
+            cursor, error = self._get_session().execute(sql)
             
             hierarchy = {}
             if cursor:
