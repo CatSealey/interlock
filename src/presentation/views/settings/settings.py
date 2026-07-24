@@ -54,8 +54,6 @@ class SettingsComponent(StreamlitComponent):
         )
 
     def render(self) -> None:
-        st.caption("Select which pages and tabs to show in the app")
-
         # Apply CSS overrides for compact layout
         self._inject_compact_css()
 
