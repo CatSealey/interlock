@@ -62,6 +62,7 @@ class SettingsComponent(StreamlitComponent):
         cache = self.settings_service._get_cache() or {}
         pages_config = discover_pages_config()
 
+        # Initialize session state only once per session/cache update
         self._initialize_state(pages_config, cache)
 
         # Quick Actions
@@ -98,12 +99,13 @@ class SettingsComponent(StreamlitComponent):
                     is_expanded = st.session_state.get(expand_key, False)
                     icon = "▼" if is_expanded else "❯"
                     
-                    if st.button(
+                    # Using on_click callback instead of manually triggering st.rerun()
+                    st.button(
                         icon, 
-                        key=f"btn_expand_toggle_{page_id}"
-                    ):
-                        st.session_state[expand_key] = not is_expanded
-                        st.rerun()
+                        key=f"btn_expand_toggle_{page_id}",
+                        on_click=self._toggle_expansion,
+                        args=(expand_key,)
+                    )
 
                 with col_cb:
                     st.checkbox(
@@ -163,6 +165,11 @@ class SettingsComponent(StreamlitComponent):
 
     def _initialize_state(self, pages_config: Dict[str, Any], cache: Dict[str, Any]) -> None:
         """Populate initial session state variables for checkboxes and expansion state."""
+        # Use a guard flag so initial cache state is only set once per page load,
+        # preventing user modifications from being overwritten on re-renders.
+        if st.session_state.get("_settings_initialized"):
+            return
+
         for page_id, config in pages_config.items():
             if page_id in ("0_Home", "13_Settings"):
                 continue
@@ -180,6 +187,12 @@ class SettingsComponent(StreamlitComponent):
                 if tab_key not in st.session_state:
                     tab_visible = cache.get(page_id, {}).get("tabs", {}).get(tab_name, True)
                     st.session_state[tab_key] = tab_visible
+
+        st.session_state["_settings_initialized"] = True
+
+    def _toggle_expansion(self, expand_key: str) -> None:
+        """Callback to toggle expand/collapse state cleanly without manual reruns."""
+        st.session_state[expand_key] = not st.session_state.get(expand_key, False)
 
     def _on_parent_change(self, page_id: str, tabs: list) -> None:
         """Callback: When parent changes, update all children to match."""
@@ -230,6 +243,8 @@ class SettingsComponent(StreamlitComponent):
             if hasattr(self.settings_service, '_invalidate_cache'):
                 self.settings_service._invalidate_cache()
 
+            # Clear session state cache flags so fresh settings reload on next run
+            st.session_state.pop("_settings_initialized", None)
             if "_settings_service_cache" in st.session_state:
                 del st.session_state["_settings_service_cache"]
             if "app_settings_service" in st.session_state:
@@ -239,3 +254,4 @@ class SettingsComponent(StreamlitComponent):
         except Exception as e:
             logger.error(f"Error saving settings: {str(e)}")
             st.error(f"❌ Error saving settings: {str(e)}")
+            
