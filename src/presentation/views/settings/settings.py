@@ -72,9 +72,9 @@ class SettingsComponent(StreamlitComponent):
                 self._bulk_toggle(pages_config, True)
                 st.rerun()
         with col2:
-            if st.button("✗ Hide All", use_container_width=True, key="btn_hide_all"):
-                self._bulk_toggle(pages_config, False)
-                st.rerun()
+            if st.button("💾 Save Settings", type="primary", use_container_width=True, key="btn_save_settings"):
+                updated_settings = self._collect_form_state(pages_config)
+                self._save_changes_batch(updated_settings)
 
         st.divider()
 
@@ -151,13 +151,6 @@ class SettingsComponent(StreamlitComponent):
                     )
                 with col_lbl:
                     st.markdown(f"**{page_label}**")
-
-        st.divider()
-
-        # Save Button
-        if st.button("💾 Save Settings", type="primary", use_container_width=True, key="btn_save_settings"):
-            updated_settings = self._collect_form_state(pages_config)
-            self._save_changes_batch(updated_settings)
 
     # ------------------------------------------------------------------
     # Helper & Callback Methods
