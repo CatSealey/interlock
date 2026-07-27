@@ -173,7 +173,7 @@ export default function Layout({ children }: LayoutProps) {
           color: `rgb(var(--color-text-primary))`,
         }}
       >
-        <div className="p-8">
+        <div className="p-8 max-w-[1600px] mx-auto">
           {children}
         </div>
       </main>
