@@ -1,6 +1,7 @@
 """Settings Repository - Persistence for app feature visibility settings"""
 
 import logging
+import json
 from typing import Dict, Optional
 
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
@@ -19,8 +20,8 @@ class SettingsRepository:
         """Get visibility status for a specific page."""
         try:
             sql = f"""
-            SELECT IS_ACTIVE FROM {self.table}
-            WHERE FEATURE_TYPE = 'PAGE' AND PAGE_ID = '{page_id}'
+            SELECT RECORD_DATA:is_active::BOOLEAN as IS_ACTIVE FROM {self.table}
+            WHERE RECORD_DATA:feature_type = 'PAGE' AND RECORD_DATA:page_id = '{page_id}'
             LIMIT 1
             """
             cursor, error = self.client.execute(sql)
@@ -41,22 +42,28 @@ class SettingsRepository:
         """Set visibility status for a page using MERGE INTO."""
         try:
             setting_id = f"PAGE_{page_id}"
+            is_active_val = "true" if is_active else "false"
+            
+            # Use RECORD_ID and RECORD_DATA for Variant storage
             sql = f"""
             MERGE INTO {self.table} t
             USING (SELECT
-                '{setting_id}' as SETTING_ID,
-                'PAGE' as FEATURE_TYPE,
-                '{page_id}' as PAGE_ID,
-                NULL as TAB_NAME,
-                {str(is_active).upper()} as IS_ACTIVE
+                '{setting_id}' as RECORD_ID,
+                PARSE_JSON('{{
+                    "setting_id": "{setting_id}",
+                    "feature_type": "PAGE",
+                    "page_id": "{page_id}",
+                    "tab_name": null,
+                    "is_active": {is_active_val}
+                }}') as RECORD_DATA
             ) s
-            ON t.SETTING_ID = s.SETTING_ID
+            ON t.RECORD_ID = s.RECORD_ID
             WHEN MATCHED THEN UPDATE SET
-                IS_ACTIVE = s.IS_ACTIVE,
+                RECORD_DATA = s.RECORD_DATA,
                 UPDATED_AT = CURRENT_TIMESTAMP
             WHEN NOT MATCHED THEN INSERT
-                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                VALUES (s.SETTING_ID, s.FEATURE_TYPE, s.PAGE_ID, s.TAB_NAME, s.IS_ACTIVE)
+                (RECORD_ID, RECORD_DATA)
+                VALUES (s.RECORD_ID, s.RECORD_DATA)
             """
             cursor, error = self.client.execute(sql)
             if error:
@@ -74,8 +81,8 @@ class SettingsRepository:
                 return False
 
             sql = f"""
-            SELECT IS_ACTIVE FROM {self.table}
-            WHERE FEATURE_TYPE = 'TAB' AND PAGE_ID = '{page_id}' AND TAB_NAME = '{tab_name}'
+            SELECT RECORD_DATA:is_active::BOOLEAN as IS_ACTIVE FROM {self.table}
+            WHERE RECORD_DATA:feature_type = 'TAB' AND RECORD_DATA:page_id = '{page_id}' AND RECORD_DATA:tab_name = '{tab_name}'
             LIMIT 1
             """
             cursor, error = self.client.execute(sql)
@@ -96,22 +103,27 @@ class SettingsRepository:
         """Set visibility status for a single tab."""
         try:
             setting_id = f"TAB_{page_id}_{tab_name}"
+            is_active_val = "true" if is_active else "false"
+
             sql = f"""
             MERGE INTO {self.table} t
             USING (SELECT
-                '{setting_id}' as SETTING_ID,
-                'TAB' as FEATURE_TYPE,
-                '{page_id}' as PAGE_ID,
-                '{tab_name}' as TAB_NAME,
-                {str(is_active).upper()} as IS_ACTIVE
+                '{setting_id}' as RECORD_ID,
+                PARSE_JSON('{{
+                    "setting_id": "{setting_id}",
+                    "feature_type": "TAB",
+                    "page_id": "{page_id}",
+                    "tab_name": "{tab_name}",
+                    "is_active": {is_active_val}
+                }}') as RECORD_DATA
             ) s
-            ON t.SETTING_ID = s.SETTING_ID
+            ON t.RECORD_ID = s.RECORD_ID
             WHEN MATCHED THEN UPDATE SET
-                IS_ACTIVE = s.IS_ACTIVE,
+                RECORD_DATA = s.RECORD_DATA,
                 UPDATED_AT = CURRENT_TIMESTAMP
             WHEN NOT MATCHED THEN INSERT
-                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                VALUES (s.SETTING_ID, s.FEATURE_TYPE, s.PAGE_ID, s.TAB_NAME, s.IS_ACTIVE)
+                (RECORD_ID, RECORD_DATA)
+                VALUES (s.RECORD_ID, s.RECORD_DATA)
             """
             cursor, error = self.client.execute(sql)
             if error:
@@ -125,10 +137,14 @@ class SettingsRepository:
     def get_all_settings(self) -> Dict[str, Dict]:
         """Get all page and tab visibility settings from Snowflake as a dictionary."""
         try:
+            # We query the JSON directly and alias the flattened results for predictable access
             sql = f"""
-            SELECT FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE
+            SELECT 
+                RECORD_DATA:feature_type::STRING as FEATURE_TYPE, 
+                RECORD_DATA:page_id::STRING as PAGE_ID, 
+                RECORD_DATA:tab_name::STRING as TAB_NAME, 
+                RECORD_DATA:is_active::BOOLEAN as IS_ACTIVE
             FROM {self.table}
-            ORDER BY PAGE_ID, TAB_NAME
             """
             cursor, error = self.client.execute(sql)
             if error:
@@ -139,20 +155,33 @@ class SettingsRepository:
             if cursor:
                 rows = cursor.fetchall()
                 for row in rows:
-                    feature_type = row.get("FEATURE_TYPE")
-                    page_id = row.get("PAGE_ID")
-                    tab_name = row.get("TAB_NAME")
-                    is_active = bool(row.get("IS_ACTIVE", True))
-
-                    if feature_type == "PAGE":
-                        if page_id not in settings:
-                            settings[page_id] = {"visible": is_active, "tabs": {}}
+                    try:
+                        # Handle both list and dict-based rows
+                        if isinstance(row, dict):
+                            feature_type = row.get("FEATURE_TYPE")
+                            page_id = row.get("PAGE_ID")
+                            tab_name = row.get("TAB_NAME")
+                            is_active = row.get("IS_ACTIVE")
                         else:
-                            settings[page_id]["visible"] = is_active
-                    elif feature_type == "TAB" and page_id:
-                        if page_id not in settings:
-                            settings[page_id] = {"visible": True, "tabs": {}}
-                        settings[page_id]["tabs"][tab_name] = is_active
+                            feature_type = row[0]
+                            page_id = row[1]
+                            tab_name = row[2]
+                            is_active = row[3]
+
+                        if is_active is None:
+                            is_active = True
+
+                        if feature_type == "PAGE":
+                            if page_id not in settings:
+                                settings[page_id] = {"visible": bool(is_active), "tabs": {}}
+                            else:
+                                settings[page_id]["visible"] = bool(is_active)
+                        elif feature_type == "TAB" and page_id:
+                            if page_id not in settings:
+                                settings[page_id] = {"visible": True, "tabs": {}}
+                            settings[page_id]["tabs"][tab_name] = bool(is_active)
+                    except Exception as row_err:
+                        logger.warning(f"Error processing settings row: {row_err}")
 
             return settings
         except Exception as e:
@@ -181,27 +210,51 @@ class SettingsRepository:
                 if page_id == "13_Settings":
                     continue
 
-                safe_page_id = page_id.replace("'", "''")
-                page_setting_id = f"PAGE_{safe_page_id}"
-                page_is_active = str(config.get("visible", True)).upper()
+                try:
+                    safe_page_id = str(page_id).replace("'", "''")
+                    page_setting_id = f"PAGE_{safe_page_id}"
+                    page_is_active = config.get("visible", True)
 
-                # Add Page record
-                select_subqueries.append(
-                    f"SELECT '{page_setting_id}' AS SETTING_ID, 'PAGE' AS FEATURE_TYPE, "
-                    f"'{safe_page_id}' AS PAGE_ID, NULL AS TAB_NAME, {page_is_active} AS IS_ACTIVE"
-                )
+                    # Create record dicts to convert to JSON
+                    page_record = {
+                        "setting_id": page_setting_id,
+                        "feature_type": "PAGE",
+                        "page_id": page_id,
+                        "tab_name": None,
+                        "is_active": page_is_active
+                    }
+                    
+                    # Convert to JSON and escape single quotes for SQL
+                    page_json = json.dumps(page_record).replace("'", "''")
 
-                # Add Tab records
-                tabs = config.get("tabs", {})
-                for tab_name, tab_is_active in tabs.items():
-                    safe_tab_name = tab_name.replace("'", "''")
-                    tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
-                    tab_active_str = str(tab_is_active).upper()
-
+                    # Add Page record
                     select_subqueries.append(
-                        f"SELECT '{tab_setting_id}' AS SETTING_ID, 'TAB' AS FEATURE_TYPE, "
-                        f"'{safe_page_id}' AS PAGE_ID, '{safe_tab_name}' AS TAB_NAME, {tab_active_str} AS IS_ACTIVE"
+                        f"SELECT '{page_setting_id}' AS RECORD_ID, "
+                        f"PARSE_JSON('{page_json}') AS RECORD_DATA"
                     )
+
+                    # Add Tab records
+                    tabs = config.get("tabs", {})
+                    for tab_name, tab_is_active in tabs.items():
+                        safe_tab_name = str(tab_name).replace("'", "''")
+                        tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
+                        
+                        tab_record = {
+                            "setting_id": tab_setting_id,
+                            "feature_type": "TAB",
+                            "page_id": page_id,
+                            "tab_name": tab_name,
+                            "is_active": tab_is_active
+                        }
+                        tab_json = json.dumps(tab_record).replace("'", "''")
+
+                        select_subqueries.append(
+                            f"SELECT '{tab_setting_id}' AS RECORD_ID, "
+                            f"PARSE_JSON('{tab_json}') AS RECORD_DATA"
+                        )
+                except Exception as e:
+                    logger.warning(f"Error processing page {page_id} in batch save: {e}")
+                    continue
 
             if not select_subqueries:
                 return True
@@ -213,13 +266,13 @@ class SettingsRepository:
             USING (
                 {staged_data}
             ) s
-            ON t.SETTING_ID = s.SETTING_ID
+            ON t.RECORD_ID = s.RECORD_ID
             WHEN MATCHED THEN UPDATE SET
-                IS_ACTIVE = s.IS_ACTIVE,
+                RECORD_DATA = s.RECORD_DATA,
                 UPDATED_AT = CURRENT_TIMESTAMP
             WHEN NOT MATCHED THEN INSERT
-                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                VALUES (s.SETTING_ID, s.FEATURE_TYPE, s.PAGE_ID, s.TAB_NAME, s.IS_ACTIVE);
+                (RECORD_ID, RECORD_DATA)
+                VALUES (s.RECORD_ID, s.RECORD_DATA);
             """
 
             cursor, error = self.client.execute(sql)
@@ -242,25 +295,30 @@ class SettingsRepository:
             select_subqueries = []
 
             for page_id, meta in pages_config.items():
-                safe_page_id = page_id.replace("'", "''")
-                page_setting_id = f"PAGE_{safe_page_id}"
+                try:
+                    safe_page_id = str(page_id).replace("'", "''")
+                    page_setting_id = f"PAGE_{safe_page_id}"
 
-                # 1. Page Record
-                select_subqueries.append(
-                    f"SELECT '{page_setting_id}' AS SETTING_ID, 'PAGE' AS FEATURE_TYPE, "
-                    f"'{safe_page_id}' AS PAGE_ID, NULL AS TAB_NAME, TRUE AS IS_ACTIVE"
-                )
-
-                # 2. Tab Records
-                tabs = meta.get("tabs", [])
-                for tab_name in tabs:
-                    safe_tab_name = tab_name.replace("'", "''")
-                    tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
-
+                    # 1. Page Record
+                    # We use PARSE_JSON to ensure Snowflake handles the JSON correctly
                     select_subqueries.append(
-                        f"SELECT '{tab_setting_id}' AS SETTING_ID, 'TAB' AS FEATURE_TYPE, "
-                        f"'{safe_page_id}' AS PAGE_ID, '{safe_tab_name}' AS TAB_NAME, TRUE AS IS_ACTIVE"
+                        f"SELECT '{page_setting_id}' AS RECORD_ID, "
+                        f"PARSE_JSON('{json.dumps({'setting_id': page_setting_id, 'feature_type': 'PAGE', 'page_id': page_id, 'tab_name': None, 'is_active': True})}') AS RECORD_DATA"
                     )
+
+                    # 2. Tab Records
+                    tabs = meta.get("tabs", [])
+                    for tab_name in tabs:
+                        safe_tab_name = str(tab_name).replace("'", "''")
+                        tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
+
+                        select_subqueries.append(
+                            f"SELECT '{tab_setting_id}' AS RECORD_ID, "
+                            f"PARSE_JSON('{json.dumps({'setting_id': tab_setting_id, 'feature_type': 'TAB', 'page_id': page_id, 'tab_name': tab_name, 'is_active': True})}') AS RECORD_DATA"
+                        )
+                except Exception as e:
+                    logger.warning(f"Skipping page {page_id} during sync due to error: {e}")
+                    continue
 
             if not select_subqueries:
                 return True
@@ -272,10 +330,10 @@ class SettingsRepository:
             USING (
                 {staged_data}
             ) s
-            ON t.SETTING_ID = s.SETTING_ID
+            ON t.RECORD_ID = s.RECORD_ID
             WHEN NOT MATCHED THEN INSERT
-                (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                VALUES (s.SETTING_ID, s.FEATURE_TYPE, s.PAGE_ID, s.TAB_NAME, s.IS_ACTIVE);
+                (RECORD_ID, RECORD_DATA)
+                VALUES (s.RECORD_ID, s.RECORD_DATA);
             """
 
             cursor, error = self.client.execute(sql)

@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import Layout from './components/Layout'
 import Home from './pages/Home'
 import RBAC from './pages/RBAC'
@@ -18,6 +19,7 @@ import Settings from './pages/Settings'
 export default function App() {
   return (
     <Router>
+      <Toaster position="top-right" />
       <Layout>
         <Routes>
           <Route path="/" element={<Home />} />

@@ -1,8 +1,7 @@
 """Settings Service - Business logic for app feature visibility"""
 
 import logging
-from typing import Dict, Any
-import streamlit as st
+from typing import Dict, Any, Optional
 from src.infrastructure.settings_repository import SettingsRepository
 
 logger = logging.getLogger(__name__)
@@ -14,17 +13,37 @@ class SettingsService:
     def __init__(self, repository: SettingsRepository) -> None:
         self.repository = repository
         self._cache_key = "settings_cache"
+        self._local_cache: Optional[Dict[str, Dict]] = None
 
     def _get_cache(self) -> Dict[str, Dict]:
-        """Get cached settings or load from database"""
-        if self._cache_key not in st.session_state:
-            st.session_state[self._cache_key] = self.repository.get_all_settings()
-        return st.session_state[self._cache_key]
+        """Get cached settings from session state or local cache, or load from database."""
+        # Try Streamlit session state first (for the Streamlit app)
+        try:
+            import streamlit.runtime
+            if streamlit.runtime.exists():
+                import streamlit as st
+                if self._cache_key not in st.session_state:
+                    st.session_state[self._cache_key] = self.repository.get_all_settings()
+                return st.session_state[self._cache_key]
+        except (ImportError, RuntimeError, AttributeError):
+            pass
+
+        # Fallback to local cache for non-Streamlit environments (FastAPI)
+        if self._local_cache is None:
+            self._local_cache = self.repository.get_all_settings()
+        return self._local_cache
 
     def _invalidate_cache(self) -> None:
-        """Invalidate the cache"""
-        if self._cache_key in st.session_state:
-            del st.session_state[self._cache_key]
+        """Invalidate both session and local caches."""
+        self._local_cache = None
+        try:
+            import streamlit.runtime
+            if streamlit.runtime.exists():
+                import streamlit as st
+                if self._cache_key in st.session_state:
+                    del st.session_state[self._cache_key]
+        except (ImportError, RuntimeError, AttributeError):
+            pass
 
     def get_page_visibility(self, page_id: str) -> bool:
         """Get visibility status for a page (cached)"""

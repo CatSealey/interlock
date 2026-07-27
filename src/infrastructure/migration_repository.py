@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 from src.domain.migration.contracts import MigrationRepository
-from src.domain.migration.models import MigrationPlan, AssessmentResult
+from src.domain.migration.models import MigrationPlan, AssessmentResult, MigrationStatus
 from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 
@@ -35,7 +35,7 @@ class PlanRepositoryImpl(GenericSnowflakeRepository[MigrationPlan], MigrationRep
             plan_name=data["plan_name"],
             source_system=data["source_system"],
             target_system=data["target_system"],
-            status=data.get("status", "PENDING"),
+            status=MigrationStatus(data.get("status", "PENDING")),
             description=data.get("description"),
             approval_status=data.get("approval_status", "PENDING"),
             business_owner=data.get("business_owner"),

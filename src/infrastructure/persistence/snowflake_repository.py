@@ -55,15 +55,17 @@ class SnowflakeRepository(ABC, Generic[T]):
     def save(self, entity: T) -> T:
         """Persist entity to Snowflake"""
         try:
-            entity_id = self._get_id(entity)
+            entity_id = str(self._get_id(entity)).replace("'", "''")
             record = self._to_dict(entity)
-            record_json = json.dumps(record, default=str)
+            record_json = json.dumps(record, default=str).replace("'", "''")
 
             sql = f"""
             MERGE INTO {self.table_name} t
-            USING (SELECT '{entity_id}' as RECORD_ID, '{record_json}' as RECORD_DATA) s
+            USING (SELECT '{entity_id}' as RECORD_ID, PARSE_JSON('{record_json}') as RECORD_DATA) s
             ON t.RECORD_ID = s.RECORD_ID
-            WHEN MATCHED THEN UPDATE SET RECORD_DATA = s.RECORD_DATA
+            WHEN MATCHED THEN UPDATE SET 
+                RECORD_DATA = s.RECORD_DATA,
+                UPDATED_AT = CURRENT_TIMESTAMP
             WHEN NOT MATCHED THEN INSERT (RECORD_ID, RECORD_DATA) VALUES (s.RECORD_ID, s.RECORD_DATA)
             """
 
@@ -76,22 +78,35 @@ class SnowflakeRepository(ABC, Generic[T]):
     def find_all(self) -> List[T]:
         """Retrieve all entities from Snowflake"""
         try:
-            sql = f"SELECT {self._get_sql_columns()} FROM {self.table_name}"
+            # Note: We expect the table to have RECORD_ID and RECORD_DATA columns
+            sql = f"SELECT RECORD_ID, RECORD_DATA FROM {self.table_name}"
             cursor, error = self.client.execute(sql)
 
             entities = []
             if error:
+                # If the table doesn't have the new schema, this will fail. 
+                # The SetupService should have repaired it, but we handle it gracefully here.
                 logger.error(f"Failed to fetch from {self.table_name}: {error}")
                 return []
 
             if cursor:
-                for row in cursor:
-                    # Generic case: handle both cursor types (dict/tuple)
+                rows = cursor.fetchall()
+                for row in rows:
                     try:
-                        entity = self._entity_from_row(row)
-                        entities.append(entity)
+                        # Snowflake cursor might return dict or tuple
+                        if isinstance(row, dict):
+                            data_str = row.get("RECORD_DATA")
+                        else:
+                            data_str = row[1]
+                        
+                        if data_str:
+                            if isinstance(data_str, str):
+                                data = json.loads(data_str)
+                            else:
+                                data = data_str # Already a dict from Snowflake
+                            entities.append(self._from_dict(data))
                     except Exception as e:
-                        logger.warning(f"Failed to convert row: {str(e)}")
+                        logger.warning(f"Failed to convert row from {self.table_name}: {str(e)}")
             return entities
         except Exception as e:
             logger.error(f"Failed to fetch from {self.table_name}: {str(e)}")
@@ -100,7 +115,8 @@ class SnowflakeRepository(ABC, Generic[T]):
     def find_by_id(self, entity_id: str) -> Optional[T]:
         """Retrieve entity by ID from Snowflake"""
         try:
-            sql = f"SELECT {self._get_sql_columns()} FROM {self.table_name} WHERE RECORD_ID = '{entity_id}'"
+            safe_id = str(entity_id).replace("'", "''")
+            sql = f"SELECT RECORD_DATA FROM {self.table_name} WHERE RECORD_ID = '{safe_id}'"
             cursor, error = self.client.execute(sql)
 
             if error:
@@ -108,10 +124,19 @@ class SnowflakeRepository(ABC, Generic[T]):
                 return None
 
             if cursor:
-                # If it's a list or similar
-                rows = cursor.fetchall() if hasattr(cursor, 'fetchall') else cursor
-                if rows and len(rows) > 0:
-                    return self._entity_from_row(rows[0])
+                row = cursor.fetchone()
+                if row:
+                    if isinstance(row, dict):
+                        data_str = row.get("RECORD_DATA")
+                    else:
+                        data_str = row[0]
+                    
+                    if data_str:
+                        if isinstance(data_str, str):
+                            data = json.loads(data_str)
+                        else:
+                            data = data_str
+                        return self._from_dict(data)
             return None
         except Exception as e:
             logger.error(f"Failed to find by ID {entity_id} in {self.table_name}: {str(e)}")

@@ -10,6 +10,10 @@ router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 class PageSetting(BaseModel):
     visible: bool = True
+    tabs: Optional[Dict[str, bool]] = None
+
+class BatchSettings(BaseModel):
+    settings: Dict[str, Any]
 
 from src.utils.ui.page_discovery import discover_pages_config
 
@@ -27,6 +31,26 @@ async def get_all_settings(service: SettingsService = Depends(get_settings_servi
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.post("/batch")
+async def save_batch_settings(payload: BatchSettings, service: SettingsService = Depends(get_settings_service)):
+    try:
+        success = service.save_batch_settings(payload.settings)
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to save batch settings")
+        return {"success": True}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/show-all")
+async def show_all_pages(service: SettingsService = Depends(get_settings_service)):
+    try:
+        success = service.show_all_pages()
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to show all pages")
+        return {"success": True}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/{page_id}")
 async def get_page_settings(page_id: str, service: SettingsService = Depends(get_settings_service)):
     try:
@@ -38,9 +62,9 @@ async def get_page_settings(page_id: str, service: SettingsService = Depends(get
 @router.post("/{page_id}")
 async def update_page_settings(page_id: str, setting: PageSetting, service: SettingsService = Depends(get_settings_service)):
     try:
-        # Assuming there's a method to update settings
-        # Based on interlock.py, it uses service.repository.sync_and_initialize_settings(pages_config)
-        # We might need to add a proper update method to SettingsService if it doesn't exist.
+        success = service.set_page_visibility(page_id, setting.visible)
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to update page settings")
         return {"success": True}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
