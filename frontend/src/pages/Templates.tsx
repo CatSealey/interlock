@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { FileText, BookOpen, Building, Search, Book, PenTool, Lock, CheckCircle, GraduationCap } from 'lucide-react';
+import { FileText, BookOpen, Building, Search, Book, PenTool, Lock, CheckCircle, GraduationCap, ClipboardList } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 
 const Templates: React.FC = () => {
@@ -16,6 +16,8 @@ const Templates: React.FC = () => {
       { id: 'approvals', label: 'Bespoke Approvals', icon: <Lock size={18} />, streamlitName: '🔐 Bespoke Approvals' },
       { id: 'compliance', label: 'Compliance Docs', icon: <CheckCircle size={18} />, streamlitName: '✅ Compliance Docs' },
       { id: 'best-practices', label: 'Best Practices', icon: <GraduationCap size={18} />, streamlitName: '📚 Best Practices' },
+      { id: 'training', label: 'Training', icon: <GraduationCap size={18} />, streamlitName: '🎓 Training' },
+      { id: 'audit', label: 'Audit Trail', icon: <ClipboardList size={18} />, streamlitName: '📋 Audit Trail' },
     ];
 
     if (!settings) return allTabs;
@@ -34,8 +36,8 @@ const Templates: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
-          <FileText className="text-pink-500" size={32} />
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
+          <FileText className="text-indigo-600" size={32} />
           Governance Templates
         </h1>
         <p className="text-slate-600 dark:text-slate-400">

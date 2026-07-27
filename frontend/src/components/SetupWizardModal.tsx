@@ -1,4 +1,12 @@
-import { CheckCircle, Loader } from 'lucide-react'
+import {
+  CheckCircle,
+  Loader,
+  Key,
+  Database,
+  Table,
+  ShieldCheck,
+  Wand2
+} from 'lucide-react'
 import { useSetupStatus, useCreateDatabase, useCreateControlTables, useVerifyPermissions } from '@/hooks/useSetup'
 import EnvironmentBadge from './EnvironmentBadge'
 
@@ -26,7 +34,7 @@ export default function SetupWizardModal() {
       description: 'Verify Snowflake connection',
       status: setupStatus.stage_1,
       action: null,
-      icon: '🔑',
+      icon: <Key className="text-indigo-500" size={24} />,
     },
     {
       num: 2,
@@ -35,7 +43,7 @@ export default function SetupWizardModal() {
       status: setupStatus.stage_2,
       action: () => createDatabase.mutate(),
       isLoading: createDatabase.isPending,
-      icon: '📦',
+      icon: <Database className="text-indigo-500" size={24} />,
     },
     {
       num: 3,
@@ -44,7 +52,7 @@ export default function SetupWizardModal() {
       status: setupStatus.stage_3,
       action: () => createControlTables.mutate(),
       isLoading: createControlTables.isPending,
-      icon: '📋',
+      icon: <Table className="text-indigo-500" size={24} />,
     },
     {
       num: 4,
@@ -53,7 +61,7 @@ export default function SetupWizardModal() {
       status: setupStatus.stage_4,
       action: () => verifyPermissions.mutate(),
       isLoading: verifyPermissions.isPending,
-      icon: '🔐',
+      icon: <ShieldCheck className="text-indigo-500" size={24} />,
     },
   ]
 
@@ -61,7 +69,10 @@ export default function SetupWizardModal() {
     <div className="w-full">
       {/* Header */}
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">Setup Wizard</h2>
+        <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3 mb-3">
+          <Wand2 className="text-indigo-600" size={28} />
+          Setup Wizard
+        </h2>
         <div className="flex items-center justify-between">
           <p className="text-slate-600 dark:text-slate-400">
             Initialize your Snowflake governance infrastructure
@@ -125,8 +136,8 @@ export default function SetupWizardModal() {
                     onClick={stage.action}
                     disabled={stage.status.complete || stage.isLoading}
                     className={`px-5 py-2 rounded-lg font-medium text-sm transition-colors flex-shrink-0 ml-4 whitespace-nowrap ${stage.status.complete
-                        ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 cursor-default'
-                        : 'bg-primary-600 hover:bg-primary-700 text-white disabled:bg-slate-400'
+                      ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 cursor-default'
+                      : 'bg-primary-600 hover:bg-primary-700 text-white disabled:bg-slate-400'
                       }`}
                   >
                     {stage.isLoading ? (
@@ -149,8 +160,8 @@ export default function SetupWizardModal() {
               <div className="flex justify-start pl-11 mb-1">
                 <div
                   className={`w-0.5 h-4 ${stage.status.complete
-                      ? 'bg-green-400 dark:bg-green-500'
-                      : 'bg-slate-300 dark:bg-slate-600'
+                    ? 'bg-green-400 dark:bg-green-500'
+                    : 'bg-slate-300 dark:bg-slate-600'
                     }`}
                 />
               </div>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { PieChart, RefreshCcw, Settings, Bell, Download, HeartPulse, User, Lock, Mail } from 'lucide-react';
+import { PieChart, RefreshCcw, Settings, Bell, Download, HeartPulse, User, Lock, Mail, BarChart3 } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 
 const Monitoring: React.FC = () => {
@@ -16,6 +16,8 @@ const Monitoring: React.FC = () => {
       { id: 'access', label: 'Access History', icon: <User size={18} />, streamlitName: '👤 Access History' },
       { id: 'login', label: 'Login History', icon: <Lock size={18} />, streamlitName: '🔐 Login History' },
       { id: 'notifications', label: 'Notifications', icon: <Mail size={18} />, streamlitName: '📮 Notifications' },
+      { id: 'config', label: 'Configuration', icon: <Settings size={18} />, streamlitName: '⚙️ Configuration' },
+      { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 size={18} />, streamlitName: '📈 Dashboard' },
     ];
 
     if (!settings) return allTabs;
@@ -34,8 +36,8 @@ const Monitoring: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
-          <PieChart className="text-orange-500" size={32} />
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
+          <PieChart className="text-indigo-600" size={32} />
           Monitoring & Observability
         </h1>
         <p className="text-slate-600 dark:text-slate-400">

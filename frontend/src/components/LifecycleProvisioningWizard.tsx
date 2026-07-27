@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useDeployTemplate } from '@/hooks/useRBAC'
-import { ChevronRight, Loader, AlertCircle, CheckCircle } from 'lucide-react'
+import { ChevronRight, Loader, AlertCircle, CheckCircle, ClipboardList, Link2 } from 'lucide-react'
 
 type Step = 'template-selection' | 'review' | 'confirm'
 
@@ -55,13 +55,12 @@ export default function LifecycleProvisioningWizard() {
           {(['template-selection', 'review', 'confirm'] as Step[]).map((s, idx) => (
             <div key={s} className="flex items-center space-x-4 flex-1">
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${
-                  step === s
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold ${step === s
                     ? 'bg-primary-600 text-white'
                     : ['template-selection', 'review'].includes(step) && ['template-selection', 'review'].includes(s)
                       ? 'bg-green-600 text-white'
                       : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                }`}
+                  }`}
               >
                 {idx + 1}
               </div>
@@ -88,8 +87,14 @@ export default function LifecycleProvisioningWizard() {
               <h3 className="font-semibold text-lg mb-2">{template.name}</h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{template.description}</p>
               <div className="text-xs text-slate-500 space-y-1">
-                <p>📋 {template.roles} roles</p>
-                <p>🔗 {template.grants} grants</p>
+                <div className="flex items-center gap-1.5">
+                  <ClipboardList size={14} className="text-indigo-600" />
+                  <span>{template.roles} roles</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Link2 size={14} className="text-indigo-600" />
+                  <span>{template.grants} grants</span>
+                </div>
               </div>
             </button>
           ))}

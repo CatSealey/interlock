@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTemplates, useDeployTemplate } from '@/hooks/useRBAC'
-import { Loader, Play, BookOpen } from 'lucide-react'
+import { Loader, Play, BookOpen, Package } from 'lucide-react'
 
 export default function QuickStartTemplates() {
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
@@ -42,7 +42,10 @@ export default function QuickStartTemplates() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">📦 Quick Start Templates</h2>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+          <Package className="text-indigo-600" size={24} />
+          Quick Start Templates
+        </h2>
         <p className="text-slate-600 dark:text-slate-400">Deploy pre-built role structures in seconds. Choose a template, review, and deploy.</p>
       </div>
 
@@ -56,11 +59,10 @@ export default function QuickStartTemplates() {
                 <button
                   key={key}
                   onClick={() => setSelectedTemplate(key)}
-                  className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
-                    selectedTemplate === key
+                  className={`w-full text-left p-4 rounded-lg border-2 transition-all ${selectedTemplate === key
                       ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20'
                       : 'border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">

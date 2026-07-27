@@ -29,8 +29,8 @@ const KnowledgeBase: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
-          <BookOpen className="text-sky-500" size={32} />
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
+          <BookOpen className="text-indigo-600" size={32} />
           Knowledge Base
         </h1>
         <p className="text-slate-600 dark:text-slate-400">

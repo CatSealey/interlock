@@ -1,4 +1,14 @@
 import { useState, useMemo, useEffect } from 'react'
+import {
+  Shield,
+  TreeDeciduous,
+  Package,
+  Database,
+  Rocket,
+  Wrench,
+  Activity,
+  ShieldAlert
+} from 'lucide-react'
 import RoleMutationStudio from '@/components/RoleMutationStudio'
 import AccountRolesTree from '@/components/AccountRolesTree'
 import ReconciliationGrid from '@/components/ReconciliationGrid'
@@ -21,15 +31,15 @@ export default function RBAC() {
   const { data: settings } = useSettings()
   const [activeTab, setActiveTab] = useState<TabId>('account-roles')
 
-  const tabs: Array<{ id: TabId; label: string; icon: string; streamlitName: string }> = useMemo(() => {
+  const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'account-roles', label: 'Account Roles', icon: '🌳', streamlitName: '🌳 Account Roles' },
-      { id: 'templates', label: 'Quick Start Templates', icon: '📦', streamlitName: '📦 Quick Start Templates' },
-      { id: 'database-roles', label: 'Database Roles', icon: '🗄️', streamlitName: '🗄️ Database Roles' },
-      { id: 'provisioning', label: 'Lifecycle Provisioning', icon: '🚀', streamlitName: '🚀 Lifecycle Provisioning' },
-      { id: 'studio', label: 'Role Mutation Studio', icon: '🔧', streamlitName: '🔧 Role Mutation Studio' },
-      { id: 'reconciliation', label: 'Reconciliation & Drift', icon: '📊', streamlitName: '📊 Reconciliation & Drift' },
-      { id: 'auto-revoke', label: 'Auto-Revoke & Guardrails', icon: '⚙️', streamlitName: '⚙️ Auto-Revoke & Guardrails' },
+      { id: 'account-roles', label: 'Account Roles', icon: <TreeDeciduous size={18} />, streamlitName: '🌳 Account Roles' },
+      { id: 'templates', label: 'Quick Start Templates', icon: <Package size={18} />, streamlitName: '📦 Quick Start Templates' },
+      { id: 'database-roles', label: 'Database Roles', icon: <Database size={18} />, streamlitName: '🗄️ Database Roles' },
+      { id: 'provisioning', label: 'Lifecycle Provisioning', icon: <Rocket size={18} />, streamlitName: '🚀 Lifecycle Provisioning' },
+      { id: 'studio', label: 'Role Mutation Studio', icon: <Wrench size={18} />, streamlitName: '🔧 Role Mutation Studio' },
+      { id: 'reconciliation', label: 'Reconciliation & Drift', icon: <Activity size={18} />, streamlitName: '📊 Reconciliation & Drift' },
+      { id: 'auto-revoke', label: 'Auto-Revoke & Guardrails', icon: <ShieldAlert size={18} />, streamlitName: '⚙️ Auto-Revoke & Guardrails' },
     ] as const;
 
     if (!settings) return [...allTabs];
@@ -57,7 +67,8 @@ export default function RBAC() {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+          <Shield className="text-indigo-600" size={32} />
           RBAC Orchestration
         </h1>
         <p className="text-slate-600 dark:text-slate-400">

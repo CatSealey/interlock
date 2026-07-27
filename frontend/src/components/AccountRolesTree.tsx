@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import ReactFlow, { Node, Edge, Background, Controls, MiniMap, Handle, Position } from 'reactflow'
 import 'reactflow/dist/style.css'
 import { useRoleHierarchy, useReconciliationDrift } from '@/hooks/useRBAC'
-import { Loader, Settings, Users, GitBranch, Eye, Copy, X } from 'lucide-react'
+import { Loader, Settings, Users, GitBranch, Eye, Copy, X, Shield, Search, Zap, Lightbulb } from 'lucide-react'
 import { getLayoutedElements } from '@/utils/layout'
 
 interface RoleNode {
@@ -168,7 +168,10 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
     <div className="space-y-4">
       {/* Header */}
       <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white">🌳 Role Explorer & Control Hub</h2>
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <GitBranch className="text-indigo-600" size={24} />
+          Role Explorer & Control Hub
+        </h2>
         <p className="text-slate-600 dark:text-slate-400 mt-1">Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.</p>
       </div>
 
@@ -177,8 +180,9 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {/* Role Search */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              📋 Focus on Role
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              <Shield size={14} className="text-indigo-600" />
+              Focus on Role
             </label>
             <input
               type="text"
@@ -191,8 +195,9 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
           {/* Overlay Mode */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              🎨 Visual Overlay
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              <Eye size={14} className="text-indigo-600" />
+              Visual Overlay
             </label>
             <select
               value={overlayMode}
@@ -208,8 +213,9 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
           {/* Object Search */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              🔍 Search Object Access
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              <Search size={14} className="text-indigo-600" />
+              Search Object Access
             </label>
             <input
               type="text"
@@ -222,8 +228,9 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
           {/* User Search */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              👥 Path for User
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+              <Users size={14} className="text-indigo-600" />
+              Path for User
             </label>
             <input
               type="text"
@@ -260,13 +267,19 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
         {/* Action Panel */}
         <div className="card flex flex-col">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">⚡ Active Node Control</h3>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+            <Zap size={18} className="text-amber-500" />
+            Active Node Control
+          </h3>
 
           {!selectedRole ? (
             <div className="flex-1 flex items-center justify-center text-center">
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                💡 Click on a node inside the tree canvas to open actions.
-              </p>
+              <div className="flex flex-col items-center gap-2">
+                <Lightbulb size={24} className="text-amber-500 mb-2" />
+                <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">
+                  Click on a node inside the tree canvas to open actions.
+                </p>
+              </div>
             </div>
           ) : (
             <div className="space-y-3 flex-1">

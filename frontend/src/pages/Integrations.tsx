@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Link2, Bell, BarChart2, Shield, Anchor, Key, Scroll, Globe, CheckCircle } from 'lucide-react';
+import { Link2, Bell, BarChart2, Shield, Anchor, Key, Scroll, Globe, CheckCircle, Settings, ClipboardList } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 
 const Integrations: React.FC = () => {
@@ -16,6 +16,8 @@ const Integrations: React.FC = () => {
       { id: 'certificates', label: 'Keys & Certificates', icon: <Scroll size={18} />, streamlitName: '📜 Keys & Certificates' },
       { id: 'network-rules', label: 'Network Rules', icon: <Globe size={18} />, streamlitName: '🌐 Network Rules' },
       { id: 'testing', label: 'Testing', icon: <CheckCircle size={18} />, streamlitName: '✅ Testing' },
+      { id: 'config', label: 'Configuration', icon: <Settings size={18} />, streamlitName: '⚙️ Configuration' },
+      { id: 'audit', label: 'Audit Log', icon: <ClipboardList size={18} />, streamlitName: '📋 Audit Log' },
     ];
 
     if (!settings) return allTabs;
@@ -34,8 +36,8 @@ const Integrations: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-3">
-          <Link2 className="text-indigo-500" size={32} />
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
+          <Link2 className="text-indigo-600" size={32} />
           External Integrations
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
