@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  Shield,
+  ShieldCheck,
   Lock,
   CheckCircle,
   AlertTriangle,
@@ -127,7 +127,7 @@ const RLS: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-            <Shield className="text-primary-600" size={32} />
+            <ShieldCheck className="text-primary-600" size={32} />
             RLS & CLS Planner
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">

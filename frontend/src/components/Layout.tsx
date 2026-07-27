@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import {
   Home as HomeIcon,
   Lock,
-  Shield,
+  ShieldCheck,
   Scale,
   Activity,
   Users,
@@ -54,7 +54,7 @@ export default function Layout({ children }: LayoutProps) {
     const rawItems = [
       { id: '0_Home', path: '/', label: 'Home', icon: HomeIcon },
       { id: '1_RBAC_Orchestration', path: '/rbac', label: 'RBAC Orchestration', icon: Lock },
-      { id: '2_RLS_and_CLS_Planner', path: '/rls', label: 'RLS & CLS Planner', icon: Shield },
+      { id: '2_RLS_and_CLS_Planner', path: '/rls', label: 'RLS & CLS Planner', icon: ShieldCheck },
       { id: '3_SoD_Workspace', path: '/sod', label: 'SoD Workspace', icon: Scale },
       { id: '4_Health_Checks', path: '/health-checks', label: 'Health Checks', icon: Activity },
       { id: '5_User_Management', path: '/user-management', label: 'User Management', icon: Users },

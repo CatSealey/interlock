@@ -235,7 +235,7 @@ const AuthNetwork: React.FC = () => {
         <div>
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3 mb-2">
-                    <ShieldCheck className="text-primary-600" size={32} />
+                    <Globe className="text-primary-600" size={32} />
                     Auth & Network Security
                 </h1>
                 <p className="text-gray-500 dark:text-gray-400">Manage access controls and authentication protocols for your Snowflake landscape.</p>

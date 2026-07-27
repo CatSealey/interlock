@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import {
-  Shield,
+  Lock,
   TreeDeciduous,
   Package,
   Database,
@@ -103,7 +103,7 @@ export default function RBAC() {
     <div>
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-          <Shield className="text-primary-600" size={32} />
+          <Lock className="text-primary-600" size={32} />
           RBAC Orchestration
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
