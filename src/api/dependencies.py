@@ -1,0 +1,140 @@
+"""FastAPI dependencies for InterLock API"""
+
+from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.domain.rbac.services import RBACService
+from src.domain.rbac.role_grants_service import RoleGrantsService
+from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.template_service import TemplateService
+from src.domain.rbac.reconciliation import ReconciliationService
+from src.domain.rbac.remediation_service import RemediationService
+from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
+from src.domain.rbac.auto_revoke_service import AutoRevokeService
+from src.domain.rbac.guardrail_service import GuardrailService
+from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rls.services import RLSService
+from src.domain.sod.services import SoDService
+from src.domain.user.services import UserService
+from src.domain.integrations.services import IntegrationService
+from src.domain.auth_network.services import AuthNetworkSecurityService
+from src.domain.monitoring.services import MonitoringService
+from src.domain.health_checks.services import HealthCheckService
+from src.domain.data_governance.services import DataGovernanceService
+from src.domain.migration.services import MigrationService
+from src.domain.templates.services import TemplateService as DataGovernanceTemplateService
+from src.domain.settings.services import SettingsService
+
+from src.api.container import get_container
+
+
+# ============================================================================
+# DEPENDENCY OVERRIDES FOR FASTAPI
+# ============================================================================
+
+async def get_setup_service() -> SetupService:
+    """FastAPI dependency for SetupService"""
+    return get_container().setup_service
+
+
+async def get_rbac_service() -> RBACService:
+    """FastAPI dependency for RBACService"""
+    return get_container().rbac_service
+
+
+async def get_offboarding_service() -> OffboardingService:
+    """FastAPI dependency for OffboardingService"""
+    return get_container().offboarding_service
+
+
+async def get_template_service() -> TemplateService:
+    """FastAPI dependency for TemplateService"""
+    return get_container().template_service
+
+
+async def get_reconciliation_service() -> ReconciliationService:
+    """FastAPI dependency for ReconciliationService"""
+    return get_container().reconciliation_service
+
+
+async def get_remediation_service() -> RemediationService:
+    """FastAPI dependency for RemediationService"""
+    return get_container().remediation_service
+
+
+async def get_role_grants_service() -> RoleGrantsService:
+    """FastAPI dependency for RoleGrantsService"""
+    return get_container().role_grants_service
+
+
+async def get_database_role_governance_service() -> DatabaseRoleGovernanceService:
+    """FastAPI dependency for DatabaseRoleGovernanceService"""
+    return get_container().database_role_governance_service
+
+
+async def get_auto_revoke_service() -> AutoRevokeService:
+    """FastAPI dependency for AutoRevokeService"""
+    return get_container().auto_revoke_service
+
+
+async def get_guardrail_service() -> GuardrailService:
+    """FastAPI dependency for GuardrailService"""
+    return get_container().guardrail_service
+
+
+async def get_hierarchy_visualization_service() -> HierarchyVisualizationService:
+    """FastAPI dependency for HierarchyVisualizationService"""
+    return get_container().hierarchy_visualization_service
+
+
+async def get_rls_service() -> RLSService:
+    """FastAPI dependency for RLSService"""
+    return get_container().rls_service
+
+
+async def get_sod_service() -> SoDService:
+    """FastAPI dependency for SoDService"""
+    return get_container().sod_service
+
+
+async def get_user_service() -> UserService:
+    """FastAPI dependency for UserService"""
+    return get_container().user_service
+
+
+async def get_integration_service() -> IntegrationService:
+    """FastAPI dependency for IntegrationService"""
+    return get_container().integration_service
+
+
+async def get_auth_network_service() -> AuthNetworkSecurityService:
+    """FastAPI dependency for AuthNetworkSecurityService"""
+    return get_container().auth_network_service
+
+
+async def get_monitoring_service() -> MonitoringService:
+    """FastAPI dependency for MonitoringService"""
+    return get_container().monitoring_service
+
+
+async def get_health_check_service() -> HealthCheckService:
+    """FastAPI dependency for HealthCheckService"""
+    return get_container().health_check_service
+
+
+async def get_data_governance_service() -> DataGovernanceService:
+    """FastAPI dependency for DataGovernanceService"""
+    return get_container().data_governance_service
+
+
+async def get_migration_service() -> MigrationService:
+    """FastAPI dependency for MigrationService"""
+    return get_container().migration_service
+
+
+async def get_data_governance_template_service() -> DataGovernanceTemplateService:
+    """FastAPI dependency for DataGovernanceTemplateService"""
+    return get_container().data_governance_template_service
+
+
+async def get_settings_service() -> SettingsService:
+    """FastAPI dependency for SettingsService"""
+    return get_container().settings_service

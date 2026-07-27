@@ -3,12 +3,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from src.domain.auth_network.services import AuthNetworkSecurityService
 from src.domain.auth_network.contracts import NetworkPolicyDTO, AuthenticationPolicyDTO
+from src.api.dependencies import get_auth_network_service
 
 router = APIRouter(prefix="/api/v1/auth_network", tags=["auth_network"])
-
-def get_auth_network_service() -> AuthNetworkSecurityService:
-    from src.api.main import get_container
-    return get_container().auth_network_service
 
 class CreateNetworkPolicyRequest(BaseModel):
     policy_id: str

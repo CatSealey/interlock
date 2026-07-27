@@ -3,12 +3,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from src.domain.user.services import UserService
 from src.domain.user.contracts import UserDTO
+from src.api.dependencies import get_user_service
 
 router = APIRouter(prefix="/api/v1/user", tags=["user"])
-
-def get_user_service() -> UserService:
-    from src.api.main import get_container
-    return get_container().user_service
 
 class CreateUserRequest(BaseModel):
     user_name: str

@@ -13,6 +13,8 @@ from src.domain.rbac.standard_model import (
     seed_standard_roles_config,
 )
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.snowflake_gateway.bootstrap_validator import BootstrapValidator
+from src.infrastructure.initialization import AutoInitializer
 from src.utils.ui.page_discovery import discover_pages_config
 
 logger = logging.getLogger(__name__)
@@ -142,66 +144,50 @@ class SetupService:
             }
 
     def _check_control_tables(self) -> Dict[str, Any]:
-        """Check if all required control tables exist."""
+        """Check if all required control tables exist and have correct schema."""
         if not self.client.get_connection():
             return {
                 'complete': False,
                 'message': 'Not connected to Snowflake',
                 'tables_found': 0,
-                'tables_expected': 16,
+                'tables_expected': len(BootstrapValidator.REQUIRED_TABLES),
             }
 
-        required_tables = [
-            'RBAC_ROLE_DEFINITIONS',
-            'RBAC_ROLE_BINDINGS',
-            'RLS_POLICY_DEFINITIONS',
-            'SOD_CONFLICT_RULES',
-            'SOD_EXCEPTIONS',
-            'GOVERNANCE_AUDIT_LOG',
-            'USER_PROFILES',
-            'CREDENTIALS_VAULT',
-            'MONITORING_CONFIGURATION',
-            'DB_MANAGED_DATABASES',
-            'DB_ACCESS_HIERARCHY',
-            'DB_STANDARDIZED_ROLES',
-            'DB_STANDARDIZED_GRANTS',
-            'DB_STANDARDIZED_AUDIT',
-            'DB_ROLE_PERMISSIONS',
-            'APP_FEATURE_SETTINGS',
-        ]
-
         try:
-            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
-            self.client.execute("USE SCHEMA INTERLOCK_CONTROLS")[0]
+            validator = BootstrapValidator(self.client.get_connection())
+            # We only care about the table validation results here
+            _, results = validator.validate_all()
+            
+            table_results = [r for r in results if r.name.startswith("Table:")]
+            passed_tables = [r for r in table_results if r.passed]
+            failed_tables = [r for r in table_results if not r.passed]
+            
+            tables_found = len(passed_tables)
+            tables_expected = len(table_results)
 
-            tables_found = 0
-            for table in required_tables:
-                cursor, error = self.client.execute(
-                    f"SHOW TABLES LIKE '{table}'"
-                )
-                if not error and cursor and cursor.fetchone():
-                    tables_found += 1
-
-            if tables_found == len(required_tables):
+            if tables_found == tables_expected:
                 return {
                     'complete': True,
-                    'message': f'All {len(required_tables)} control tables created',
+                    'message': f'All {tables_expected} control tables validated',
                     'tables_found': tables_found,
-                    'tables_expected': len(required_tables),
+                    'tables_expected': tables_expected,
                 }
             else:
+                first_failure = failed_tables[0].message if failed_tables else "Schema mismatch"
                 return {
                     'complete': False,
-                    'message': f'{tables_found}/{len(required_tables)} tables found',
+                    'message': f'{tables_found}/{tables_expected} tables valid. {first_failure}',
                     'tables_found': tables_found,
-                    'tables_expected': len(required_tables),
+                    'tables_expected': tables_expected,
+                    'invalid_tables': [r.name for r in failed_tables]
                 }
         except Exception as e:
+            logger.exception("Error checking tables")
             return {
                 'complete': False,
                 'message': f'Error checking tables: {str(e)}',
                 'tables_found': 0,
-                'tables_expected': len(required_tables),
+                'tables_expected': 0,
             }
 
     def _check_permissions(self) -> Dict[str, Any]:
@@ -381,27 +367,50 @@ class SetupService:
                 pages_config = discover_pages_config()
 
                 values = []
+                import json
                 for page_id, config in pages_config.items():
                     # Seed Page record
-                    values.append(f"('PAGE_{page_id}', 'PAGE', '{page_id}', NULL, TRUE)")
+                    record_data = {
+                        "setting_id": f"PAGE_{page_id}",
+                        "feature_type": "PAGE",
+                        "page_id": page_id,
+                        "tab_name": None,
+                        "is_active": True
+                    }
+                    json_data = json.dumps(record_data).replace("'", "''")
+                    values.append((f"PAGE_{page_id}", json_data))
 
                     # Seed Tab records
                     tabs = config.get('tabs', [])
                     for tab_name in tabs:
-                        escaped_tab_name = tab_name.replace("'", "''")
-                        values.append(f"('TAB_{page_id}_{escaped_tab_name}', 'TAB', '{page_id}', '{escaped_tab_name}', TRUE)")
+                        record_data = {
+                            "setting_id": f"TAB_{page_id}_{tab_name}",
+                            "feature_type": "TAB",
+                            "page_id": page_id,
+                            "tab_name": tab_name,
+                            "is_active": True
+                        }
+                        json_data = json.dumps(record_data).replace("'", "''")
+                        values.append((f"TAB_{page_id}_{tab_name}", json_data))
 
                 if values:
-                    values_clause = ",".join(values)
-                    _, err = self.client.execute(f"""
-                        INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS
-                        (SETTING_ID, FEATURE_TYPE, PAGE_ID, TAB_NAME, IS_ACTIVE)
-                        VALUES {values_clause}
-                    """)
-                    if err:
-                        logger.warning(f"Could not seed APP_FEATURE_SETTINGS: {err}")
-                    else:
-                        logger.info(f"✅ Seeded APP_FEATURE_SETTINGS with {len(values)} records")
+                    # Use individual inserts for VARIANT data
+                    # Note: We must avoid the VALUES clause entirely for complex expressions in some Snowflake versions
+                    success_count = 0
+                    for record_id, json_str in values:
+                        # Fix: Instead of VALUES (id, PARSE_JSON(str)), use SELECT to avoid the VALUES restriction
+                        sql = f"""
+                            INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS
+                            (RECORD_ID, RECORD_DATA)
+                            SELECT '{record_id}', PARSE_JSON('{json_str}')
+                        """
+                        _, err = self.client.execute(sql)
+                        if not err:
+                            success_count += 1
+                        else:
+                            logger.warning(f"Could not seed individual setting {record_id}: {err}")
+                    
+                    logger.info(f"✅ Seeded {success_count}/{len(values)} records into APP_FEATURE_SETTINGS")
 
             return True
         except Exception as e:
@@ -420,165 +429,79 @@ class SetupService:
             return False, f"Error creating database/schema: {str(e)}"
 
     def create_control_tables(self) -> Tuple[bool, str]:
-        """Create all control tables."""
+        """Create all control tables and repair mismatched schemas."""
         try:
-            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+            # Use AutoInitializer for the heavy lifting
+            initializer = AutoInitializer(self.client)
+            success, message = initializer.initialize()
             
-            sql_statements = [
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS (
-                    ROLE_ID VARCHAR PRIMARY KEY,
-                    ROLE_NAME VARCHAR NOT NULL UNIQUE,
-                    ROLE_TYPE VARCHAR NOT NULL,
-                    ROLE_SCOPE VARCHAR NOT NULL,
-                    PARENT_ROLE VARCHAR,
-                    BUSINESS_OWNER VARCHAR,
-                    IS_ENABLED BOOLEAN DEFAULT TRUE,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS (
-                    BINDING_ID VARCHAR PRIMARY KEY,
-                    ROLE_ID VARCHAR NOT NULL,
-                    USER_NAME VARCHAR NOT NULL,
-                    BINDING_REASON VARCHAR,
-                    BINDING_DATE TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    EXPIRATION_DATE TIMESTAMP,
-                    IS_ACTIVE BOOLEAN DEFAULT TRUE
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.RLS_POLICY_DEFINITIONS (
-                    POLICY_ID VARCHAR PRIMARY KEY,
-                    POLICY_NAME VARCHAR NOT NULL,
-                    DATABASE_NAME VARCHAR NOT NULL,
-                    SCHEMA_NAME VARCHAR NOT NULL,
-                    TABLE_NAME VARCHAR NOT NULL,
-                    FILTER_COLUMN VARCHAR NOT NULL,
-                    FILTER_EXPRESSION VARCHAR NOT NULL,
-                    IS_ENABLED BOOLEAN DEFAULT TRUE,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.SOD_CONFLICT_RULES (
-                    RULE_ID VARCHAR PRIMARY KEY,
-                    ROLE_1 VARCHAR NOT NULL,
-                    ROLE_2 VARCHAR NOT NULL,
-                    SEVERITY VARCHAR NOT NULL,
-                    DESCRIPTION VARCHAR,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.SOD_EXCEPTIONS (
-                    EXCEPTION_ID VARCHAR PRIMARY KEY,
-                    USER_NAME VARCHAR NOT NULL,
-                    ROLE_1 VARCHAR NOT NULL,
-                    ROLE_2 VARCHAR NOT NULL,
-                    JUSTIFICATION VARCHAR NOT NULL,
-                    BUSINESS_OWNER VARCHAR,
-                    COMPLIANCE_OFFICER VARCHAR,
-                    APPROVED_DATE TIMESTAMP,
-                    EXPIRATION_DATE TIMESTAMP NOT NULL,
-                    STATUS VARCHAR DEFAULT 'PENDING',
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG (
-                    LOG_ID VARCHAR PRIMARY KEY,
-                    TIMESTAMP TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    ACTION VARCHAR NOT NULL,
-                    WHO VARCHAR NOT NULL,
-                    WHAT VARCHAR NOT NULL,
-                    BEFORE_STATE VARCHAR,
-                    AFTER_STATE VARCHAR,
-                    STATUS VARCHAR DEFAULT 'SUCCESS',
-                    ERROR_MESSAGE VARCHAR
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.USER_PROFILES (
-                    USER_ID VARCHAR PRIMARY KEY,
-                    EMAIL VARCHAR NOT NULL UNIQUE,
-                    USER_TYPE VARCHAR NOT NULL,
-                    STATUS VARCHAR DEFAULT 'ACTIVE',
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.CREDENTIALS_VAULT (
-                    CREDENTIAL_ID VARCHAR PRIMARY KEY,
-                    CREDENTIAL_TYPE VARCHAR NOT NULL,
-                    CREDENTIAL_NAME VARCHAR NOT NULL,
-                    ENCRYPTED_VALUE VARCHAR NOT NULL,
-                    EXPIRATION_DATE TIMESTAMP,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    ROTATED_AT TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.MONITORING_CONFIGURATION (
-                    CONFIG_ID VARCHAR PRIMARY KEY,
-                    SETTING_KEY VARCHAR NOT NULL,
-                    SETTING_VALUE VARCHAR NOT NULL,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_MANAGED_DATABASES (
-                    DATABASE_NAME STRING NOT NULL PRIMARY KEY
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY (
-                    LAYER STRING NOT NULL,
-                    ACCESS_LEVEL STRING NOT NULL,
-                    PARENT_LAYER STRING NOT NULL,
-                    PARENT_ACCESS_LEVEL STRING
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS (
-                    ROLE_PERMISSION_ID VARCHAR PRIMARY KEY,
-                    ROLE_ID VARCHAR NOT NULL,
-                    PRIVILEGE STRING NOT NULL,
-                    CHILD_OBJECT_TYPE VARCHAR,
-                    PRIVILEGE_TYPE STRING,
-                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES (
-                    ROLE_ID VARCHAR PRIMARY KEY,
-                    LAYER STRING NOT NULL,
-                    ROLE_LEVEL STRING NOT NULL,
-                    DESCRIPTION VARCHAR,
-                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS (
-                    GRANT_ID VARCHAR PRIMARY KEY,
-                    LAYER STRING NOT NULL,
-                    CHILD_LEVEL STRING NOT NULL,
-                    PARENT_LEVEL STRING NOT NULL,
-                    DESCRIPTION VARCHAR,
-                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.DB_STANDARDIZED_AUDIT (
-                    AUDIT_ID VARCHAR PRIMARY KEY,
-                    OBJECT_TYPE STRING NOT NULL,
-                    OBJECT_ID VARCHAR NOT NULL,
-                    ACTION STRING NOT NULL,
-                    CHANGED_BY VARCHAR NOT NULL,
-                    CHANGED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    BEFORE_STATE VARCHAR,
-                    AFTER_STATE VARCHAR,
-                    REASON VARCHAR
-                )""",
-                """CREATE TABLE IF NOT EXISTS INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS (
-                    SETTING_ID VARCHAR PRIMARY KEY,
-                    FEATURE_TYPE VARCHAR NOT NULL,
-                    PAGE_ID VARCHAR,
-                    TAB_NAME VARCHAR,
-                    IS_ACTIVE BOOLEAN DEFAULT TRUE,
-                    CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )""",
-            ]
+            if not success:
+                logger.error(f"Auto-initialization failed: {message}")
+                return False, f"Auto-initialization failed: {message}"
 
-            created_count = 0
-            errors = []
-            for sql in sql_statements:
-                cursor, error = self.client.execute(sql)
-                if error and "already exists" not in error.lower():
-                    errors.append(error)
-                created_count += 1
+            # Post-initialization validation to detect column mismatches
+            validator = BootstrapValidator(self.client.get_connection())
+            passed, results = validator.validate_all()
+            
+            if not passed:
+                logger.warning("Auto-initialization finished but schema is still invalid. Identifying tables for repair...")
+                
+                # Identify tables with schema issues or missing columns
+                mismatched_tables = []
+                for r in results:
+                    if not r.passed and r.name.startswith("Table: "):
+                        table_name = r.name.replace("Table: ", "")
+                        # Log the specific issue for this table
+                        logger.warning(f"Table {table_name} failed validation: {r.message}")
+                        
+                        # Only repair if it's a schema issue (table exists but check failed)
+                        # or if it's missing (INIT_SQL should handle missing, but we'll try repair if it persistent)
+                        mismatched_tables.append(table_name)
+                
+                if mismatched_tables:
+                    logger.info(f"Repairing mismatched tables: {mismatched_tables}")
+                    repair_success_count = 0
+                    for table in mismatched_tables:
+                        logger.info(f"Repairing table: {table}")
+                        
+                        # Find the SQL for this table in AutoInitializer.INIT_SQL
+                        matching_sql = None
+                        # Split by semicolon then clean up whitespace
+                        for statement in initializer.INIT_SQL.split(";"):
+                            statement = statement.strip()
+                            if not statement:
+                                continue
+                            
+                            # Check for the table name in a CREATE TABLE statement
+                            # Match qualified name: INTERLOCK_DB.INTERLOCK_CONTROLS.TABLE_NAME
+                            search_pattern = f"INTERLOCK_DB.INTERLOCK_CONTROLS.{table}"
+                            if search_pattern in statement and "CREATE TABLE" in statement:
+                                matching_sql = statement
+                                break
+                        
+                        if matching_sql:
+                            # Replace with CREATE OR REPLACE for repair
+                            repair_sql = matching_sql.replace("CREATE TABLE IF NOT EXISTS", "CREATE OR REPLACE TABLE")
+                            logger.info(f"Executing repair: {repair_sql[:120]}...")
+                            _, err = self.client.execute(repair_sql)
+                            if err:
+                                logger.error(f"Failed to repair table {table}: {err}")
+                                # Don't return False immediately, try other tables
+                            else:
+                                repair_success_count += 1
+                        else:
+                            logger.warning(f"Could not find SQL definition to repair table {table}")
+                    
+                    if repair_success_count > 0:
+                        # Re-validate after repairs
+                        passed, results = validator.validate_all()
+                        if passed:
+                            logger.info("✅ All tables successfully repaired and validated.")
+                        else:
+                            logger.warning("Still failing validation after repairs. Remaining issues:")
+                            for r in results:
+                                if not r.passed:
+                                    logger.warning(f" - {r.name}: {r.message}")
 
             # Seed governance privilege and hierarchy tables if empty
             self._seed_governance_tables()
@@ -586,14 +509,15 @@ class SetupService:
             # Seed settings table with dynamically discovered pages and tabs
             self._seed_settings_table()
 
-            if errors:
-                logger.warning(f"Some table creation errors: {errors}")
-                return False, f"Failed to create some tables: {errors[0]}"
+            if not passed:
+                # If we still haven't passed, check if it's because tables are missing (which should be handled by INIT_SQL)
+                # or if it's still a column mismatch.
+                return False, "Schema validation failed after repair attempts. Please check Snowflake logs."
 
-            return True, f"All {created_count} control tables verified/created successfully"
+            return True, "All control tables verified and schemas aligned successfully"
         except Exception as e:
-            logger.error(f"Error in create_control_tables: {str(e)}")
-            return False, f"Error creating tables: {str(e)}"
+            logger.exception("Error in create_control_tables")
+            return False, f"Error creating/repairing tables: {str(e)}"
 
     def grant_permissions(self) -> Tuple[bool, str]:
         """Grant necessary permissions on database, schema, and tables."""

@@ -24,65 +24,20 @@ from src.domain.rbac.auto_revoke_service import AutoRevokeService
 from src.domain.rbac.guardrail_service import GuardrailService
 from src.domain.rbac.remediation_service import RemediationService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.api.dependencies import (
+    get_rbac_service,
+    get_offboarding_service,
+    get_template_service,
+    get_reconciliation_service,
+    get_remediation_service,
+    get_database_role_governance_service,
+    get_role_grants_service,
+    get_auto_revoke_service,
+    get_guardrail_service,
+    get_hierarchy_visualization_service
+)
 
 router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
-
-# Lazy imports to avoid circular dependency
-def get_rbac_service() -> RBACService:
-    """Get RBACService from container"""
-    from src.api.main import get_container
-    return get_container().rbac_service
-
-def get_offboarding_service() -> OffboardingService:
-    """Get OffboardingService from container"""
-    from src.api.main import get_container
-    return get_container().offboarding_service
-
-def get_template_service() -> TemplateService:
-    """Get TemplateService from container"""
-    from src.api.main import get_container
-    return get_container().template_service
-
-def get_reconciliation_service() -> ReconciliationService:
-    """Get ReconciliationService from container"""
-    from src.api.main import get_container
-    return get_container().reconciliation_service
-
-def get_hierarchy_visualization_service() -> HierarchyVisualizationService:
-    """Get HierarchyVisualizationService from container"""
-    from src.api.main import get_container
-    return get_container().hierarchy_visualization_service
-
-
-def get_remediation_service() -> RemediationService:
-    """Get RemediationService from container"""
-    from src.api.main import get_container
-    return get_container().remediation_service
-
-
-def get_database_role_governance_service() -> DatabaseRoleGovernanceService:
-    """Get DatabaseRoleGovernanceService from container"""
-    from src.api.main import get_container
-    return get_container().database_role_governance_service
-
-
-def get_role_grants_service() -> RoleGrantsService:
-    """Get RoleGrantsService from container"""
-    from src.api.main import get_container
-    return get_container().role_grants_service
-
-
-def get_auto_revoke_service() -> AutoRevokeService:
-    """Get AutoRevokeService from container"""
-    from src.api.main import get_container
-    return get_container().auto_revoke_service
-
-
-def get_guardrail_service() -> GuardrailService:
-    """Get GuardrailService from container"""
-    from src.api.main import get_container
-    return get_container().guardrail_service
-
 
 # ============================================================================
 # PYDANTIC REQUEST/RESPONSE SCHEMAS

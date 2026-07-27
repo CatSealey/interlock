@@ -5,12 +5,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from src.domain.rls.services import RLSService
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
+from src.api.dependencies import get_rls_service
 
 router = APIRouter(prefix="/api/v1/rls", tags=["rls"])
-
-def get_rls_service() -> RLSService:
-    from src.api.main import get_container
-    return get_container().rls_service
 
 class CreatePolicyRequest(BaseModel):
     policy_name: str

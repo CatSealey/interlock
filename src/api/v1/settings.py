@@ -4,12 +4,9 @@ from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from src.domain.settings.services import SettingsService
+from src.api.dependencies import get_settings_service
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
-
-def get_settings_service() -> SettingsService:
-    from src.api.main import get_container
-    return get_container().settings_service
 
 class PageSetting(BaseModel):
     visible: bool = True

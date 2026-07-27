@@ -5,14 +5,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
 from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.api.dependencies import get_setup_service
 
 router = APIRouter(prefix="/api/v1/setup", tags=["setup"])
-
-# Lazy import to avoid circular dependency
-def get_setup_service() -> SetupService:
-    """Get SetupService from container"""
-    from src.api.main import get_container
-    return get_container().setup_service
 
 
 # ============================================================================
