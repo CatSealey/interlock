@@ -77,17 +77,21 @@ class SnowflakeRepository(ABC, Generic[T]):
         """Retrieve all entities from Snowflake"""
         try:
             sql = f"SELECT {self._get_sql_columns()} FROM {self.table_name}"
-            result = self.client.execute(sql)
+            cursor, error = self.client.execute(sql)
 
             entities = []
-            if result:
-                for row in result:
-                    if isinstance(row, (list, tuple)):
-                        try:
-                            entity = self._entity_from_row(row)
-                            entities.append(entity)
-                        except Exception as e:
-                            logger.warning(f"Failed to convert row: {str(e)}")
+            if error:
+                logger.error(f"Failed to fetch from {self.table_name}: {error}")
+                return []
+
+            if cursor:
+                for row in cursor:
+                    # Generic case: handle both cursor types (dict/tuple)
+                    try:
+                        entity = self._entity_from_row(row)
+                        entities.append(entity)
+                    except Exception as e:
+                        logger.warning(f"Failed to convert row: {str(e)}")
             return entities
         except Exception as e:
             logger.error(f"Failed to fetch from {self.table_name}: {str(e)}")
@@ -97,12 +101,17 @@ class SnowflakeRepository(ABC, Generic[T]):
         """Retrieve entity by ID from Snowflake"""
         try:
             sql = f"SELECT {self._get_sql_columns()} FROM {self.table_name} WHERE RECORD_ID = '{entity_id}'"
-            result = self.client.execute(sql)
+            cursor, error = self.client.execute(sql)
 
-            if result and len(result) > 0:
-                row = result[0]
-                if isinstance(row, (list, tuple)):
-                    return self._entity_from_row(row)
+            if error:
+                logger.error(f"Failed to find by ID {entity_id} in {self.table_name}: {error}")
+                return None
+
+            if cursor:
+                # If it's a list or similar
+                rows = cursor.fetchall() if hasattr(cursor, 'fetchall') else cursor
+                if rows and len(rows) > 0:
+                    return self._entity_from_row(rows[0])
             return None
         except Exception as e:
             logger.error(f"Failed to find by ID {entity_id} in {self.table_name}: {str(e)}")

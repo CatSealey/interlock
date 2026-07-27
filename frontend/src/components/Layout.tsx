@@ -1,6 +1,23 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Home as HomeIcon, Lock, Sun, Moon } from 'lucide-react'
+import {
+  Home as HomeIcon,
+  Lock,
+  Shield,
+  Scale,
+  Activity,
+  Users,
+  Globe,
+  PieChart,
+  Link2,
+  Database,
+  Rocket,
+  FileText,
+  BookOpen,
+  Settings as SettingsIcon,
+  Sun,
+  Moon
+} from 'lucide-react'
 import { getLogoPath } from '../utils/themeDetector'
 import { toggleTheme as toggleAppTheme, isDarkMode, onThemeChange } from '../utils/themeManager'
 
@@ -31,6 +48,23 @@ export default function Layout({ children }: LayoutProps) {
 
   const isActive = (path: string) => location.pathname === path
 
+  const navItems = [
+    { path: '/', label: 'Home', icon: HomeIcon },
+    { path: '/rbac', label: 'RBAC Orchestration', icon: Lock },
+    { path: '/rls', label: 'RLS & CLS Planner', icon: Shield },
+    { path: '/sod', label: 'SoD Workspace', icon: Scale },
+    { path: '/health-checks', label: 'Health Checks', icon: Activity },
+    { path: '/user-management', label: 'User Management', icon: Users },
+    { path: '/auth-network', label: 'Auth & Network', icon: Globe },
+    { path: '/monitoring', label: 'Monitoring', icon: PieChart },
+    { path: '/integrations', label: 'Integrations', icon: Link2 },
+    { path: '/data-governance', label: 'Data Governance', icon: Database },
+    { path: '/migration', label: 'Migration Studio', icon: Rocket },
+    { path: '/templates', label: 'Gov Templates', icon: FileText },
+    { path: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
+    { path: '/settings', label: 'Settings', icon: SettingsIcon },
+  ]
+
   return (
     <div
       className="flex h-screen"
@@ -51,58 +85,36 @@ export default function Layout({ children }: LayoutProps) {
           <img src={logoPath} alt="InterLock" className="h-12 object-contain" />
         </div>
 
-        <nav className="mt-8 space-y-2 px-4 flex-1">
-          <Link
-            to="/"
-            className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-              isActive('/')
-                ? 'font-semibold'
-                : ''
-            }`}
-            style={{
-              backgroundColor: isActive('/') ? `rgba(var(--color-brand-primary), 0.1)` : 'transparent',
-              color: isActive('/') ? `rgb(var(--color-brand-primary))` : `rgb(var(--color-text-secondary))`,
-            }}
-            onMouseEnter={(e) => {
-              if (!isActive('/')) {
-                e.currentTarget.style.backgroundColor = `rgb(var(--color-bg-tertiary))`
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isActive('/')) {
-                e.currentTarget.style.backgroundColor = 'transparent'
-              }
-            }}
-          >
-            <HomeIcon size={20} />
-            <span className="font-medium">Home</span>
-          </Link>
-
-          <Link
-            to="/rbac"
-            className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-              isActive('/rbac')
-                ? 'font-semibold'
-                : ''
-            }`}
-            style={{
-              backgroundColor: isActive('/rbac') ? `rgba(var(--color-brand-primary), 0.1)` : 'transparent',
-              color: isActive('/rbac') ? `rgb(var(--color-brand-primary))` : `rgb(var(--color-text-secondary))`,
-            }}
-            onMouseEnter={(e) => {
-              if (!isActive('/rbac')) {
-                e.currentTarget.style.backgroundColor = `rgb(var(--color-bg-tertiary))`
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isActive('/rbac')) {
-                e.currentTarget.style.backgroundColor = 'transparent'
-              }
-            }}
-          >
-            <Lock size={20} />
-            <span className="font-medium">RBAC Orchestration</span>
-          </Link>
+        <nav className="mt-4 space-y-1 px-4 flex-1 overflow-y-auto">
+          {navItems.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`flex items-center space-x-3 px-4 py-2 rounded-lg transition-colors ${isActive(item.path) ? 'font-semibold' : ''
+                }`}
+              style={{
+                backgroundColor: isActive(item.path)
+                  ? `rgba(var(--color-brand-primary), 0.1)`
+                  : 'transparent',
+                color: isActive(item.path)
+                  ? `rgb(var(--color-brand-primary))`
+                  : `rgb(var(--color-text-secondary))`,
+              }}
+              onMouseEnter={(e) => {
+                if (!isActive(item.path)) {
+                  e.currentTarget.style.backgroundColor = `rgb(var(--color-bg-tertiary))`
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isActive(item.path)) {
+                  e.currentTarget.style.backgroundColor = 'transparent'
+                }
+              }}
+            >
+              <item.icon size={18} />
+              <span className="text-sm">{item.label}</span>
+            </Link>
+          ))}
         </nav>
 
         <div

@@ -1,367 +1,214 @@
-"""Snowflake connection management for Native App and local development."""
+"""Snowflake client for connection management with native app support"""
 
-import os
-from typing import Optional
-import streamlit as st
 import snowflake.connector
+from snowflake.connector import DictCursor
+from snowflake.connector.cursor import SnowflakeCursor
+from typing import Optional, Tuple, Dict, Any, List
+import os
 
-
-@st.cache_resource(show_spinner=False)
-def get_snowflake_connection():
-    """Get cached Snowflake connection (persists across pages)."""
-    return SnowflakeClient()
-
+try:
+    import streamlit as st
+    HAS_STREAMLIT = True
+except ImportError:
+    st = None # type: ignore
+    HAS_STREAMLIT = False
 
 class SnowflakeClient:
-    """Manages Snowflake connection for both Native App and local development."""
+    """Manages Snowflake connections and execution."""
 
-    def __init__(self):
-        self._session = None
-        self._connection = None
-        self._connection_error = None
+    def __init__(self, connection_params: Optional[Dict[str, Any]] = None):
+        self.params: Dict[str, Any] = connection_params or {}
+        self._conn = None
+        self._error = None
         self._is_native_app = False
-        self._connection_name = None
-        self.account = None
-        self.user = None
-        self.warehouse = "COMPUTE_WH"
-        self.role = None
-        self.database = "INTERLOCK_DB"
-        self.schema = "INTERLOCK_CONTROLS"
+        
+        # Check if running in Snowflake Native App environment
+        if os.path.exists("/snowflake/session/token"):
+            self._is_native_app = True
 
-    def is_configured(self) -> bool:
-        """Check if connection to Snowflake is available."""
-        try:
-            session = self._get_session()
-            return session is not None
-        except Exception:
-            return False
+        # Load environment variables if params are empty
+        if not self.params:
+            env_params = {
+                "account": os.getenv("SNOWFLAKE_ACCOUNT"),
+                "user": os.getenv("SNOWFLAKE_USER"),
+                "password": os.getenv("SNOWFLAKE_PASSWORD"),
+                "warehouse": os.getenv("SNOWFLAKE_WAREHOUSE"),
+                "database": os.getenv("SNOWFLAKE_DATABASE"),
+                "schema": os.getenv("SNOWFLAKE_SCHEMA"),
+                "role": os.getenv("SNOWFLAKE_ROLE"),
+            }
+            # Clean up None values
+            self.params.update({k: v for k, v in env_params.items() if v is not None})
 
-    def get_missing_credentials(self) -> list[str]:
-        """Return list of missing credentials."""
-        if not self.is_configured():
-            return ["Snowflake connection not available"]
-        return []
-
-    def _get_session(self):
-        """
-        Get Snowflake session.
-
-        Tries three methods:
-        1. Native App context (Snowpark session) - for SPCS deployment
-        2. Streamlit secrets (recommended for local dev)
-        3. Environment variables (fallback)
-        """
-        if self._session is not None:
-            return self._session
-
-        # Try Method 1: Native App context (Snowpark)
-        try:
-            from snowflake.snowpark.context import get_active_session
-            session = get_active_session()
-            if session:
-                self._session = session
-                self._is_native_app = True
-
-                # Extract account info from session
-                try:
-                    result = self._session.sql("SELECT CURRENT_ACCOUNT() as account, CURRENT_USER() as user").collect()
-                    if result:
-                        self.account = result[0]['ACCOUNT']
-                        self.user = result[0]['USER']
-                except Exception:
-                    pass
-
-                return self._session
-        except (ImportError, Exception):
-            pass
-
-        # Try Method 2: Config file connection (Local development)
-        try:
-            # Try Streamlit secrets first (recommended)
-            connection_name = None
-            password = None
-
+        # Handle Streamlit secrets if available and params are still missing key fields
+        if not self._is_native_app and st is not None:
             try:
-                connection_name = st.secrets.get("snowflake", {}).get("connection", None)
-                password = st.secrets.get("snowflake", {}).get("password", None)
+                if hasattr(st, "secrets") and "snowflake" in st.secrets:
+                    secrets = st.secrets["snowflake"]
+                    for key in ["account", "user", "password", "warehouse", "database", "schema", "role", "connection"]:
+                        if key in secrets and key not in self.params:
+                            self.params[key] = secrets[key]
             except Exception:
                 pass
 
-            # Fall back to environment variables
-            if not connection_name:
-                connection_name = os.getenv("SNOWFLAKE_CONNECTION", "personal-testing")
-            if not password:
-                password = os.getenv("SNOWFLAKE_PASSWORD")
+    def get_connection(self):
+        """Return the underlying connection object."""
+        if not self._conn:
+            self.connect()
+        return self._conn
 
-            # Try to connect using connection name from config file
-            try:
-                # Use cached connection if available (critical for OAuth to avoid re-login)
-                if self._connection is None:
-                    self._connection = snowflake.connector.connect(
-                        connection_name=connection_name
-                    )
-
-                self._connection_name = connection_name
-                self._is_native_app = False
-
-                # Extract account info from connection (only once)
-                if not self.account:
-                    try:
-                        cursor = self._connection.cursor()
-                        cursor.execute("SELECT CURRENT_ACCOUNT(), CURRENT_USER()")
-                        result = cursor.fetchone()
-                        if result:
-                            self.account = result[0]
-                            self.user = result[1]
-                        cursor.close()
-                    except Exception:
-                        pass
-
-                # Wrap connection in a Snowpark-like interface
-                self._session = self._create_session_wrapper(self._connection)
-                return self._session
-            except Exception:
-                # If config connection fails and password is available, try with explicit credentials
-                if password:
-                    try:
-                        if self._connection is None:
-                            self._connection = snowflake.connector.connect(
-                                account=os.getenv("SNOWFLAKE_ACCOUNT"),
-                                user=os.getenv("SNOWFLAKE_USER"),
-                                password=password,
-                                warehouse=self.warehouse,
-                            )
-                        self._connection_name = "explicit_credentials"
-                        self._is_native_app = False
-                        self._session = self._create_session_wrapper(self._connection)
-                        return self._session
-                    except Exception as e:
-                        self._connection_error = f"Failed to connect with explicit credentials: {str(e)}"
-                        return None
-                else:
-                    self._connection_error = f"Config connection '{connection_name}' not found and SNOWFLAKE_PASSWORD not set"
-                    return None
-        except Exception as e:
-            self._connection_error = f"Connection error: {str(e)}"
-            return None
-
-    def _create_session_wrapper(self, connector_conn):
-        """
-        Create a Snowpark-like session wrapper around snowflake.connector connection.
-
-        This allows the same code to work with both Snowpark and snowflake.connector.
-        """
-        class SessionWrapper:
-            def __init__(self, conn):
-                self.conn = conn
-
-            def sql(self, query: str):
-                """Execute SQL and return a result wrapper."""
-                cursor = self.conn.cursor()
-                cursor.execute(query)
-                return ResultWrapper(cursor)
-
-        class ResultWrapper:
-            def __init__(self, cursor):
-                self.cursor = cursor
-
-            def collect(self):
-                """Fetch all results as list of Row objects."""
-                results = self.cursor.fetchall()
-                columns = [desc[0] for desc in self.cursor.description] if self.cursor.description else []
-                return [Row(dict(zip(columns, row))) for row in results]
-
-        class Row(dict):
-            """Row object that supports both dict and attribute access."""
-            def __getattr__(self, name):
-                try:
-                    return self[name]
-                except KeyError:
-                    raise AttributeError(f"No column named '{name}'")
-
-        return SessionWrapper(connector_conn)
-
-    def connect(self):
-        """Establish connection to Snowflake."""
+    def connect(self) -> bool:
+        """Establish a connection to Snowflake."""
         try:
-            session = self._get_session()
-            if session is None:
-                return False
-            self._session = session
-            self._connection_error = None
+            if self._is_native_app:
+                # Native App connection
+                self._conn = snowflake.connector.connect(connection_name="fallback")
+            elif st is not None and "connection" in self.params:
+                # Streamlit-managed connection (only if in streamlit context)
+                try:
+                    # connection_factory name param must be str
+                    conn_name = str(self.params["connection"])
+                    conn_wrapper = st.connection(conn_name)
+                    # Access the underlying raw Snowflake connection
+                    self._conn = getattr(conn_wrapper, "raw_connection", conn_wrapper)
+                except Exception:
+                    # Fallback to standard connector if st.connection fails
+                    conn_name = self.params.get("connection")
+                    remaining_params = {k: v for k, v in self.params.items() if k != "connection"}
+                    if isinstance(conn_name, str):
+                        self._conn = snowflake.connector.connect(connection_name=conn_name, **remaining_params)
+                    else:
+                        self._conn = snowflake.connector.connect(**self.params)
+            else:
+                # Standard connection using params
+                # If 'connection' is in params, use it as 'connection_name'
+                if "connection" in self.params:
+                    conn_name_val = self.params.pop("connection")
+                    if isinstance(conn_name_val, str):
+                        self._conn = snowflake.connector.connect(connection_name=conn_name_val, **self.params)
+                    else:
+                        self._conn = snowflake.connector.connect(**self.params)
+                    # Put it back just in case
+                    self.params["connection"] = conn_name_val
+                else:
+                    self._conn = snowflake.connector.connect(**self.params)
+            
+            self._error = None
             return True
         except Exception as e:
-            self._connection_error = str(e)
+            self._error = str(e)
             return False
 
-    def get_connection(self):
-        """Get Snowflake connection (returns session wrapper)."""
-        if self._session is None:
-            self.connect()
-        return self._session
+    def execute(self, sql: str, params: Optional[Any] = None) -> Tuple[Optional[Any], Optional[str]]:
+        """Execute a SQL query and return (cursor, error_message)."""
+        if not self._conn and not self.connect():
+            return None, self._error
 
-    def get_connection_name(self) -> str:
-        """Get the connection name being used."""
-        if self._connection_name:
-            return self._connection_name
-        return os.getenv("SNOWFLAKE_CONNECTION", "personal-testing")
+        if self._conn is None:
+            return None, self._error or "Connection is not initialized."
 
-    def get_error(self) -> Optional[str]:
-        """Get last connection error."""
-        return self._connection_error
-
-    def test_connection(self) -> tuple[bool, Optional[str]]:
-        """Test Snowflake connection with a simple query."""
         try:
-            session = self._get_session()
-            if session is None:
-                return False, self._connection_error or "Connection failed"
-
-            result = session.sql("SELECT 1").collect()
-            if result:
-                return True, "✅ Connection successful"
-            return False, "Failed to execute test query"
-        except Exception as e:
-            return False, f"❌ Connection failed: {str(e)}"
-
-    def execute(self, sql: str):
-        """Execute SQL statement and return results."""
-        try:
-            session = self.get_connection()
-            if not session:
-                return None, self._connection_error
-
-            # Use Snowpark session.sql() for queries
-            result = session.sql(sql).collect()
-
-            # Return a simple cursor-like object for compatibility
-            class SimpleCursor:
-                def __init__(self, rows):
-                    self.rows = rows
-                    self.index = 0
-
-                def fetchone(self):
-                    if self.index < len(self.rows):
-                        row = self.rows[self.index]
-                        self.index += 1
-                        return row
-                    return None
-
-                def fetchall(self):
-                    return self.rows
-
-            return SimpleCursor(result), None
+            # We use DictCursor by default as repositories expect dict-like rows
+            cursor = self._conn.cursor(DictCursor)
+            if params:
+                cursor.execute(sql, params)
+            else:
+                cursor.execute(sql)
+            return cursor, None
         except Exception as e:
             return None, str(e)
 
-    def get_environment_info(self) -> dict:
-        """
-        Fetch current environment information (account, role, warehouse, database).
+    def is_configured(self) -> bool:
+        """Check if required credentials are provided."""
+        if self._is_native_app:
+            return True
+        
+        # If a named connection is provided, assume it's configured externally
+        if "connection" in self.params and self.params["connection"]:
+            return True
 
-        Returns:
-            dict with keys: account, role, warehouse, database, user
-        """
-        try:
-            session = self.get_connection()
-            if not session:
-                return {
-                    "account": None,
-                    "role": None,
-                    "warehouse": None,
-                    "database": None,
-                    "user": None,
-                    "error": self._connection_error or "Not connected",
-                }
+        required = ["account", "user"]
+        if "password" not in self.params and "private_key" not in self.params:
+            return False
+            
+        return all(k in self.params for k in required)
 
-            result = session.sql(
-                "SELECT CURRENT_ACCOUNT() as account, CURRENT_ROLE() as role, "
-                "CURRENT_WAREHOUSE() as warehouse, CURRENT_DATABASE() as database, "
-                "CURRENT_USER() as user"
-            ).collect()
-
-            if result:
-                row = result[0]
-                return {
-                    "account": row.get("account") or row.get("ACCOUNT"),
-                    "role": row.get("role") or row.get("ROLE"),
-                    "warehouse": row.get("warehouse") or row.get("WAREHOUSE"),
-                    "database": row.get("database") or row.get("DATABASE"),
-                    "user": row.get("user") or row.get("USER"),
-                    "error": None,
-                }
-            return {
-                "account": None,
-                "role": None,
-                "warehouse": None,
-                "database": None,
-                "user": None,
-                "error": "Failed to fetch environment info",
-            }
-        except Exception as e:
-            return {
-                "account": None,
-                "role": None,
-                "warehouse": None,
-                "database": None,
-                "user": None,
-                "error": str(e),
-            }
-
-    def get_warehouses(self) -> list[dict]:
-        """
-        Fetch list of available warehouses.
-
-        Returns:
-            list of warehouse information dicts
-        """
-        try:
-            session = self.get_connection()
-            if not session:
-                return []
-
-            result = session.sql(
-                "SHOW WAREHOUSES"
-            ).collect()
-
-            warehouses = []
-            for row in result:
-                warehouses.append({
-                    "name": row.get("name") or row.get("NAME"),
-                    "type": row.get("type") or row.get("TYPE"),
-                    "size": row.get("size") or row.get("SIZE"),
-                    "state": row.get("state") or row.get("STATE"),
-                })
-            return warehouses
-        except Exception as e:
+    def get_missing_credentials(self) -> List[str]:
+        """Return list of missing required credentials."""
+        if self._is_native_app:
             return []
+            
+        missing = []
+        for k in ["account", "user"]:
+            if k not in self.params:
+                missing.append(k)
+        
+        if "password" not in self.params and "private_key" not in self.params:
+            missing.append("password/private_key")
+            
+        return missing
 
-    def get_databases(self) -> list[dict]:
-        """
-        Fetch list of accessible databases.
+    def test_connection(self) -> Tuple[bool, str]:
+        """Test the connection and return (success, message)."""
+        if self.connect():
+            return True, "Successfully connected to Snowflake"
+        return False, self._error or "Unknown connection error"
 
-        Returns:
-            list of database information dicts
-        """
-        try:
-            session = self.get_connection()
-            if not session:
-                return []
+    def get_error(self) -> Optional[str]:
+        """Return the last error message."""
+        return self._error
 
-            result = session.sql(
-                "SHOW DATABASES"
-            ).collect()
+    @property
+    def account(self) -> Optional[str]:
+        return self.params.get("account")
 
-            databases = []
-            for row in result:
-                databases.append({
-                    "name": row.get("name") or row.get("NAME"),
-                    "type": row.get("type") or row.get("TYPE"),
-                    "owner": row.get("owner") or row.get("OWNER"),
-                })
-            return databases
-        except Exception as e:
-            return []
+    @account.setter
+    def account(self, value: Optional[str]):
+        self.params["account"] = value
+
+    @property
+    def user(self) -> Optional[str]:
+        return self.params.get("user")
+
+    @user.setter
+    def user(self, value: Optional[str]):
+        self.params["user"] = value
 
     def close(self):
-        """Close Snowflake connection (no-op for Native App)."""
-        pass  # Snowpark session managed by Snowflake
+        """Close connection."""
+        if self._conn:
+            self._conn.close()
+            self._conn = None
+
+    # Helper methods for setup_service.py
+    def get_environment_info(self) -> Dict[str, Any]:
+        """Get environment information."""
+        cursor, error = self.execute("SELECT CURRENT_VERSION(), CURRENT_REGION(), CURRENT_ACCOUNT()")
+        if error or not cursor:
+            return {}
+        row = cursor.fetchone()
+        if not row:
+            return {}
+        return {
+            "version": row.get("CURRENT_VERSION()"),
+            "region": row.get("CURRENT_REGION()"),
+            "account": row.get("CURRENT_ACCOUNT()"),
+        }
+
+    def get_warehouses(self) -> List[str]:
+        """Get list of warehouses."""
+        cursor, error = self.execute("SHOW WAREHOUSES")
+        if error or not cursor:
+            return []
+        return [row.get("name") for row in cursor.fetchall()]
+
+    def get_databases(self) -> List[str]:
+        """Get list of databases."""
+        cursor, error = self.execute("SHOW DATABASES")
+        if error or not cursor:
+            return []
+        return [row.get("name") for row in cursor.fetchall()]
+
+def get_snowflake_connection() -> SnowflakeClient:
+    """Factory function for container.py"""
+    return SnowflakeClient()

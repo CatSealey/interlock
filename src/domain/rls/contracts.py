@@ -44,7 +44,7 @@ class CoverageStatsDTO:
 class RLSPolicyRepository(Protocol):
     """Repository for RLS policies"""
 
-    def save(self, policy: RLSPolicyDTO) -> RLSPolicyDTO:
+    def save(self, entity: RLSPolicyDTO) -> RLSPolicyDTO:
         """Save or update policy"""
         ...
 
@@ -52,7 +52,7 @@ class RLSPolicyRepository(Protocol):
         """Get all policies"""
         ...
 
-    def find_by_id(self, policy_name: str) -> Optional[RLSPolicyDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[RLSPolicyDTO]:
         """Get policy by name"""
         ...
 
@@ -60,7 +60,7 @@ class RLSPolicyRepository(Protocol):
         """Get all policies for a table"""
         ...
 
-    def delete(self, policy_name: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete policy by name"""
         ...
 
@@ -68,7 +68,7 @@ class RLSPolicyRepository(Protocol):
 class RLSAssignmentRepository(Protocol):
     """Repository for RLS assignments"""
 
-    def save(self, assignment: RLSAssignmentDTO) -> RLSAssignmentDTO:
+    def save(self, entity: RLSAssignmentDTO) -> RLSAssignmentDTO:
         """Save or update assignment"""
         ...
 
@@ -84,7 +84,7 @@ class RLSAssignmentRepository(Protocol):
         """Get all assignments for a grantee"""
         ...
 
-    def delete(self, assignment_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete assignment by ID"""
         ...
 

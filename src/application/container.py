@@ -60,7 +60,7 @@ from src.infrastructure.data_governance_repository import (
 from src.infrastructure.migration_repository import PlanRepositoryImpl, AssessmentRepositoryImpl
 from src.infrastructure.persistence.audit_logger import StreamlitAuditLogger
 from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
-from src.infrastructure.snowflake_gateway.snowflake_client import get_snowflake_connection
+from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase, DeployTemplateUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
@@ -98,7 +98,7 @@ class ApplicationContainer:
 
         def create_snowflake_client():
             """Get cached Snowflake client (shared across all services)"""
-            return get_snowflake_connection()
+            return SnowflakeClient()
 
         def create_audit_logger() -> StreamlitAuditLogger:
             return StreamlitAuditLogger()

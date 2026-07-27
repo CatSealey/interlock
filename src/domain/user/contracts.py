@@ -35,7 +35,7 @@ class AuthPolicyDTO:
 class UserRepository(Protocol):
     """Repository for user management"""
 
-    def save(self, user: UserDTO) -> UserDTO:
+    def save(self, entity: UserDTO) -> UserDTO:
         """Save or update user"""
         ...
 
@@ -43,7 +43,7 @@ class UserRepository(Protocol):
         """Get all users"""
         ...
 
-    def find_by_id(self, user_name: str) -> Optional[UserDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[UserDTO]:
         """Get user by name"""
         ...
 
@@ -51,7 +51,7 @@ class UserRepository(Protocol):
         """Get users by type"""
         ...
 
-    def delete(self, user_name: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete user by name"""
         ...
 
@@ -59,7 +59,7 @@ class UserRepository(Protocol):
 class AuthPolicyRepository(Protocol):
     """Repository for authentication policies"""
 
-    def save(self, policy: AuthPolicyDTO) -> AuthPolicyDTO:
+    def save(self, entity: AuthPolicyDTO) -> AuthPolicyDTO:
         """Save or update policy"""
         ...
 
@@ -71,7 +71,7 @@ class AuthPolicyRepository(Protocol):
         """Get policies for a user"""
         ...
 
-    def delete(self, policy_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete policy by ID"""
         ...
 
