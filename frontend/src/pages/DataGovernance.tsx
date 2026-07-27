@@ -90,6 +90,121 @@ const DataGovernance: React.FC = () => {
           </div>
         )}
 
+        {activeTab === 'lineage' && (
+          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center justify-between mb-8">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                  <Share2 size={24} />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold dark:text-white">Data Lineage & Tracking</h3>
+                  <p className="text-sm text-gray-500">Visualize data flow and dependencies across the organization</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mb-8">
+              <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Lineage Search</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="e.g., CUSTOMERS_DB.TRANSACTIONS"
+                  className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+              <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
+                <h4 className="font-bold text-sm dark:text-white mb-4">Source Systems</h4>
+                <ul className="space-y-3 font-medium text-xs text-gray-600 dark:text-gray-400">
+                  <li className="flex items-center gap-2">• ETL Pipeline (Matillion)</li>
+                  <li className="flex items-center gap-2">• API Integration (REST)</li>
+                  <li className="flex items-center gap-2">• S3 External Stage</li>
+                </ul>
+              </div>
+              <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
+                <h4 className="font-bold text-sm dark:text-white mb-4">Downstream Uses</h4>
+                <ul className="space-y-3 font-medium text-xs text-gray-600 dark:text-gray-400">
+                  <li className="flex items-center gap-2">• Analytics Dashboard (Tableau)</li>
+                  <li className="flex items-center gap-2">• ML Model Training (SageMaker)</li>
+                  <li className="flex items-center gap-2">• Financial Reporting</li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="p-12 text-center bg-gray-50 dark:bg-gray-900/30 rounded-2xl border border-dashed border-gray-200 dark:border-gray-800">
+              <Share2 size={48} className="mx-auto text-gray-300 mb-4 animate-spin-slow" />
+              <h4 className="font-bold dark:text-white mb-2">Interactive Lineage Graph</h4>
+              <p className="text-xs text-gray-500">Interactive lineage visualization enables end-to-end data tracking. Select an asset above to visualize its map.</p>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'quality' && (
+          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                <BarChart2 size={24} />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold dark:text-white">Data Quality Metrics</h3>
+                <p className="text-sm text-gray-500">Real-time health evaluation and anomaly detection</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              {[
+                { label: 'Overall Quality', value: '94%', trend: '+2% ↑', color: 'text-emerald-600' },
+                { label: 'Completeness', value: '98%', trend: 'Stable', color: 'text-primary-600' },
+                { label: 'Accuracy', value: '96%', trend: 'Stable', color: 'text-primary-600' },
+                { label: 'Timeliness', value: '92%', trend: '-1% ↓', color: 'text-amber-600' },
+              ].map((stat, i) => (
+                <div key={i} className="p-6 bg-gray-50/50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{stat.label}</p>
+                  <p className={`text-2xl font-black ${stat.color}`}>{stat.value}</p>
+                  <p className="text-[10px] text-gray-500 mt-2">Trend: {stat.trend}</p>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <h4 className="text-sm font-bold dark:text-white mb-6">Recent Quality Issues</h4>
+              <div className="overflow-hidden border border-gray-100 dark:border-gray-800 rounded-xl">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50 dark:bg-gray-900/80 text-gray-400 uppercase font-bold">
+                    <tr>
+                      <th className="px-6 py-4">Dataset</th>
+                      <th className="px-6 py-4">Issue Type</th>
+                      <th className="px-6 py-4">Count</th>
+                      <th className="px-6 py-4">Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                    {[
+                      { dataset: 'CUSTOMERS', issue: 'Missing Values', count: 45, severity: 'Medium', color: 'text-amber-500' },
+                      { dataset: 'TRANSACTIONS', issue: 'Duplicates', count: 128, severity: 'Medium', color: 'text-amber-500' },
+                      { dataset: 'USERS', issue: 'Out of Range', count: 8, severity: 'Low', color: 'text-emerald-500' },
+                    ].map((row, i) => (
+                      <tr key={i} className="hover:bg-gray-50 dark:hover:bg-gray-900/40 transition-colors">
+                        <td className="px-6 py-4 font-bold dark:text-white">{row.dataset}</td>
+                        <td className="px-6 py-4 text-gray-500">{row.issue}</td>
+                        <td className="px-6 py-4 font-mono dark:text-gray-300">{row.count}</td>
+                        <td className="px-6 py-4">
+                          <span className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${row.color} bg-gray-100 dark:bg-gray-800`}>
+                            {row.severity}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'labels' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
@@ -134,28 +249,10 @@ const DataGovernance: React.FC = () => {
           </div>
         )}
 
-        {['lineage', 'quality'].includes(activeTab) && (
-          <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 border-dashed">
-            <div className="relative mb-6">
-              <div className="absolute inset-0 bg-primary-500/10 animate-ping rounded-full"></div>
-              <div className="relative p-6 bg-primary-50 dark:bg-primary-900/30 rounded-full">
-                {tabs.find(t => t.id === activeTab)?.icon}
-              </div>
-            </div>
-            <h3 className="text-2xl font-bold dark:text-white mb-2">{tabs.find(t => t.id === activeTab)?.label} Visualization</h3>
-            <p className="text-gray-500 dark:text-gray-400 text-center max-w-sm px-6">
-              InterLock is mapping the semantic relationship of your data assets to provide a unified {tabs.find(t => t.id === activeTab)?.label} view.
-            </p>
-            <div className="mt-8 flex gap-3">
-              <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-400 uppercase">Mode: Discovery</span>
-              <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-400 uppercase">Coverage: 42%</span>
-            </div>
-          </div>
-        )}
-      </div>
+      </div> 
     </div>
   );
 };
 
-export default DataGovernance;
+      export default DataGovernance;
 

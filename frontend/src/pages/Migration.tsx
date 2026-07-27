@@ -285,21 +285,123 @@ const Migration: React.FC = () => {
           </div>
         )}
 
-        {['sector', 'post-migration'].includes(activeTab) && (
-          <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 border-dashed">
-            <div className="relative mb-6">
-              <div className="absolute inset-0 bg-primary-500/10 animate-ping rounded-full"></div>
-              <div className="relative p-6 bg-primary-50 dark:bg-primary-900/30 rounded-full">
-                {tabs.find(t => t.id === activeTab)?.icon}
+        {activeTab === 'sector' && (
+          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                <Building size={24} />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold dark:text-white">Sector-Specific Migration</h3>
+                <p className="text-sm text-gray-500">Apply industry-standard RBAC blue prints and guardrails</p>
               </div>
             </div>
-            <h3 className="text-2xl font-bold dark:text-white mb-2">{tabs.find(t => t.id === activeTab)?.label} Workflow</h3>
-            <p className="text-gray-500 dark:text-gray-400 text-center max-w-sm px-6">
-              This module is being fine-tuned for high-performance Snowflake migration workflows.
-            </p>
-            <div className="mt-8 flex gap-3">
-              <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-400 uppercase">Engine: 4.2</span>
-              <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-400 uppercase">Status: Syncing</span>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-1 space-y-6">
+                <div>
+                  <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Target Industry Sector</label>
+                  <select className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <option>Financial Services (FSI)</option>
+                    <option>Healthcare & Life Sciences</option>
+                    <option>Technology & SaaS</option>
+                    <option>Retail & E-commerce</option>
+                  </select>
+                </div>
+
+                <div className="p-6 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-100 dark:border-blue-800/50">
+                  <h4 className="text-sm font-bold text-blue-900 dark:text-blue-400 mb-2">Sector Blueprint</h4>
+                  <p className="text-xs text-blue-700 dark:text-blue-500 leading-relaxed">
+                    Applying FSI standards will enforce strict PII masking, data sovereignty checks, and SOC2-compliant role inheritance patterns.
+                  </p>
+                </div>
+
+                <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                  Apply Sector Standards
+                </button>
+              </div>
+
+              <div className="lg:col-span-2">
+                <div className="bg-gray-50 dark:bg-gray-900 rounded-2xl p-6 border border-gray-100 dark:border-gray-800">
+                  <h4 className="text-xs font-bold text-gray-400 uppercase mb-4">Included Sector Guardrails</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      { title: 'PII Access Logging', desc: 'Mandatory audit for all PII schema access' },
+                      { title: 'Dual-Authorisation', desc: 'Requires two admins for production grants' },
+                      { title: 'Geographic Fencing', desc: 'Restricts data access by regional policy' },
+                      { title: 'Automatic Revocation', desc: 'Daily sweep for unused high-privilege roles' },
+                    ].map((g, i) => (
+                      <div key={i} className="p-4 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <p className="text-sm font-bold dark:text-white mb-1">{g.title}</p>
+                        <p className="text-[10px] text-gray-500">{g.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'post-migration' && (
+          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg text-emerald-600">
+                <CheckCircle size={24} />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold dark:text-white">Post-Migration Validation</h3>
+                <p className="text-sm text-gray-500">Verify integrity and adoption across the Snowflake landscape</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              {[
+                { label: 'Validation %', value: '100%', trend: 'Verified', color: 'text-emerald-600' },
+                { label: 'Broken Grants', value: '0', trend: 'Clean', color: 'text-emerald-600' },
+                { label: 'User Adoption', value: '88%', trend: '+42%', color: 'text-primary-600' },
+                { label: 'Legacy Usage', value: '<1%', trend: 'Minimal', color: 'text-gray-400' },
+              ].map((stat, i) => (
+                <div key={i} className="p-6 bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800">
+                  <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{stat.label}</p>
+                  <p className={`text-2xl font-black ${stat.color}`}>{stat.value}</p>
+                  <p className="text-[10px] text-gray-500 mt-2">{stat.trend}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="space-y-4">
+                <h4 className="text-sm font-bold dark:text-white flex items-center gap-2">
+                  <Activity size={16} className="text-primary-600" />
+                  Health Check Checklist
+                </h4>
+                <div className="space-y-2">
+                  {[
+                    'Functional roles successfully inherited from access roles',
+                    'All legacy "ADMIN" accounts mapped to service principals',
+                    'Default schemas ownership transferred to INTERLOCK_ADMIN',
+                    'Row-level security policies re-attached and verified',
+                  ].map((check, i) => (
+                    <div key={i} className="flex items-center gap-3 p-3 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                      <CheckCircle size={16} className="text-emerald-600 shrink-0" />
+                      <span className="text-xs text-emerald-900 dark:text-emerald-400">{check}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-8 border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center text-center">
+                <h4 className="font-bold dark:text-white mb-4">Adoption Velocity</h4>
+                <div className="w-full h-32 flex items-end gap-2 px-4">
+                  {[40, 65, 55, 80, 70, 95].map((h, i) => (
+                    <div key={i} className="flex-1 bg-primary-500/20 dark:bg-primary-500/10 rounded-t-lg relative group">
+                      <div className="absolute bottom-0 left-0 right-0 bg-primary-600 rounded-t-lg transition-all duration-1000" style={{ height: `${h}%` }} />
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] text-gray-500 mt-6 uppercase tracking-widest font-bold">Migration Adoption (7-Day Trend)</p>
+              </div>
             </div>
           </div>
         )}
