@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Network, Shield, CheckCircle, Clock, Plus, Trash2, ShieldCheck, Globe, Lock } from 'lucide-react';
+import { useSettings } from '../hooks/useSettings';
 
 interface NetworkPolicy {
     policy_id: string;
@@ -23,6 +24,7 @@ interface AuthPolicy {
 }
 
 const AuthNetwork: React.FC = () => {
+    const { data: settings } = useSettings();
     const [activeTab, setActiveTab] = useState<'network' | 'auth' | 'compliance' | 'audit'>('network');
     const [networkPolicies, setNetworkPolicies] = useState<NetworkPolicy[]>([]);
     const [authPolicies, setAuthPolicies] = useState<AuthPolicy[]>([]);
@@ -49,51 +51,51 @@ const AuthNetwork: React.FC = () => {
             setNetworkPolicies(netData);
             setAuthPolicies(authData);
             setError(null);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'An error occurred');
+        } catch (err: any) {
+            setError(err.message);
         } finally {
             setLoading(false);
         }
     };
 
+    const tabs = useMemo(() => {
+        const allTabs = [
+            { id: 'network', label: 'Network Policies', icon: <Globe size={18} />, streamlitName: '🌐 Network Policies' },
+            { id: 'auth', label: 'Authentication', icon: <Lock size={18} />, streamlitName: '🔐 Authentication' },
+            { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} />, streamlitName: '✅ Compliance' },
+            { id: 'audit', label: 'Audit', icon: <Network size={18} />, streamlitName: '📋 Audit' },
+        ];
+
+        if (!settings) return allTabs;
+        const pageSettings = settings['6_Auth_Network_Security'];
+        if (!pageSettings?.tabs) return allTabs;
+
+        return allTabs.filter(tab => pageSettings.tabs[tab.streamlitName] !== false);
+    }, [settings]);
+
+    useEffect(() => {
+        if (tabs.length > 0 && !tabs.find(t => t.id === activeTab)) {
+            setActiveTab(tabs[0].id as any);
+        }
+    }, [tabs, activeTab]);
+
     const renderTabs = () => (
-        <div className="flex space-x-4 mb-6 border-b border-gray-200 dark:border-gray-700">
-            <button
-                className={`pb-2 px-4 text-sm font-medium transition-colors ${activeTab === 'network'
-                    ? 'border-b-2 border-blue-500 text-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                    }`}
-                onClick={() => setActiveTab('network')}
-            >
-                <div className="flex items-center gap-2">
-                    <Globe size={16} />
-                    <span>Network Policies</span>
-                </div>
-            </button>
-            <button
-                className={`pb-2 px-4 text-sm font-medium transition-colors ${activeTab === 'auth'
-                    ? 'border-b-2 border-blue-500 text-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                    }`}
-                onClick={() => setActiveTab('auth')}
-            >
-                <div className="flex items-center gap-2">
-                    <Lock size={16} />
-                    <span>Authentication</span>
-                </div>
-            </button>
-            <button
-                className={`pb-2 px-4 text-sm font-medium transition-colors ${activeTab === 'compliance'
-                    ? 'border-b-2 border-blue-500 text-blue-600'
-                    : 'text-gray-500 hover:text-gray-700'
-                    }`}
-                onClick={() => setActiveTab('compliance')}
-            >
-                <div className="flex items-center gap-2">
-                    <ShieldCheck size={16} />
-                    <span>Compliance</span>
-                </div>
-            </button>
+        <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6 font-medium">
+            {tabs.map((tab) => (
+                <button
+                    key={tab.id}
+                    className={`pb-2 px-6 text-sm font-medium transition-colors border-b-2 ${activeTab === tab.id
+                        ? 'border-blue-500 text-blue-600'
+                        : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
+                        }`}
+                    onClick={() => setActiveTab(tab.id as any)}
+                >
+                    <div className="flex items-center gap-2">
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                    </div>
+                </button>
+            ))}
         </div>
     );
 
