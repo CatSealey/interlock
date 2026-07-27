@@ -80,20 +80,18 @@ const AuthNetwork: React.FC = () => {
     }, [tabs, activeTab]);
 
     const renderTabs = () => (
-        <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6 font-medium">
+        <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
             {tabs.map((tab) => (
                 <button
                     key={tab.id}
-                    className={`pb-2 px-6 text-sm font-medium transition-colors border-b-2 ${activeTab === tab.id
-                        ? 'border-blue-500 text-blue-600'
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
+                        ? 'border-indigo-600 text-indigo-600'
                         : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
                         }`}
-                    onClick={() => setActiveTab(tab.id as any)}
                 >
-                    <div className="flex items-center gap-2">
-                        {tab.icon}
-                        <span>{tab.label}</span>
-                    </div>
+                    {tab.icon}
+                    {tab.label}
                 </button>
             ))}
         </div>

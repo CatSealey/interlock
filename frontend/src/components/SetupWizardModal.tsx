@@ -124,11 +124,10 @@ export default function SetupWizardModal() {
                   <button
                     onClick={stage.action}
                     disabled={stage.status.complete || stage.isLoading}
-                    className={`px-5 py-2 rounded-lg font-medium text-sm transition-colors flex-shrink-0 ml-4 whitespace-nowrap ${
-                      stage.status.complete
+                    className={`px-5 py-2 rounded-lg font-medium text-sm transition-colors flex-shrink-0 ml-4 whitespace-nowrap ${stage.status.complete
                         ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 cursor-default'
                         : 'bg-primary-600 hover:bg-primary-700 text-white disabled:bg-slate-400'
-                    }`}
+                      }`}
                   >
                     {stage.isLoading ? (
                       <span className="flex items-center space-x-2">
@@ -149,11 +148,10 @@ export default function SetupWizardModal() {
             {idx < stages.length - 1 && (
               <div className="flex justify-start pl-11 mb-1">
                 <div
-                  className={`w-0.5 h-4 ${
-                    stage.status.complete
+                  className={`w-0.5 h-4 ${stage.status.complete
                       ? 'bg-green-400 dark:bg-green-500'
                       : 'bg-slate-300 dark:bg-slate-600'
-                  }`}
+                    }`}
                 />
               </div>
             )}

@@ -106,12 +106,12 @@ const RLS: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6 font-medium">
+      <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-2 px-6 py-3 text-sm border-b-2 transition-all duration-200 ${activeTab === tab.id
+            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
               ? 'border-indigo-600 text-indigo-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}

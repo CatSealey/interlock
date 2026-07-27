@@ -153,13 +153,6 @@ const SoD: React.FC = () => {
     }
   };
 
-  const tabs = [
-    { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} /> },
-    { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} /> },
-    { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} /> },
-    { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} /> },
-  ];
-
   const getSeverityColor = (severity: string) => {
     switch (severity.toUpperCase()) {
       case 'CRITICAL': return 'text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400';

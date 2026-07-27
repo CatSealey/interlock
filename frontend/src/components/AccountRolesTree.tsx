@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
-import ReactFlow, { Node, Edge, Background, Controls, MiniMap } from 'reactflow'
+import ReactFlow, { Node, Edge, Background, Controls, MiniMap, Handle, Position } from 'reactflow'
 import 'reactflow/dist/style.css'
 import { useRoleHierarchy, useReconciliationDrift } from '@/hooks/useRBAC'
 import { Loader, Settings, Users, GitBranch, Eye, Copy, X } from 'lucide-react'
+import { getLayoutedElements } from '@/utils/layout'
 
 interface RoleNode {
   role_name: string
@@ -19,6 +20,23 @@ interface AccountRolesTreeProps {
 type OverlayMode = 'standard' | 'drift' | 'activity' | 'temporary'
 
 const SYSTEM_ROLES = new Set(['ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'])
+
+// Define custom node component to include ReactFlow target & source handles
+const CustomRoleNode = ({ data }: { data: any }) => {
+  return (
+    <div
+      className="p-2 cursor-pointer font-medium text-white drop-shadow-lg text-center h-full w-full flex flex-col justify-center"
+      onClick={data.onClick}
+    >
+      <Handle type="target" position={Position.Top} className="w-2 h-2 !bg-slate-400" />
+      <div className="text-sm font-bold truncate">{data.role_name}</div>
+      <div className="text-xs opacity-90 truncate">{data.role_scope || 'ACCOUNT'}</div>
+      <Handle type="source" position={Position.Bottom} className="w-2 h-2 !bg-slate-400" />
+    </div>
+  )
+}
+
+const nodeTypes = { roleNode: CustomRoleNode }
 
 export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreeProps) {
   // State
@@ -53,75 +71,60 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
   const getRoleColor = (roleName: string, isAppManaged: boolean): string => {
     const isSystemRole = SYSTEM_ROLES.has(roleName.toUpperCase())
 
-    // System roles are always purple
     if (isSystemRole) return '#8b5cf6'
 
     if (overlayMode === 'drift') {
-      // In drift mode, show app-managed as blue, live-only as red
       return isAppManaged ? '#3b82f6' : '#ef4444'
     }
 
-    // Standard, activity, and temporary modes
-    // App-managed roles are blue, live-only roles are red
     return isAppManaged ? '#3b82f6' : '#ef4444'
   }
 
   // Build ReactFlow nodes and edges
   const { nodes, edges } = useMemo(() => {
-    const nodesList: Node[] = []
-    const edgesList: Edge[] = []
-    let yOffset = 0
+    const rawNodes: Node[] = []
+    const rawEdges: Edge[] = []
+    const processedNodes = new Set<string>()
 
     const isHighlighted = (roleName: string): boolean => {
       if (roleSearch) {
         return roleName.toLowerCase().includes(roleSearch.toLowerCase())
       }
-      if (objectSearch) {
-        // Would filter by object access - simplified for now
-        return true
-      }
-      if (userSearch) {
-        // Would filter by user assignment - simplified for now
-        return true
-      }
       return true
     }
 
-    const processNode = (role: RoleNode, parentId: string | null, depth: number) => {
+    const processNode = (role: RoleNode, parentId: string | null) => {
       if (!role || !role.role_name) return
 
       const highlighted = isHighlighted(role.role_name)
       const nodeId = `role-${role.role_name}`
-      const xOffset = depth * 250
 
-      nodesList.push({
-        id: nodeId,
-        data: {
-          label: (
-            <div
-              className="p-2 cursor-pointer font-medium text-white drop-shadow-lg"
-              onClick={() => {
-                setSelectedRole(role.role_name)
-              }}
-            >
-              <div className="text-sm font-bold">{role.role_name}</div>
-              <div className="text-xs opacity-90">{role.role_scope || 'ACCOUNT'}</div>
-            </div>
-          ),
-        },
-        position: { x: xOffset, y: yOffset },
-        style: {
-          background: getRoleColor(role.role_name, role.is_app_managed),
-          border: '2px solid',
-          borderColor: selectedRole === role.role_name ? '#fbbf24' : '#cbd5e1',
-          borderRadius: '8px',
-          padding: '0',
-          opacity: highlighted ? 1 : 0.4,
-        },
-      })
+      if (!processedNodes.has(nodeId)) {
+        processedNodes.add(nodeId)
+        rawNodes.push({
+          id: nodeId,
+          type: 'roleNode',
+          data: {
+            role_name: role.role_name,
+            role_scope: role.role_scope,
+            onClick: () => setSelectedRole(role.role_name),
+          },
+          position: { x: 0, y: 0 },
+          style: {
+            background: getRoleColor(role.role_name, role.is_app_managed),
+            border: '2px solid',
+            borderColor: selectedRole === role.role_name ? '#fbbf24' : '#cbd5e1',
+            borderRadius: '8px',
+            padding: '0',
+            width: 180,
+            height: 70,
+            opacity: highlighted ? 1 : 0.4,
+          },
+        })
+      }
 
       if (parentId) {
-        edgesList.push({
+        rawEdges.push({
           id: `edge-${parentId}-${nodeId}`,
           source: parentId,
           target: nodeId,
@@ -133,22 +136,21 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
         })
       }
 
-      yOffset += 100
-
       if (role.children && Array.isArray(role.children)) {
-        role.children.forEach(child => {
-          processNode(child, nodeId, depth + 1)
+        role.children.forEach((child) => {
+          processNode(child, nodeId)
         })
       }
     }
 
     if (hierarchyData?.roles) {
-      hierarchyData.roles.forEach(role => {
-        processNode(role, null, 0)
+      hierarchyData.roles.forEach((role) => {
+        processNode(role, null)
       })
     }
 
-    return { nodes: nodesList, edges: edgesList }
+    // Apply vertical hierarchy layout (TB = Top to Bottom)
+    return getLayoutedElements(rawNodes, rawEdges, 'TB')
   }, [hierarchyData, roleSearch, objectSearch, userSearch, overlayMode, driftData, selectedRole])
 
   if (isLoading) {
@@ -239,7 +241,12 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
         {/* Diagram */}
         <div className="lg:col-span-3 card p-0 overflow-hidden" style={{ height: '600px' }}>
           {nodes.length > 0 ? (
-            <ReactFlow nodes={nodes} edges={edges} fitView>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              fitView
+            >
               <Background />
               <Controls />
               <MiniMap />
