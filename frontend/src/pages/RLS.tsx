@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Shield, Lock, CheckCircle, AlertTriangle, Play, Layout, Table, Tag, BarChart2, Plus } from 'lucide-react';
+import { useSettings } from '../hooks/useSettings';
 
 interface RLSPolicy {
   policy_name: string;
@@ -22,6 +23,7 @@ interface CoverageStats {
 }
 
 const RLS: React.FC = () => {
+  const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<'rls' | 'cls' | 'tag' | 'preview' | 'coverage'>('rls');
   const [policies, setPolicies] = useState<RLSPolicy[]>([]);
   const [stats, setStats] = useState<CoverageStats | null>(null);
@@ -55,13 +57,31 @@ const RLS: React.FC = () => {
     }
   };
 
-  const tabs = [
-    { id: 'rls', label: 'Row Access Policies (RLS)', icon: <Table size={18} /> },
-    { id: 'cls', label: 'Masking Policies (CLS)', icon: <Lock size={18} /> },
-    { id: 'tag', label: 'Tag-Based DDM', icon: <Tag size={18} /> },
-    { id: 'preview', label: 'Policy Preview', icon: <Play size={18} /> },
-    { id: 'coverage', label: 'Coverage Dashboard', icon: <BarChart2 size={18} /> },
-  ];
+  const tabs = useMemo(() => {
+    const allTabs = [
+      { id: 'rls', label: 'Row Access Policies (RLS)', icon: <Table size={18} />, streamlitName: '📋 Row Access Policies (RLS)' },
+      { id: 'cls', label: 'Masking Policies (CLS)', icon: <Lock size={18} />, streamlitName: '🎨 Masking Policies (CLS)' },
+      { id: 'tag', label: 'Tag-Based DDM', icon: <Tag size={18} />, streamlitName: '🏷️ Tag-Based DDM' },
+      { id: 'preview', label: 'Policy Preview', icon: <Play size={18} />, streamlitName: '📊 Policy Preview' },
+      { id: 'coverage', label: 'Coverage Dashboard', icon: <BarChart2 size={18} />, streamlitName: '📈 Coverage Dashboard' },
+    ];
+
+    if (!settings) return allTabs;
+
+    const pageSettings = settings['2_RLS_and_CLS_Planner'];
+    if (!pageSettings?.tabs) return allTabs;
+
+    return allTabs.filter(tab => {
+      return pageSettings.tabs[tab.streamlitName] !== false;
+    });
+  }, [settings]);
+
+  // Ensure active tab is valid
+  useEffect(() => {
+    if (tabs.length > 0 && !tabs.find(t => t.id === activeTab)) {
+      setActiveTab(tabs[0].id as any);
+    }
+  }, [tabs, activeTab]);
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -92,8 +112,8 @@ const RLS: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`flex items-center gap-2 px-6 py-3 text-sm border-b-2 transition-all duration-200 ${activeTab === tab.id
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
+              ? 'border-indigo-600 text-indigo-600'
+              : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >
             {tab.icon}

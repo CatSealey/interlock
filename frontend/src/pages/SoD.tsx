@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Scale,
   ShieldAlert,
@@ -14,6 +14,7 @@ import {
   Filter,
   History
 } from 'lucide-react';
+import { useSettings } from '../hooks/useSettings';
 
 interface SoDConstraint {
   constraint_name: string;
@@ -39,6 +40,7 @@ interface SoDViolation {
 }
 
 const SoD: React.FC = () => {
+  const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<'matrix' | 'scanner' | 'exceptions' | 'audit'>('matrix');
   const [constraints, setConstraints] = useState<SoDConstraint[]>([]);
   const [violations, setViolations] = useState<SoDViolation[]>([]);
@@ -77,6 +79,31 @@ const SoD: React.FC = () => {
       setLoading(false);
     }
   };
+
+  const tabs = useMemo(() => {
+    const allTabs = [
+      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} />, streamlitName: '📋 Conflict Matrix' },
+      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} />, streamlitName: '🔍 Violation Scanner' },
+      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} />, streamlitName: '🔓 Break-Glass Exceptions' },
+      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} />, streamlitName: '✅ Exception Audit' },
+    ];
+
+    if (!settings) return allTabs;
+
+    const pageSettings = settings['3_SoD_Workspace'];
+    if (!pageSettings?.tabs) return allTabs;
+
+    return allTabs.filter(tab => {
+      return pageSettings.tabs[tab.streamlitName] !== false;
+    });
+  }, [settings]);
+
+  // Ensure active tab is valid
+  useEffect(() => {
+    if (tabs.length > 0 && !tabs.find(t => t.id === activeTab)) {
+      setActiveTab(tabs[0].id as any);
+    }
+  }, [tabs, activeTab]);
 
   const handleCreateConstraint = async () => {
     if (!newConstraint.constraint_name || !newConstraint.role_or_function_a || !newConstraint.role_or_function_b) {
@@ -169,8 +196,8 @@ const SoD: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
+              ? 'border-indigo-600 text-indigo-600'
+              : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >
             {tab.icon}

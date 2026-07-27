@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useState, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   Home as HomeIcon,
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { getLogoPath } from '../utils/themeDetector'
 import { toggleTheme as toggleAppTheme, isDarkMode, onThemeChange } from '../utils/themeManager'
+import { useSettings } from '../hooks/useSettings'
 
 interface LayoutProps {
   children: ReactNode
@@ -29,6 +30,7 @@ export default function Layout({ children }: LayoutProps) {
   const location = useLocation()
   const [logoPath, setLogoPath] = useState(() => getLogoPath('large'))
   const [isDark, setIsDark] = useState(() => isDarkMode())
+  const { data: settings } = useSettings()
 
   useEffect(() => {
     // Listen for theme changes
@@ -48,22 +50,33 @@ export default function Layout({ children }: LayoutProps) {
 
   const isActive = (path: string) => location.pathname === path
 
-  const navItems = [
-    { path: '/', label: 'Home', icon: HomeIcon },
-    { path: '/rbac', label: 'RBAC Orchestration', icon: Lock },
-    { path: '/rls', label: 'RLS & CLS Planner', icon: Shield },
-    { path: '/sod', label: 'SoD Workspace', icon: Scale },
-    { path: '/health-checks', label: 'Health Checks', icon: Activity },
-    { path: '/user-management', label: 'User Management', icon: Users },
-    { path: '/auth-network', label: 'Auth & Network', icon: Globe },
-    { path: '/monitoring', label: 'Monitoring', icon: PieChart },
-    { path: '/integrations', label: 'Integrations', icon: Link2 },
-    { path: '/data-governance', label: 'Data Governance', icon: Database },
-    { path: '/migration', label: 'Migration Studio', icon: Rocket },
-    { path: '/templates', label: 'Gov Templates', icon: FileText },
-    { path: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
-    { path: '/settings', label: 'Settings', icon: SettingsIcon },
-  ]
+  const navItems = useMemo(() => {
+    const rawItems = [
+      { id: '0_Home', path: '/', label: 'Home', icon: HomeIcon },
+      { id: '1_RBAC_Orchestration', path: '/rbac', label: 'RBAC Orchestration', icon: Lock },
+      { id: '2_RLS_and_CLS_Planner', path: '/rls', label: 'RLS & CLS Planner', icon: Shield },
+      { id: '3_SoD_Workspace', path: '/sod', label: 'SoD Workspace', icon: Scale },
+      { id: '4_Health_Checks', path: '/health-checks', label: 'Health Checks', icon: Activity },
+      { id: '5_User_Management', path: '/user-management', label: 'User Management', icon: Users },
+      { id: '6_Auth_Network_Security', path: '/auth-network', label: 'Auth & Network', icon: Globe },
+      { id: '7_Monitoring', path: '/monitoring', label: 'Monitoring', icon: PieChart },
+      { id: '8_Integrations', path: '/integrations', label: 'Integrations', icon: Link2 },
+      { id: '9_Data_Governance', path: '/data-governance', label: 'Data Governance', icon: Database },
+      { id: '10_Migration_Studio', path: '/migration', label: 'Migration Studio', icon: Rocket },
+      { id: '11_Governance_Templates', path: '/templates', label: 'Gov Templates', icon: FileText },
+      { id: '12_Knowledge_Base', path: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
+      { id: '13_Settings', path: '/settings', label: 'Settings', icon: SettingsIcon },
+    ]
+
+    if (!settings) return rawItems
+
+    return rawItems.filter(item => {
+      // Always show Home and Settings unless explicitly hidden in settings
+      // Actually, Streamlit hides 0_Home if visible is false.
+      const pageSetting = settings[item.id]
+      return pageSetting?.visible !== false
+    })
+  }, [settings])
 
   return (
     <div
