@@ -3,7 +3,7 @@ import FeaturesGrid from "@/components/FeaturesGrid";
 
 export default function Home() {
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-6 pb-12">
       <div className="flex flex-col gap-4">
         <div className="flex items-center">
           <img
