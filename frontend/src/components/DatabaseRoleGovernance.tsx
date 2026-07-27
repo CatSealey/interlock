@@ -104,7 +104,7 @@ function DatabaseDiscoveryRow({
     return (
       <tr className="hover:bg-slate-50 dark:hover:bg-slate-800">
         <td colSpan={10} className="px-4 py-4 text-center text-slate-500">
-          <Loader className="inline animate-spin mr-2" size={16} />
+          <Loader className="inline animate-spin mr-2 text-primary-600" size={16} />
           Loading...
         </td>
       </tr>
@@ -194,7 +194,7 @@ function DatabaseDiscoveryRow({
             title="Deploy standardized roles"
             className="p-2 bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-200 dark:hover:bg-blue-900/40 disabled:opacity-50"
           >
-            <Zap size={14} />
+            <Zap size={14} className="text-primary-600" />
           </button>
           <button
             onClick={onStandardize}
@@ -202,7 +202,7 @@ function DatabaseDiscoveryRow({
             title="Fix non-standard roles"
             className="p-2 bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 rounded hover:bg-orange-200 dark:hover:bg-orange-900/40 disabled:opacity-50"
           >
-            <RefreshCw size={14} />
+            <RefreshCw size={14} className="text-primary-600" />
           </button>
           <button
             onClick={onOffboard}
@@ -210,7 +210,7 @@ function DatabaseDiscoveryRow({
             title="Offboard database"
             className="p-2 bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded hover:bg-red-200 dark:hover:bg-red-900/40 disabled:opacity-50"
           >
-            <LogOut size={14} />
+            <LogOut size={14} className="text-primary-600" />
           </button>
         </div>
       </td>
@@ -259,7 +259,7 @@ function RoleCatalogTab() {
           onClick={() => setShowAddForm(!showAddForm)}
           className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center space-x-2"
         >
-          <Plus size={16} />
+          <Plus size={16} className="text-primary-600" />
           <span>Add New Role</span>
         </button>
       </div>
@@ -443,7 +443,7 @@ function DeploymentTab() {
                     disabled={deployAllRoles.isPending || plan.total_statements === 0}
                     className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-slate-400 text-white rounded-lg flex items-center space-x-2"
                   >
-                    <Rocket size={16} />
+                    <Rocket size={16} className="text-primary-600" />
                     <span>Execute Deployment</span>
                   </button>
                 </div>
@@ -463,7 +463,7 @@ function DeploymentTab() {
                           className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
                           title="Copy to clipboard"
                         >
-                          {copiedIndex === idx ? <CheckCircle size={16} className="text-green-600" /> : <Copy size={16} />}
+                          {copiedIndex === idx ? <CheckCircle size={16} className="text-green-600" /> : <Copy size={16} className="text-primary-600" />}
                         </button>
                       </div>
                       <code className="text-xs font-mono text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
@@ -533,11 +533,11 @@ function AuditTrailTab() {
                   </td>
                   <td className="px-4 py-3 font-medium">
                     <span className={`px-2 py-1 rounded text-xs font-semibold ${entry.action === 'ADD' ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300' :
-                        entry.action === 'DELETE' ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300' :
-                          entry.action === 'UPDATE' ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' :
-                            entry.action === 'ACTIVATE' ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300' :
-                              entry.action === 'DEACTIVATE' ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300' :
-                                'bg-slate-100 dark:bg-slate-900/20 text-slate-700 dark:text-slate-300'
+                      entry.action === 'DELETE' ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300' :
+                        entry.action === 'UPDATE' ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300' :
+                          entry.action === 'ACTIVATE' ? 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300' :
+                            entry.action === 'DEACTIVATE' ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300' :
+                              'bg-slate-100 dark:bg-slate-900/20 text-slate-700 dark:text-slate-300'
                       }`}>
                       {entry.action}
                     </span>
@@ -608,41 +608,41 @@ export default function DatabaseRoleGovernance() {
         <button
           onClick={() => setActiveTab('discovery')}
           className={`px-6 py-4 font-medium text-sm border-b-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === 'discovery'
-              ? 'border-indigo-600 text-indigo-600'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            ? 'border-primary-600 text-primary-600'
+            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
         >
-          <Search size={18} />
+          <Search size={18} className="text-primary-600" />
           Discovery
         </button>
         <button
           onClick={() => setActiveTab('catalog')}
           className={`px-6 py-4 font-medium text-sm border-b-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === 'catalog'
-              ? 'border-indigo-600 text-indigo-600'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            ? 'border-primary-600 text-primary-600'
+            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
         >
-          <Database size={18} />
+          <Database size={18} className="text-primary-600" />
           Role Catalog
         </button>
         <button
           onClick={() => setActiveTab('deployment')}
           className={`px-6 py-4 font-medium text-sm border-b-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === 'deployment'
-              ? 'border-indigo-600 text-indigo-600'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            ? 'border-primary-600 text-primary-600'
+            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
         >
-          <Rocket size={18} />
+          <Rocket size={18} className="text-primary-600" />
           Deployment
         </button>
         <button
           onClick={() => setActiveTab('audit')}
           className={`px-6 py-4 font-medium text-sm border-b-2 transition-colors whitespace-nowrap flex items-center gap-2 ${activeTab === 'audit'
-              ? 'border-indigo-600 text-indigo-600'
-              : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            ? 'border-primary-600 text-primary-600'
+            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
         >
-          <Scroll size={18} />
+          <Scroll size={18} className="text-primary-600" />
           Audit Trail
         </button>
       </div>

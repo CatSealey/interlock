@@ -69,7 +69,7 @@ export default function LifecycleProvisioningWizard() {
                 {s === 'review' && 'Review'}
                 {s === 'confirm' && 'Deploy'}
               </div>
-              {idx < 2 && <ChevronRight className="text-slate-400" size={16} />}
+              {idx < 2 && <ChevronRight className="text-primary-600"  />}
             </div>
           ))}
         </div>
@@ -88,11 +88,11 @@ export default function LifecycleProvisioningWizard() {
               <p className="text-sm text-slate-600 dark:text-slate-400 mb-4">{template.description}</p>
               <div className="text-xs text-slate-500 space-y-1">
                 <div className="flex items-center gap-1.5">
-                  <ClipboardList size={14} className="text-indigo-600" />
+                  <ClipboardList size={14} className="text-primary-600" />
                   <span>{template.roles} roles</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <Link2 size={14} className="text-indigo-600" />
+                  <Link2 size={14} className="text-primary-600" />
                   <span>{template.grants} grants</span>
                 </div>
               </div>

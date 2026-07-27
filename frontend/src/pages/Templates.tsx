@@ -8,16 +8,16 @@ const Templates: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'library', label: 'Template Library', icon: <BookOpen size={18} />, streamlitName: '📖 Template Library' },
-      { id: 'sector', label: 'Sector Guidance', icon: <Building size={18} />, streamlitName: '🏢 Sector Guidance' },
-      { id: 'review', label: 'Access Review', icon: <Search size={18} />, streamlitName: '🔍 Access Review' },
-      { id: 'register', label: 'Role Register', icon: <Book size={18} />, streamlitName: '📖 Role Register' },
-      { id: 'requests', label: 'Change Requests', icon: <PenTool size={18} />, streamlitName: '📝 Change Requests' },
-      { id: 'approvals', label: 'Bespoke Approvals', icon: <Lock size={18} />, streamlitName: '🔐 Bespoke Approvals' },
-      { id: 'compliance', label: 'Compliance Docs', icon: <CheckCircle size={18} />, streamlitName: '✅ Compliance Docs' },
-      { id: 'best-practices', label: 'Best Practices', icon: <GraduationCap size={18} />, streamlitName: '📚 Best Practices' },
-      { id: 'training', label: 'Training', icon: <GraduationCap size={18} />, streamlitName: '🎓 Training' },
-      { id: 'audit', label: 'Audit Trail', icon: <ClipboardList size={18} />, streamlitName: '📋 Audit Trail' },
+      { id: 'library', label: 'Template Library', icon: <BookOpen size={18} className="text-primary-600" />, streamlitName: '📖 Template Library' },
+      { id: 'sector', label: 'Sector Guidance', icon: <Building size={18} className="text-primary-600" />, streamlitName: '🏢 Sector Guidance' },
+      { id: 'review', label: 'Access Review', icon: <Search size={18} className="text-primary-600" />, streamlitName: '🔍 Access Review' },
+      { id: 'register', label: 'Role Register', icon: <Book size={18} className="text-primary-600" />, streamlitName: '📖 Role Register' },
+      { id: 'requests', label: 'Change Requests', icon: <PenTool size={18} className="text-primary-600" />, streamlitName: '📝 Change Requests' },
+      { id: 'approvals', label: 'Bespoke Approvals', icon: <Lock size={18} className="text-primary-600" />, streamlitName: '🔐 Bespoke Approvals' },
+      { id: 'compliance', label: 'Compliance Docs', icon: <CheckCircle size={18} className="text-primary-600" />, streamlitName: '✅ Compliance Docs' },
+      { id: 'best-practices', label: 'Best Practices', icon: <GraduationCap size={18} className="text-primary-600" />, streamlitName: '📚 Best Practices' },
+      { id: 'training', label: 'Training', icon: <GraduationCap size={18} className="text-primary-600" />, streamlitName: '🎓 Training' },
+      { id: 'audit', label: 'Audit Trail', icon: <ClipboardList size={18} className="text-primary-600" />, streamlitName: '📋 Audit Trail' },
     ];
 
     if (!settings) return allTabs;
@@ -37,7 +37,7 @@ const Templates: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <FileText className="text-indigo-600" size={32} />
+          <FileText className="text-primary-600" size={32} />
           Governance Templates
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -51,7 +51,7 @@ const Templates: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

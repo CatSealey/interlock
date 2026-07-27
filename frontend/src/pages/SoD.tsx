@@ -82,10 +82,10 @@ const SoD: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} />, streamlitName: '📋 Conflict Matrix' },
-      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} />, streamlitName: '🔍 Violation Scanner' },
-      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} />, streamlitName: '🔓 Break-Glass Exceptions' },
-      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} />, streamlitName: '✅ Exception Audit' },
+      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} className="text-primary-600" />, streamlitName: '📋 Conflict Matrix' },
+      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} className="text-primary-600" />, streamlitName: '🔍 Violation Scanner' },
+      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} className="text-primary-600" />, streamlitName: '🔓 Break-Glass Exceptions' },
+      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} className="text-primary-600" />, streamlitName: '✅ Exception Audit' },
     ];
 
     if (!settings) return allTabs;
@@ -167,7 +167,7 @@ const SoD: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-            <Scale className="text-indigo-600" size={32} />
+            <Scale className="text-primary-600" size={32} />
             SoD Workspace
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
@@ -189,7 +189,7 @@ const SoD: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >
@@ -201,7 +201,7 @@ const SoD: React.FC = () => {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
           <p className="text-gray-500 dark:text-gray-400 font-medium">Analyzing privilege graph...</p>
         </div>
       ) : error ? (
@@ -215,7 +215,7 @@ const SoD: React.FC = () => {
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
               <div className="xl:col-span-1 space-y-6">
                 <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                  <div className="flex items-center gap-2 mb-6 text-indigo-600">
+                  <div className="flex items-center gap-2 mb-6 text-primary-600">
                     <Plus size={24} />
                     <h3 className="text-lg font-bold dark:text-white">Define Role Conflict</h3>
                   </div>
@@ -227,7 +227,7 @@ const SoD: React.FC = () => {
                         value={newConstraint.constraint_name || ''}
                         onChange={e => setNewConstraint({ ...newConstraint, constraint_name: e.target.value })}
                         placeholder="e.g., HR_PAYROLL_ISOLATION"
-                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all dark:text-white"
+                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -238,7 +238,7 @@ const SoD: React.FC = () => {
                           value={newConstraint.role_or_function_a || ''}
                           onChange={e => setNewConstraint({ ...newConstraint, role_or_function_a: e.target.value })}
                           placeholder="HR_ADMIN"
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all dark:text-white"
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
                         />
                       </div>
                       <div>
@@ -248,7 +248,7 @@ const SoD: React.FC = () => {
                           value={newConstraint.role_or_function_b || ''}
                           onChange={e => setNewConstraint({ ...newConstraint, role_or_function_b: e.target.value })}
                           placeholder="PAYROLL_MGR"
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all dark:text-white"
+                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
                         />
                       </div>
                     </div>
@@ -257,7 +257,7 @@ const SoD: React.FC = () => {
                       <select
                         value={newConstraint.severity}
                         onChange={e => setNewConstraint({ ...newConstraint, severity: e.target.value })}
-                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all dark:text-white"
+                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
                       >
                         <option value="CRITICAL">Critical Impact</option>
                         <option value="HIGH">High Risk</option>
@@ -267,7 +267,7 @@ const SoD: React.FC = () => {
                     </div>
                     <button
                       onClick={handleCreateConstraint}
-                      className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 mt-2"
+                      className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 transition-all flex items-center justify-center gap-2 mt-2"
                     >
                       <CheckCircle size={20} />
                       Add to Database
@@ -280,7 +280,7 @@ const SoD: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                   <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-2">
-                      <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg text-indigo-600">
+                      <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
                         <Scale size={24} />
                       </div>
                       <h3 className="text-lg font-bold dark:text-white">Active SoD Constraints</h3>
@@ -299,22 +299,22 @@ const SoD: React.FC = () => {
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {constraints.map((constraint, idx) => (
-                        <div key={idx} className="group p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl hover:border-indigo-500/50 transition-all shadow-sm hover:shadow-md">
+                        <div key={idx} className="group p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl hover:border-primary-500/50 transition-all shadow-sm hover:shadow-md">
                           <div className="flex justify-between items-start mb-4">
                             <h4 className="font-bold dark:text-white truncate pr-2">{constraint.constraint_name}</h4>
                             <button
                               onClick={() => handleDeleteConstraint(constraint.constraint_name)}
                               className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                             >
-                              <Trash2 size={16} />
+                              <Trash2 size={16} className="text-primary-600" />
                             </button>
                           </div>
                           <div className="flex items-center gap-3 mb-4">
-                            <div className="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-sm font-mono text-indigo-600 dark:text-indigo-400 text-center truncate">
+                            <div className="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-sm font-mono text-primary-600 dark:text-primary-400 text-center truncate">
                               {constraint.role_or_function_a}
                             </div>
                             <ArrowRight size={16} className="text-gray-300" />
-                            <div className="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-sm font-mono text-indigo-600 dark:text-indigo-400 text-center truncate">
+                            <div className="flex-1 px-3 py-2 bg-gray-50 dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 text-sm font-mono text-primary-600 dark:text-primary-400 text-center truncate">
                               {constraint.role_or_function_b}
                             </div>
                           </div>
@@ -396,7 +396,7 @@ const SoD: React.FC = () => {
                             </button>
                             <button
                               onClick={() => handleResolveViolation(violation.violation_id, "Mitigated via technical controls")}
-                              className="flex-1 md:flex-none px-4 py-2 text-sm font-bold bg-gray-900 dark:bg-indigo-600 text-white hover:bg-black dark:hover:bg-indigo-700 rounded-xl transition-colors shadow-lg shadow-indigo-500/10"
+                              className="flex-1 md:flex-none px-4 py-2 text-sm font-bold bg-gray-900 dark:bg-primary-600 text-white hover:bg-black dark:hover:bg-primary-700 rounded-xl transition-colors shadow-lg shadow-primary-500/10"
                             >
                               Grant Exception
                             </button>
@@ -414,10 +414,10 @@ const SoD: React.FC = () => {
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
               <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/50">
                 <div className="flex items-center gap-2">
-                  <History size={20} className="text-indigo-600" />
+                  <History size={20} className="text-primary-600" />
                   <h3 className="font-bold dark:text-white">Historical Exception Logs</h3>
                 </div>
-                <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1 rounded-full uppercase">
+                <div className="text-xs font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-3 py-1 rounded-full uppercase">
                   Audited System
                 </div>
               </div>
@@ -468,9 +468,9 @@ const SoD: React.FC = () => {
           {activeTab === 'exceptions' && (
             <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 border-dashed">
               <div className="relative mb-6">
-                <div className="absolute inset-0 bg-indigo-500/10 animate-ping rounded-full"></div>
-                <div className="relative p-6 bg-indigo-50 dark:bg-indigo-900/30 rounded-full">
-                  <Unlock size={40} className="text-indigo-600 dark:text-indigo-400" />
+                <div className="absolute inset-0 bg-primary-500/10 animate-ping rounded-full"></div>
+                <div className="relative p-6 bg-primary-50 dark:bg-primary-900/30 rounded-full">
+                  <Unlock size={40} className="text-primary-600 dark:text-primary-400" />
                 </div>
               </div>
               <h3 className="text-2xl font-bold dark:text-white mb-2">Break-Glass Exception Vault</h3>

@@ -125,7 +125,7 @@ export default function RoleDetailsModal({
                               Copied!
                             </span>
                           ) : (
-                            <Copy size={16} />
+                            <Copy size={16} className="text-primary-600" />
                           )}
                         </button>
                       </div>

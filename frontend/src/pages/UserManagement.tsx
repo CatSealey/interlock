@@ -8,13 +8,13 @@ const UserManagement: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'provisioning', label: 'User Provisioning', icon: <UserPlus size={18} />, streamlitName: '➕ User Provisioning' },
-      { id: 'roles', label: 'Role Assignment', icon: <UserCheck size={18} />, streamlitName: '👥 Role Assignment' },
-      { id: 'offboarding', label: 'User Offboarding', icon: <UserMinus size={18} />, streamlitName: '➖ User Offboarding' },
-      { id: 'auth-policies', label: 'Auth Policies', icon: <ShieldCheck size={18} />, streamlitName: '🔐 Authentication Policies' },
-      { id: 'network-policies', label: 'Network Policies', icon: <Globe size={18} />, streamlitName: '🌐 Network Policies' },
-      { id: 'credentials', label: 'Credentials', icon: <Key size={18} />, streamlitName: '🔑 Credentials' },
-      { id: 'partner', label: 'Partner Access', icon: <Briefcase size={18} />, streamlitName: '👔 Partner Access' },
+      { id: 'provisioning', label: 'User Provisioning', icon: <UserPlus size={18} className="text-primary-600" />, streamlitName: '➕ User Provisioning' },
+      { id: 'roles', label: 'Role Assignment', icon: <UserCheck size={18} className="text-primary-600" />, streamlitName: '👥 Role Assignment' },
+      { id: 'offboarding', label: 'User Offboarding', icon: <UserMinus size={18} className="text-primary-600" />, streamlitName: '➖ User Offboarding' },
+      { id: 'auth-policies', label: 'Auth Policies', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: '🔐 Authentication Policies' },
+      { id: 'network-policies', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: '🌐 Network Policies' },
+      { id: 'credentials', label: 'Credentials', icon: <Key size={18} className="text-primary-600" />, streamlitName: '🔑 Credentials' },
+      { id: 'partner', label: 'Partner Access', icon: <Briefcase size={18} className="text-primary-600" />, streamlitName: '👔 Partner Access' },
     ];
 
     if (!settings) return allTabs;
@@ -34,7 +34,7 @@ const UserManagement: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Users className="text-indigo-600" size={32} />
+          <Users className="text-primary-600" size={32} />
           User Management
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -48,7 +48,7 @@ const UserManagement: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

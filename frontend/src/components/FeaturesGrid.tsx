@@ -26,7 +26,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'RBAC Orchestration',
             description: 'Complete role-based access control lifecycle management, hierarchy visualization, and drift detection.',
             path: '/rbac',
-            icon: <Lock className="text-blue-500" size={24} />,
+            icon: <Lock className="text-primary-600" size={24} />,
             color: 'bg-blue-50 dark:bg-blue-900/20',
         },
         {
@@ -34,7 +34,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'RLS & CLS Planner',
             description: 'Design and deploy row-level security and masking policies to protect sensitive data.',
             path: '/rls',
-            icon: <Shield className="text-emerald-500" size={24} />,
+            icon: <Shield className="text-primary-600" size={24} />,
             color: 'bg-emerald-50 dark:bg-emerald-900/20',
         },
         {
@@ -42,7 +42,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'SoD Workspace',
             description: 'Identify and resolve Segregation of Duties conflicts and manage break-glass exceptions.',
             path: '/sod',
-            icon: <Scale className="text-amber-500" size={24} />,
+            icon: <Scale className="text-primary-600" size={24} />,
             color: 'bg-amber-50 dark:bg-amber-900/20',
         },
         {
@@ -50,7 +50,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'Health Checks',
             description: 'Automated scans for account hygiene, dormant roles, and security privilege footprint.',
             path: '/health-checks',
-            icon: <Activity className="text-rose-500" size={24} />,
+            icon: <Activity className="text-primary-600" size={24} />,
             color: 'bg-rose-50 dark:bg-rose-900/20',
         },
         {
@@ -58,7 +58,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'User Management',
             description: 'Provisioning, role assignment, and offboarding workflows for Snowflake users.',
             path: '/user-management',
-            icon: <Users className="text-violet-500" size={24} />,
+            icon: <Users className="text-primary-600" size={24} />,
             color: 'bg-violet-50 dark:bg-violet-900/20',
         },
         {
@@ -66,7 +66,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'Auth & Network Security',
             description: 'Manage network policies, authentication rules, and perimeter compliance.',
             path: '/auth-network',
-            icon: <Globe className="text-cyan-500" size={24} />,
+            icon: <Globe className="text-primary-600" size={24} />,
             color: 'bg-cyan-50 dark:bg-cyan-900/20',
         },
         {
@@ -74,7 +74,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'Monitoring & Observability',
             description: 'Real-time drift detection, task monitoring, and governance alerting dashboard.',
             path: '/monitoring',
-            icon: <PieChart className="text-orange-500" size={24} />,
+            icon: <PieChart className="text-primary-600" size={24} />,
             color: 'bg-orange-50 dark:bg-orange-900/20',
         },
         {
@@ -82,15 +82,15 @@ const FeaturesGrid: React.FC = () => {
             title: 'External Integrations',
             description: 'Connect InterLock to external tools, notifications, and identity providers.',
             path: '/integrations',
-            icon: <Link2 className="text-indigo-500" size={24} />,
-            color: 'bg-indigo-50 dark:bg-indigo-900/20',
+            icon: <Link2 className="text-primary-600" size={24} />,
+            color: 'bg-primary-50 dark:bg-primary-900/20',
         },
         {
             id: '9_Data_Governance',
             title: 'Data Governance',
             description: 'Asset cataloging, data lineage, and sensitivity classification mapping.',
             path: '/data-governance',
-            icon: <Database className="text-teal-500" size={24} />,
+            icon: <Database className="text-primary-600" size={24} />,
             color: 'bg-teal-50 dark:bg-teal-900/20',
         },
         {
@@ -98,7 +98,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'Migration Studio',
             description: 'Automated tools for RBAC normalization and migration from legacy structures.',
             path: '/migration',
-            icon: <Rocket className="text-purple-500" size={24} />,
+            icon: <Rocket className="text-primary-600" size={24} />,
             color: 'bg-purple-50 dark:bg-purple-900/20',
         },
         {
@@ -106,7 +106,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'Governance Templates',
             description: 'Pre-defined security blueprints and sector-specific guidance library.',
             path: '/templates',
-            icon: <FileText className="text-pink-500" size={24} />,
+            icon: <FileText className="text-primary-600" size={24} />,
             color: 'bg-pink-50 dark:bg-pink-900/20',
         },
         {
@@ -114,7 +114,7 @@ const FeaturesGrid: React.FC = () => {
             title: 'Knowledge Base',
             description: 'Documentation, best practices, and search utility for all InterLock features.',
             path: '/knowledge-base',
-            icon: <BookOpen className="text-sky-500" size={24} />,
+            icon: <BookOpen className="text-primary-600" size={24} />,
             color: 'bg-sky-50 dark:bg-sky-900/20',
         },
     ], [])
@@ -154,7 +154,7 @@ const FeaturesGrid: React.FC = () => {
                                 {feature.description}
                             </p>
                             <div className="mt-3 flex gap-1 items-center text-xs font-semibold text-primary-600 dark:text-primary-400 opacity-0 group-hover:opacity-100 transition-opacity">
-                                Explore <ArrowRight size={14} />
+                                Explore <ArrowRight size={14} className="text-primary-600" />
                             </div>
                         </div>
                     </div>

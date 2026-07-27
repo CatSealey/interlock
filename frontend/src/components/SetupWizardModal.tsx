@@ -34,7 +34,7 @@ export default function SetupWizardModal() {
       description: 'Verify Snowflake connection',
       status: setupStatus.stage_1,
       action: null,
-      icon: <Key className="text-indigo-500" size={24} />,
+      icon: <Key className="text-primary-500" size={24} />,
     },
     {
       num: 2,
@@ -43,7 +43,7 @@ export default function SetupWizardModal() {
       status: setupStatus.stage_2,
       action: () => createDatabase.mutate(),
       isLoading: createDatabase.isPending,
-      icon: <Database className="text-indigo-500" size={24} />,
+      icon: <Database className="text-primary-500" size={24} />,
     },
     {
       num: 3,
@@ -52,7 +52,7 @@ export default function SetupWizardModal() {
       status: setupStatus.stage_3,
       action: () => createControlTables.mutate(),
       isLoading: createControlTables.isPending,
-      icon: <Table className="text-indigo-500" size={24} />,
+      icon: <Table className="text-primary-500" size={24} />,
     },
     {
       num: 4,
@@ -61,7 +61,7 @@ export default function SetupWizardModal() {
       status: setupStatus.stage_4,
       action: () => verifyPermissions.mutate(),
       isLoading: verifyPermissions.isPending,
-      icon: <ShieldCheck className="text-indigo-500" size={24} />,
+      icon: <ShieldCheck className="text-primary-500" size={24} />,
     },
   ]
 
@@ -70,7 +70,7 @@ export default function SetupWizardModal() {
       {/* Header */}
       <div className="mb-8">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3 mb-3">
-          <Wand2 className="text-indigo-600" size={28} />
+          <Wand2 className="text-primary-600" size={28} />
           Setup Wizard
         </h2>
         <div className="flex items-center justify-between">

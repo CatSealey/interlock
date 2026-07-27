@@ -43,7 +43,7 @@ export default function QuickStartTemplates() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-          <Package className="text-indigo-600" size={24} />
+          <Package className="text-primary-600" size={24} />
           Quick Start Templates
         </h2>
         <p className="text-slate-600 dark:text-slate-400">Deploy pre-built role structures in seconds. Choose a template, review, and deploy.</p>
@@ -117,7 +117,7 @@ export default function QuickStartTemplates() {
                   onClick={() => setShowDocumentation(!showDocumentation)}
                   className="w-full flex items-center justify-center gap-2 p-2 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
                 >
-                  <BookOpen size={16} />
+                  <BookOpen size={16} className="text-primary-600" />
                   {showDocumentation ? 'Hide' : 'View'} Documentation
                 </button>
 
@@ -137,12 +137,12 @@ export default function QuickStartTemplates() {
               >
                 {deployMutation.isPending ? (
                   <>
-                    <Loader className="animate-spin" size={18} />
+                    <Loader className="animate-spin text-primary-600" size={18} />
                     Deploying...
                   </>
                 ) : (
                   <>
-                    <Play size={18} />
+                    <Play size={18} className="text-primary-600" />
                     Deploy Template
                   </>
                 )}

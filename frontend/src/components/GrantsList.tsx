@@ -160,9 +160,9 @@ export default function GrantsList({
                       >
                         <td className="px-3 py-3">
                           {expandedRows.has(privilegeIdx) ? (
-                            <ChevronUp size={18} />
+                            <ChevronUp size={18} className="text-primary-600" />
                           ) : (
-                            <ChevronDown size={18} />
+                            <ChevronDown size={18} className="text-primary-600" />
                           )}
                         </td>
                         <td colSpan={4} className="px-6 py-3">
@@ -203,7 +203,7 @@ export default function GrantsList({
                                       Copied!
                                     </span>
                                   ) : (
-                                    <Copy size={14} />
+                                    <Copy size={14} className="text-primary-600" />
                                   )}
                                 </button>
                               </div>
@@ -223,7 +223,7 @@ export default function GrantsList({
                                 disabled={modifyGrant.isPending}
                                 className="inline-flex items-center space-x-1 px-3 py-1 bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded hover:bg-red-200 dark:hover:bg-red-900/40 disabled:opacity-50 text-sm transition-colors"
                               >
-                                <Trash2 size={14} />
+                                <Trash2 size={14} className="text-primary-600" />
                                 <span>Revoke</span>
                               </button>
                             </td>

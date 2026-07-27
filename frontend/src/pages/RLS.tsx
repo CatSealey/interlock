@@ -59,11 +59,11 @@ const RLS: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'rls', label: 'Row Access Policies (RLS)', icon: <Table size={18} />, streamlitName: '📋 Row Access Policies (RLS)' },
-      { id: 'cls', label: 'Masking Policies (CLS)', icon: <Lock size={18} />, streamlitName: '🎨 Masking Policies (CLS)' },
-      { id: 'tag', label: 'Tag-Based DDM', icon: <Tag size={18} />, streamlitName: '🏷️ Tag-Based DDM' },
-      { id: 'preview', label: 'Policy Preview', icon: <Play size={18} />, streamlitName: '📊 Policy Preview' },
-      { id: 'coverage', label: 'Coverage Dashboard', icon: <BarChart2 size={18} />, streamlitName: '📈 Coverage Dashboard' },
+      { id: 'rls', label: 'Row Access Policies (RLS)', icon: <Table size={18} className="text-primary-600" />, streamlitName: '📋 Row Access Policies (RLS)' },
+      { id: 'cls', label: 'Masking Policies (CLS)', icon: <Lock size={18} className="text-primary-600" />, streamlitName: '🎨 Masking Policies (CLS)' },
+      { id: 'tag', label: 'Tag-Based DDM', icon: <Tag size={18} className="text-primary-600" />, streamlitName: '🏷️ Tag-Based DDM' },
+      { id: 'preview', label: 'Policy Preview', icon: <Play size={18} className="text-primary-600" />, streamlitName: '📊 Policy Preview' },
+      { id: 'coverage', label: 'Coverage Dashboard', icon: <BarChart2 size={18} className="text-primary-600" />, streamlitName: '📈 Coverage Dashboard' },
     ];
 
     if (!settings) return allTabs;
@@ -88,7 +88,7 @@ const RLS: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-            <Shield className="text-indigo-600" size={32} />
+            <Shield className="text-primary-600" size={32} />
             RLS & CLS Planner
           </h1>
           <p className="text-gray-500 dark:text-gray-400 mt-1">
@@ -112,7 +112,7 @@ const RLS: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >
@@ -124,7 +124,7 @@ const RLS: React.FC = () => {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mb-4"></div>
           <p className="text-gray-500 dark:text-gray-400 font-medium">Loading security configurations...</p>
         </div>
       ) : error ? (
@@ -138,30 +138,30 @@ const RLS: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex items-center gap-2 mb-6">
-                  <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">
-                    <Plus size={20} className="text-indigo-600" />
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Plus size={20} className="text-primary-600" />
                   </div>
                   <h3 className="text-lg font-semibold dark:text-white">Create Row Access Policy</h3>
                 </div>
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Policy Name</label>
-                    <input type="text" placeholder="sales_region_filter" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all dark:text-white" />
+                    <input type="text" placeholder="sales_region_filter" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Table Name</label>
-                    <input type="text" placeholder="SALES_ORDERS" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all dark:text-white" />
+                    <input type="text" placeholder="SALES_ORDERS" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white" />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Row Filter Logic (SQL Expression)</label>
                     <textarea
                       rows={4}
                       placeholder="CURRENT_ROLE() = 'SALES_MANAGER' AND REGION = CURRENT_USER()"
-                      className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all font-mono text-sm dark:text-white"
+                      className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all font-mono text-sm dark:text-white"
                     ></textarea>
                   </div>
-                  <button className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2">
-                    <CheckCircle size={18} />
+                  <button className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center justify-center gap-2">
+                    <CheckCircle size={18} className="text-primary-600" />
                     Create RLS Policy
                   </button>
                 </div>
@@ -169,8 +169,8 @@ const RLS: React.FC = () => {
 
               <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex items-center gap-2 mb-6">
-                  <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">
-                    <Layout size={20} className="text-indigo-600" />
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Layout size={20} className="text-primary-600" />
                   </div>
                   <h3 className="text-lg font-semibold dark:text-white">Existing RLS Policies</h3>
                 </div>
@@ -190,7 +190,7 @@ const RLS: React.FC = () => {
                         </div>
                         <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-1.5">
                           <Table size={14} className="text-gray-400" />
-                          Table: <code className="bg-white dark:bg-gray-800 px-1.5 py-0.5 border border-gray-200 dark:border-gray-700 rounded text-indigo-600 dark:text-indigo-400">{policy.table_name}</code>
+                          Table: <code className="bg-white dark:bg-gray-800 px-1.5 py-0.5 border border-gray-200 dark:border-gray-700 rounded text-primary-600 dark:text-primary-400">{policy.table_name}</code>
                         </p>
                         <div className="bg-gray-950 p-3 rounded-lg text-xs font-mono text-gray-300 overflow-auto max-h-32 border border-gray-800 leading-relaxed">
                           {policy.expression}
@@ -217,7 +217,7 @@ const RLS: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 transition-all hover:scale-[1.02]">
                   <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Security Coverage</p>
                   <div className="flex items-end gap-2">
-                    <p className="text-3xl font-bold text-indigo-600">{stats?.coverage_percentage || 0}%</p>
+                    <p className="text-3xl font-bold text-primary-600">{stats?.coverage_percentage || 0}%</p>
                   </div>
                 </div>
                 <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 transition-all hover:scale-[1.02]">
@@ -228,8 +228,8 @@ const RLS: React.FC = () => {
 
               <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">
-                    <BarChart2 size={24} className="text-indigo-600" />
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <BarChart2 size={24} className="text-primary-600" />
                   </div>
                   <h3 className="text-xl font-bold dark:text-white">Security Intelligence Overview</h3>
                 </div>
@@ -265,10 +265,10 @@ const RLS: React.FC = () => {
                       <div className="space-y-2">
                         <div className="flex justify-between text-xs font-semibold">
                           <span className="text-gray-500">RLS Effectiveness</span>
-                          <span className="text-indigo-600">88%</span>
+                          <span className="text-primary-600">88%</span>
                         </div>
                         <div className="w-full bg-gray-200 dark:bg-gray-700 h-1.5 rounded-full overflow-hidden">
-                          <div className="bg-indigo-600 h-full w-[88%] rounded-full shadow-[0_0_8px_rgba(79,70,229,0.4)]"></div>
+                          <div className="bg-primary-600 h-full w-[88%] rounded-full shadow-[0_0_8px_rgba(79,70,229,0.4)]"></div>
                         </div>
                       </div>
                       <div className="space-y-2">
@@ -290,9 +290,9 @@ const RLS: React.FC = () => {
           {(activeTab === 'cls' || activeTab === 'tag' || activeTab === 'preview') && (
             <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
               <div className="relative mb-6">
-                <div className="absolute inset-0 bg-indigo-500/10 animate-ping rounded-full"></div>
-                <div className="relative p-6 bg-indigo-50 dark:bg-indigo-900/30 rounded-full">
-                  <Play size={40} className="text-indigo-600 dark:text-indigo-400" />
+                <div className="absolute inset-0 bg-primary-500/10 animate-ping rounded-full"></div>
+                <div className="relative p-6 bg-primary-50 dark:bg-primary-900/30 rounded-full">
+                  <Play size={40} className="text-primary-600 dark:text-primary-400" />
                 </div>
               </div>
               <h3 className="text-2xl font-bold dark:text-white mb-2">Refining the Implementation</h3>

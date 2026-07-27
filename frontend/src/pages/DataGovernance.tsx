@@ -8,10 +8,10 @@ const DataGovernance: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'catalog', label: 'Asset Catalog', icon: <Book size={18} />, streamlitName: '📚 Asset Catalog' },
-      { id: 'lineage', label: 'Data Lineage', icon: <Share2 size={18} />, streamlitName: '🔀 Data Lineage' },
-      { id: 'quality', label: 'Quality Metrics', icon: <BarChart2 size={18} />, streamlitName: '📊 Quality Metrics' },
-      { id: 'labels', label: 'Sensitivity Labels', icon: <Tag size={18} />, streamlitName: '🏷️ Sensitivity Labels' },
+      { id: 'catalog', label: 'Asset Catalog', icon: <Book size={18} className="text-primary-600" />, streamlitName: '📚 Asset Catalog' },
+      { id: 'lineage', label: 'Data Lineage', icon: <Share2 size={18} className="text-primary-600" />, streamlitName: '🔀 Data Lineage' },
+      { id: 'quality', label: 'Quality Metrics', icon: <BarChart2 size={18} className="text-primary-600" />, streamlitName: '📊 Quality Metrics' },
+      { id: 'labels', label: 'Sensitivity Labels', icon: <Tag size={18} className="text-primary-600" />, streamlitName: '🏷️ Sensitivity Labels' },
     ];
 
     if (!settings) return allTabs;
@@ -31,7 +31,7 @@ const DataGovernance: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Database className="text-indigo-600" size={32} />
+          <Database className="text-primary-600" size={32} />
           Data Governance
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -45,7 +45,7 @@ const DataGovernance: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

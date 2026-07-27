@@ -169,7 +169,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
       {/* Header */}
       <div>
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <GitBranch className="text-indigo-600" size={24} />
+          <GitBranch className="text-primary-600" size={24} />
           Role Explorer & Control Hub
         </h2>
         <p className="text-slate-600 dark:text-slate-400 mt-1">Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.</p>
@@ -181,7 +181,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
           {/* Role Search */}
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              <Shield size={14} className="text-indigo-600" />
+              <Shield size={14} className="text-primary-600" />
               Focus on Role
             </label>
             <input
@@ -196,7 +196,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
           {/* Overlay Mode */}
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              <Eye size={14} className="text-indigo-600" />
+              <Eye size={14} className="text-primary-600" />
               Visual Overlay
             </label>
             <select
@@ -214,7 +214,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
           {/* Object Search */}
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              <Search size={14} className="text-indigo-600" />
+              <Search size={14} className="text-primary-600" />
               Search Object Access
             </label>
             <input
@@ -229,7 +229,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
           {/* User Search */}
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              <Users size={14} className="text-indigo-600" />
+              <Users size={14} className="text-primary-600" />
               Path for User
             </label>
             <input
@@ -293,7 +293,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 <button
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
-                  <Settings size={16} />
+                  <Settings size={16} className="text-primary-600" />
                   Mutate Grants
                 </button>
 
@@ -303,7 +303,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
-                  <Users size={16} />
+                  <Users size={16} className="text-primary-600" />
                   Assign Users
                 </button>
 
@@ -313,7 +313,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
-                  <GitBranch size={16} />
+                  <GitBranch size={16} className="text-primary-600" />
                   Add Child
                 </button>
 
@@ -323,7 +323,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
-                  <Eye size={16} />
+                  <Eye size={16} className="text-primary-600" />
                   View Drift
                 </button>
 
@@ -333,7 +333,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
-                  <Copy size={16} />
+                  <Copy size={16} className="text-primary-600" />
                   Clone Structure
                 </button>
 
@@ -341,7 +341,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                   onClick={() => setSelectedRole(null)}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
-                  <X size={16} />
+                  <X size={16} className="text-primary-600" />
                   Deselect Node
                 </button>
               </div>

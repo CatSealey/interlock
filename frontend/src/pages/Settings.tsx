@@ -67,69 +67,69 @@ const stripEmoji = (str: string) => {
 };
 
 const PAGE_ICONS: Record<string, React.ReactNode> = {
-  '1_RBAC_Orchestration': <Lock size={18} />,
-  '2_RLS_and_CLS_Planner': <Shield size={18} />,
-  '3_SoD_Workspace': <Scale size={18} />,
-  '4_Health_Checks': <Activity size={18} />,
-  '5_User_Management': <Users size={18} />,
-  '6_Auth_Network_Security': <Globe size={18} />,
-  '7_Monitoring': <PieChart size={18} />,
-  '8_Integrations': <Link2 size={18} />,
-  '9_Data_Governance': <Database size={18} />,
-  '10_Migration_Studio': <Rocket size={18} />,
-  '11_Governance_Templates': <FileText size={18} />,
-  '12_Knowledge_Base': <BookOpen size={18} />,
+  '1_RBAC_Orchestration': <Lock size={18} className="text-primary-600" />,
+  '2_RLS_and_CLS_Planner': <Shield size={18} className="text-primary-600" />,
+  '3_SoD_Workspace': <Scale size={18} className="text-primary-600" />,
+  '4_Health_Checks': <Activity size={18} className="text-primary-600" />,
+  '5_User_Management': <Users size={18} className="text-primary-600" />,
+  '6_Auth_Network_Security': <Globe size={18} className="text-primary-600" />,
+  '7_Monitoring': <PieChart size={18} className="text-primary-600" />,
+  '8_Integrations': <Link2 size={18} className="text-primary-600" />,
+  '9_Data_Governance': <Database size={18} className="text-primary-600" />,
+  '10_Migration_Studio': <Rocket size={18} className="text-primary-600" />,
+  '11_Governance_Templates': <FileText size={18} className="text-primary-600" />,
+  '12_Knowledge_Base': <BookOpen size={18} className="text-primary-600" />,
 };
 
 const getTabIcon = (text: string) => {
-  if (text.includes('👤')) return <User size={14} />;
-  if (text.includes('🌳')) return <TreeDeciduous size={14} />;
-  if (text.includes('🔔')) return <Bell size={14} />;
-  if (text.includes('🔐')) return <Lock size={14} />;
-  if (text.includes('📋')) return <ClipboardList size={14} />;
-  if (text.includes('🌐')) return <Globe size={14} />;
-  if (text.includes('✅')) return <CheckCircle size={14} />;
-  if (text.includes('🛡️')) return <Shield size={14} />;
-  if (text.includes('⚙️')) return <SettingsIcon size={14} />;
-  if (text.includes('📈')) return <BarChart2 size={14} />;
-  if (text.includes('🔑')) return <Key size={14} />;
-  if (text.includes('📊')) return <BarChart3 size={14} />;
-  if (text.includes('🗄️')) return <Database size={14} />;
-  if (text.includes('😴')) return <Clock size={14} />;
-  if (text.includes('🔄')) return <RefreshCcw size={14} />;
-  if (text.includes('🔓')) return <Unlock size={14} />;
-  if (text.includes('🚀')) return <Rocket size={14} />;
-  if (text.includes('🔮')) return <Zap size={14} />;
-  if (text.includes('📥')) return <Download size={14} />;
-  if (text.includes('ℹ️')) return <Info size={14} />;
-  if (text.includes('🏷️')) return <Tag size={14} />;
-  if (text.includes('📖')) return <Book size={14} />;
-  if (text.includes('🔀')) return <Share2 size={14} />;
-  if (text.includes('⚖️')) return <Scale size={14} />;
-  if (text.includes('📮')) return <Mail size={14} />;
-  if (text.includes('➖')) return <UserMinus size={14} />;
-  if (text.includes('👔')) return <Briefcase size={14} />;
-  if (text.includes('📝')) return <FileText size={14} />;
-  if (text.includes('➕')) return <UserPlus size={14} />;
-  if (text.includes('🔧')) return <Wrench size={14} />;
-  if (text.includes('📦')) return <Package size={14} />;
-  if (text.includes('🎓') || text.includes('🎓')) return <GraduationCap size={14} />;
-  if (text.includes('🏥') || text.includes('🏥')) return <HeartPulse size={14} />;
-  if (text.includes('🪝')) return <Anchor size={14} />;
-  if (text.includes('📜')) return <Scroll size={14} />;
-  if (text.includes('🎨')) return <Lock size={14} />;
-  if (text.includes('🧹')) return <Trash2 size={14} />;
-  if (text.includes('🔍')) return <Search size={14} />;
-  if (text.includes('🏢')) return <Building size={14} />;
-  if (text.includes('👥')) return <Users size={14} />;
-  if (text.includes('🎨')) return <Lock size={14} />;
-  if (text.includes('🎭')) return <Shield size={14} />;
-  if (text.includes('🧪')) return <Activity size={14} />;
-  if (text.includes('⚠️')) return <ShieldAlert size={14} />;
-  if (text.includes('▶️')) return <Play size={14} />;
-  if (text.includes('📋')) return <Table size={14} />;
-  if (text.includes('👥')) return <UserCheck size={14} />;
-  if (text.includes('✍️')) return <PenTool size={14} />;
+  if (text.includes('👤')) return <User size={14} className="text-primary-600" />;
+  if (text.includes('🌳')) return <TreeDeciduous size={14} className="text-primary-600" />;
+  if (text.includes('🔔')) return <Bell size={14} className="text-primary-600" />;
+  if (text.includes('🔐')) return <Lock size={14} className="text-primary-600" />;
+  if (text.includes('📋')) return <ClipboardList size={14} className="text-primary-600" />;
+  if (text.includes('🌐')) return <Globe size={14} className="text-primary-600" />;
+  if (text.includes('✅')) return <CheckCircle size={14} className="text-primary-600" />;
+  if (text.includes('🛡️')) return <Shield size={14} className="text-primary-600" />;
+  if (text.includes('⚙️')) return <SettingsIcon size={14} className="text-primary-600" />;
+  if (text.includes('📈')) return <BarChart2 size={14} className="text-primary-600" />;
+  if (text.includes('🔑')) return <Key size={14} className="text-primary-600" />;
+  if (text.includes('📊')) return <BarChart3 size={14} className="text-primary-600" />;
+  if (text.includes('🗄️')) return <Database size={14} className="text-primary-600" />;
+  if (text.includes('😴')) return <Clock size={14} className="text-primary-600" />;
+  if (text.includes('🔄')) return <RefreshCcw size={14} className="text-primary-600" />;
+  if (text.includes('🔓')) return <Unlock size={14} className="text-primary-600" />;
+  if (text.includes('🚀')) return <Rocket size={14} className="text-primary-600" />;
+  if (text.includes('🔮')) return <Zap size={14} className="text-primary-600" />;
+  if (text.includes('📥')) return <Download size={14} className="text-primary-600" />;
+  if (text.includes('ℹ️')) return <Info size={14} className="text-primary-600" />;
+  if (text.includes('🏷️')) return <Tag size={14} className="text-primary-600" />;
+  if (text.includes('📖')) return <Book size={14} className="text-primary-600" />;
+  if (text.includes('🔀')) return <Share2 size={14} className="text-primary-600" />;
+  if (text.includes('⚖️')) return <Scale size={14} className="text-primary-600" />;
+  if (text.includes('📮')) return <Mail size={14} className="text-primary-600" />;
+  if (text.includes('➖')) return <UserMinus size={14} className="text-primary-600" />;
+  if (text.includes('👔')) return <Briefcase size={14} className="text-primary-600" />;
+  if (text.includes('📝')) return <FileText size={14} className="text-primary-600" />;
+  if (text.includes('➕')) return <UserPlus size={14} className="text-primary-600" />;
+  if (text.includes('🔧')) return <Wrench size={14} className="text-primary-600" />;
+  if (text.includes('📦')) return <Package size={14} className="text-primary-600" />;
+  if (text.includes('🎓') || text.includes('🎓')) return <GraduationCap size={14} className="text-primary-600" />;
+  if (text.includes('🏥') || text.includes('🏥')) return <HeartPulse size={14} className="text-primary-600" />;
+  if (text.includes('🪝')) return <Anchor size={14} className="text-primary-600" />;
+  if (text.includes('📜')) return <Scroll size={14} className="text-primary-600" />;
+  if (text.includes('🎨')) return <Lock size={14} className="text-primary-600" />;
+  if (text.includes('🧹')) return <Trash2 size={14} className="text-primary-600" />;
+  if (text.includes('🔍')) return <Search size={14} className="text-primary-600" />;
+  if (text.includes('🏢')) return <Building size={14} className="text-primary-600" />;
+  if (text.includes('👥')) return <Users size={14} className="text-primary-600" />;
+  if (text.includes('🎨')) return <Lock size={14} className="text-primary-600" />;
+  if (text.includes('🎭')) return <Shield size={14} className="text-primary-600" />;
+  if (text.includes('🧪')) return <Activity size={14} className="text-primary-600" />;
+  if (text.includes('⚠️')) return <ShieldAlert size={14} className="text-primary-600" />;
+  if (text.includes('▶️')) return <Play size={14} className="text-primary-600" />;
+  if (text.includes('📋')) return <Table size={14} className="text-primary-600" />;
+  if (text.includes('👥')) return <UserCheck size={14} className="text-primary-600" />;
+  if (text.includes('✍️')) return <PenTool size={14} className="text-primary-600" />;
 
   return null;
 };
@@ -154,7 +154,7 @@ const Settings: React.FC = () => {
   if (settingsLoading || configLoading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <Loader className="animate-spin text-indigo-600" size={32} />
+        <Loader className="animate-spin text-primary-600" size={32} />
       </div>
     );
   }
@@ -213,7 +213,7 @@ const Settings: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-            <SettingsIcon className="text-indigo-600" size={32} />
+            <SettingsIcon className="text-primary-600" size={32} />
             Settings
           </h1>
           <p className="text-slate-600 dark:text-slate-400">Manage application configuration and feature visibility</p>
@@ -224,15 +224,15 @@ const Settings: React.FC = () => {
             disabled={showAll.isPending}
             className="flex items-center gap-2 px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
           >
-            <Eye size={18} />
+            <Eye size={18} className="text-primary-600" />
             <span>Show All</span>
           </button>
           <button
             onClick={handleSave}
             disabled={saveBatch.isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-500/10 disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors shadow-sm shadow-primary-500/10 disabled:opacity-50"
           >
-            {saveBatch.isPending ? <Loader className="animate-spin" size={18} /> : <Save size={18} />}
+            {saveBatch.isPending ? <Loader className="animate-spin text-primary-600" size={18} /> : <Save size={18} className="text-primary-600" />}
             <span>Save Changes</span>
           </button>
         </div>
@@ -259,14 +259,14 @@ const Settings: React.FC = () => {
                         onClick={() => toggleExpand(id)}
                         className="p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors text-slate-500"
                       >
-                        {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                        {isExpanded ? <ChevronDown size={18} className="text-primary-600" /> : <ChevronRight size={18} className="text-primary-600" />}
                       </button>
                     ) : (
                       <div className="w-7"></div>
                     )}
                     <div className="flex flex-col">
                       <span className={`font-medium transition-colors flex items-center gap-2 ${isVisible ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-600 line-through'}`}>
-                        <span className="text-indigo-600 opacity-70">
+                        <span className="text-primary-600">
                           {PAGE_ICONS[id]}
                         </span>
                         {stripEmoji(pageConfig.label || id)}
@@ -276,7 +276,7 @@ const Settings: React.FC = () => {
                   </div>
                   <button
                     onClick={() => handleTogglePage(id, !isVisible)}
-                    className={`p-2 rounded-lg transition-colors ${isVisible ? 'text-indigo-600 bg-indigo-50 dark:bg-indigo-900/20' : 'text-slate-400 bg-slate-100 dark:bg-slate-800'}`}
+                    className={`p-2 rounded-lg transition-colors ${isVisible ? 'text-primary-600 bg-primary-50 dark:bg-primary-900/20' : 'text-slate-400 bg-slate-100 dark:bg-slate-800'}`}
                   >
                     {isVisible ? <CheckSquare size={22} /> : <Square size={22} />}
                   </button>
@@ -291,7 +291,7 @@ const Settings: React.FC = () => {
                       return (
                         <div key={tab} className="py-3 flex items-center justify-between">
                           <span className={`text-sm flex items-center gap-2 ${isTabDisabled ? 'text-slate-400' : isTabVisible ? 'text-slate-700 dark:text-slate-300' : 'text-slate-400 line-through'}`}>
-                            <span className="text-indigo-600 opacity-60">
+                            <span className="text-primary-600">
                               {getTabIcon(tab)}
                             </span>
                             {stripEmoji(tab)}
@@ -299,9 +299,9 @@ const Settings: React.FC = () => {
                           <button
                             disabled={isTabDisabled}
                             onClick={() => handleToggleTab(id, tab, !isTabVisible)}
-                            className={`p-1.5 rounded transition-colors ${isTabDisabled ? 'opacity-30 cursor-not-allowed' : isTabVisible ? 'text-indigo-500' : 'text-slate-400'}`}
+                            className={`p-1.5 rounded transition-colors ${isTabDisabled ? 'opacity-30 cursor-not-allowed' : isTabVisible ? 'text-primary-600' : 'text-slate-400'}`}
                           >
-                            {isTabVisible ? <CheckSquare size={18} /> : <Square size={18} />}
+                            {isTabVisible ? <CheckSquare size={18} className="text-primary-600" /> : <Square size={18} className="text-primary-600" />}
                           </button>
                         </div>
                       );

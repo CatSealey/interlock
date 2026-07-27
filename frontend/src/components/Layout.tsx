@@ -124,7 +124,7 @@ export default function Layout({ children }: LayoutProps) {
                 }
               }}
             >
-              <item.icon size={18} />
+              <item.icon size={18} className="text-primary-600" />
               <span className="text-sm">{item.label}</span>
             </Link>
           ))}
@@ -152,7 +152,7 @@ export default function Layout({ children }: LayoutProps) {
             }}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            {isDark ? <Sun size={16} className="text-primary-600" /> : <Moon size={16} className="text-primary-600" />}
             <span>{isDark ? 'Light' : 'Dark'}</span>
           </button>
           <div

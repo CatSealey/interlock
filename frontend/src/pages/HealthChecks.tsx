@@ -8,12 +8,12 @@ const HealthChecks: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'dormancy', label: 'Dormancy Sweeper', icon: <Clock size={18} />, streamlitName: '😴 Dormancy Sweeper' },
-      { id: 'privilege', label: 'Privilege Footprint', icon: <Shield size={18} />, streamlitName: '👑 Privilege Footprint' },
-      { id: 'future-grants', label: 'Future Grants', icon: <Zap size={18} />, streamlitName: '🔮 Future Grants' },
-      { id: 'network', label: 'Network Perimeter', icon: <Globe size={18} />, streamlitName: '🌐 Network Perimeter' },
-      { id: 'resource', label: 'Resource Auditor', icon: <HardDrive size={18} />, streamlitName: '💾 Resource Auditor' },
-      { id: 'dashboard', label: 'Health Dashboard', icon: <BarChart3 size={18} />, streamlitName: '📊 Health Dashboard' },
+      { id: 'dormancy', label: 'Dormancy Sweeper', icon: <Clock size={18} className="text-primary-600" />, streamlitName: '😴 Dormancy Sweeper' },
+      { id: 'privilege', label: 'Privilege Footprint', icon: <Shield size={18} className="text-primary-600" />, streamlitName: '👑 Privilege Footprint' },
+      { id: 'future-grants', label: 'Future Grants', icon: <Zap size={18} className="text-primary-600" />, streamlitName: '🔮 Future Grants' },
+      { id: 'network', label: 'Network Perimeter', icon: <Globe size={18} className="text-primary-600" />, streamlitName: '🌐 Network Perimeter' },
+      { id: 'resource', label: 'Resource Auditor', icon: <HardDrive size={18} className="text-primary-600" />, streamlitName: '💾 Resource Auditor' },
+      { id: 'dashboard', label: 'Health Dashboard', icon: <BarChart3 size={18} className="text-primary-600" />, streamlitName: '📊 Health Dashboard' },
     ];
 
     if (!settings) return allTabs;
@@ -33,7 +33,7 @@ const HealthChecks: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Activity className="text-indigo-600" size={32} />
+          <Activity className="text-primary-600" size={32} />
           Health Checks
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -47,7 +47,7 @@ const HealthChecks: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

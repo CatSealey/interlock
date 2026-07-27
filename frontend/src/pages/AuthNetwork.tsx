@@ -60,10 +60,10 @@ const AuthNetwork: React.FC = () => {
 
     const tabs = useMemo(() => {
         const allTabs = [
-            { id: 'network', label: 'Network Policies', icon: <Globe size={18} />, streamlitName: '🌐 Network Policies' },
-            { id: 'auth', label: 'Authentication', icon: <Lock size={18} />, streamlitName: '🔐 Authentication' },
-            { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} />, streamlitName: '✅ Compliance' },
-            { id: 'audit', label: 'Audit', icon: <Network size={18} />, streamlitName: '📋 Audit' },
+            { id: 'network', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: '🌐 Network Policies' },
+            { id: 'auth', label: 'Authentication', icon: <Lock size={18} className="text-primary-600" />, streamlitName: '🔐 Authentication' },
+            { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: '✅ Compliance' },
+            { id: 'audit', label: 'Audit', icon: <Network size={18} className="text-primary-600" />, streamlitName: '📋 Audit' },
         ];
 
         if (!settings) return allTabs;
@@ -86,7 +86,7 @@ const AuthNetwork: React.FC = () => {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as any)}
                     className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-                        ? 'border-indigo-600 text-indigo-600'
+                        ? 'border-primary-600 text-primary-600'
                         : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
                         }`}
                 >
@@ -105,7 +105,7 @@ const AuthNetwork: React.FC = () => {
                     <p className="text-sm text-gray-500">Configure IP whitelisting and VPC rules for Snowflake access.</p>
                 </div>
                 <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                    <Plus size={18} />
+                    <Plus size={18} className="text-primary-600" />
                     <span>Create Policy</span>
                 </button>
             </div>
@@ -147,7 +147,7 @@ const AuthNetwork: React.FC = () => {
                             <div className="flex gap-2">
                                 <button className="flex-1 text-sm bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 py-2 rounded-lg transition-colors">Edit</button>
                                 <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                                    <Trash2 size={18} />
+                                    <Trash2 size={18} className="text-primary-600" />
                                 </button>
                             </div>
                         </div>
@@ -170,7 +170,7 @@ const AuthNetwork: React.FC = () => {
                     <p className="text-sm text-gray-500">Manage MFA, SSO, and authentication methods across your account.</p>
                 </div>
                 <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                    <Plus size={18} />
+                    <Plus size={18} className="text-primary-600" />
                     <span>Create Policy</span>
                 </button>
             </div>
@@ -216,7 +216,7 @@ const AuthNetwork: React.FC = () => {
                             <div className="flex gap-2">
                                 <button className="flex-1 text-sm bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 py-2 rounded-lg transition-colors">Edit</button>
                                 <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                                    <Trash2 size={18} />
+                                    <Trash2 size={18} className="text-primary-600" />
                                 </button>
                             </div>
                         </div>
@@ -235,7 +235,7 @@ const AuthNetwork: React.FC = () => {
         <div className="max-w-7xl mx-auto p-8">
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3 mb-2">
-                    <ShieldCheck className="text-indigo-600" size={32} />
+                    <ShieldCheck className="text-primary-600" size={32} />
                     Auth & Network Security
                 </h1>
                 <p className="text-gray-500 dark:text-gray-400">Manage access controls and authentication protocols for your Snowflake landscape.</p>

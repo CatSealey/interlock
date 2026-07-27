@@ -36,7 +36,7 @@ export default function EnvironmentBadge({
 
       {(account || database) && (
         <div className="flex items-center space-x-1 text-sm opacity-75">
-          <Database size={14} />
+          <Database size={14} className="text-primary-600" />
           {account && <span>{account}</span>}
           {database && <span>/ {database}</span>}
           {schema && <span>/ {schema}</span>}

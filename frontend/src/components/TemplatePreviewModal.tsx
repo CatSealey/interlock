@@ -223,14 +223,14 @@ metadata:
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold flex items-center space-x-2">
-                  <Code size={18} />
+                  <Code size={18} className="text-primary-600" />
                   <span>YAML Configuration</span>
                 </h3>
                 <button
                   onClick={handleCopyCode}
                   className="flex items-center space-x-2 px-3 py-1 bg-slate-200 dark:bg-slate-700 rounded hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors text-sm"
                 >
-                  <Copy size={14} />
+                  <Copy size={14} className="text-primary-600" />
                   <span>{copiedCode ? 'Copied!' : 'Copy'}</span>
                 </button>
               </div>

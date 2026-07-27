@@ -33,13 +33,13 @@ export default function RBAC() {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'account-roles', label: 'Account Roles', icon: <TreeDeciduous size={18} />, streamlitName: '🌳 Account Roles' },
-      { id: 'templates', label: 'Quick Start Templates', icon: <Package size={18} />, streamlitName: '📦 Quick Start Templates' },
-      { id: 'database-roles', label: 'Database Roles', icon: <Database size={18} />, streamlitName: '🗄️ Database Roles' },
-      { id: 'provisioning', label: 'Lifecycle Provisioning', icon: <Rocket size={18} />, streamlitName: '🚀 Lifecycle Provisioning' },
-      { id: 'studio', label: 'Role Mutation Studio', icon: <Wrench size={18} />, streamlitName: '🔧 Role Mutation Studio' },
-      { id: 'reconciliation', label: 'Reconciliation & Drift', icon: <Activity size={18} />, streamlitName: '📊 Reconciliation & Drift' },
-      { id: 'auto-revoke', label: 'Auto-Revoke & Guardrails', icon: <ShieldAlert size={18} />, streamlitName: '⚙️ Auto-Revoke & Guardrails' },
+      { id: 'account-roles', label: 'Account Roles', icon: <TreeDeciduous size={18} className="text-primary-600" />, streamlitName: '🌳 Account Roles' },
+      { id: 'templates', label: 'Quick Start Templates', icon: <Package size={18} className="text-primary-600" />, streamlitName: '📦 Quick Start Templates' },
+      { id: 'database-roles', label: 'Database Roles', icon: <Database size={18} className="text-primary-600" />, streamlitName: '🗄️ Database Roles' },
+      { id: 'provisioning', label: 'Lifecycle Provisioning', icon: <Rocket size={18} className="text-primary-600" />, streamlitName: '🚀 Lifecycle Provisioning' },
+      { id: 'studio', label: 'Role Mutation Studio', icon: <Wrench size={18} className="text-primary-600" />, streamlitName: '🔧 Role Mutation Studio' },
+      { id: 'reconciliation', label: 'Reconciliation & Drift', icon: <Activity size={18} className="text-primary-600" />, streamlitName: '📊 Reconciliation & Drift' },
+      { id: 'auto-revoke', label: 'Auto-Revoke & Guardrails', icon: <ShieldAlert size={18} className="text-primary-600" />, streamlitName: '⚙️ Auto-Revoke & Guardrails' },
     ] as const;
 
     if (!settings) return [...allTabs];
@@ -68,7 +68,7 @@ export default function RBAC() {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-          <Shield className="text-indigo-600" size={32} />
+          <Shield className="text-primary-600" size={32} />
           RBAC Orchestration
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -83,7 +83,7 @@ export default function RBAC() {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

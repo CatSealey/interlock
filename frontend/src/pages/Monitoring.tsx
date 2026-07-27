@@ -8,16 +8,16 @@ const Monitoring: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'drift', label: 'RBAC Drift', icon: <RefreshCcw size={18} />, streamlitName: '🔄 RBAC Drift' },
-      { id: 'tasks', label: 'Task Monitoring', icon: <Settings size={18} />, streamlitName: '⚙️ Task Monitoring' },
-      { id: 'alerts', label: 'Alert Monitoring', icon: <Bell size={18} />, streamlitName: '🔔 Alert Monitoring' },
-      { id: 'ingestion', label: 'Data Ingestion', icon: <Download size={18} />, streamlitName: '📥 Data Ingestion' },
-      { id: 'trust', label: 'Trust Center', icon: <HeartPulse size={18} />, streamlitName: '🏥 Trust Center' },
-      { id: 'access', label: 'Access History', icon: <User size={18} />, streamlitName: '👤 Access History' },
-      { id: 'login', label: 'Login History', icon: <Lock size={18} />, streamlitName: '🔐 Login History' },
-      { id: 'notifications', label: 'Notifications', icon: <Mail size={18} />, streamlitName: '📮 Notifications' },
-      { id: 'config', label: 'Configuration', icon: <Settings size={18} />, streamlitName: '⚙️ Configuration' },
-      { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 size={18} />, streamlitName: '📈 Dashboard' },
+      { id: 'drift', label: 'RBAC Drift', icon: <RefreshCcw size={18} className="text-primary-600" />, streamlitName: '🔄 RBAC Drift' },
+      { id: 'tasks', label: 'Task Monitoring', icon: <Settings size={18} className="text-primary-600" />, streamlitName: '⚙️ Task Monitoring' },
+      { id: 'alerts', label: 'Alert Monitoring', icon: <Bell size={18} className="text-primary-600" />, streamlitName: '🔔 Alert Monitoring' },
+      { id: 'ingestion', label: 'Data Ingestion', icon: <Download size={18} className="text-primary-600" />, streamlitName: '📥 Data Ingestion' },
+      { id: 'trust', label: 'Trust Center', icon: <HeartPulse size={18} className="text-primary-600" />, streamlitName: '🏥 Trust Center' },
+      { id: 'access', label: 'Access History', icon: <User size={18} className="text-primary-600" />, streamlitName: '👤 Access History' },
+      { id: 'login', label: 'Login History', icon: <Lock size={18} className="text-primary-600" />, streamlitName: '🔐 Login History' },
+      { id: 'notifications', label: 'Notifications', icon: <Mail size={18} className="text-primary-600" />, streamlitName: '📮 Notifications' },
+      { id: 'config', label: 'Configuration', icon: <Settings size={18} className="text-primary-600" />, streamlitName: '⚙️ Configuration' },
+      { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 size={18} className="text-primary-600" />, streamlitName: '📈 Dashboard' },
     ];
 
     if (!settings) return allTabs;
@@ -37,7 +37,7 @@ const Monitoring: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <PieChart className="text-indigo-600" size={32} />
+          <PieChart className="text-primary-600" size={32} />
           Monitoring & Observability
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -51,7 +51,7 @@ const Monitoring: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

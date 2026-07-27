@@ -8,9 +8,9 @@ const KnowledgeBase: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'browse', label: 'Browse Documentation', icon: <Book size={18} />, streamlitName: '📖 Browse Documentation' },
-      { id: 'search', label: 'Search', icon: <Search size={18} />, streamlitName: '🔍 Search' },
-      { id: 'info', label: 'Information', icon: <Info size={18} />, streamlitName: 'ℹ️ Information' },
+      { id: 'browse', label: 'Browse Documentation', icon: <Book size={18} className="text-primary-600" />, streamlitName: '📖 Browse Documentation' },
+      { id: 'search', label: 'Search', icon: <Search size={18} className="text-primary-600" />, streamlitName: '🔍 Search' },
+      { id: 'info', label: 'Information', icon: <Info size={18} className="text-primary-600" />, streamlitName: 'ℹ️ Information' },
     ];
 
     if (!settings) return allTabs;
@@ -30,7 +30,7 @@ const KnowledgeBase: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <BookOpen className="text-indigo-600" size={32} />
+          <BookOpen className="text-primary-600" size={32} />
           Knowledge Base
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -44,7 +44,7 @@ const KnowledgeBase: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >

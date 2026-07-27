@@ -255,7 +255,7 @@ export default function AutoRevokeGuardrails() {
               onClick={() => openRuleModal()}
               className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center space-x-2"
             >
-              <Plus size={16} />
+              <Plus size={16} className="text-primary-600" />
               <span>New Rule</span>
             </button>
           </div>
@@ -317,7 +317,7 @@ export default function AutoRevokeGuardrails() {
                       <td className="px-6 py-4">
                         {rule.is_active ? (
                           <span className="flex items-center space-x-1 text-green-600 dark:text-green-400">
-                            <CheckCircle size={16} />
+                            <CheckCircle size={16} className="text-primary-600" />
                             <span className="text-sm">Active</span>
                           </span>
                         ) : (
@@ -336,7 +336,7 @@ export default function AutoRevokeGuardrails() {
                           disabled={deleteRule.isPending}
                           className="inline-flex items-center space-x-1 px-3 py-1 bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded hover:bg-red-200 dark:hover:bg-red-900/40 disabled:opacity-50 text-sm"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} className="text-primary-600" />
                         </button>
                       </td>
                     </tr>

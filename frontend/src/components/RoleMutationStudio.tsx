@@ -90,7 +90,7 @@ export default function RoleMutationStudio() {
                 : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
             }`}
           >
-            <Lock size={16} />
+            <Lock size={16} className="text-primary-600" />
             <span>Manage Privileges</span>
           </button>
         </div>
@@ -207,13 +207,13 @@ export default function RoleMutationStudio() {
           {/* Status Messages */}
           {createRole.isSuccess && (
             <div className="flex items-center space-x-2 p-3 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg">
-              <CheckCircle size={16} />
+              <CheckCircle size={16} className="text-primary-600" />
               <span className="text-sm">Role created successfully!</span>
             </div>
           )}
           {createRole.isError && (
             <div className="flex items-center space-x-2 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg">
-              <AlertCircle size={16} />
+              <AlertCircle size={16} className="text-primary-600" />
               <span className="text-sm">Failed to create role. Please try again.</span>
             </div>
           )}
@@ -310,13 +310,13 @@ export default function RoleMutationStudio() {
           {/* Status Messages */}
           {grantRole.isSuccess && (
             <div className="flex items-center space-x-2 p-3 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded-lg">
-              <CheckCircle size={16} />
+              <CheckCircle size={16} className="text-primary-600" />
               <span className="text-sm">Role granted successfully!</span>
             </div>
           )}
           {grantRole.isError && (
             <div className="flex items-center space-x-2 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg">
-              <AlertCircle size={16} />
+              <AlertCircle size={16} className="text-primary-600" />
               <span className="text-sm">Failed to grant role. Please try again.</span>
             </div>
           )}
@@ -367,7 +367,7 @@ export default function RoleMutationStudio() {
                   disabled={selectedPrivileges.length === 0}
                   className="flex-1 px-6 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-400 text-white rounded-lg font-medium transition-colors flex items-center justify-center space-x-2"
                 >
-                  <CheckCircle size={16} />
+                  <CheckCircle size={16} className="text-primary-600" />
                   <span>Grant {selectedPrivileges.length} Privilege(s)</span>
                 </button>
               </div>

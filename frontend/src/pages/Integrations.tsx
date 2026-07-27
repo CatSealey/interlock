@@ -8,16 +8,16 @@ const Integrations: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'notifications', label: 'Notifications', icon: <Bell size={18} />, streamlitName: '🔔 Notifications' },
-      { id: 'data-tools', label: 'Data Tools', icon: <BarChart2 size={18} />, streamlitName: '📊 Data Tools' },
-      { id: 'idp', label: 'Identity Providers', icon: <Shield size={18} />, streamlitName: '🔐 Identity Providers' },
-      { id: 'webhooks', label: 'Custom Webhooks', icon: <Anchor size={18} />, streamlitName: '🪝 Custom Webhooks' },
-      { id: 'credentials', label: 'Credentials', icon: <Key size={18} />, streamlitName: '🔑 Credentials' },
-      { id: 'certificates', label: 'Keys & Certificates', icon: <Scroll size={18} />, streamlitName: '📜 Keys & Certificates' },
-      { id: 'network-rules', label: 'Network Rules', icon: <Globe size={18} />, streamlitName: '🌐 Network Rules' },
-      { id: 'testing', label: 'Testing', icon: <CheckCircle size={18} />, streamlitName: '✅ Testing' },
-      { id: 'config', label: 'Configuration', icon: <Settings size={18} />, streamlitName: '⚙️ Configuration' },
-      { id: 'audit', label: 'Audit Log', icon: <ClipboardList size={18} />, streamlitName: '📋 Audit Log' },
+      { id: 'notifications', label: 'Notifications', icon: <Bell size={18} className="text-primary-600" />, streamlitName: '🔔 Notifications' },
+      { id: 'data-tools', label: 'Data Tools', icon: <BarChart2 size={18} className="text-primary-600" />, streamlitName: '📊 Data Tools' },
+      { id: 'idp', label: 'Identity Providers', icon: <Shield size={18} className="text-primary-600" />, streamlitName: '🔐 Identity Providers' },
+      { id: 'webhooks', label: 'Custom Webhooks', icon: <Anchor size={18} className="text-primary-600" />, streamlitName: '🪝 Custom Webhooks' },
+      { id: 'credentials', label: 'Credentials', icon: <Key size={18} className="text-primary-600" />, streamlitName: '🔑 Credentials' },
+      { id: 'certificates', label: 'Keys & Certificates', icon: <Scroll size={18} className="text-primary-600" />, streamlitName: '📜 Keys & Certificates' },
+      { id: 'network-rules', label: 'Network Rules', icon: <Globe size={18} className="text-primary-600" />, streamlitName: '🌐 Network Rules' },
+      { id: 'testing', label: 'Testing', icon: <CheckCircle size={18} className="text-primary-600" />, streamlitName: '✅ Testing' },
+      { id: 'config', label: 'Configuration', icon: <Settings size={18} className="text-primary-600" />, streamlitName: '⚙️ Configuration' },
+      { id: 'audit', label: 'Audit Log', icon: <ClipboardList size={18} className="text-primary-600" />, streamlitName: '📋 Audit Log' },
     ];
 
     if (!settings) return allTabs;
@@ -37,7 +37,7 @@ const Integrations: React.FC = () => {
     <div className="max-w-7xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Link2 className="text-indigo-600" size={32} />
+          <Link2 className="text-primary-600" size={32} />
           External Integrations
         </h1>
         <p className="text-slate-600 dark:text-slate-400">
@@ -51,7 +51,7 @@ const Integrations: React.FC = () => {
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? 'border-indigo-600 text-indigo-600'
+              ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
               }`}
           >
@@ -62,8 +62,8 @@ const Integrations: React.FC = () => {
       </div>
 
       <div className="card p-12 text-center">
-        <div className="inline-flex items-center justify-center p-4 bg-indigo-50 dark:bg-indigo-900/20 rounded-full mb-4">
-          <Link2 className="text-indigo-500" size={32} />
+        <div className="inline-flex items-center justify-center p-4 bg-primary-50 dark:bg-primary-900/20 rounded-full mb-4">
+          <Link2 className="text-primary-500" size={32} />
         </div>
         <h2 className="text-xl font-bold mb-2">
           {tabs.find(t => t.id === activeTab)?.label}
