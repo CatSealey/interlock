@@ -17,15 +17,15 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🔑 RBAC Orchestration",
+    "label": "RBAC Orchestration",
     "tabs": [
-        "🌳 Account Roles",
-        "📦 Quick Start Templates",
-        "🗄️ Database Roles",
-        "🚀 Lifecycle Provisioning",
-        "🔧 Role Mutation Studio",
-        "📊 Reconciliation & Drift",
-        "⚙️ Auto-Revoke & Guardrails",
+        "Account Roles",
+        "Quick Start Templates",
+        "Database Roles",
+        "Lifecycle Provisioning",
+        "Role Mutation Studio",
+        "Reconciliation & Drift",
+        "Auto-Revoke & Guardrails",
     ],
 }
 
@@ -96,13 +96,13 @@ with main_col:
 
 # Map tab names to components
 tab_components = {
-    "🌳 Account Roles": HierarchyDiagramTab(container),
-    "📦 Quick Start Templates": QuickStartTemplatesTab(container),
-    "🗄️ Database Roles": DatabaseRoleGovernanceTab(container),
-    "🚀 Lifecycle Provisioning": LifecycleProvisioningTab(container),
-    "🔧 Role Mutation Studio": RoleMutationStudioTab(container),
-    "📊 Reconciliation & Drift": ReconciliationDriftTab(container),
-    "⚙️ Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
+    "Account Roles": HierarchyDiagramTab(container),
+    "Quick Start Templates": QuickStartTemplatesTab(container),
+    "Database Roles": DatabaseRoleGovernanceTab(container),
+    "Lifecycle Provisioning": LifecycleProvisioningTab(container),
+    "Role Mutation Studio": RoleMutationStudioTab(container),
+    "Reconciliation & Drift": ReconciliationDriftTab(container),
+    "Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
 }
 
 # Render visible tabs only

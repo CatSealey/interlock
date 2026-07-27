@@ -13,18 +13,18 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "📝 Governance Templates",
+    "label": "Governance Templates",
     "tabs": [
-        "📖 Template Library",
-        "🏢 Sector Guidance",
-        "🔍 Access Review",
-        "📖 Role Register",
-        "📝 Change Requests",
-        "🔐 Bespoke Approvals",
-        "✅ Compliance Docs",
-        "📚 Best Practices",
-        "🎓 Training",
-        "📋 Audit Trail",
+        "Template Library",
+        "Sector Guidance",
+        "Access Review",
+        "Role Register",
+        "Change Requests",
+        "Bespoke Approvals",
+        "Compliance Docs",
+        "Best Practices",
+        "Training",
+        "Audit Trail",
     ],
 }
 
@@ -67,16 +67,16 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "📖 Template Library": TemplateLibraryTab(container),
-    "🏢 Sector Guidance": SectorGuidanceTab(container),
-    "🔍 Access Review": AccessReviewTab(container),
-    "📖 Role Register": RoleRegisterTab(container),
-    "📝 Change Requests": ChangeRequestsTab(container),
-    "🔐 Bespoke Approvals": ApprovalsTab(container),
-    "✅ Compliance Docs": ComplianceDocsTab(container),
-    "📚 Best Practices": BestPracticesTab(container),
-    "🎓 Training": TrainingTab(container),
-    "📋 Audit Trail": AuditTrailTab(container),
+    "Template Library": TemplateLibraryTab(container),
+    "Sector Guidance": SectorGuidanceTab(container),
+    "Access Review": AccessReviewTab(container),
+    "Role Register": RoleRegisterTab(container),
+    "Change Requests": ChangeRequestsTab(container),
+    "Bespoke Approvals": ApprovalsTab(container),
+    "Compliance Docs": ComplianceDocsTab(container),
+    "Best Practices": BestPracticesTab(container),
+    "Training": TrainingTab(container),
+    "Audit Trail": AuditTrailTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings

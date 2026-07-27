@@ -21,18 +21,18 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🔗 External Integrations",
+    "label": "Integrations",
     "tabs": [
-        "🔔 Notifications",
-        "📊 Data Tools",
-        "🔐 Identity Providers",
-        "🪝 Custom Webhooks",
-        "🔑 Credentials",
-        "📜 Keys & Certificates",
-        "🌐 Network Rules",
-        "✅ Testing",
-        "⚙️ Configuration",
-        "📋 Audit Log",
+        "Notifications",
+        "Data Tools",
+        "Identity Providers",
+        "Custom Webhooks",
+        "Credentials",
+        "Keys & Certificates",
+        "Network Rules",
+        "Testing",
+        "Configuration",
+        "Audit Log",
     ],
 }
 
@@ -75,16 +75,16 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "🔔 Notifications": NotificationsTab(container),
-    "📊 Data Tools": DataToolsTab(container),
-    "🔐 Identity Providers": IdentityProvidersTab(container),
-    "🪝 Custom Webhooks": CustomWebhooksTab(container),
-    "🔑 Credentials": CredentialsTab(container),
-    "📜 Keys & Certificates": KeysCertsTab(container),
-    "🌐 Network Rules": NetworkRulesTab(container),
-    "✅ Testing": TestingTab(container),
-    "⚙️ Configuration": ConfigurationTab(container),
-    "📋 Audit Log": AuditLogTab(container),
+    "Notifications": NotificationsTab(container),
+    "Data Tools": DataToolsTab(container),
+    "Identity Providers": IdentityProvidersTab(container),
+    "Custom Webhooks": CustomWebhooksTab(container),
+    "Credentials": CredentialsTab(container),
+    "Keys & Certificates": KeysCertsTab(container),
+    "Network Rules": NetworkRulesTab(container),
+    "Testing": TestingTab(container),
+    "Configuration": ConfigurationTab(container),
+    "Audit Log": AuditLogTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings

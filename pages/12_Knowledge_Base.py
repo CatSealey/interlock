@@ -11,11 +11,11 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "📚 Knowledge Base",
+    "label": "Knowledge Base",
     "tabs": [
-        "📖 Browse Documentation",
-        "🔍 Search",
-        "ℹ️ Information",
+        "Browse Documentation",
+        "Search",
+        "Information",
     ],
 }
 
@@ -52,9 +52,9 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "📖 Browse Documentation": BrowseTab(container),
-    "🔍 Search": SearchTab(container),
-    "ℹ️ Information": InfoTab(container),
+    "Browse Documentation": BrowseTab(container),
+    "Search": SearchTab(container),
+    "Information": InfoTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings

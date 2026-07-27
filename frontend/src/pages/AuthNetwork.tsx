@@ -60,10 +60,10 @@ const AuthNetwork: React.FC = () => {
 
     const tabs = useMemo(() => {
         const allTabs = [
-            { id: 'network', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: '🌐 Network Policies' },
-            { id: 'auth', label: 'Authentication', icon: <Lock size={18} className="text-primary-600" />, streamlitName: '🔐 Authentication' },
-            { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: '✅ Compliance' },
-            { id: 'audit', label: 'Audit', icon: <Network size={18} className="text-primary-600" />, streamlitName: '📋 Audit' },
+            { id: 'network', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: 'Network Policies' },
+            { id: 'auth', label: 'Authentication', icon: <Lock size={18} className="text-primary-600" />, streamlitName: 'Authentication' },
+            { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: 'Compliance' },
+            { id: 'audit', label: 'Audit', icon: <Network size={18} className="text-primary-600" />, streamlitName: 'Audit' },
         ];
 
         if (!settings) return allTabs;
@@ -247,10 +247,72 @@ const AuthNetwork: React.FC = () => {
                 {activeTab === 'network' && renderNetworkTab()}
                 {activeTab === 'auth' && renderAuthTab()}
                 {activeTab === 'compliance' && (
-                    <div className="p-12 text-center bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
-                        <ShieldCheck size={48} className="mx-auto mb-4 text-gray-300" />
-                        <h3 className="text-lg font-medium">Compliance Dashboard</h3>
-                        <p className="text-gray-500 max-w-md mx-auto">This module will provide real-time compliance tracking against frameworks like SOC2, HIPAA, and custom security standards.</p>
+                    <div className="space-y-8">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {[
+                                { label: 'MFA Enrollment', value: '98.2%', status: 'Healthy', color: 'text-emerald-600' },
+                                { label: 'SSO Coverage', value: '100%', status: 'Enforced', color: 'text-blue-600' },
+                                { label: 'Non-Compliant Ops', value: '3', status: 'Requires Action', color: 'text-rose-600' },
+                            ].map((stat, i) => (
+                                <div key={i} className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">{stat.label}</p>
+                                    <p className={`text-2xl font-black ${stat.color}`}>{stat.value}</p>
+                                    <p className="text-[10px] text-gray-500 mt-2">Status: {stat.status}</p>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                            <h3 className="text-xl font-bold dark:text-white mb-6">Policy Compliance Matrix</h3>
+                            <div className="space-y-4">
+                                {[
+                                    { policy: 'Global IP restriction', status: 'Compliant', framework: 'SOC2' },
+                                    { policy: 'Admin MFA enforcement', status: 'Compliant', framework: 'ISO 27001' },
+                                    { policy: 'Service Account rotation', status: 'Warn', framework: 'NIST-800' },
+                                    { policy: 'Cross-Region Access Control', status: 'Compliant', framework: 'HIPAA' },
+                                ].map((row, i) => (
+                                    <div key={i} className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800">
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-2 h-2 rounded-full ${row.status === 'Compliant' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                                            <div>
+                                                <p className="text-sm font-bold dark:text-white">{row.policy}</p>
+                                                <p className="text-[10px] text-gray-500">Framework: {row.framework}</p>
+                                            </div>
+                                        </div>
+                                        <span className={`text-[10px] font-black uppercase ${row.status === 'Compliant' ? 'text-emerald-600' : 'text-amber-600'}`}>{row.status}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {activeTab === 'audit' && (
+                    <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <div className="flex items-center gap-3 mb-8">
+                            <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                                <Clock size={24} />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-bold dark:text-white">Access & Policy Audit Trail</h3>
+                                <p className="text-sm text-gray-500">History of all authentication and network policy modifications.</p>
+                            </div>
+                        </div>
+                        <div className="space-y-4">
+                            {[
+                                { time: 'Oct 24, 10:20 AM', user: 'ADMIN_S', action: 'Modified Network Policy: OFFICE_IP_RANGE', detail: 'Added range 192.168.1.0/24' },
+                                { time: 'Oct 23, 03:45 PM', user: 'SYSTEM', action: 'Auto-disabled Auth Policy: LEGACY_SAML', detail: 'No active users in 30 days' },
+                                { time: 'Oct 22, 11:30 AM', user: 'SECURITY_O', action: 'Enforced MFA on: FINANCE_TEAM', detail: 'Compliance requirement update' },
+                            ].map((event, i) => (
+                                <div key={i} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-900/40 border-b border-gray-50 dark:border-gray-800 transition-all">
+                                    <div className="flex justify-between items-start mb-1">
+                                        <p className="text-sm font-bold dark:text-white">{event.action}</p>
+                                        <span className="text-[10px] font-mono text-gray-400">{event.time}</span>
+                                    </div>
+                                    <p className="text-xs text-gray-500 mb-1">{event.detail}</p>
+                                    <p className="text-[10px] text-gray-400">Actor: <span className="font-mono">{event.user}</span></p>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>

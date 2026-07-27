@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Shield, Lock, CheckCircle, AlertTriangle, Play, Layout, Table, Tag, BarChart2, Plus } from 'lucide-react';
+import { Shield, Lock, CheckCircle, AlertTriangle, BarChart3, Layout, Table, Tag, BarChart2, Plus } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 
 interface RLSPolicy {
@@ -59,11 +59,11 @@ const RLS: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'rls', label: 'Row Access Policies (RLS)', icon: <Table size={18} className="text-primary-600" />, streamlitName: '📋 Row Access Policies (RLS)' },
-      { id: 'cls', label: 'Masking Policies (CLS)', icon: <Lock size={18} className="text-primary-600" />, streamlitName: '🎨 Masking Policies (CLS)' },
-      { id: 'tag', label: 'Tag-Based DDM', icon: <Tag size={18} className="text-primary-600" />, streamlitName: '🏷️ Tag-Based DDM' },
-      { id: 'preview', label: 'Policy Preview', icon: <Play size={18} className="text-primary-600" />, streamlitName: '📊 Policy Preview' },
-      { id: 'coverage', label: 'Coverage Dashboard', icon: <BarChart2 size={18} className="text-primary-600" />, streamlitName: '📈 Coverage Dashboard' },
+      { id: 'rls', label: 'Row Access Policies (RLS)', icon: <Table size={18} className="text-primary-600" />, streamlitName: 'Row Access Policies (RLS)' },
+      { id: 'cls', label: 'Column-Level Security (CLS)', icon: <Lock size={18} className="text-primary-600" />, streamlitName: 'Masking Policies (CLS)' },
+      { id: 'tag', label: 'Tag-Based DDM', icon: <Tag size={18} className="text-primary-600" />, streamlitName: 'Tag-Based DDM' },
+      { id: 'preview', label: 'Policy Review', icon: <BarChart3 size={18} className="text-primary-600" />, streamlitName: 'Policy Preview' },
+      { id: 'coverage', label: 'Coverage Dashboard', icon: <BarChart2 size={18} className="text-primary-600" />, streamlitName: 'Coverage Dashboard' },
     ];
 
     if (!settings) return allTabs;
@@ -287,21 +287,154 @@ const RLS: React.FC = () => {
             </div>
           )}
 
-          {(activeTab === 'cls' || activeTab === 'tag' || activeTab === 'preview') && (
-            <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="relative mb-6">
-                <div className="absolute inset-0 bg-primary-500/10 animate-ping rounded-full"></div>
-                <div className="relative p-6 bg-primary-50 dark:bg-primary-900/30 rounded-full">
-                  <Play size={40} className="text-primary-600 dark:text-primary-400" />
+          {activeTab === 'cls' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Lock size={24} className="text-primary-600" />
+                  </div>
+                  <h3 className="text-xl font-bold dark:text-white">Create Masking Policy</h3>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Policy Name</label>
+                    <input type="text" placeholder="credit_card_masking" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Database Name</label>
+                    <input type="text" placeholder="SALES_DB" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Column Name</label>
+                    <input type="text" placeholder="CREDIT_CARD_NUMBER" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Masking Strategy</label>
+                    <select className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white">
+                      <option>FULL_MASK - Full data obscuration</option>
+                      <option>PARTIAL_MASK - Show last 4 digits</option>
+                      <option>HASH_MASK - Secure hashing</option>
+                      <option>NULL_MASK - Return NULL values</option>
+                    </select>
+                  </div>
+                  <button className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center justify-center gap-2">
+                    <CheckCircle size={18} />
+                    Create Masking Policy
+                  </button>
                 </div>
               </div>
-              <h3 className="text-2xl font-bold dark:text-white mb-2">Refining the Implementation</h3>
-              <p className="text-gray-500 dark:text-gray-400 text-center max-w-sm px-6">
-                We're currently bridging the {tabs.find(t => t.id === activeTab)?.label} engine from the Snowflake backend to this unified interface.
-              </p>
-              <div className="mt-8 flex gap-3">
-                <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-500 uppercase">Architecture: SOLID</span>
-                <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-500 uppercase">Porting Progress: 75%</span>
+
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Layout size={24} className="text-primary-600" />
+                  </div>
+                  <h3 className="text-xl font-bold dark:text-white">Existing Masking Policies</h3>
+                </div>
+                <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 bg-gray-50/50 dark:bg-gray-900/30 rounded-xl border-2 border-dashed border-gray-100 dark:border-gray-800">
+                  <Lock size={48} className="mb-3 opacity-20" />
+                  <p className="font-medium">No masking policies found</p>
+                  <p className="text-xs mt-1">Create your first policy to see it listed here.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'tag' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Tag size={24} className="text-primary-600" />
+                  </div>
+                  <h3 className="text-xl font-bold dark:text-white">Create Tag-Based Rule</h3>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tag Name</label>
+                    <input type="text" placeholder="pii_data" className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Scope</label>
+                    <select className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white">
+                      <option>ACCOUNT - Apply across whole account</option>
+                      <option>DATABASE - Specific database only</option>
+                      <option>SCHEMA - Specific schema only</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Masking Rule SQL</label>
+                    <textarea
+                      rows={4}
+                      placeholder="CASE WHEN CURRENT_ROLE() = 'SECURITY_OFFICER' THEN val ELSE '********' END"
+                      className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all font-mono text-sm dark:text-white"
+                    ></textarea>
+                  </div>
+                  <button className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center justify-center gap-2">
+                    <CheckCircle size={18} />
+                    Create Tag Rule
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Layout size={24} className="text-primary-600" />
+                  </div>
+                  <h3 className="text-xl font-bold dark:text-white">Existing Tag Rules</h3>
+                </div>
+                <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 bg-gray-50/50 dark:bg-gray-900/30 rounded-xl border-2 border-dashed border-gray-100 dark:border-gray-800">
+                  <Tag size={48} className="mb-3 opacity-20" />
+                  <p className="font-medium">No tag-based rules defined</p>
+                  <p className="text-xs mt-1">Attach masking policies to tags to see them here.</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'preview' && (
+            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <BarChart3 size={24} className="text-primary-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-bold dark:text-white">Policy Review & SQL Generation</h3>
+                    <p className="text-sm text-gray-500">Review generated SQL before deploying policies</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 bg-gray-50 dark:bg-gray-900 p-1 rounded-lg border border-gray-100 dark:border-gray-700">
+                  {['RLS Policies', 'Masking Policies', 'Tag-Based Rules'].map((type) => (
+                    <button
+                      key={type}
+                      className="px-4 py-1.5 text-xs font-semibold rounded-md transition-all active:scale-95 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-transparent shadow-sm"
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="flex items-center justify-center py-12 border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-xl bg-gray-50/30">
+                  <div className="text-center">
+                    <button className="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-lg transition-all shadow-lg shadow-primary-500/20 mb-3 flex items-center gap-2 mx-auto">
+                      <BarChart3 size={20} />
+                      Generate SQL Statements
+                    </button>
+                    <p className="text-xs text-gray-400">Click to fetch and preview deployment-ready SQL</p>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-gray-950 rounded-xl border border-gray-800">
+                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">SQL Preview Output</h4>
+                  <div className="font-mono text-sm text-gray-400 py-10 text-center italic">
+                    -- No SQL generated yet. Select a policy type and click Generate.
+                  </div>
+                </div>
               </div>
             </div>
           )}

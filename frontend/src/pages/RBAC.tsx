@@ -33,13 +33,13 @@ export default function RBAC() {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'account-roles', label: 'Account Roles', icon: <TreeDeciduous size={18} className="text-primary-600" />, streamlitName: '🌳 Account Roles' },
-      { id: 'templates', label: 'Quick Start Templates', icon: <Package size={18} className="text-primary-600" />, streamlitName: '📦 Quick Start Templates' },
-      { id: 'database-roles', label: 'Database Roles', icon: <Database size={18} className="text-primary-600" />, streamlitName: '🗄️ Database Roles' },
-      { id: 'provisioning', label: 'Lifecycle Provisioning', icon: <Rocket size={18} className="text-primary-600" />, streamlitName: '🚀 Lifecycle Provisioning' },
-      { id: 'studio', label: 'Role Mutation Studio', icon: <Wrench size={18} className="text-primary-600" />, streamlitName: '🔧 Role Mutation Studio' },
-      { id: 'reconciliation', label: 'Reconciliation & Drift', icon: <Activity size={18} className="text-primary-600" />, streamlitName: '📊 Reconciliation & Drift' },
-      { id: 'auto-revoke', label: 'Auto-Revoke & Guardrails', icon: <ShieldAlert size={18} className="text-primary-600" />, streamlitName: '⚙️ Auto-Revoke & Guardrails' },
+      { id: 'account-roles', label: 'Account Roles', icon: <TreeDeciduous size={18} className="text-primary-600" />, streamlitName: 'Account Roles' },
+      { id: 'templates', label: 'Quick Start Templates', icon: <Package size={18} className="text-primary-600" />, streamlitName: 'Quick Start Templates' },
+      { id: 'database-roles', label: 'Database Roles', icon: <Database size={18} className="text-primary-600" />, streamlitName: 'Database Role Governance' },
+      { id: 'provisioning', label: 'Lifecycle Provisioning', icon: <Rocket size={18} className="text-primary-600" />, streamlitName: 'Provisioning' },
+      { id: 'studio', label: 'Role Mutation Studio', icon: <Wrench size={18} className="text-primary-600" />, streamlitName: 'Mutation Studio' },
+      { id: 'reconciliation', label: 'Reconciliation & Drift', icon: <Activity size={18} className="text-primary-600" />, streamlitName: 'Reconciliation & Drift' },
+      { id: 'auto-revoke', label: 'Auto-Revoke & Guardrails', icon: <ShieldAlert size={18} className="text-primary-600" />, streamlitName: 'Auto-Revoke' },
     ] as const;
 
     if (!settings) return [...allTabs];

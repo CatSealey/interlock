@@ -11,15 +11,15 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🔄 Migration Studio",
+    "label": "Migration Studio",
     "tabs": [
-        "📋 Assessment",
-        "📥 Import & Normalize",
-        "📝 Plan & Dry Run",
-        "🚀 Staged Execution",
-        "🧹 Cleanup",
-        "🏢 Sector-Specific",
-        "✅ Post-Migration",
+        "Assessment",
+        "Import & Normalize",
+        "Plan & Dry Run",
+        "Staged Execution",
+        "Cleanup",
+        "Sector-Specific",
+        "Post-Migration",
     ],
 }
 
@@ -59,13 +59,13 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "📋 Assessment": AssessmentTab(container),
-    "📥 Import & Normalize": ImportNormalizeTab(container),
-    "📋 Plan & Dry Run": PlanDryRunTab(container),
-    "🚀 Staged Execution": StagedExecutionTab(container),
-    "🧹 Cleanup": CleanupTab(container),
-    "🏢 Sector-Specific": SectorSpecificTab(container),
-    "✅ Post-Migration": PostMigrationTab(container),
+    "Assessment": AssessmentTab(container),
+    "Import & Normalize": ImportNormalizeTab(container),
+    "Plan & Dry Run": PlanDryRunTab(container),
+    "Staged Execution": StagedExecutionTab(container),
+    "Cleanup": CleanupTab(container),
+    "Sector-Specific": SectorSpecificTab(container),
+    "Post-Migration": PostMigrationTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings

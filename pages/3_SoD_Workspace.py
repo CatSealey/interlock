@@ -15,12 +15,12 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "⚖️ SoD Workspace",
+    "label": "SoD Workspace",
     "tabs": [
-        "📋 Conflict Matrix",
-        "🔍 Violation Scanner",
-        "🔓 Break-Glass Exceptions",
-        "✅ Exception Audit",
+        "Conflict Matrix",
+        "Violation Scanner",
+        "Break-Glass Exceptions",
+        "Exception Audit",
     ],
 }
 
@@ -69,10 +69,10 @@ with main_col:
 
 # Component dictionary mapping
 tab_components = {
-    "📋 Conflict Matrix": ConflictMatrixTab(container),
-    "🔍 Violation Scanner": ViolationScannerTab(container),
-    "🔓 Break-Glass Exceptions": BreakGlassExceptionsTab(container),
-    "✅ Exception Audit": ExceptionAuditTab(container),
+    "Conflict Matrix": ConflictMatrixTab(container),
+    "Violation Scanner": ViolationScannerTab(container),
+    "Break-Glass Exceptions": BreakGlassExceptionsTab(container),
+    "Exception Audit": ExceptionAuditTab(container),
 }
 
 # Fixed: Map dynamically rendered tabs without index out-of-range errors

@@ -11,18 +11,18 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🔔 Monitoring & Observability",
+    "label": "Monitoring & Observability",
     "tabs": [
-        "🔄 RBAC Drift",
-        "⚙️ Task Monitoring",
-        "🔔 Alert Monitoring",
-        "📥 Data Ingestion",
-        "🏥 Trust Center",
-        "👤 Access History",
-        "🔐 Login History",
-        "📮 Notifications",
-        "⚙️ Configuration",
-        "📈 Dashboard",
+        "RBAC Drift",
+        "Task Monitoring",
+        "Alert Monitoring",
+        "Data Ingestion",
+        "Trust Center",
+        "Access History",
+        "Login History",
+        "Notifications",
+        "Configuration",
+        "Dashboard",
     ],
 }
 
@@ -65,16 +65,16 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "🔄 RBAC Drift": RBACDriftTab(container),
-    "⚙️ Task Monitoring": TaskMonitoringTab(container),
-    "🔔 Alert Monitoring": AlertMonitoringTab(container),
-    "📥 Data Ingestion": DataIngestionTab(container),
-    "🏥 Trust Center": TrustCenterTab(container),
-    "👤 Access History": AccessHistoryTab(container),
-    "🔐 Login History": LoginHistoryTab(container),
-    "📮 Notifications": NotificationsTab(container),
-    "⚙️ Configuration": ConfigurationTab(container),
-    "📈 Dashboard": DashboardTab(container),
+    "RBAC Drift": RBACDriftTab(container),
+    "Task Monitoring": TaskMonitoringTab(container),
+    "Alert Monitoring": AlertMonitoringTab(container),
+    "Data Ingestion": DataIngestionTab(container),
+    "Trust Center": TrustCenterTab(container),
+    "Access History": AccessHistoryTab(container),
+    "Login History": LoginHistoryTab(container),
+    "Notifications": NotificationsTab(container),
+    "Configuration": ConfigurationTab(container),
+    "Dashboard": DashboardTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings

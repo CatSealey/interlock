@@ -10,6 +10,7 @@ import {
   CheckCircle,
   AlertTriangle,
   Info,
+  Shield,
   ArrowRight,
   Filter,
   History
@@ -82,10 +83,10 @@ const SoD: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} className="text-primary-600" />, streamlitName: '📋 Conflict Matrix' },
-      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} className="text-primary-600" />, streamlitName: '🔍 Violation Scanner' },
-      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} className="text-primary-600" />, streamlitName: '🔓 Break-Glass Exceptions' },
-      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} className="text-primary-600" />, streamlitName: '✅ Exception Audit' },
+      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} className="text-primary-600" />, streamlitName: 'Conflict Matrix' },
+      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} className="text-primary-600" />, streamlitName: 'Violation Scanner' },
+      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} className="text-primary-600" />, streamlitName: 'Break-Glass Exceptions' },
+      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} className="text-primary-600" />, streamlitName: 'Exception Audit' },
     ];
 
     if (!settings) return allTabs;
@@ -466,20 +467,54 @@ const SoD: React.FC = () => {
           )}
 
           {activeTab === 'exceptions' && (
-            <div className="flex flex-col items-center justify-center py-24 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 border-dashed">
-              <div className="relative mb-6">
-                <div className="absolute inset-0 bg-primary-500/10 animate-ping rounded-full"></div>
-                <div className="relative p-6 bg-primary-50 dark:bg-primary-900/30 rounded-full">
-                  <Unlock size={40} className="text-primary-600 dark:text-primary-400" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Unlock size={24} className="text-primary-600" />
+                  </div>
+                  <h3 className="text-xl font-bold dark:text-white">Active Break-Glass Sessions</h3>
+                </div>
+                <div className="space-y-4">
+                  <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-100 dark:border-amber-800/50">
+                    <div className="flex justify-between items-start mb-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-amber-700 dark:text-amber-400">J_DOE</span>
+                        <span className="text-[10px] bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 px-1.5 py-0.5 rounded font-bold uppercase">ACCOUNTADMIN</span>
+                      </div>
+                      <span className="text-[10px] font-mono text-amber-600">Expires in 14m</span>
+                    </div>
+                    <p className="text-xs text-amber-800/70 dark:text-amber-400/70 italic">"Emergency patching of production pipeline - Incident #4421"</p>
+                  </div>
+                  <button className="w-full py-4 border-2 border-dashed border-gray-100 dark:border-gray-700 hover:border-primary-500 hover:bg-primary-50/30 dark:hover:bg-primary-900/10 text-gray-400 hover:text-primary-600 rounded-2xl transition-all flex flex-col items-center justify-center gap-2">
+                    <Plus size={24} />
+                    <span className="font-bold">Request New Exception</span>
+                    <span className="text-[10px] opacity-60">Justification & Multi-Factor Approval Required</span>
+                  </button>
                 </div>
               </div>
-              <h3 className="text-2xl font-bold dark:text-white mb-2">Break-Glass Exception Vault</h3>
-              <p className="text-gray-500 dark:text-gray-400 text-center max-w-sm px-6">
-                This secure vault handles temporary privilege escalation and justification processing.
-              </p>
-              <div className="mt-8 flex gap-3">
-                <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-400 uppercase">Status: Designing</span>
-                <span className="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full text-[10px] font-bold text-gray-400 uppercase">ETA: Phase 2</span>
+
+              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
+                    <Shield size={24} className="text-primary-600" />
+                  </div>
+                  <h3 className="text-xl font-bold dark:text-white">Recent Approvals</h3>
+                </div>
+                <div className="space-y-3">
+                  {[
+                    { user: 'S_SMITH', role: 'SECURITYADMIN', time: '2 hours ago', status: 'Expired' },
+                    { user: 'B_BROWN', role: 'ACCOUNTADMIN', time: 'Yesterday', status: 'Revoked' },
+                  ].map((ex, i) => (
+                    <div key={i} className="flex items-center justify-between p-3 bg-gray-50/50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-800">
+                      <div>
+                        <p className="text-sm font-bold dark:text-white">{ex.user}</p>
+                        <p className="text-[10px] text-gray-400">{ex.role} • {ex.time}</p>
+                      </div>
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{ex.status}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}

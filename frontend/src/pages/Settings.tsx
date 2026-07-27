@@ -23,39 +23,14 @@ import {
   BookOpen,
   Book,
   User,
-  TreeDeciduous,
-  Bell,
-  ClipboardList,
-  CheckCircle,
-  ShieldAlert,
   GraduationCap,
-  Scroll,
-  Trash2,
-  BarChart2,
-  Key,
-  BarChart3,
-  RefreshCcw,
-  Unlock,
-  Play,
   Zap,
-  Download,
-  Info,
-  Tag,
-  Share2,
-  Mail,
-  UserMinus,
-  Briefcase,
-  UserPlus,
-  Wrench,
-  Package,
   HeartPulse,
   Anchor,
-  Table,
-  UserCheck,
   Search,
-  Building,
-  PenTool,
-  Clock
+  Clock,
+  HardDrive,
+  List
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -82,56 +57,30 @@ const PAGE_ICONS: Record<string, React.ReactNode> = {
 };
 
 const getTabIcon = (text: string) => {
-  if (text.includes('👤')) return <User size={14} className="text-primary-600" />;
-  if (text.includes('🌳')) return <TreeDeciduous size={14} className="text-primary-600" />;
-  if (text.includes('🔔')) return <Bell size={14} className="text-primary-600" />;
-  if (text.includes('🔐')) return <Lock size={14} className="text-primary-600" />;
-  if (text.includes('📋')) return <ClipboardList size={14} className="text-primary-600" />;
-  if (text.includes('🌐')) return <Globe size={14} className="text-primary-600" />;
-  if (text.includes('✅')) return <CheckCircle size={14} className="text-primary-600" />;
-  if (text.includes('🛡️')) return <Shield size={14} className="text-primary-600" />;
-  if (text.includes('⚙️')) return <SettingsIcon size={14} className="text-primary-600" />;
-  if (text.includes('📈')) return <BarChart2 size={14} className="text-primary-600" />;
-  if (text.includes('🔑')) return <Key size={14} className="text-primary-600" />;
-  if (text.includes('📊')) return <BarChart3 size={14} className="text-primary-600" />;
-  if (text.includes('🗄️')) return <Database size={14} className="text-primary-600" />;
-  if (text.includes('😴')) return <Clock size={14} className="text-primary-600" />;
-  if (text.includes('🔄')) return <RefreshCcw size={14} className="text-primary-600" />;
-  if (text.includes('🔓')) return <Unlock size={14} className="text-primary-600" />;
-  if (text.includes('🚀')) return <Rocket size={14} className="text-primary-600" />;
-  if (text.includes('🔮')) return <Zap size={14} className="text-primary-600" />;
-  if (text.includes('📥')) return <Download size={14} className="text-primary-600" />;
-  if (text.includes('ℹ️')) return <Info size={14} className="text-primary-600" />;
-  if (text.includes('🏷️')) return <Tag size={14} className="text-primary-600" />;
-  if (text.includes('📖')) return <Book size={14} className="text-primary-600" />;
-  if (text.includes('🔀')) return <Share2 size={14} className="text-primary-600" />;
-  if (text.includes('⚖️')) return <Scale size={14} className="text-primary-600" />;
-  if (text.includes('📮')) return <Mail size={14} className="text-primary-600" />;
-  if (text.includes('➖')) return <UserMinus size={14} className="text-primary-600" />;
-  if (text.includes('👔')) return <Briefcase size={14} className="text-primary-600" />;
-  if (text.includes('📝')) return <FileText size={14} className="text-primary-600" />;
-  if (text.includes('➕')) return <UserPlus size={14} className="text-primary-600" />;
-  if (text.includes('🔧')) return <Wrench size={14} className="text-primary-600" />;
-  if (text.includes('📦')) return <Package size={14} className="text-primary-600" />;
-  if (text.includes('🎓') || text.includes('🎓')) return <GraduationCap size={14} className="text-primary-600" />;
-  if (text.includes('🏥') || text.includes('🏥')) return <HeartPulse size={14} className="text-primary-600" />;
-  if (text.includes('🪝')) return <Anchor size={14} className="text-primary-600" />;
-  if (text.includes('📜')) return <Scroll size={14} className="text-primary-600" />;
-  if (text.includes('🎨')) return <Lock size={14} className="text-primary-600" />;
-  if (text.includes('🧹')) return <Trash2 size={14} className="text-primary-600" />;
-  if (text.includes('🔍')) return <Search size={14} className="text-primary-600" />;
-  if (text.includes('🏢')) return <Building size={14} className="text-primary-600" />;
-  if (text.includes('👥')) return <Users size={14} className="text-primary-600" />;
-  if (text.includes('🎨')) return <Lock size={14} className="text-primary-600" />;
-  if (text.includes('🎭')) return <Shield size={14} className="text-primary-600" />;
-  if (text.includes('🧪')) return <Activity size={14} className="text-primary-600" />;
-  if (text.includes('⚠️')) return <ShieldAlert size={14} className="text-primary-600" />;
-  if (text.includes('▶️')) return <Play size={14} className="text-primary-600" />;
-  if (text.includes('📋')) return <Table size={14} className="text-primary-600" />;
-  if (text.includes('👥')) return <UserCheck size={14} className="text-primary-600" />;
-  if (text.includes('✍️')) return <PenTool size={14} className="text-primary-600" />;
+  const t = text.toLowerCase();
+  if (t.includes('role') || t.includes('rbac') || t.includes('provision')) return <Shield size={14} className="text-primary-600" />;
+  if (t.includes('user') || t.includes('identity')) return <Users size={14} className="text-primary-600" />;
+  if (t.includes('health') || t.includes('audit')) return <Activity size={14} className="text-primary-600" />;
+  if (t.includes('network') || t.includes('perimeter')) return <Globe size={14} className="text-primary-600" />;
+  if (t.includes('data') || t.includes('governance')) return <Database size={14} className="text-primary-600" />;
+  if (t.includes('migration') || t.includes('import')) return <Rocket size={14} className="text-primary-600" />;
+  if (t.includes('template') || t.includes('blueprint')) return <FileText size={14} className="text-primary-600" />;
+  if (t.includes('policy') || t.includes('auth')) return <Lock size={14} className="text-primary-600" />;
+  if (t.includes('drift') || t.includes('reconciliation')) return <Zap size={14} className="text-primary-600" />;
+  if (t.includes('automation') || t.includes('revoke')) return <Anchor size={14} className="text-primary-600" />;
+  if (t.includes('training') || t.includes('best practice')) return <GraduationCap size={14} className="text-primary-600" />;
+  if (t.includes('dormancy') || t.includes('stale')) return <Clock size={14} className="text-primary-600" />;
+  if (t.includes('resource') || t.includes('warehouse')) return <HardDrive size={14} className="text-primary-600" />;
+  if (t.includes('search') || t.includes('review')) return <Search size={14} className="text-primary-600" />;
+  if (t.includes('setting') || t.includes('config')) return <SettingsIcon size={14} className="text-primary-600" />;
+  if (t.includes('knowledge') || t.includes('base')) return <Book size={14} className="text-primary-600" />;
 
-  return null;
+  // Legend matchers for old emojis (fallback)
+  if (text.includes('👤')) return <User size={14} className="text-primary-600" />;
+  if (text.includes('🔐') || text.includes('🔑')) return <Lock size={14} className="text-primary-600" />;
+  if (text.includes('🏥') || text.includes('🏥')) return <HeartPulse size={14} className="text-primary-600" />;
+
+  return <List size={14} className="text-primary-600" />;
 };
 
 const Settings: React.FC = () => {

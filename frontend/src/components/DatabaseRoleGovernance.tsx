@@ -14,7 +14,16 @@ import {
   useAuditTrail,
   type StandardizedRole,
 } from '@/hooks/useDatabase'
-import { Loader, AlertCircle, CheckCircle, Plus, Zap, RefreshCw, LogOut, Copy, Rocket, Search, Database, Scroll } from 'lucide-react'
+import { Loader, AlertCircle, CheckCircle, Plus, Zap, RefreshCw, LogOut, Copy, Rocket, Search, Database, Scroll, AlertTriangle, XCircle } from 'lucide-react'
+
+const getStatusIcon = (status: string, size = 18) => {
+  switch (status) {
+    case '✓': return <CheckCircle size={size} className="text-emerald-500" />
+    case '❌': return <XCircle size={size} className="text-rose-500" />
+    case '⚠️': return <AlertTriangle size={size} className="text-amber-500" />
+    default: return status
+  }
+}
 
 // Discovery Tab Component - Shows all databases in a table
 function DiscoveryTab({
@@ -142,47 +151,47 @@ function DatabaseDiscoveryRow({
 
   return (
     <tr className="hover:bg-slate-50 dark:hover:bg-slate-800">
-      <td className="px-4 py-4 text-xl">{getOverallStatus()}</td>
+      <td className="px-4 py-4">{getStatusIcon(getOverallStatus(), 20)}</td>
       <td className="px-4 py-4 font-medium">{database.name}</td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.db_roles.status}</span>
+          {getStatusIcon(statusData.db_roles.status, 16)}
           <span className="font-medium">{statusData.db_roles.present}/{statusData.db_roles.total}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.db_grants.status}</span>
+          {getStatusIcon(statusData.db_grants.status, 16)}
           <span className="font-medium">{statusData.db_grants.count}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.db_permissions.status}</span>
+          {getStatusIcon(statusData.db_permissions.status, 16)}
           <span className="font-medium">{statusData.db_permissions.count}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.schema_roles.status}</span>
+          {getStatusIcon(statusData.schema_roles.status, 16)}
           <span className="font-medium">{statusData.schema_roles.present}/{statusData.schema_roles.total}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.schema_grants.status}</span>
+          {getStatusIcon(statusData.schema_grants.status, 16)}
           <span className="font-medium">{statusData.schema_grants.count}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.schema_permissions.status}</span>
+          {getStatusIcon(statusData.schema_permissions.status, 16)}
           <span className="font-medium">{statusData.schema_permissions.count}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
-          <span className="text-lg">{statusData.non_standard_roles_count > 0 ? '⚠️' : '✓'}</span>
+          {getStatusIcon(statusData.non_standard_roles_count > 0 ? '⚠️' : '✓', 16)}
           <span className="font-medium">{statusData.non_standard_roles_count}</span>
         </span>
       </td>

@@ -17,12 +17,12 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🌐 Auth & Network Security",
+    "label": "Auth & Network Security",
     "tabs": [
-        "🌐 Network Policies",
-        "🔐 Authentication",
-        "✅ Compliance",
-        "📋 Audit",
+        "Network Policies",
+        "Authentication",
+        "Compliance",
+        "Audit",
     ],
 }
 
@@ -59,10 +59,10 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "🌐 Network Policies": NetworkPoliciesTab(container),
-    "🔐 Authentication": AuthenticationTab(container),
-    "✅ Compliance": ComplianceTab(container),
-    "📋 Audit": AuditTab(container),
+    "Network Policies": NetworkPoliciesTab(container),
+    "Authentication": AuthenticationTab(container),
+    "Compliance": ComplianceTab(container),
+    "Audit": AuditTab(container),
 }
 
 # Dynamic rendering loop avoiding index out-of-range errors when tabs are hidden in settings

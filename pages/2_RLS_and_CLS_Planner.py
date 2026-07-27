@@ -16,13 +16,13 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🔐 RLS & CLS Planner",
+    "label": "RLS & CLS Planner",
     "tabs": [
-        "📋 Row Access Policies (RLS)",
-        "🎨 Masking Policies (CLS)",
-        "🏷️ Tag-Based DDM",
-        "📊 Policy Preview",
-        "📈 Coverage Dashboard",
+        "Row Access Policies (RLS)",
+        "Masking Policies (CLS)",
+        "Tag-Based DDM",
+        "Policy Preview",
+        "Coverage Dashboard",
     ],
 }
 
@@ -71,11 +71,11 @@ with main_col:
 
 # Map tab names to component instances
 tab_components = {
-    "📋 Row Access Policies (RLS)": RowAccessPoliciesTab(container),
-    "🎨 Masking Policies (CLS)": MaskingPoliciesTab(container),
-    "🏷️ Tag-Based DDM": TagBasedDDMTab(container),
-    "📊 Policy Preview": PolicyPreviewTab(container),
-    "📈 Coverage Dashboard": CoverageDashboardTab(container),
+    "Row Access Policies (RLS)": RowAccessPoliciesTab(container),
+    "Masking Policies (CLS)": MaskingPoliciesTab(container),
+    "Tag-Based DDM": TagBasedDDMTab(container),
+    "Policy Preview": PolicyPreviewTab(container),
+    "Coverage Dashboard": CoverageDashboardTab(container),
 }
 
 # Dynamic rendering loop preventing index-out-of-range errors when tabs are hidden

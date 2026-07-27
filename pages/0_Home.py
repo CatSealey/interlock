@@ -13,7 +13,7 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🏠 Home",
+    "label": "Home",
     "tabs": [],
 }
 

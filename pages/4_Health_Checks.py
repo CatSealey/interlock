@@ -16,14 +16,14 @@ import streamlit as st
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA = {
-    "label": "🏥 Health Checks",
+    "label": "Health Checks",
     "tabs": [
-        "😴 Dormancy Sweeper",
-        "👑 Privilege Footprint",
-        "🔮 Future Grants",
-        "🌐 Network Perimeter",
-        "💾 Resource Auditor",
-        "📊 Health Dashboard",
+        "Dormancy Sweeper",
+        "Privilege Footprint",
+        "Future Grants",
+        "Network Perimeter",
+        "Resource Auditor",
+        "Health Dashboard",
     ],
 }
 
@@ -58,12 +58,12 @@ tabs, visible_tabs = create_visible_tabs("4_Health_Checks", PAGE_METADATA["tabs"
 
 # Map tab names to component instances
 tab_components = {
-    "😴 Dormancy Sweeper": DormancySweeperTab(container),
-    "👑 Privilege Footprint": PrivilegeFootprintTab(container),
-    "🔮 Future Grants": FutureGrantsTab(container),
-    "🌐 Network Perimeter": NetworkPerimeterTab(container),
-    "💾 Resource Auditor": ResourceAuditorTab(container),
-    "📊 Health Dashboard": HealthDashboardTab(container),
+    "Dormancy Sweeper": DormancySweeperTab(container),
+    "Privilege Footprint": PrivilegeFootprintTab(container),
+    "Future Grants": FutureGrantsTab(container),
+    "Network Perimeter": NetworkPerimeterTab(container),
+    "Resource Auditor": ResourceAuditorTab(container),
+    "Health Dashboard": HealthDashboardTab(container),
 }
 
 # Render visible tabs
