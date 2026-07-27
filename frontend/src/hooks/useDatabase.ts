@@ -119,7 +119,16 @@ export function useManagedDatabases() {
     queryKey: databaseQueryKeys.lists(),
     queryFn: async () => {
       const { data } = await axios.get<{ databases: Array<{ database_name: string, is_managed: boolean }>, total_count: number }>(`${API_BASE}/api/v1/rbac/databases`)
-      return (data.databases || []).map(db => ({
+
+      // Filter out duplicate database names to ensure a clean UI
+      const uniqueDatabases = (data.databases || []).reduce((acc: any[], db) => {
+        if (!acc.find(item => item.database_name === db.database_name)) {
+          acc.push(db)
+        }
+        return acc
+      }, [])
+
+      return uniqueDatabases.map(db => ({
         name: db.database_name,
         managed: db.is_managed,
       }))

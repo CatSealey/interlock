@@ -156,7 +156,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
     def get_managed_databases(self) -> List[GovManagedDatabase]:
         """Fetch databases explicitly under management"""
         try:
-            cursor, err = self.client.execute(f"SELECT DATABASE_NAME FROM {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES")
+            cursor, err = self.client.execute(f"SELECT DISTINCT DATABASE_NAME FROM {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES")
             if err or not cursor:
                 return []
             
@@ -404,7 +404,12 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             # Escape single quotes in database name for SQL safety
             escaped_db_name = db_name.replace("'", "''")
             if is_managed:
-                sql = f"INSERT INTO {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES (DATABASE_NAME) VALUES ('{escaped_db_name}')"
+                sql = f"""
+                    MERGE INTO {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES AS target
+                    USING (SELECT '{escaped_db_name}' AS DB_NAME) AS source
+                    ON target.DATABASE_NAME = source.DB_NAME
+                    WHEN NOT MATCHED THEN INSERT (DATABASE_NAME) VALUES (source.DB_NAME)
+                """
             else:
                 sql = f"DELETE FROM {self.control_db}.{self.control_schema}.{self.prefix}MANAGED_DATABASES WHERE DATABASE_NAME = '{escaped_db_name}'"
 
