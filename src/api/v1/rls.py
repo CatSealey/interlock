@@ -46,3 +46,17 @@ async def create_policy(request: CreatePolicyRequest, service: RLSService = Depe
     if not result.success:
         raise HTTPException(status_code=500, detail=result.errors)
     return result.value
+
+@router.get("/assignments")
+async def get_assignments(service: RLSService = Depends(get_rls_service)):
+    result = service.get_all_assignments()
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.errors)
+    return result.value
+
+@router.get("/stats")
+async def get_stats(service: RLSService = Depends(get_rls_service)):
+    result = service.get_coverage_stats()
+    if not result.success:
+        raise HTTPException(status_code=500, detail=result.errors)
+    return result.value
