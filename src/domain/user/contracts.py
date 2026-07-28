@@ -1,11 +1,11 @@
 """User management-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional
+from typing import Protocol, List, Optional, Dict
 from dataclasses import dataclass
 from src.domain.user.models import UserDefinition, AuthenticationPolicy
 
 
-@dataclass(frozen=True)
+@dataclass
 class UserDTO:
     """DTO for user definition"""
     user_name: str
@@ -13,9 +13,22 @@ class UserDTO:
     email: str
     display_name: Optional[str] = None
     description: Optional[str] = None
+    compliance_profile: Optional[str] = None
     is_enabled: bool = True
     last_login: Optional[str] = None
     must_change_password: bool = False
+
+
+@dataclass(frozen=True)
+class SCIMActivityDTO:
+    """DTO for SCIM activity log"""
+    id: str
+    event_type: str
+    user_name: str
+    status: str
+    timestamp: str
+    source: str
+    details: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -30,6 +43,32 @@ class AuthPolicyDTO:
     ip_restricted: bool = False
     allowed_ips: Optional[List[str]] = None
     is_active: bool = True
+
+
+@dataclass(frozen=True)
+class PartnerAccessDTO:
+    """DTO for partner access"""
+    partner_id: str
+    partner_name: str
+    user_name: str
+    partner_type: str
+    connection_status: str
+    expiration_date: Optional[str] = None
+    is_active: bool = True
+    details: Optional[Dict] = None
+
+
+@dataclass(frozen=True)
+class UserCredentialDTO:
+    """DTO for user credentials"""
+    credential_id: str
+    user_name: str
+    credential_type: str
+    fingerprint: Optional[str] = None
+    created_at: Optional[str] = None
+    last_used_at: Optional[str] = None
+    expires_at: Optional[str] = None
+    status: str = "ACTIVE"
 
 
 class UserRepository(Protocol):
@@ -72,8 +111,37 @@ class AuthPolicyRepository(Protocol):
         ...
 
     def delete(self, entity_id: str) -> bool:
-        """Delete policy by ID"""
+        """Delete policy"""
         ...
+
+
+class SCIMRepository(Protocol):
+    """Repository for SCIM activity monitoring"""
+
+    def find_recent_activity(self, limit: int = 10) -> List[SCIMActivityDTO]:
+        """Get recent SCIM activity"""
+        ...
+
+    def log_activity(self, entity: SCIMActivityDTO) -> SCIMActivityDTO:
+        """Log new SCIM activity"""
+        ...
+
+
+class PartnerAccessRepository(Protocol):
+    """Repository for partner access™"""
+
+    def save(self, entity: PartnerAccessDTO) -> PartnerAccessDTO: ...
+    def find_all(self) -> List[PartnerAccessDTO]: ...
+    def find_by_user(self, user_name: str) -> List[PartnerAccessDTO]: ...
+    def delete(self, entity_id: str) -> bool: ...
+
+
+class UserCredentialRepository(Protocol):
+    """Repository for user credentials"""
+
+    def save(self, entity: UserCredentialDTO) -> UserCredentialDTO: ...
+    def find_by_user(self, user_name: str) -> List[UserCredentialDTO]: ...
+    def delete(self, entity_id: str) -> bool: ...
 
 
 class UserValidator(Protocol):

@@ -20,20 +20,16 @@ PAGE_METADATA = {
     "label": "User Management",
     "tabs": [
         "User Provisioning",
-        "Role Assignment",
+        "Role & SoD Assignment",
         "User Offboarding",
-        "Authentication Policies",
-        "Network Policies",
-        "Credentials",
-        "Partner Access",
+        "Credentials & Tokens",
+        "Partner & Contractor Access",
     ],
 }
 
 from src.application.container import get_application_container
 from src.presentation.views.user_management import (
-    AuthPoliciesTab,
     CredentialsTab,
-    NetworkPoliciesTab,
     PartnerAccessTab,
     RoleAssignmentTab,
     UserOffboardingTab,
@@ -66,12 +62,10 @@ with main_col:
 # Map tab names to component instances
 tab_components = {
     "User Provisioning": UserProvisioningTab(container),
-    "Role Assignment": RoleAssignmentTab(container),
+    "Role & SoD Assignment": RoleAssignmentTab(container),
     "User Offboarding": UserOffboardingTab(container),
-    "Authentication Policies": AuthPoliciesTab(container),
-    "Network Policies": NetworkPoliciesTab(container),
-    "Credentials": CredentialsTab(container),
-    "Partner Access": PartnerAccessTab(container),
+    "Credentials & Tokens": CredentialsTab(container),
+    "Partner & Contractor Access": PartnerAccessTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings

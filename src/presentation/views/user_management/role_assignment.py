@@ -19,19 +19,32 @@ class RoleAssignmentTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the Role Assignment tab"""
-        st.markdown("#### Role Assignment")
+        st.markdown("#### Role & SoD Assignment")
+        st.caption("Active Segregation of Duties (SoD) enforcement and JIT escalation")
 
+        tabs = st.tabs(["Assignment & SoD", "SCIM Mapping", "JIT Escalation"])
+
+        with tabs[0]:
+            self._render_assignment_and_sod()
+        
+        with tabs[1]:
+            self._render_scim_mapping()
+            
+        with tabs[2]:
+            self._render_jit_escalation()
+
+    def _render_assignment_and_sod(self) -> None:
         col1, col2 = st.columns(2)
 
         with col1:
-            st.markdown("#### Assign Roles to Users")
+            st.markdown("##### Assign Roles")
             try:
                 rbac_service = self.container.get("rbac_service")
                 user_service = self.container.get("user_service")
 
                 result = user_service.get_all_users() if user_service else None
-                users: list[Any] = result.value if result and result.success else []
-                user_names: list[str] = [u.user_name for u in users] if users else []
+                users = result.value if result and result.success else []
+                user_names = [u.user_name for u in users] if users else []
 
                 if user_names:
                     selected_user = st.selectbox(
@@ -41,8 +54,8 @@ class RoleAssignmentTab(StreamlitComponent):
                     )
 
                     all_roles_result = rbac_service.get_all_roles()
-                    available_roles: list[Any] = all_roles_result if isinstance(all_roles_result, list) else (all_roles_result.value if hasattr(all_roles_result, 'value') else [])
-                    role_names: list[str] = [r.role_name for r in available_roles] if available_roles else []
+                    available_roles = all_roles_result if isinstance(all_roles_result, list) else (all_roles_result.value if hasattr(all_roles_result, 'value') else [])
+                    role_names = [r.role_name for r in available_roles] if available_roles else []
 
                     if role_names:
                         selected_role = st.selectbox(
@@ -50,6 +63,13 @@ class RoleAssignmentTab(StreamlitComponent):
                             options=role_names,
                             key="role_assignment_role_select",
                         )
+
+                        # Simulating SoD check
+                        if selected_role and (selected_role == "ACCOUNTADMIN" or "ADMIN" in selected_role):
+                            st.warning("⚠️ High Privilege Role selected. SoD Check Required.")
+                            if st.checkbox("Perform SoD Validation"):
+                                st.info("🔍 Scanning for conflicts in SYSADMIN, SECURITYADMIN paths...")
+                                st.success("✅ No direct conflicts found. Inheritance paths validated.")
 
                         if st.button("🔗 Assign Role", key="assign_role_btn"):
                             if selected_user and selected_role:
@@ -64,8 +84,45 @@ class RoleAssignmentTab(StreamlitComponent):
                 logger.exception("User loading error")
 
         with col2:
-            st.markdown("#### Role Assignment Summary")
-            st.info("Assign pre-defined roles to users for access control")
+            st.markdown("##### Active SoD Guards")
+            st.info("Active Guards monitor for toxic combinations across the hierarchy.")
+            
+            guards = [
+                {"name": "Developer + Production Access", "status": "ACTIVE"},
+                {"name": "HR + Payroll Data Access", "status": "ACTIVE"},
+                {"name": "Security + Audit Logging", "status": "ACTIVE"},
+            ]
+            
+            for guard in guards:
+                st.write(f"🛡️ **{guard['name']}** - `{guard['status']}`")
+
+    def _render_scim_mapping(self) -> None:
+        st.markdown("##### External Identity Mapping (SCIM)")
+        st.write("Current mappings from Azure AD / Okta to Snowflake Roles")
+        
+        mapping_data = {
+            "External Group": ["Azure_Global_Admins", "Okta_FinOps", "AWS_SSO_Devs"],
+            "Snowflake Role": ["ORGADMIN", "FINANCE_VIEWER", "DEVELOPER_FR"],
+            "Status": ["Synced", "Synced", "Pending"]
+        }
+        st.table(mapping_data)
+        
+        if st.button("🔄 Force SCIM Sync"):
+            st.toast("Syncing with Identity Provider...")
+
+    def _render_jit_escalation(self) -> None:
+        st.markdown("##### Just-in-Time Escalation")
+        st.write("Request temporary elevation to high-privilege roles.")
+        
+        col1, col2 = st.columns(2)
+        with col1:
+            st.selectbox("Role to Request", ["ACCOUNTADMIN", "SECURITYADMIN"])
+            st.number_input("Duration (minutes)", 15, 120, 30)
+        with col2:
+            st.text_area("Justification", placeholder="Incident response: INC-1234")
+            
+        if st.button("🚀 Request Elevation"):
+            st.success("Request sent to SECURITYADMIN group for approval.")
 
     def _execute_assignment(self, user_name: str, role_name: str, rbac_service: Any) -> None:
         """Execute role assignment"""

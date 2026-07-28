@@ -21,27 +21,63 @@ class UserProvisioningTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the User Provisioning tab"""
-        st.markdown("#### User Provisioning Wizard")
+        st.markdown("#### User Provisioning & SCIM Monitoring")
+        
+        tabs = st.tabs(["Manual Provisioning", "SCIM Activity Monitor"])
+        
+        with tabs[0]:
+            user_type = st.selectbox(
+                "User Type",
+                options=list(USER_TYPES.keys()),
+                format_func=lambda x: f"{x} - {USER_TYPES[x]}",
+                key="provisioning_user_type_select",
+            )
 
-        user_type = st.selectbox(
-            "User Type",
-            options=list(USER_TYPES.keys()),
-            format_func=lambda x: f"{x} - {USER_TYPES[x]}",
-            key="provisioning_user_type_select",
-        )
+            col1, col2 = st.columns(2)
 
-        col1, col2 = st.columns(2)
+            if user_type == "Standard User":
+                self._render_standard_user(col1, col2)
+            elif user_type == "Service Principal":
+                self._render_service_principal(col1, col2)
+            elif user_type == "Admin User":
+                self._render_admin_user(col1, col2)
+            elif user_type == "Email-only User":
+                self._render_email_only_user(col1, col2)
+            elif user_type == "Partner/Contractor":
+                self._render_partner_contractor(col1, col2)
+                
+        with tabs[1]:
+            self._render_scim_monitor()
 
-        if user_type == "Standard User":
-            self._render_standard_user(col1, col2)
-        elif user_type == "Service Principal":
-            self._render_service_principal(col1, col2)
-        elif user_type == "Admin User":
-            self._render_admin_user(col1, col2)
-        elif user_type == "Email-only User":
-            self._render_email_only_user(col1, col2)
-        elif user_type == "Partner/Contractor":
-            self._render_partner_contractor(col1, col2)
+    def _render_scim_monitor(self) -> None:
+        st.markdown("##### SCIM Provisioning Logs")
+        st.caption("Real-time feed from external Identity Providers (Okta, Azure AD, OneLogin)")
+        
+        user_service = self.container.get('user_service')
+        result = user_service.get_scim_activity(limit=20)
+        
+        if result.success and result.value:
+            for log in result.value:
+                # Determine status icon
+                icon = "🟢" if log.status.upper() == "SUCCESS" else "🔴" if log.status.upper() == "FAILED" else "🟡"
+                
+                # Format the log entry
+                st.write(
+                    f"{icon} `{log.timestamp}` | **{log.event_type}** | "
+                    f"`{log.user_name}` | *Source: {log.source}*"
+                )
+                if log.details:
+                    with st.expander("View Details"):
+                        st.code(log.details, language="json")
+        else:
+            st.info("No SCIM activity logs found or error retrieving them.")
+            if not result.success:
+                st.error(f"Error: {result.errors[0]}")
+        
+        if st.button("🔄 Refresh Activity Feed"):
+            st.rerun()
+            
+        st.button("📥 Export SCIM Audit Log")
 
     def _render_standard_user(self, col1: Any, col2: Any) -> None:
         """Render standard user provisioning form"""

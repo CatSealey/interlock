@@ -9,7 +9,13 @@ from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRe
 from src.infrastructure.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
 from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
-from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
+from src.infrastructure.user_repository import (
+    UserRepositoryImpl, 
+    AuthPolicyRepositoryImpl,
+    PartnerAccessRepositoryImpl,
+    UserCredentialRepositoryImpl,
+    SCIMRepositoryImpl
+)
 from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
 from src.infrastructure.auth_network_repository import PolicyRepositoryImpl as NetworkPolicyRepositoryImpl
 from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
@@ -75,6 +81,9 @@ class ServiceContainer:
         self.sod_violation_repository = SoDViolationRepositoryImpl(self.snowflake_client)
         self.user_repository = UserRepositoryImpl(self.snowflake_client)
         self.auth_policy_repository = AuthPolicyRepositoryImpl(self.snowflake_client)
+        self.partner_repository = PartnerAccessRepositoryImpl(self.snowflake_client)
+        self.credential_repository = UserCredentialRepositoryImpl(self.snowflake_client)
+        self.scim_repository = SCIMRepositoryImpl(self.snowflake_client)
         self.integration_repository = IntegrationRepositoryImpl(self.snowflake_client)
         self.integration_log_repository = IntegrationLogRepositoryImpl(self.snowflake_client)
         self.network_policy_repository = NetworkPolicyRepositoryImpl(self.snowflake_client)
@@ -172,6 +181,9 @@ class ServiceContainer:
         self.user_service = UserService(
             user_repository=self.user_repository,
             auth_policy_repository=self.auth_policy_repository,
+            partner_repository=self.partner_repository,
+            credential_repository=self.credential_repository,
+            scim_repository=self.scim_repository,
             validator=self.user_validator,
             audit_logger=self.audit_logger,
         )

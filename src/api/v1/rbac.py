@@ -712,6 +712,29 @@ async def create_role(
         raise HTTPException(status_code=500, detail=f"Failed to create role: {str(e)}")
 
 
+@router.get("/roles", response_model=List[RoleDefinition])
+async def list_roles(rbac_service: RBACService = Depends(get_rbac_service)) -> List[RoleDefinition]:
+    """
+    List all roles managed by the application.
+    """
+    try:
+        roles = rbac_service.role_repo.find_all() or []
+        return [
+            RoleDefinition(
+                role_id=role.role_name,
+                role_name=role.role_name,
+                role_type="CUSTOM",
+                role_scope=role.role_scope,
+                parent_role=role.parent_role_name,
+                business_owner=role.business_owner,
+                is_enabled=role.is_enabled,
+            )
+            for role in roles
+        ]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to list roles: {str(e)}")
+
+
 @router.post("/roles/grant", response_model=GrantRoleResponse)
 async def grant_role(
     request: GrantRoleRequest,

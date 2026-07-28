@@ -41,7 +41,13 @@ from src.infrastructure.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.settings_repository import SettingsRepository
 from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
 from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
-from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
+from src.infrastructure.user_repository import (
+    UserRepositoryImpl,
+    AuthPolicyRepositoryImpl,
+    PartnerAccessRepositoryImpl,
+    UserCredentialRepositoryImpl,
+    SCIMRepositoryImpl,
+)
 from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
 from src.infrastructure.auth_network_repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
 from src.infrastructure.templates_repository import (
@@ -134,6 +140,15 @@ class ApplicationContainer:
         def create_auth_policy_repo() -> AuthPolicyRepositoryImpl:
             return AuthPolicyRepositoryImpl(self.get('snowflake_client'))
 
+        def create_partner_repo() -> PartnerAccessRepositoryImpl:
+            return PartnerAccessRepositoryImpl(self.get('snowflake_client'))
+
+        def create_credential_repo() -> UserCredentialRepositoryImpl:
+            return UserCredentialRepositoryImpl(self.get('snowflake_client'))
+
+        def create_scim_repo() -> SCIMRepositoryImpl:
+            return SCIMRepositoryImpl(self.get('snowflake_client'))
+
         def create_integration_repo() -> IntegrationRepositoryImpl:
             return IntegrationRepositoryImpl(self.get('snowflake_client'))
 
@@ -199,6 +214,9 @@ class ApplicationContainer:
         self.register('sod_violation_repository', create_sod_violation_repo, singleton=True)
         self.register('user_repository', create_user_repo, singleton=True)
         self.register('auth_policy_repository', create_auth_policy_repo, singleton=True)
+        self.register('partner_repository', create_partner_repo, singleton=True)
+        self.register('credential_repository', create_credential_repo, singleton=True)
+        self.register('scim_repository', create_scim_repo, singleton=True)
         self.register('integration_repository', create_integration_repo, singleton=True)
         self.register('integration_log_repository', create_integration_log_repo, singleton=True)
         self.register('auth_network_policy_repository', create_auth_network_policy_repo, singleton=True)
@@ -384,6 +402,9 @@ class ApplicationContainer:
             return UserService(
                 user_repository=self.get('user_repository'),
                 auth_policy_repository=self.get('auth_policy_repository'),
+                partner_repository=self.get('partner_repository'),
+                credential_repository=self.get('credential_repository'),
+                scim_repository=self.get('scim_repository'),
                 validator=self.get('user_validator'),
                 audit_logger=self.get('audit_logger'),
             )

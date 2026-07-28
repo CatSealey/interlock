@@ -40,6 +40,7 @@ class UserDefinition:
     email: str
     display_name: Optional[str] = None
     description: Optional[str] = None
+    compliance_profile: Optional[str] = None
     is_enabled: bool = True
     created_at: datetime = field(default_factory=datetime.utcnow)
     created_by: Optional[str] = None
@@ -66,6 +67,9 @@ class UserDefinition:
         if self.email and "@" not in self.email:
             errors.append("Invalid email format")
 
+        if self.compliance_profile and self.compliance_profile not in ["STANDARD_USER", "PRIVILEGED_USER", "SYSTEM_ACCOUNT", "PARTNER_ACCESS"]:
+            errors.append("Invalid compliance profile")
+
         return errors
 
     def to_dict(self) -> Dict[str, Any]:
@@ -76,6 +80,7 @@ class UserDefinition:
             'email': self.email,
             'display_name': self.display_name,
             'description': self.description,
+            'compliance_profile': self.compliance_profile,
             'is_enabled': self.is_enabled,
             'created_at': self.created_at.isoformat(),
             'created_by': self.created_by,
@@ -107,6 +112,7 @@ class UserDefinition:
             email=data['email'],
             display_name=data.get('display_name'),
             description=data.get('description'),
+            compliance_profile=data.get('compliance_profile'),
             is_enabled=data.get('is_enabled', True),
             created_at=created_at,
             created_by=data.get('created_by'),
@@ -114,6 +120,17 @@ class UserDefinition:
             must_change_password=data.get('must_change_password', False),
             disabled_until=disabled_until,
         )
+
+
+@dataclass(frozen=True)
+class SCIMActivity:
+    """Domain model for SCIM activity logs"""
+    activity_id: str
+    timestamp: datetime
+    event_type: str
+    user_name: str
+    idp_provider: str
+    details: Optional[Dict[str, Any]] = None
 
 
 @dataclass
@@ -183,3 +200,55 @@ class AuthenticationPolicy:
             created_at=created_at,
             is_active=data.get('is_active', True),
         )
+
+
+@dataclass
+class PartnerAccess:
+    """Partner/Third-party access configuration"""
+    partner_id: str
+    partner_name: str
+    user_name: str  # Associated Snowflake user
+    partner_type: str  # DATA_SHARE, MANAGED_ACCOUNT, EXTERNAL_TOOL
+    connection_status: str
+    expiration_date: Optional[datetime] = None
+    created_at: datetime = field(default_factory=datetime.utcnow)
+    is_active: bool = True
+    details: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'partner_id': self.partner_id,
+            'partner_name': self.partner_name,
+            'user_name': self.user_name,
+            'partner_type': self.partner_type,
+            'connection_status': self.connection_status,
+            'expiration_date': self.expiration_date.isoformat() if self.expiration_date else None,
+            'created_at': self.created_at.isoformat(),
+            'is_active': self.is_active,
+            'details': self.details
+        }
+
+
+@dataclass
+class UserCredential:
+    """User credential metadata (API Keys, OAuth tokens)"""
+    credential_id: str
+    user_name: str
+    credential_type: str  # RSA_KEY, OAUTH_TOKEN, PASSWORD
+    fingerprint: Optional[str] = None
+    created_at: datetime = field(default_factory=datetime.utcnow)
+    last_used_at: Optional[datetime] = None
+    expires_at: Optional[datetime] = None
+    status: str = "ACTIVE"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            'credential_id': self.credential_id,
+            'user_name': self.user_name,
+            'credential_type': self.credential_type,
+            'fingerprint': self.fingerprint,
+            'created_at': self.created_at.isoformat(),
+            'last_used_at': self.last_used_at.isoformat() if self.last_used_at else None,
+            'expires_at': self.expires_at.isoformat() if self.expires_at else None,
+            'status': self.status
+        }

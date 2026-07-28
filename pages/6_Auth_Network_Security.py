@@ -19,8 +19,10 @@ import streamlit as st
 PAGE_METADATA = {
     "label": "Auth & Network Security",
     "tabs": [
-        "Network Policies",
+        "Network Explorer",
         "Authentication",
+        "Auth Policies",
+        "Network Policies",
         "Compliance",
         "Audit",
     ],
@@ -32,6 +34,8 @@ from src.presentation.views.auth_network import (
     AuthenticationTab,
     ComplianceTab,
     NetworkPoliciesTab,
+    UserAuthPoliciesTab,
+    UserNetworkPoliciesTab,
 )
 from src.utils.platform.guide_renderer import render_guide_sidebar
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
@@ -59,8 +63,10 @@ with main_col:
 
 # Map metadata tab names to component instances
 tab_components = {
-    "Network Policies": NetworkPoliciesTab(container),
+    "Network Explorer": NetworkPoliciesTab(container),
     "Authentication": AuthenticationTab(container),
+    "Auth Policies": UserAuthPoliciesTab(container),
+    "Network Policies": UserNetworkPoliciesTab(container),
     "Compliance": ComplianceTab(container),
     "Audit": AuditTab(container),
 }

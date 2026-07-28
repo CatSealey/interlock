@@ -1,4 +1,4 @@
-"""Network Policies tab component"""
+"""User Network Policies tab component"""
 
 import logging
 from typing import Any, Optional
@@ -11,16 +11,16 @@ from src.presentation.views.user_management.shared import NETWORK_POLICIES
 logger = logging.getLogger(__name__)
 
 
-class NetworkPoliciesTab(StreamlitComponent):
-    """Component for managing network policies"""
+class UserNetworkPoliciesTab(StreamlitComponent):
+    """Component for managing user network policies"""
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
 
     def render(self) -> None:
-        """Render the Network Policies tab"""
-        st.markdown("#### Network Policy & Access Restriction Management")
-        st.markdown("Control which networks and IPs can access your resources")
+        """Render the User Network Policies tab"""
+        st.markdown("#### User Network Policy & Access Restriction Management")
+        st.markdown("Control which networks and IPs can access specific users")
 
         col1, col2 = st.columns([0.5, 0.5])
 
@@ -31,7 +31,7 @@ class NetworkPoliciesTab(StreamlitComponent):
                     st.write(description)
 
         with col2:
-            st.markdown("#### Assign Network Policy")
+            st.markdown("#### Assign Network Policy to User")
             try:
                 user_service = self.container.get("user_service")
                 users_result = user_service.get_all_users() if user_service else None
@@ -42,25 +42,25 @@ class NetworkPoliciesTab(StreamlitComponent):
                     selected_user = st.selectbox(
                         "User",
                         options=user_names,
-                        key="network_policy_user_select",
+                        key="user_network_policy_user_select",
                     )
 
                     policy = st.selectbox(
                         "Network Policy",
                         options=list(NETWORK_POLICIES.keys()),
-                        key="network_policy_select",
+                        key="user_network_policy_select",
                     )
 
                     if policy == "Custom":
                         cidr_blocks = st.text_area(
                             "CIDR Blocks (one per line)",
                             placeholder="192.168.1.0/24\n10.0.0.0/8",
-                            key="custom_cidr_input",
+                            key="user_custom_cidr_input",
                         )
                     else:
                         cidr_blocks = None
 
-                    if st.button("✅ Apply Network Policy", key="apply_network_policy_btn"):
+                    if st.button("✅ Apply Network Policy", key="apply_user_network_policy_btn"):
                         if selected_user:
                             self._apply_network_policy(selected_user, policy, cidr_blocks)
                 else:
