@@ -1,5 +1,6 @@
 """User Management Repository Implementations"""
 
+import logging
 from typing import List, Dict, Any
 from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
 from src.domain.user.contracts import (
@@ -10,6 +11,8 @@ from src.domain.user.contracts import (
     SCIMActivityDTO
 )
 from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+
+logger = logging.getLogger(__name__)
 
 
 class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
@@ -54,6 +57,126 @@ class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
         """Get users by type"""
         all_users = self.find_all()
         return [u for u in all_users if u.user_type == user_type]
+
+    def find_native_users(self) -> List[UserDTO]:
+        """Retrieve actual users from Snowflake catalog to sync with governance definitions"""
+        try:
+            # Note: SHOW USERS requires MANAGE GRANTS or ACCOUNTADMIN usually, 
+            # but in native app context or with correct privileges it works.
+            sql = "SHOW USERS"
+            cursor, error = self.client.execute(sql)
+            
+            native_users = []
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    # Map Snowflake "SHOW USERS" columns to our DTO
+                    # Typical columns: name, created_on, login_name, display_name, email, disabled, etc.
+                    user_name = row.get('name') or row.get('NAME')
+                    if not user_name: continue
+                    
+                    native_users.append(UserDTO(
+                        user_name=user_name,
+                        user_type=row.get('type') or row.get('TYPE') or "PERSON",
+                        email=row.get('email') or row.get('EMAIL') or "",
+                        login_name=row.get('login_name') or row.get('LOGIN_NAME'),
+                        display_name=row.get('display_name') or row.get('DISPLAY_NAME'),
+                        first_name=row.get('first_name') or row.get('FIRST_NAME'),
+                        last_name=row.get('last_name') or row.get('LAST_NAME'),
+                        description=row.get('comment') or row.get('COMMENT'),
+                        is_enabled=not (str(row.get('disabled') or row.get('DISABLED')).lower() == 'true'),
+                        last_login=str(row.get('last_success_login') or row.get('LAST_SUCCESS_LOGIN') or ""),
+                        must_change_password=str(row.get('must_change_password') or row.get('MUST_CHANGE_PASSWORD')).lower() == 'true',
+                        default_warehouse=row.get('default_warehouse') or row.get('DEFAULT_WAREHOUSE'),
+                        default_namespace=row.get('default_namespace') or row.get('DEFAULT_NAMESPACE'),
+                        default_role=row.get('default_role') or row.get('DEFAULT_ROLE'),
+                        default_secondary_roles=row.get('default_secondary_roles') or row.get('DEFAULT_SECONDARY_ROLES'),
+                        has_password=str(row.get('has_password') or row.get('HAS_PASSWORD')).lower() == 'true',
+                        has_rsa_public_key=str(row.get('has_rsa_public_key') or row.get('HAS_RSA_PUBLIC_KEY')).lower() == 'true',
+                        snowflake_lock=str(row.get('snowflake_lock') or row.get('SNOWFLAKE_LOCK')).lower() == 'true',
+                        ext_authn_duo=str(row.get('ext_authn_duo') or row.get('EXT_AUTHN_DUO')).lower() == 'true',
+                        ext_authn_uid=row.get('ext_authn_uid') or row.get('EXT_AUTHN_UID'),
+                        mins_to_bypass_mfa=row.get('mins_to_bypass_mfa') or row.get('MINS_TO_BYPASS_MFA'),
+                        owner=row.get('owner') or row.get('OWNER'),
+                        expires_at_time=str(row.get('expires_at_time') or row.get('EXPIRES_AT_TIME') or ""),
+                        locked_until_time=str(row.get('locked_until_time') or row.get('LOCKED_UNTIL_TIME') or ""),
+                        has_mfa=str(row.get('has_mfa') or row.get('HAS_MFA')).lower() == 'true',
+                        has_pat=str(row.get('has_pat') or row.get('HAS_PAT')).lower() == 'true',
+                        has_workload_identity=str(row.get('has_workload_identity') or row.get('HAS_WORKLOAD_IDENTITY')).lower() == 'true',
+                        is_from_organization_user=str(row.get('is_from_organization_user') or row.get('IS_FROM_ORGANIZATION_USER')).lower() == 'true'
+                    ))
+            return native_users
+        except Exception as e:
+            logger.error(f"Failed to fetch native users: {str(e)}")
+            return []
+
+    def provision_native_user(self, user_dto: UserDTO) -> bool:
+        """Actually execute the CREATE USER command in Snowflake with full field support"""
+        try:
+            # We'll build a dynamic CREATE USER statement based on provided fields
+            options = []
+            
+            # Credential options
+            password = "TemporaryPassword123!" # Ideally passed or randomized
+            options.append(f"PASSWORD = '{password}'")
+            
+            if user_dto.login_name:
+                options.append(f"LOGIN_NAME = '{user_dto.login_name}'")
+            
+            if user_dto.display_name:
+                options.append(f"DISPLAY_NAME = '{user_dto.display_name}'")
+                
+            if user_dto.first_name:
+                options.append(f"FIRST_NAME = '{user_dto.first_name}'")
+                
+            if user_dto.last_name:
+                options.append(f"LAST_NAME = '{user_dto.last_name}'")
+                
+            if user_dto.email:
+                options.append(f"EMAIL = '{user_dto.email}'")
+
+            options.append(f"MUST_CHANGE_PASSWORD = {'TRUE' if user_dto.must_change_password else 'FALSE'}")
+            options.append(f"DISABLED = {'FALSE' if user_dto.is_enabled else 'TRUE'}")
+            
+            if user_dto.default_warehouse:
+                options.append(f"DEFAULT_WAREHOUSE = '{user_dto.default_warehouse}'")
+                
+            if user_dto.default_namespace:
+                options.append(f"DEFAULT_NAMESPACE = '{user_dto.default_namespace}'")
+                
+            if user_dto.default_role:
+                options.append(f"DEFAULT_ROLE = '{user_dto.default_role}'")
+                
+            if user_dto.default_secondary_roles:
+                # Expecting 'ALL' or 'NONE' or a specific list
+                options.append(f"DEFAULT_SECONDARY_ROLES = ({user_dto.default_secondary_roles})")
+
+            if user_dto.description:
+                options.append(f"COMMENT = '{user_dto.description}'")
+
+            if user_dto.user_type:
+                # Valid Snowflake Types: PERSON, SERVICE, LEGACY_SERVICE
+                valid_types = ['PERSON', 'SERVICE', 'LEGACY_SERVICE']
+                u_type = user_dto.user_type.upper() if user_dto.user_type.upper() in valid_types else 'PERSON'
+                options.append(f"TYPE = {u_type}")
+
+            if user_dto.mins_to_bypass_mfa is not None:
+                options.append(f"MINS_TO_BYPASS_MFA = {user_dto.mins_to_bypass_mfa}")
+
+            options_str = "\n".join(options)
+            
+            sql = f"""
+            CREATE USER IF NOT EXISTS "{user_dto.user_name}"
+            {options_str}
+            """
+            _, error = self.client.execute(sql)
+            if error:
+                logger.error(f"Snowflake DDL error provisioning user {user_dto.user_name}: {error}")
+                return False
+            return True
+        except Exception as e:
+            logger.error(f"Failed to provision native user: {str(e)}")
+            return False
 
 
 class AuthPolicyRepositoryImpl(GenericSnowflakeRepository[AuthPolicyDTO]):

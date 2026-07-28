@@ -16,19 +16,48 @@ class CreateUserRequest(BaseModel):
     user_name: str
     user_type: str = "PERSON"
     email: str
+    login_name: Optional[str] = None
     display_name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     description: Optional[str] = None
+    must_change_password: bool = True
+    default_warehouse: Optional[str] = None
+    default_namespace: Optional[str] = None
+    default_role: Optional[str] = None
+    default_secondary_roles: Optional[str] = None
+    mins_to_bypass_mfa: Optional[int] = None
 
 class UserResponse(BaseModel):
     user_name: str
     user_type: str
     email: str
+    login_name: Optional[str] = None
     display_name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     description: Optional[str] = None
     is_enabled: bool = True
     last_login: Optional[str] = None
     must_change_password: bool = False
     compliance_profile: Optional[str] = None
+    default_warehouse: Optional[str] = None
+    default_namespace: Optional[str] = None
+    default_role: Optional[str] = None
+    default_secondary_roles: Optional[str] = None
+    has_password: bool = True
+    has_rsa_public_key: bool = False
+    snowflake_lock: bool = False
+    ext_authn_duo: bool = False
+    ext_authn_uid: Optional[str] = None
+    mins_to_bypass_mfa: Optional[int] = None
+    owner: Optional[str] = None
+    expires_at_time: Optional[str] = None
+    locked_until_time: Optional[str] = None
+    has_mfa: bool = False
+    has_pat: bool = False
+    has_workload_identity: bool = False
+    is_from_organization_user: bool = False
 
 class OperationResponse(BaseModel):
     success: bool
@@ -84,11 +113,32 @@ async def list_users(user_service: UserService = Depends(get_user_service)) -> L
                     user_name=u.user_name,
                     user_type=u.user_type,
                     email=u.email,
+                    login_name=u.login_name,
                     display_name=u.display_name,
+                    first_name=u.first_name,
+                    last_name=u.last_name,
                     description=u.description,
                     is_enabled=u.is_enabled,
                     last_login=u.last_login,
                     must_change_password=u.must_change_password,
+                    compliance_profile=u.compliance_profile,
+                    default_warehouse=u.default_warehouse,
+                    default_namespace=u.default_namespace,
+                    default_role=u.default_role,
+                    default_secondary_roles=u.default_secondary_roles,
+                    has_password=u.has_password,
+                    has_rsa_public_key=u.has_rsa_public_key,
+                    snowflake_lock=u.snowflake_lock,
+                    ext_authn_duo=u.ext_authn_duo,
+                    ext_authn_uid=u.ext_authn_uid,
+                    mins_to_bypass_mfa=u.mins_to_bypass_mfa,
+                    owner=u.owner,
+                    expires_at_time=u.expires_at_time,
+                    locked_until_time=u.locked_until_time,
+                    has_mfa=u.has_mfa,
+                    has_pat=u.has_pat,
+                    has_workload_identity=u.has_workload_identity,
+                    is_from_organization_user=u.is_from_organization_user
                 )
                 for u in result.value
             ]
@@ -108,8 +158,17 @@ async def create_user(
             user_name=request.user_name,
             user_type=request.user_type,
             email=request.email,
+            login_name=request.login_name,
             display_name=request.display_name,
+            first_name=request.first_name,
+            last_name=request.last_name,
             description=request.description,
+            must_change_password=request.must_change_password,
+            default_warehouse=request.default_warehouse,
+            default_namespace=request.default_namespace,
+            default_role=request.default_role,
+            default_secondary_roles=request.default_secondary_roles,
+            mins_to_bypass_mfa=request.mins_to_bypass_mfa
         )
         result = user_service.create_user(dto)
         if result.success and result.value:
@@ -118,11 +177,32 @@ async def create_user(
                 user_name=u.user_name,
                 user_type=u.user_type,
                 email=u.email,
+                login_name=u.login_name,
                 display_name=u.display_name,
+                first_name=u.first_name,
+                last_name=u.last_name,
                 description=u.description,
                 is_enabled=u.is_enabled,
                 last_login=u.last_login,
                 must_change_password=u.must_change_password,
+                compliance_profile=u.compliance_profile,
+                default_warehouse=u.default_warehouse,
+                default_namespace=u.default_namespace,
+                default_role=u.default_role,
+                default_secondary_roles=u.default_secondary_roles,
+                has_password=u.has_password,
+                has_rsa_public_key=u.has_rsa_public_key,
+                snowflake_lock=u.snowflake_lock,
+                ext_authn_duo=u.ext_authn_duo,
+                ext_authn_uid=u.ext_authn_uid,
+                mins_to_bypass_mfa=u.mins_to_bypass_mfa,
+                owner=u.owner,
+                expires_at_time=u.expires_at_time,
+                locked_until_time=u.locked_until_time,
+                has_mfa=u.has_mfa,
+                has_pat=u.has_pat,
+                has_workload_identity=u.has_workload_identity,
+                is_from_organization_user=u.is_from_organization_user
             )
         else:
             raise HTTPException(status_code=400, detail=f"Failed to create user: {result.errors}")
@@ -144,10 +224,17 @@ async def get_user(
                 user_type=u.user_type,
                 email=u.email,
                 display_name=u.display_name,
+                first_name=u.first_name,
+                last_name=u.last_name,
                 description=u.description,
                 is_enabled=u.is_enabled,
                 last_login=u.last_login,
                 must_change_password=u.must_change_password,
+                compliance_profile=u.compliance_profile,
+                default_warehouse=u.default_warehouse,
+                default_role=u.default_role,
+                has_password=u.has_password,
+                has_rsa_public_key=u.has_rsa_public_key,
             )
         else:
             raise HTTPException(status_code=404, detail=f"User '{user_name}' not found")

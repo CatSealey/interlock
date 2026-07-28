@@ -16,8 +16,17 @@ class CreateUserRequest:
     user_name: str
     user_type: str
     email: str
+    login_name: Optional[str] = None
     display_name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     description: Optional[str] = None
+    default_warehouse: Optional[str] = None
+    default_namespace: Optional[str] = None
+    default_role: Optional[str] = None
+    default_secondary_roles: Optional[str] = None
+    mins_to_bypass_mfa: Optional[int] = None
+    must_change_password: bool = False
 
 
 @dataclass
@@ -81,8 +90,17 @@ class CreateUserUseCase:
                 user_name=request.user_name,
                 user_type=request.user_type,
                 email=request.email,
+                login_name=request.login_name,
                 display_name=request.display_name,
+                first_name=request.first_name,
+                last_name=request.last_name,
                 description=request.description,
+                default_warehouse=request.default_warehouse,
+                default_namespace=request.default_namespace,
+                default_role=request.default_role,
+                default_secondary_roles=request.default_secondary_roles,
+                mins_to_bypass_mfa=request.mins_to_bypass_mfa,
+                must_change_password=request.must_change_password,
             )
 
             # Execute business logic

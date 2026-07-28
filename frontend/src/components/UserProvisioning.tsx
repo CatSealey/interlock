@@ -6,11 +6,18 @@ import { rbacAPI } from '@/lib/api';
 
 const UserProvisioning: React.FC = () => {
     const [loginName, setLoginName] = useState('');
+    const [userName, setUserName] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
-    const [userType, setUserType] = useState('STANDARD_USER');
+    const [userType, setUserType] = useState('PERSON');
     const [initialRole, setInitialRole] = useState('');
+    const [comment, setComment] = useState('');
+    const [defaultWarehouse, setDefaultWarehouse] = useState('');
+    const [defaultNamespace, setDefaultNamespace] = useState('');
+    const [defaultSecondaryRoles, setDefaultSecondaryRoles] = useState('ALL');
+    const [mustChangePassword, setMustChangePassword] = useState(true);
+    const [minsToBypassMfa, setMinsToBypassMfa] = useState<number | undefined>(undefined);
 
     const createUser = useCreateUser();
     const { data: roles, isLoading: rolesLoading } = useRoles();
@@ -18,42 +25,44 @@ const UserProvisioning: React.FC = () => {
     const { data: scimActivity } = useSCIMActivity();
 
     const handleProvision = async () => {
-        if (!loginName || !email) {
-            alert('Login name and email are required');
+        if (!userName || !email) {
+            alert('User Name and Email are required');
             return;
         }
 
         try {
             // Provision the user account
             await createUser.mutateAsync({
-                user_name: loginName,
+                user_name: userName,
+                login_name: loginName || userName,
                 user_type: userType,
                 email: email,
-                display_name: `${firstName} ${lastName}`.trim(),
+                first_name: firstName,
+                last_name: lastName,
+                display_name: `${firstName} ${lastName}`.trim() || userName,
+                description: comment,
+                must_change_password: mustChangePassword,
+                default_warehouse: defaultWarehouse,
+                default_namespace: defaultNamespace,
+                default_role: initialRole,
+                default_secondary_roles: defaultSecondaryRoles,
+                mins_to_bypass_mfa: minsToBypassMfa,
             });
-
-            // If an initial role was selected, grant it immediately
-            if (initialRole) {
-                try {
-                    await rbacAPI.grantRole({
-                        role_name: initialRole,
-                        grantee_type: 'USER',
-                        grantee_name: loginName,
-                        binding_reason: 'Initial provisioning'
-                    });
-                } catch (roleError: any) {
-                    console.error('User created but role grant failed:', roleError);
-                    alert(`User created, but failed to grant role "${initialRole}": ${roleError.message}`);
-                }
-            }
 
             alert('User provisioned successfully');
             // Reset form
+            setUserName('');
             setLoginName('');
             setFirstName('');
             setLastName('');
             setEmail('');
             setInitialRole('');
+            setComment('');
+            setDefaultWarehouse('');
+            setDefaultNamespace('');
+            setDefaultSecondaryRoles('ALL');
+            setMustChangePassword(true);
+            setMinsToBypassMfa(undefined);
         } catch (error: any) {
             console.error('Failed to provision user:', error);
             alert(`Failed to provision user: ${error.response?.data?.detail || error.message}`);
@@ -72,18 +81,33 @@ const UserProvisioning: React.FC = () => {
                     </h3>
                 </div>
                 <div className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Login Name
-                        </label>
-                        <input
-                            type="text"
-                            value={loginName}
-                            onChange={(e) => setLoginName(e.target.value)}
-                            placeholder="j.doe"
-                            className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                        />
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                User Name (Object ID)
+                            </label>
+                            <input
+                                type="text"
+                                value={userName}
+                                onChange={(e) => setUserName(e.target.value)}
+                                placeholder="JDOE"
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Login Name
+                            </label>
+                            <input
+                                type="text"
+                                value={loginName}
+                                onChange={(e) => setLoginName(e.target.value)}
+                                placeholder="john.doe@email.com"
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            />
+                        </div>
                     </div>
+
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -110,6 +134,7 @@ const UserProvisioning: React.FC = () => {
                             />
                         </div>
                     </div>
+
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                             Email Address
@@ -128,43 +153,125 @@ const UserProvisioning: React.FC = () => {
                             />
                         </div>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                User Type
+                            </label>
+                            <select
+                                value={userType}
+                                onChange={(e) => setUserType(e.target.value)}
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            >
+                                <option value="PERSON">Person</option>
+                                <option value="SERVICE">Service Principal</option>
+                                <option value="LEGACY_SERVICE">Legacy Service</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Initial Role (Default Role)
+                            </label>
+                            <select
+                                value={initialRole}
+                                onChange={(e) => setInitialRole(e.target.value)}
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            >
+                                <option value="">Select a role...</option>
+                                {rolesLoading ? (
+                                    <option disabled>Loading roles...</option>
+                                ) : (
+                                    roles?.map(role => (
+                                        <option key={role.role_name} value={role.role_name}>
+                                            {role.role_name}
+                                        </option>
+                                    ))
+                                )}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Default Warehouse
+                            </label>
+                            <input
+                                type="text"
+                                value={defaultWarehouse}
+                                onChange={(e) => setDefaultWarehouse(e.target.value)}
+                                placeholder="COMPUTE_WH"
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Secondary Roles
+                            </label>
+                            <select
+                                value={defaultSecondaryRoles}
+                                onChange={(e) => setDefaultSecondaryRoles(e.target.value)}
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            >
+                                <option value="'ALL'">ALL</option>
+                                <option value="'NONE'">NONE</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Default Namespace
+                            </label>
+                            <input
+                                type="text"
+                                value={defaultNamespace}
+                                onChange={(e) => setDefaultNamespace(e.target.value)}
+                                placeholder="DB.SCHEMA"
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                MFA Bypass (Mins)
+                            </label>
+                            <input
+                                type="number"
+                                value={minsToBypassMfa || ''}
+                                onChange={(e) => setMinsToBypassMfa(e.target.value ? parseInt(e.target.value) : undefined)}
+                                placeholder="0"
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                            />
+                        </div>
+                    </div>
+
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            User Type
+                            Comment / Description
                         </label>
-                        <select
-                            value={userType}
-                            onChange={(e) => setUserType(e.target.value)}
-                            className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                        >
-                            <option value="STANDARD_USER">Standard User</option>
-                            <option value="SERVICE_PRINCIPAL">Service Principal</option>
-                            <option value="ADMIN_USER">Admin User</option>
-                            <option value="PARTNER_CONTRACTOR">Partner / Contractor</option>
-                            <option value="EMAIL_ONLY_USER">Email Only</option>
-                        </select>
+                        <textarea
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            placeholder="User purpose and ownership..."
+                            className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white h-20 resize-none"
+                        />
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Initial Role
+
+                    <div className="flex items-center gap-2 py-2">
+                        <input
+                            type="checkbox"
+                            id="mustChangePassword"
+                            checked={mustChangePassword}
+                            onChange={(e) => setMustChangePassword(e.target.checked)}
+                            className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                        />
+                        <label htmlFor="mustChangePassword" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Must Change Password on first login
                         </label>
-                        <select
-                            value={initialRole}
-                            onChange={(e) => setInitialRole(e.target.value)}
-                            className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                        >
-                            <option value="">Select a role...</option>
-                            {rolesLoading ? (
-                                <option disabled>Loading roles...</option>
-                            ) : (
-                                roles?.map(role => (
-                                    <option key={role.role_name} value={role.role_name}>
-                                        {role.role_name}
-                                    </option>
-                                ))
-                            )}
-                        </select>
                     </div>
+
                     <button
                         onClick={handleProvision}
                         disabled={createUser.isPending}

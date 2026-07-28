@@ -53,9 +53,18 @@ class UserService:
                 user_name=user_dto.user_name,
                 user_type=user_dto.user_type,
                 email=user_dto.email,
+                login_name=user_dto.login_name,
                 display_name=user_dto.display_name,
+                first_name=user_dto.first_name,
+                last_name=user_dto.last_name,
                 description=user_dto.description,
-                compliance_profile=user_dto.compliance_profile or "STANDARD_USER"
+                compliance_profile=user_dto.compliance_profile or "STANDARD_USER",
+                default_warehouse=user_dto.default_warehouse,
+                default_namespace=user_dto.default_namespace,
+                default_role=user_dto.default_role,
+                default_secondary_roles=user_dto.default_secondary_roles,
+                mins_to_bypass_mfa=user_dto.mins_to_bypass_mfa,
+                must_change_password=user_dto.must_change_password or False
             )
 
             errors = self.validator.validate_user(user)
@@ -70,14 +79,18 @@ class UserService:
             user_dto.compliance_profile = user.compliance_profile
             saved = self.user_repo.save(user_dto)
 
+            # --- PARITY FIX: Actually provision in Snowflake ---
+            native_success = self.user_repo.provision_native_user(saved)
+            # ----------------------------------------------------
+
             # Log SCIM activity for transparency
             self.scim_repo.log_activity(SCIMActivityDTO(
                 id=str(uuid4()),
                 event_type="USER_CREATED",
                 user_name=saved.user_name,
-                status="SUCCESS",
+                status="SUCCESS" if native_success else "WARNING",
                 timestamp=datetime.now().isoformat(),
-                details=f"User created via Interlock Governance - Profile: {saved.compliance_profile}",
+                details=f"User created via Interlock Governance - Native Provisioning: {'Success' if native_success else 'Manual Action Required'}",
                 source="INTERLOCK_INTERNAL"
             ))
 
@@ -137,10 +150,36 @@ class UserService:
             return Result.fail([f"Error updating user: {str(e)}"])
 
     def get_all_users(self) -> Result[List[UserDTO]]:
-        """Get all users"""
+        """Get all users (Merges Defined Profiles with Native Snowflake Users)"""
         try:
-            users = self.user_repo.find_all()
-            return Result.ok(users)
+            # 1. Get governance definitions (from our control table)
+            defined_users = {u.user_name.upper(): u for u in self.user_repo.find_all()}
+            
+            # 2. Get native Snowflake users (from the catalog)
+            native_users = self.user_repo.find_native_users()
+            
+            # 3. Merge them
+            final_users = []
+            seen_names = set()
+
+            for native in native_users:
+                name_key = native.user_name.upper()
+                if name_key in defined_users:
+                    # Enrich native user with our governance metadata
+                    defined = defined_users[name_key]
+                    native.compliance_profile = defined.compliance_profile
+                    native.description = defined.description
+                    native.user_type = defined.user_type
+                
+                final_users.append(native)
+                seen_names.add(name_key)
+
+            # Add defined users that don't exist in Snowflake yet (Orphaned/Pending)
+            for name, defined in defined_users.items():
+                if name not in seen_names:
+                    final_users.append(defined)
+
+            return Result.ok(final_users)
         except Exception as e:
             return Result.fail([f"Error retrieving users: {str(e)}"])
 

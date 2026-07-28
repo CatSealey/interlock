@@ -7,12 +7,10 @@ from enum import Enum
 
 
 class UserType(Enum):
-    """User type enumeration"""
-    STANDARD = "STANDARD_USER"
-    SERVICE_PRINCIPAL = "SERVICE_PRINCIPAL"
-    ADMIN = "ADMIN_USER"
-    EMAIL_ONLY = "EMAIL_ONLY_USER"
-    PARTNER = "PARTNER_CONTRACTOR"
+    """User type enumeration - aligned with Snowflake Native types"""
+    PERSON = "PERSON"
+    SERVICE = "SERVICE"
+    LEGACY_SERVICE = "LEGACY_SERVICE"
 
 
 class AuthPolicyType(Enum):
@@ -38,7 +36,10 @@ class UserDefinition:
     user_name: str
     user_type: str
     email: str
+    login_name: Optional[str] = None
     display_name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     description: Optional[str] = None
     compliance_profile: Optional[str] = None
     is_enabled: bool = True
@@ -46,7 +47,22 @@ class UserDefinition:
     created_by: Optional[str] = None
     last_login: Optional[datetime] = None
     must_change_password: bool = False
-    disabled_until: Optional[datetime] = None
+    default_warehouse: Optional[str] = None
+    default_namespace: Optional[str] = None
+    default_role: Optional[str] = None
+    default_secondary_roles: Optional[str] = None
+    mins_to_bypass_mfa: Optional[int] = None
+    # Additional parity fields
+    snowflake_lock: bool = False
+    ext_authn_duo: bool = False
+    ext_authn_uid: Optional[str] = None
+    owner: Optional[str] = None
+    expires_at_time: Optional[datetime] = None
+    locked_until_time: Optional[datetime] = None
+    has_mfa: bool = False
+    has_pat: bool = False
+    has_workload_identity: bool = False
+    is_from_organization_user: bool = False
 
     def validate(self) -> List[str]:
         """Validate user against business rules"""
@@ -56,9 +72,11 @@ class UserDefinition:
             errors.append("User name is required")
 
         if self.user_type not in [e.value for e in UserType]:
-            errors.append(
-                f"Invalid user type. Must be {', '.join([e.value for e in UserType])}"
-            )
+            # Fallback if someone uses old types
+            if self.user_type not in ["STANDARD_USER", "SERVICE_PRINCIPAL", "ADMIN_USER"]:
+                errors.append(
+                    f"Invalid user type. Must be {', '.join([e.value for e in UserType])}"
+                )
 
         if not self.email:
             errors.append("Email is required")
@@ -86,7 +104,9 @@ class UserDefinition:
             'created_by': self.created_by,
             'last_login': self.last_login.isoformat() if self.last_login else None,
             'must_change_password': self.must_change_password,
-            'disabled_until': self.disabled_until.isoformat() if self.disabled_until else None,
+            'locked_until_time': self.locked_until_time.isoformat() if self.locked_until_time else None,
+            'default_warehouse': self.default_warehouse,
+            'default_role': self.default_role,
         }
 
     @classmethod
@@ -102,14 +122,15 @@ class UserDefinition:
         if isinstance(last_login, str):
             last_login = datetime.fromisoformat(last_login)
 
-        disabled_until = data.get('disabled_until')
-        if isinstance(disabled_until, str):
-            disabled_until = datetime.fromisoformat(disabled_until)
+        locked_until_time = data.get('locked_until_time')
+        if isinstance(locked_until_time, str):
+            locked_until_time = datetime.fromisoformat(locked_until_time)
 
         return cls(
             user_name=data['user_name'],
             user_type=data['user_type'],
             email=data['email'],
+            login_name=data.get('login_name'),
             display_name=data.get('display_name'),
             description=data.get('description'),
             compliance_profile=data.get('compliance_profile'),
@@ -118,7 +139,9 @@ class UserDefinition:
             created_by=data.get('created_by'),
             last_login=last_login,
             must_change_password=data.get('must_change_password', False),
-            disabled_until=disabled_until,
+            locked_until_time=locked_until_time,
+            default_warehouse=data.get('default_warehouse'),
+            default_role=data.get('default_role')
         )
 
 

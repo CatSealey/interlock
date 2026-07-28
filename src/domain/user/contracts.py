@@ -9,14 +9,34 @@ from src.domain.user.models import UserDefinition, AuthenticationPolicy
 class UserDTO:
     """DTO for user definition"""
     user_name: str
-    user_type: str
+    user_type: str  # maps to Snowflake TYPE (PERSON, SERVICE, etc.)
     email: str
+    login_name: Optional[str] = None
     display_name: Optional[str] = None
-    description: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    description: Optional[str] = None  # maps to Snowflake COMMENT
     compliance_profile: Optional[str] = None
     is_enabled: bool = True
     last_login: Optional[str] = None
     must_change_password: bool = False
+    default_warehouse: Optional[str] = None
+    default_namespace: Optional[str] = None
+    default_role: Optional[str] = None
+    default_secondary_roles: Optional[str] = None
+    has_password: bool = True
+    has_rsa_public_key: bool = False
+    snowflake_lock: bool = False
+    ext_authn_duo: bool = False
+    ext_authn_uid: Optional[str] = None
+    mins_to_bypass_mfa: Optional[int] = None
+    owner: Optional[str] = None
+    expires_at_time: Optional[str] = None
+    locked_until_time: Optional[str] = None
+    has_mfa: bool = False
+    has_pat: bool = False
+    has_workload_identity: bool = False
+    is_from_organization_user: bool = False
 
 
 @dataclass(frozen=True)
@@ -92,6 +112,14 @@ class UserRepository(Protocol):
 
     def delete(self, entity_id: str) -> bool:
         """Delete user by name"""
+        ...
+
+    def find_native_users(self) -> List[UserDTO]:
+        """Find users in the native Snowflake catalog"""
+        ...
+
+    def provision_native_user(self, user_dto: UserDTO) -> bool:
+        """Create a native Snowflake user account"""
         ...
 
 
