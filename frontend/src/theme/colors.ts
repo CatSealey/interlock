@@ -20,9 +20,9 @@ export const lightTheme = {
   },
   // Brand colors
   brand: {
-    primary: '#0284c7',
-    light: '#0ea5e9',
-    dark: '#0369a1',
+    primary: '#0ea5e9',
+    light: '#38bdf8',
+    dark: '#0284c7',
   },
   // Border colors
   border: {
@@ -55,9 +55,9 @@ export const darkTheme = {
   },
   // Brand colors
   brand: {
-    primary: '#38bdf8',
-    light: '#7dd3fc',
-    dark: '#0284c7',
+    primary: '#0284c7',
+    light: '#0ea5e9',
+    dark: '#0369a1',
   },
   // Border colors
   border: {
@@ -69,7 +69,7 @@ export const darkTheme = {
     success: '#22c55e',
     warning: '#fb923c',
     error: '#ef4444',
-    info: '#38bdf8',
+    info: '#0284c7',
   },
 }
 

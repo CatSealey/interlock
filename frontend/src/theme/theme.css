@@ -91,7 +91,6 @@ textarea:focus {
   background-color: rgb(var(--color-bg-tertiary)) !important;
 }
 
-.text-white,
 .text-slate-900 {
   color: rgb(var(--color-text-primary)) !important;
 }
@@ -107,6 +106,41 @@ textarea:focus {
 
 .text-slate-400 {
   color: rgb(var(--color-text-tertiary)) !important;
+}
+
+.bg-primary-600,
+.bg-blue-600 {
+  background-color: rgb(var(--color-brand-primary)) !important;
+}
+
+.bg-primary-500,
+.bg-blue-500 {
+  background-color: rgb(var(--color-brand-light)) !important;
+}
+
+.bg-primary-700,
+.bg-blue-700 {
+  background-color: rgb(var(--color-brand-dark)) !important;
+}
+
+.text-primary-600,
+.text-blue-600 {
+  color: rgb(var(--color-brand-primary)) !important;
+}
+
+.text-primary-500,
+.text-blue-500 {
+  color: rgb(var(--color-brand-light)) !important;
+}
+
+.text-primary-400,
+.text-blue-400 {
+  color: rgb(var(--color-brand-light)) !important;
+}
+
+.border-primary-600,
+.border-blue-600 {
+  border-color: rgb(var(--color-brand-primary)) !important;
 }
 
 .border-slate-200,
@@ -126,10 +160,6 @@ textarea:focus {
 
 .dark .bg-white {
   background-color: rgb(var(--color-bg-primary)) !important;
-}
-
-.dark .text-white {
-  color: rgb(var(--color-text-primary)) !important;
 }
 
 .dark .text-slate-900 {

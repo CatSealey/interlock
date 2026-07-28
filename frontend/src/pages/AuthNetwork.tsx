@@ -104,8 +104,8 @@ const AuthNetwork: React.FC = () => {
                     <h2 className="text-xl font-semibold">Network Security Policies</h2>
                     <p className="text-sm text-gray-500">Configure IP whitelisting and VPC rules for Snowflake access.</p>
                 </div>
-                <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                    <Plus size={18} className="text-primary-600" />
+                <button className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors">
+                    <Plus size={18} />
                     <span>Create Policy</span>
                 </button>
             </div>
@@ -169,8 +169,8 @@ const AuthNetwork: React.FC = () => {
                     <h2 className="text-xl font-semibold">Authentication Policies</h2>
                     <p className="text-sm text-gray-500">Manage MFA, SSO, and authentication methods across your account.</p>
                 </div>
-                <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                    <Plus size={18} className="text-primary-600" />
+                <button className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors">
+                    <Plus size={18} />
                     <span>Create Policy</span>
                 </button>
             </div>
