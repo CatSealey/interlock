@@ -25,7 +25,7 @@ interface AuthPolicy {
 
 const AuthNetwork: React.FC = () => {
     const { data: settings } = useSettings();
-    const [activeTab, setActiveTab] = useState<'network' | 'auth' | 'compliance' | 'audit'>('network');
+    const [activeTab, setActiveTab] = useState<'network' | 'auth' | 'compliance' | 'audit' | 'auth-policies' | 'user-network-policies'>('network');
     const [networkPolicies, setNetworkPolicies] = useState<NetworkPolicy[]>([]);
     const [authPolicies, setAuthPolicies] = useState<AuthPolicy[]>([]);
     const [loading, setLoading] = useState(true);
@@ -60,8 +60,10 @@ const AuthNetwork: React.FC = () => {
 
     const tabs = useMemo(() => {
         const allTabs = [
-            { id: 'network', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: 'Network Policies' },
+            { id: 'network', label: 'Network Explorer', icon: <Globe size={18} className="text-primary-600" />, streamlitName: 'Network Policies' },
             { id: 'auth', label: 'Authentication', icon: <Lock size={18} className="text-primary-600" />, streamlitName: 'Authentication' },
+            { id: 'auth-policies', label: 'Auth Policies', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: 'Authentication Policies' },
+            { id: 'user-network-policies', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: 'User Network Policies' },
             { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: 'Compliance' },
             { id: 'audit', label: 'Audit', icon: <Network size={18} className="text-primary-600" />, streamlitName: 'Audit' },
         ];
@@ -231,6 +233,156 @@ const AuthNetwork: React.FC = () => {
         </div>
     );
 
+    const renderAuthPoliciesTab = () => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                        <ShieldCheck size={24} />
+                    </div>
+                    <h3 className="text-xl font-bold dark:text-white">
+                        Authentication Control
+                    </h3>
+                </div>
+                <div className="space-y-6">
+                    {[
+                        {
+                            label: "Enforce MFA",
+                            desc: "Require Duo/Okta MFA for all users",
+                            enabled: true,
+                        },
+                        {
+                            label: "SSO Only Access",
+                            desc: "Disable standard username/password login",
+                            enabled: false,
+                        },
+                        {
+                            label: "Session Persistence",
+                            desc: "Limit web-session duration to 4 hours",
+                            enabled: true,
+                        },
+                    ].map((policy, i) => (
+                        <div
+                            key={i}
+                            className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-900 rounded-xl"
+                        >
+                            <div>
+                                <p className="text-sm font-bold dark:text-white">
+                                    {policy.label}
+                                </p>
+                                <p className="text-[10px] text-gray-500">{policy.desc}</p>
+                            </div>
+                            <div
+                                className={`w-12 h-6 rounded-full transition-colors relative cursor-pointer ${policy.enabled ? "bg-primary-600" : "bg-gray-300"}`}
+                            >
+                                <div
+                                    className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-all ${policy.enabled ? "left-7" : "left-1"}`}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <h4 className="text-lg font-bold mb-4 dark:text-white">
+                    Auth Method Distribution
+                </h4>
+                <div className="space-y-4">
+                    {[
+                        { method: "Okta / SAML", count: "382 users", percent: 92 },
+                        {
+                            method: "Key-Pair Auth",
+                            count: "24 service users",
+                            percent: 6,
+                        },
+                        { method: "Standard Auth", count: "6 users", percent: 2 },
+                    ].map((stat, i) => (
+                        <div key={i}>
+                            <div className="flex justify-between text-xs mb-1 font-bold">
+                                <span className="text-gray-500">{stat.method}</span>
+                                <span className="text-primary-600">{stat.count}</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-gray-100 dark:bg-gray-900 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-primary-500"
+                                    style={{ width: `${stat.percent}%` }}
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+
+    const renderUserNetworkPoliciesTab = () => (
+        <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+            <div className="flex items-center justify-between mb-8">
+                <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                        <Globe size={24} />
+                    </div>
+                    <div>
+                        <h3 className="text-xl font-bold dark:text-white">
+                            User-Specific Network Rules
+                        </h3>
+                        <p className="text-sm text-gray-500">
+                            Overriding account-level egress for privileged identities
+                        </p>
+                    </div>
+                </div>
+                <button className="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold dark:text-white hover:bg-gray-50 transition-all">
+                    Add Global Exclusion
+                </button>
+            </div>
+            <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                    <thead>
+                        <tr className="text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-50 dark:border-gray-800">
+                            <th className="px-4 py-3">User</th>
+                            <th className="px-4 py-3">Restriction Type</th>
+                            <th className="px-4 py-3">Allowed CIDR</th>
+                            <th className="px-4 py-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
+                        {[
+                            {
+                                user: "S_PROD_DEPLOY",
+                                type: "IP_WHITE_LIST",
+                                cidr: "10.2.0.0/16",
+                                status: "Active",
+                            },
+                            {
+                                user: "T_DEV_LEAD",
+                                type: "VPC_ENDPOINT",
+                                cidr: "vpce-0xa22...",
+                                status: "Active",
+                            },
+                        ].map((row, i) => (
+                            <tr key={i} className="text-sm">
+                                <td className="px-4 py-4 font-bold dark:text-white">
+                                    {row.user}
+                                </td>
+                                <td className="px-4 py-4 text-gray-500 font-mono text-xs">
+                                    {row.type}
+                                </td>
+                                <td className="px-4 py-4 text-gray-500 font-mono text-xs">
+                                    {row.cidr}
+                                </td>
+                                <td className="px-4 py-4">
+                                    <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-bold rounded-full">
+                                        {row.status}
+                                    </span>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+
     return (
         <div>
             <div className="mb-8">
@@ -246,6 +398,8 @@ const AuthNetwork: React.FC = () => {
             <div className="mt-6">
                 {activeTab === 'network' && renderNetworkTab()}
                 {activeTab === 'auth' && renderAuthTab()}
+                {activeTab === 'auth-policies' && renderAuthPoliciesTab()}
+                {activeTab === 'user-network-policies' && renderUserNetworkPoliciesTab()}
                 {activeTab === 'compliance' && (
                     <div className="space-y-8">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
