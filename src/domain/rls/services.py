@@ -3,8 +3,8 @@
 from typing import Any, List, Optional
 from uuid import uuid4
 from src.domain.rls.models import RLSPolicyAssignment
-from src.domain.contracts.common import Result
-from src.domain.contracts.rls import (
+from src.domain.core.contracts import Result
+from src.domain.rls.contracts import (
     RLSPolicyRepository,
     RLSAssignmentRepository,
     RLSValidator,
@@ -12,7 +12,7 @@ from src.domain.contracts.rls import (
     RLSAssignmentDTO,
     CoverageStatsDTO,
 )
-from src.domain.contracts.common import AuditLogger
+from src.domain.core.contracts import AuditLogger
 
 
 class RLSService:

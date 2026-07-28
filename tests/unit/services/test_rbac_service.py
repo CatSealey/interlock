@@ -5,7 +5,7 @@ import pytest
 from unittest.mock import Mock, MagicMock
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
-from src.domain.contracts.rbac import RoleDefinitionDTO, RoleBindingDTO
+from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
 
 
 class MockRoleRepository:

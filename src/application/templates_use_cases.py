@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Optional, List, Dict
 from uuid import uuid4
-from src.domain.contracts.templates import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
+from src.domain.templates.contracts import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
 from src.domain.templates.services import TemplateService
 
 

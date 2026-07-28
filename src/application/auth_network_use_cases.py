@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Optional, List
-from src.domain.contracts.auth_network import (
+from src.domain.auth_network.contracts import (
     NetworkPolicyDTO,
     AuthenticationPolicyDTO,
     ComplianceValidationDTO,

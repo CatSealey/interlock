@@ -4,7 +4,7 @@ from typing import Any, List
 from src.domain.monitoring.models import (
     MonitoringMetric, Alert, AnomalyDetection, MetricType, Severity, AlertStatus
 )
-from src.domain.contracts.monitoring import MonitoringValidator, MetricDTO, AlertDTO
+from src.domain.monitoring.contracts import MonitoringValidator, MetricDTO, AlertDTO
 
 
 class MetricValidator(MonitoringValidator):

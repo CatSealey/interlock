@@ -10,19 +10,32 @@ Implement comprehensive data protection through:
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "RLS & CLS Planner",
+    "tabs": [
+        "Row Access Policies (RLS)",
+        "Masking Policies (CLS)",
+        "Tag-Based DDM",
+        "Policy Preview",
+        "Coverage Dashboard",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.rls_cls_components import (
+from src.presentation.views.rls_cls import (
     CoverageDashboardTab,
     MaskingPoliciesTab,
     PolicyPreviewTab,
     RowAccessPoliciesTab,
     TagBasedDDMTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
 
@@ -30,60 +43,54 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "2_RLS_and_CLS_Planner"
 container = get_application_container()
 
-st.title("🔐 RLS & CLS Planner")
+st.markdown("### 🔐 RLS & CLS Planner")
 st.caption("Row-Level & Column-Level Security Configuration")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
-# Guide toggle button
-if st.button("📖 Guide", width="content", key="guide_btn"):
+# Guide toggle button (Removed invalid `width="content"` argument)
+if st.button("📖 Guide", key=f"guide_btn_{PAGE_ID}"):
     st.session_state.show_rls_guide = not st.session_state.get("show_rls_guide", False)
 
-# Create layout with guide on right if enabled
 show_guide = st.session_state.get("show_rls_guide", False)
 
-# Always create columns to preserve tab state
-main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+# ============================================================================
+# LAYOUT & DYNAMIC TAB VISIBILITY
+# ============================================================================
 
-# Create tabs in left column
+# Responsive layout: Full-width when guide hidden, 60/40 split when active
+guide_col = None
+if show_guide:
+    main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+else:
+    main_col = st.container()
+
 with main_col:
-    tabs = st.tabs([
-        "📋 Row Access Policies (RLS)",
-        "🎨 Masking Policies (CLS)",
-        "🏷️ Tag-Based DDM",
-        "📊 Policy Preview",
-        "📈 Coverage Dashboard",
-    ])
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+# Map tab names to component instances
+tab_components = {
+    "Row Access Policies (RLS)": RowAccessPoliciesTab(container),
+    "Masking Policies (CLS)": MaskingPoliciesTab(container),
+    "Tag-Based DDM": TagBasedDDMTab(container),
+    "Policy Preview": PolicyPreviewTab(container),
+    "Coverage Dashboard": CoverageDashboardTab(container),
+}
 
-with tabs[0]:
-    RowAccessPoliciesTab(container).render()
-
-with tabs[1]:
-    MaskingPoliciesTab(container).render()
-
-with tabs[2]:
-    TagBasedDDMTab(container).render()
-
-with tabs[3]:
-    PolicyPreviewTab(container).render()
-
-with tabs[4]:
-    CoverageDashboardTab(container).render()
+# Dynamic rendering loop preventing index-out-of-range errors when tabs are hidden
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # GUIDE SIDEBAR
 # ============================================================================
 
-with guide_col:
-    render_guide_sidebar("src/domain/documentation/guides/rls_cls_guide.md", show_guide)
+if show_guide and guide_col is not None:
+    with guide_col:
+        render_guide_sidebar("src/domain/documentation/guides/rls_cls_guide.md", show_guide)
 
 # ============================================================================
 # FOOTER

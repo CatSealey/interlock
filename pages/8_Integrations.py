@@ -15,11 +15,29 @@ This module provides secure credential management and integration setup for 11+ 
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "Integrations",
+    "tabs": [
+        "Notifications",
+        "Data Tools",
+        "Identity Providers",
+        "Custom Webhooks",
+        "Credentials",
+        "Keys & Certificates",
+        "Network Rules",
+        "Testing",
+        "Configuration",
+        "Audit Log",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.integrations_components import (
+from src.presentation.views.integrations import (
     AuditLogTab,
     ConfigurationTab,
     CredentialsTab,
@@ -31,90 +49,58 @@ from src.presentation.integrations_components import (
     NotificationsTab,
     TestingTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="External Integrations",
-    page_icon="🔗",
-    layout="wide",
-)
 
 # ============================================================================
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "8_External_Integrations"
 container = get_application_container()
 
-st.title("🔗 External Integrations Framework")
+st.markdown("### 🔗 External Integrations Framework")
 st.caption("Secure credential management and integration setup for 11+ external systems")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # ============================================================================
-# TABS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "🔔 Notifications",
-    "📊 Data Tools",
-    "🔐 Identity Providers",
-    "🪝 Custom Webhooks",
-    "🔑 Credentials",
-    "📜 Keys & Certificates",
-    "🌐 Network Rules",
-    "✅ Testing",
-    "⚙️ Configuration",
-    "📋 Audit Log",
-])
+main_col = st.container()
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-with tabs[0]:
-    NotificationsTab(container).render()
+# Map metadata tab names to component instances
+tab_components = {
+    "Notifications": NotificationsTab(container),
+    "Data Tools": DataToolsTab(container),
+    "Identity Providers": IdentityProvidersTab(container),
+    "Custom Webhooks": CustomWebhooksTab(container),
+    "Credentials": CredentialsTab(container),
+    "Keys & Certificates": KeysCertsTab(container),
+    "Network Rules": NetworkRulesTab(container),
+    "Testing": TestingTab(container),
+    "Configuration": ConfigurationTab(container),
+    "Audit Log": AuditLogTab(container),
+}
 
-with tabs[1]:
-    DataToolsTab(container).render()
-
-with tabs[2]:
-    IdentityProvidersTab(container).render()
-
-with tabs[3]:
-    CustomWebhooksTab(container).render()
-
-with tabs[4]:
-    CredentialsTab(container).render()
-
-with tabs[5]:
-    KeysCertsTab(container).render()
-
-with tabs[6]:
-    NetworkRulesTab(container).render()
-
-with tabs[7]:
-    TestingTab(container).render()
-
-with tabs[8]:
-    ConfigurationTab(container).render()
-
-with tabs[9]:
-    AuditLogTab(container).render()
+# Dynamic rendering loop preventing index errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # FOOTER
 # ============================================================================
 
 st.divider()
-st.caption("""
+st.caption(
+    """
 🔗 **External Integrations Framework** — Secure credential management for 11+ external systems
 All integration activity logged to GOVERNANCE_AUDIT_LOG. Credentials encrypted in CREDENTIALS_VAULT.
-""")
+"""
+)

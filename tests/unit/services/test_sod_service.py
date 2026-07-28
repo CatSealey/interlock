@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 import pytest
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
-from src.domain.contracts.sod import SoDConstraintDTO, SoDViolationDTO
+from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 
 
 class MockSoDConstraintRepository:
@@ -14,22 +14,22 @@ class MockSoDConstraintRepository:
     def __init__(self) -> None:
         self.constraints: dict[str, SoDConstraintDTO] = {}
 
-    def save(self, constraint: SoDConstraintDTO) -> SoDConstraintDTO:
-        self.constraints[constraint.constraint_name] = constraint
-        return constraint
+    def save(self, entity: SoDConstraintDTO) -> SoDConstraintDTO:
+        self.constraints[entity.constraint_name] = entity
+        return entity
 
     def find_all(self) -> List[SoDConstraintDTO]:
         return list(self.constraints.values())
 
-    def find_by_id(self, constraint_name: str) -> Optional[SoDConstraintDTO]:
-        return self.constraints.get(constraint_name)
+    def find_by_id(self, entity_id: str) -> Optional[SoDConstraintDTO]:
+        return self.constraints.get(entity_id)
 
     def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
         return [c for c in self.constraints.values() if c.severity == severity]
 
-    def delete(self, constraint_name: str) -> bool:
-        if constraint_name in self.constraints:
-            del self.constraints[constraint_name]
+    def delete(self, entity_id: str) -> bool:
+        if entity_id in self.constraints:
+            del self.constraints[entity_id]
             return True
         return False
 
@@ -40,9 +40,9 @@ class MockSoDViolationRepository:
     def __init__(self) -> None:
         self.violations: dict[str, SoDViolationDTO] = {}
 
-    def save(self, violation: SoDViolationDTO) -> SoDViolationDTO:
-        self.violations[violation.violation_id] = violation
-        return violation
+    def save(self, entity: SoDViolationDTO) -> SoDViolationDTO:
+        self.violations[entity.violation_id] = entity
+        return entity
 
     def find_all(self) -> List[SoDViolationDTO]:
         return list(self.violations.values())
@@ -53,9 +53,9 @@ class MockSoDViolationRepository:
     def find_unresolved(self) -> List[SoDViolationDTO]:
         return [v for v in self.violations.values() if not v.is_resolved]
 
-    def delete(self, violation_id: str) -> bool:
-        if violation_id in self.violations:
-            del self.violations[violation_id]
+    def delete(self, entity_id: str) -> bool:
+        if entity_id in self.violations:
+            del self.violations[entity_id]
             return True
         return False
 

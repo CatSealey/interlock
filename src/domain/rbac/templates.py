@@ -99,11 +99,17 @@ class RBACTemplate:
         errors = []
 
         # Verify all grant references exist
-        role_names = {r.name for r in self.roles}
+        role_names = {r.name.upper() for r in self.roles}
+        # Whitelist standard Snowflake roles that are commonly used as parents
+        system_roles = {"SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"}
+        
         for grant in self.grants:
-            if grant.parent_role_name not in role_names:
+            p_name = grant.parent_role_name.upper()
+            c_name = grant.child_role_name.upper()
+            
+            if p_name not in role_names and p_name not in system_roles:
                 errors.append(f"Grant parent not found: {grant.parent_role_name}")
-            if grant.child_role_name not in role_names:
+            if c_name not in role_names:
                 errors.append(f"Grant child not found: {grant.child_role_name}")
 
         # Check for circular dependencies (simple check)

@@ -1,7 +1,10 @@
 """Pre-built RBAC Templates - Common role structures for different industries"""
 
+import logging
 from typing import Optional
 from src.domain.rbac.templates import RBACTemplate, TemplateRole, TemplateGrant, TemplateType
+
+logger = logging.getLogger(__name__)
 
 
 def _create_base_roles() -> list[TemplateRole]:
@@ -46,27 +49,22 @@ def _create_base_roles() -> list[TemplateRole]:
 
 
 def _create_base_grants() -> list[TemplateGrant]:
-    """Base role hierarchy common to all templates"""
+    """Base role hierarchy common to all templates (Parent inherits from Child)"""
     return [
         TemplateGrant(
             parent_role_name="DATA_LAKE_ENGINEER",
             child_role_name="ENGINEER",
-            description="Engineers inherit data lake engineer permissions"
+            description="Data Lake Engineers inherit base engineering permissions"
         ),
         TemplateGrant(
             parent_role_name="ENGINEER",
             child_role_name="ANALYST",
-            description="Analysts inherit engineer permissions"
+            description="Engineers inherit analyst permissions"
         ),
         TemplateGrant(
             parent_role_name="ANALYST",
             child_role_name="READER",
-            description="Readers inherit analyst permissions"
-        ),
-        TemplateGrant(
-            parent_role_name="DATA_LAKE_ENGINEER",
-            child_role_name="METADATA",
-            description="Metadata operations inherit from data lake engineer"
+            description="Analysts inherit read-only reader permissions"
         ),
     ]
 
@@ -97,6 +95,11 @@ def create_data_platform_template() -> RBACTemplate:
     # Add platform-specific grants
     platform_grants = [
         TemplateGrant(
+            parent_role_name="SYSADMIN",
+            child_role_name="DATA_PLATFORM__OWNER",
+            description="Anchor platform to SYSADMIN hierarchy"
+        ),
+        TemplateGrant(
             parent_role_name="DATA_PLATFORM__OWNER",
             child_role_name="DATA_LAKE_ENGINEER",
             description="Owner inherits data lake engineer permissions"
@@ -105,6 +108,11 @@ def create_data_platform_template() -> RBACTemplate:
             parent_role_name="DATA_PLATFORM__OWNER",
             child_role_name="DATA_PLATFORM__PIPELINE_ADMIN",
             description="Pipeline admin reports to platform owner"
+        ),
+        TemplateGrant(
+            parent_role_name="DATA_PLATFORM__OWNER",
+            child_role_name="METADATA",
+            description="Owner inherits metadata permissions"
         ),
     ]
 
@@ -128,13 +136,14 @@ def create_data_platform_template() -> RBACTemplate:
 
         **Hierarchy**:
         ```
-        DATA_PLATFORM__OWNER (top)
-          ├─ DATA_LAKE_ENGINEER
-          │   ├─ ENGINEER
-          │   │   ├─ ANALYST
-          │   │   │   └─ READER
-          │   └─ METADATA
-          └─ DATA_PLATFORM__PIPELINE_ADMIN
+        SYSADMIN
+          └─ DATA_PLATFORM__OWNER
+              ├─ DATA_LAKE_ENGINEER
+              │   ├─ ENGINEER
+              │   │   ├─ ANALYST
+              │   │   │   └─ READER
+              ├─ DATA_PLATFORM__PIPELINE_ADMIN
+              └─ METADATA
         ```
 
         **Use Cases**:
@@ -193,6 +202,11 @@ def create_finance_segregated_template() -> RBACTemplate:
 
     # Add finance-specific grants
     finance_grants = [
+        TemplateGrant(
+            parent_role_name="SYSADMIN",
+            child_role_name="FINANCE__CONTROLLER",
+            description="Anchor finance to SYSADMIN hierarchy"
+        ),
         TemplateGrant(
             parent_role_name="FINANCE__CONTROLLER",
             child_role_name="FINANCE__APPROVER",
@@ -498,15 +512,20 @@ def create_government_fed_template() -> RBACTemplate:
 
 def get_all_templates() -> dict[str, RBACTemplate]:
     """Get all available templates"""
-    return {
+    templates = {
         TemplateType.DATA_PLATFORM.value: create_data_platform_template(),
         TemplateType.FINANCE_SEGREGATED.value: create_finance_segregated_template(),
         TemplateType.HEALTHCARE_COMPLIANT.value: create_healthcare_compliant_template(),
         TemplateType.GOVERNMENT_FED.value: create_government_fed_template(),
     }
+    logger.info(f"Loaded {len(templates)} templates: {list(templates.keys())}")
+    return templates
 
 
 def get_template_by_type(template_type: TemplateType) -> Optional[RBACTemplate]:
     """Get a specific template by type"""
     templates = get_all_templates()
-    return templates.get(template_type.value)
+    template = templates.get(template_type.value)
+    if not template:
+        logger.error(f"❌ Template lookup failed for type: {template_type.value}")
+    return template

@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from typing import Any, List, Optional, Dict
 from datetime import datetime, timedelta
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.rbac import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
 
 
 @dataclass

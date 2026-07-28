@@ -14,7 +14,7 @@ from src.domain.column_level_security.models import (
     ColumnPermissionType,
     MaskingStrategy,
 )
-from src.domain.contracts.common import Result, AuditLogger
+from src.domain.core.contracts import Result, AuditLogger
 
 
 class CLSService:

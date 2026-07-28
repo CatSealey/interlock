@@ -10,11 +10,25 @@ This module continuously audits governance health across 5 dimensions:
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "Health Checks",
+    "tabs": [
+        "Dormancy Sweeper",
+        "Privilege Footprint",
+        "Future Grants",
+        "Network Perimeter",
+        "Resource Auditor",
+        "Health Dashboard",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.health_checks_components import (
+from src.presentation.views.health_checks import (
     DormancySweeperTab,
     FutureGrantsTab,
     HealthDashboardTab,
@@ -22,7 +36,7 @@ from src.presentation.health_checks_components import (
     PrivilegeFootprintTab,
     ResourceAuditorTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
 
@@ -32,47 +46,31 @@ logger = logging.getLogger(__name__)
 
 container = get_application_container()
 
-st.title("🏥 Health Checks")
+st.markdown("### 🏥 Health Checks")
 st.caption("Continuous Posture Auditing & Configuration Health Monitoring")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # ============================================================================
-# TABS
+# DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "😴 Dormancy Sweeper",
-    "👑 Privilege Footprint",
-    "🔮 Future Grants",
-    "🌐 Network Perimeter",
-    "💾 Resource Auditor",
-    "📊 Health Dashboard",
-])
+# Fetch only the tabs configured as visible in settings
+tabs, visible_tabs = create_visible_tabs("4_Health_Checks", PAGE_METADATA["tabs"])
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+# Map tab names to component instances
+tab_components = {
+    "Dormancy Sweeper": DormancySweeperTab(container),
+    "Privilege Footprint": PrivilegeFootprintTab(container),
+    "Future Grants": FutureGrantsTab(container),
+    "Network Perimeter": NetworkPerimeterTab(container),
+    "Resource Auditor": ResourceAuditorTab(container),
+    "Health Dashboard": HealthDashboardTab(container),
+}
 
-with tabs[0]:
-    DormancySweeperTab(container).render()
-
-with tabs[1]:
-    PrivilegeFootprintTab(container).render()
-
-with tabs[2]:
-    FutureGrantsTab(container).render()
-
-with tabs[3]:
-    NetworkPerimeterTab(container).render()
-
-with tabs[4]:
-    ResourceAuditorTab(container).render()
-
-with tabs[5]:
-    HealthDashboardTab(container).render()
+# Render visible tabs
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # FOOTER

@@ -2,8 +2,8 @@
 
 from typing import Any, Dict, List, Optional
 from datetime import datetime, timedelta
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.rbac import RoleRepository, RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.rbac.contracts import RoleRepository, RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
 
 
 class OffboardingService:

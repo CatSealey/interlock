@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 import pytest
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
-from src.domain.contracts.rls import RLSPolicyDTO, RLSAssignmentDTO
+from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 
 
 class MockRLSPolicyRepository:
@@ -14,22 +14,22 @@ class MockRLSPolicyRepository:
     def __init__(self) -> None:
         self.policies: dict[str, RLSPolicyDTO] = {}
 
-    def save(self, policy: RLSPolicyDTO) -> RLSPolicyDTO:
-        self.policies[policy.policy_name] = policy
-        return policy
+    def save(self, entity: RLSPolicyDTO) -> RLSPolicyDTO:
+        self.policies[entity.policy_name] = entity
+        return entity
 
     def find_all(self) -> List[RLSPolicyDTO]:
         return list(self.policies.values())
 
-    def find_by_id(self, policy_name: str) -> Optional[RLSPolicyDTO]:
-        return self.policies.get(policy_name)
+    def find_by_id(self, entity_id: str) -> Optional[RLSPolicyDTO]:
+        return self.policies.get(entity_id)
 
     def find_by_table(self, table_name: str) -> List[RLSPolicyDTO]:
         return [p for p in self.policies.values() if p.table_name == table_name]
 
-    def delete(self, policy_name: str) -> bool:
-        if policy_name in self.policies:
-            del self.policies[policy_name]
+    def delete(self, entity_id: str) -> bool:
+        if entity_id in self.policies:
+            del self.policies[entity_id]
             return True
         return False
 
@@ -40,9 +40,9 @@ class MockRLSAssignmentRepository:
     def __init__(self) -> None:
         self.assignments: dict[str, RLSAssignmentDTO] = {}
 
-    def save(self, assignment: RLSAssignmentDTO) -> RLSAssignmentDTO:
-        self.assignments[assignment.assignment_id] = assignment
-        return assignment
+    def save(self, entity: RLSAssignmentDTO) -> RLSAssignmentDTO:
+        self.assignments[entity.assignment_id] = entity
+        return entity
 
     def find_all(self) -> List[RLSAssignmentDTO]:
         return list(self.assignments.values())
@@ -53,9 +53,9 @@ class MockRLSAssignmentRepository:
     def find_by_grantee(self, grantee_name: str) -> List[RLSAssignmentDTO]:
         return [a for a in self.assignments.values() if a.grantee_name == grantee_name]
 
-    def delete(self, assignment_id: str) -> bool:
-        if assignment_id in self.assignments:
-            del self.assignments[assignment_id]
+    def delete(self, entity_id: str) -> bool:
+        if entity_id in self.assignments:
+            del self.assignments[entity_id]
             return True
         return False
 

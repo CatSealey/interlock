@@ -9,40 +9,43 @@ from typing import Any, Dict
 
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "Home",
+    "tabs": [],
+}
+
 from src.application.container import get_application_container
-from src.presentation.home_components import FeaturesNavigationComponent, SetupWizardComponent
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.presentation.shared import FeaturesNavigationComponent, SetupWizardComponent
+from src.utils.platform.environment_detector import get_environment_detector
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="InterLock Home",
-    page_icon="🏠",
-    layout="wide",
-)
 
 # ============================================================================
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "0_Home"
 container = get_application_container()
+detector = get_environment_detector()
 
 
 @st.cache_resource
 def get_setup_service() -> Any:
-    """Get setup service (cached)."""
+    """Get setup service (cached globally)."""
     try:
+        # Service is cached globally so it's only instantiated once
         return container.get("setup_service")
     except Exception:
         return None
 
 
+@st.cache_data
 def get_status() -> Dict[str, Any]:
-    """Get current setup status."""
+    """Get current setup status (cached)."""
     try:
         setup_service = get_setup_service()
         if setup_service:
@@ -50,7 +53,7 @@ def get_status() -> Dict[str, Any]:
     except Exception:
         logger.exception("Error getting setup status")
 
-    # Return mock status if service unavailable
+    # Return default status if service unavailable
     return {
         "completion_pct": 0,
         "stage_1": {"complete": False, "message": "Service unavailable"},
@@ -68,29 +71,29 @@ if st.query_params.get("refresh"):
 status = get_status()
 
 # ============================================================================
-# HEADER
+# HEADER & GUIDE TOGGLE
 # ============================================================================
 
-st.title("🏠 InterLock")
+st.markdown("### 🏠 InterLock")
 st.caption("Complete Data Governance & Compliance Platform")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
+# Show environment indicator
+st.info(f"{detector.get_display_name()}")
 
 # ============================================================================
-# SETUP WIZARD
+# LAYOUT & COMPONENTS
 # ============================================================================
 
-setup_wizard = SetupWizardComponent(container)
-setup_wizard.render(status)
+main_col = st.container()
 
-# ============================================================================
-# FEATURES & NAVIGATION
-# ============================================================================
+with main_col:
+    # Setup Wizard
+    setup_wizard = SetupWizardComponent(container)
+    setup_wizard.render(status)
 
-features_nav = FeaturesNavigationComponent(container)
-features_nav.render()
+    # Features & Navigation
+    features_nav = FeaturesNavigationComponent(container)
+    features_nav.render()
 
 # ============================================================================
 # FOOTER

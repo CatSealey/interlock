@@ -5,11 +5,26 @@ Complete legacy environment assessment, import, migration planning, execution, c
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "Migration Studio",
+    "tabs": [
+        "Assessment",
+        "Import & Normalize",
+        "Plan & Dry Run",
+        "Staged Execution",
+        "Cleanup",
+        "Sector-Specific",
+        "Post-Migration",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.migration_components import (
+from src.presentation.views.migration import (
     AssessmentTab,
     CleanupTab,
     ImportNormalizeTab,
@@ -18,78 +33,55 @@ from src.presentation.migration_components import (
     SectorSpecificTab,
     StagedExecutionTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="Migration Studio",
-    page_icon="🔄",
-    layout="wide",
-)
 
 # ============================================================================
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "10_Migration_Studio"
 container = get_application_container()
 
-st.title("🔄 Migration Studio & Legacy Environment Conversion")
+st.markdown("### 🔄 Migration Studio & Legacy Environment Conversion")
 st.caption("Complete migration from legacy RBAC systems to InterLock governance model")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # ============================================================================
-# TABS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "📋 Assessment",
-    "📥 Import & Normalize",
-    "📋 Plan & Dry Run",
-    "🚀 Staged Execution",
-    "🧹 Cleanup",
-    "🏢 Sector-Specific",
-    "✅ Post-Migration",
-])
+main_col = st.container()
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-with tabs[0]:
-    AssessmentTab(container).render()
+# Map metadata tab names to component instances
+tab_components = {
+    "Assessment": AssessmentTab(container),
+    "Import & Normalize": ImportNormalizeTab(container),
+    "Plan & Dry Run": PlanDryRunTab(container),
+    "Staged Execution": StagedExecutionTab(container),
+    "Cleanup": CleanupTab(container),
+    "Sector-Specific": SectorSpecificTab(container),
+    "Post-Migration": PostMigrationTab(container),
+}
 
-with tabs[1]:
-    ImportNormalizeTab(container).render()
-
-with tabs[2]:
-    PlanDryRunTab(container).render()
-
-with tabs[3]:
-    StagedExecutionTab(container).render()
-
-with tabs[4]:
-    CleanupTab(container).render()
-
-with tabs[5]:
-    SectorSpecificTab(container).render()
-
-with tabs[6]:
-    PostMigrationTab(container).render()
+# Dynamic rendering loop preventing index errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # FOOTER
 # ============================================================================
 
 st.divider()
-st.caption("""
+st.caption(
+    """
 🔄 **Migration Studio** — Complete legacy environment conversion
 Execute safe, phased migrations with comprehensive validation at each stage.
-""")
+"""
+)

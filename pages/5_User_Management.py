@@ -11,11 +11,26 @@ This module manages the complete user lifecycle across 5 distinct user types:
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "User Management",
+    "tabs": [
+        "User Provisioning",
+        "Role Assignment",
+        "User Offboarding",
+        "Authentication Policies",
+        "Network Policies",
+        "Credentials",
+        "Partner Access",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.user_management_components import (
+from src.presentation.views.user_management import (
     AuthPoliciesTab,
     CredentialsTab,
     NetworkPoliciesTab,
@@ -24,7 +39,8 @@ from src.presentation.user_management_components import (
     UserOffboardingTab,
     UserProvisioningTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
 
@@ -32,53 +48,37 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "5_User_Management"
 container = get_application_container()
 
-st.title("👥 User Management")
+st.markdown("### 👥 User Management")
 st.caption("Complete User Lifecycle & Identity Management")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # ============================================================================
-# TABS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "➕ User Provisioning",
-    "🔐 Role Assignment",
-    "➖ User Offboarding",
-    "🔐 Authentication Policies",
-    "🌐 Network Policies",
-    "🔑 Credentials",
-    "👔 Partner Access",
-])
+main_col = st.container()
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-with tabs[0]:
-    UserProvisioningTab(container).render()
+# Map tab names to component instances
+tab_components = {
+    "User Provisioning": UserProvisioningTab(container),
+    "Role Assignment": RoleAssignmentTab(container),
+    "User Offboarding": UserOffboardingTab(container),
+    "Authentication Policies": AuthPoliciesTab(container),
+    "Network Policies": NetworkPoliciesTab(container),
+    "Credentials": CredentialsTab(container),
+    "Partner Access": PartnerAccessTab(container),
+}
 
-with tabs[1]:
-    RoleAssignmentTab(container).render()
-
-with tabs[2]:
-    UserOffboardingTab(container).render()
-
-with tabs[3]:
-    AuthPoliciesTab(container).render()
-
-with tabs[4]:
-    NetworkPoliciesTab(container).render()
-
-with tabs[5]:
-    CredentialsTab(container).render()
-
-with tabs[6]:
-    PartnerAccessTab(container).render()
+# Dynamic rendering loop preventing index errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # FOOTER

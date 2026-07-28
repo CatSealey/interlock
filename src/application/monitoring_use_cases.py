@@ -5,7 +5,7 @@ from typing import Optional, List, Dict, Any
 from uuid import uuid4
 from datetime import datetime  # noqa: F401 - used in execute methods
 
-from src.domain.contracts.monitoring import MetricDTO, AlertDTO
+from src.domain.monitoring.contracts import MetricDTO, AlertDTO
 from src.domain.monitoring.services import MonitoringService
 
 

@@ -11,76 +11,74 @@ Manages authentication and network policies as composable security controls:
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "Auth & Network Security",
+    "tabs": [
+        "Network Policies",
+        "Authentication",
+        "Compliance",
+        "Audit",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.auth_network_components import (
+from src.presentation.views.auth_network import (
     AuditTab,
     AuthenticationTab,
     ComplianceTab,
     NetworkPoliciesTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="Auth & Network Security",
-    page_icon="🔐",
-    layout="wide",
-)
 
 # ============================================================================
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "6_Auth_Network_Security"
 container = get_application_container()
 
-st.title("🔐 Authentication & Network Security Policies")
+st.markdown("### 🔐 Authentication & Network Security Policies")
 st.caption("Composable Security Controls for Enterprise Access Management")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # ============================================================================
-# TABS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "🔑 Auth Policies",
-    "🌐 Network Policies",
-    "🎯 Security Contexts & Testing",
-    "✅ Compliance & MFA",
-])
+main_col = st.container()
+
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
+
+# Map metadata tab names to component instances
+tab_components = {
+    "Network Policies": NetworkPoliciesTab(container),
+    "Authentication": AuthenticationTab(container),
+    "Compliance": ComplianceTab(container),
+    "Audit": AuditTab(container),
+}
+
+# Dynamic rendering loop avoiding index out-of-range errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
-
-with tabs[0]:
-    AuthenticationTab(container).render()
-
-with tabs[1]:
-    NetworkPoliciesTab(container).render()
-
-with tabs[2]:
-    AuditTab(container).render()
-
-with tabs[3]:
-    ComplianceTab(container).render()
-
-# ============================================================================
-# Footer
+# FOOTER
 # ============================================================================
 
 st.divider()
-st.caption("""
+st.caption(
+    """
 🔐 **Auth & Network Security** — Composable Security Controls
 All policy changes logged to GOVERNANCE_AUDIT_LOG for compliance and auditability.
-""")
+"""
+)

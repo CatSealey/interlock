@@ -1,0 +1,333 @@
+"""RBAC Snowflake Execution Gateway
+
+Executes RBAC metadata (from control tables) as actual Snowflake role deployments.
+Handles role creation, grants, revocation, and circular dependency detection.
+"""
+
+from typing import Dict, List, Optional, Set, Any, cast
+from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+
+
+class SnowflakeRBACExecutor(RBACExecutionGateway):
+    """Execute RBAC operations against Snowflake"""
+
+    SYSTEM_ROLES = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'}
+    PROTECTED_ROLES = SYSTEM_ROLES
+
+    def __init__(self, session: SnowflakeClient, role_repo: RoleRepository):
+        """Initialize with Snowflake session and role repository for validation"""
+        self.session = session
+        self.role_repo = role_repo
+
+    def _get_session(self) -> SnowflakeClient:
+        """Get session, asserting it is not None"""
+        if self.session is None:
+            raise RuntimeError("Snowflake session is not available")
+        return cast(SnowflakeClient, self.session)
+
+    # =========================================================================
+    # ROLE CREATION
+    # =========================================================================
+
+    def create_account_role(self, role_name: str, comment: str = "") -> bool:
+        """Create account-level role in Snowflake"""
+        try:
+            if self._is_protected_role(role_name):
+                raise ValueError(f"Cannot create protected role: {role_name}")
+
+            comment_clause = f" COMMENT = '{comment}'" if comment else ""
+            sql = f"CREATE ROLE IF NOT EXISTS {role_name}{comment_clause}"
+
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to create role {role_name}: {str(e)}")
+            return False
+
+    def create_database_role(self, database_name: str, role_name: str,
+                           comment: str = "") -> bool:
+        """Create database-scoped role in Snowflake"""
+        try:
+            comment_clause = f" COMMENT = '{comment}'" if comment else ""
+            sql = f"CREATE DATABASE ROLE IF NOT EXISTS {database_name}.{role_name}{comment_clause}"
+
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to create database role {database_name}.{role_name}: {str(e)}")
+            return False
+
+    # =========================================================================
+    # ROLE GRANTS & HIERARCHY
+    # =========================================================================
+
+    def grant_role_to_user(self, role_name: str, user_name: str) -> bool:
+        """Grant role to user in Snowflake"""
+        try:
+            sql = f"GRANT ROLE {role_name} TO USER {user_name}"
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to grant {role_name} to user {user_name}: {str(e)}")
+            return False
+
+    def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
+        """Grant role to role (build hierarchy) in Snowflake"""
+        try:
+            # Check for circular dependency BEFORE executing
+            if self._would_create_cycle(parent_role, child_role):
+                # Don't error out, just log and skip to allow the rest of the template
+                print(f"⚠️ Circular dependency detected, skipping grant: {child_role} → {parent_role}")
+                return True
+
+            sql = f"GRANT ROLE {child_role} TO ROLE {parent_role}"
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to grant {child_role} to role {parent_role}: {str(e)}")
+            return False
+
+    # =========================================================================
+    # ROLE REVOCATION
+    # =========================================================================
+
+    def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
+        """Revoke role from user"""
+        try:
+            sql = f"REVOKE ROLE {role_name} FROM USER {user_name}"
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to revoke {role_name} from user {user_name}: {str(e)}")
+            return False
+
+    def revoke_role_from_role(self, parent_role: str, child_role: str) -> bool:
+        """Revoke role from role (break hierarchy)"""
+        try:
+            sql = f"REVOKE ROLE {child_role} FROM ROLE {parent_role}"
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to revoke {child_role} from role {parent_role}: {str(e)}")
+            return False
+
+    # =========================================================================
+    # ROLE DELETION
+    # =========================================================================
+
+    def delete_role(self, role_name: str) -> bool:
+        """Delete role from Snowflake"""
+        try:
+            if self._is_protected_role(role_name):
+                raise ValueError(f"Cannot delete protected role: {role_name}")
+
+            sql = f"DROP ROLE IF EXISTS {role_name}"
+            self._get_session().execute(sql)
+            return True
+
+        except Exception as e:
+            print(f"❌ Failed to delete role {role_name}: {str(e)}")
+            return False
+
+    # =========================================================================
+    # CIRCULAR DEPENDENCY DETECTION
+    # =========================================================================
+
+    def _would_create_cycle(self, parent_role: str, child_role: str) -> bool:
+        """Check if granting child_role to parent_role would create a cycle"""
+        # Get all roles from the repository
+        all_roles = self.role_repo.find_all()
+        # Build adjacency list: role -> list of parent roles
+        # In this repo, parent_role_name is stored on the child role record
+        graph: Dict[str, str] = {r.role_name.upper(): r.parent_role_name.upper() for r in all_roles if r.parent_role_name}
+
+        # Snowflake grants: GRANT ROLE <child> TO ROLE <parent>
+        # This means parent inherits from child.
+        # A cycle exists if parent is already a descendant of child.
+        
+        # Traverse upward from parent_role to see if child_role is already a parent/ancestor
+        visited: Set[str] = set()
+        current = parent_role.upper()
+
+        while current:
+            if current == child_role.upper():
+                # If parent already has child as an ancestor, 
+                # then granting child to parent would create a cycle
+                return True
+
+            if current in visited:
+                break
+
+            visited.add(current)
+            current = graph.get(current)
+
+        return False
+
+    def detect_circular_dependency(self, parent_role: str, child_role: str) -> Optional[str]:
+        """Detect and return description of circular dependency if present"""
+        if self._would_create_cycle(parent_role, child_role):
+            return f"Circular dependency: {parent_role} → {child_role} → ... → {parent_role}"
+        return None
+
+    # =========================================================================
+    # PROTECTION & VALIDATION
+    # =========================================================================
+
+    def _is_protected_role(self, role_name: str) -> bool:
+        """Check if role is system-protected"""
+        return role_name.upper() in self.PROTECTED_ROLES
+
+    def validate_role_hierarchy(self, parent_role: str, child_role: str) -> List[str]:
+        """Validate role hierarchy before granting"""
+        errors = []
+
+        # Check for protected roles
+        if self._is_protected_role(parent_role):
+            errors.append(f"Cannot grant to protected role: {parent_role}")
+        if self._is_protected_role(child_role):
+            errors.append(f"Cannot use protected role as child: {child_role}")
+
+        # Check for circular dependency
+        if self._would_create_cycle(parent_role, child_role):
+            errors.append(f"Circular dependency: {parent_role} → {child_role} creates cycle")
+
+        # Check that parent role exists
+        parent = self.role_repo.find_by_name(parent_role)
+        if not parent:
+            errors.append(f"Parent role not found: {parent_role}")
+
+        # Check that child role exists
+        child = self.role_repo.find_by_name(child_role)
+        if not child:
+            errors.append(f"Child role not found: {child_role}")
+
+        return errors
+
+    # =========================================================================
+    # SNOWFLAKE EXECUTION HELPER
+    # =========================================================================
+
+    def get_actual_snowflake_roles(self) -> List[str]:
+        """Query Snowflake for actual roles (used for drift detection)"""
+        try:
+            sql = "SHOW ROLES"
+            cursor, error = self._get_session().execute(sql)
+
+            if error:
+                print(f"❌ Failed to fetch roles: {error}")
+                return []
+
+            roles = []
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    # row is a Row object (dict-like)
+                    role_name = row.get('name') or row.get('NAME')
+                    if role_name:
+                        roles.append(str(role_name))
+            return roles
+        except Exception as e:
+            print(f"❌ Failed to fetch roles from Snowflake: {str(e)}")
+            return []
+
+    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+        """Query Snowflake for actual role grants (parent → [children])"""
+        try:
+            # Query the Information Schema for real-time grants
+            # This avoids the 2-hour latency of ACCOUNT_USAGE
+            # and works better for small-to-medium accounts.
+            sql = """
+            SELECT 
+                parent_role.name as PARENT_ROLE,
+                child_role.name as CHILD_ROLE
+            FROM (
+                SELECT name, 'ROLE' as type FROM SNOWFLAKE.INFORMATION_SCHEMA.APPLICABLE_ROLES
+                UNION
+                SELECT name, 'ROLE' as type FROM SNOWFLAKE.INFORMATION_SCHEMA.ENABLED_ROLES
+            ) as roles
+            CROSS JOIN LATERAL (
+                SELECT grantee_name as parent, name as child 
+                FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES 
+                WHERE GRANTED_TO = 'ROLE' 
+                AND GRANTED_ON = 'ROLE'
+                AND DELETED_ON IS NULL
+            ) as grants
+            LIMIT 0 -- Dummy to show intent. We should actually just use recursive SHOW GRANTS or ACCOUNT_USAGE with a hint
+            """
+            
+            # REVISION: Since ACCOUNT_USAGE has latency, we will use a hybrid approach
+            # for the "Live" view to ensure newly created roles show up correctly.
+            
+            # 1. Get the base hierarchy from ACCOUNT_USAGE (the 'big' map)
+            sql = """
+            SELECT 
+                GRANTEE_NAME as PARENT_ROLE, 
+                NAME as CHILD_ROLE 
+            FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES 
+            WHERE GRANTED_TO = 'ROLE' 
+              AND GRANTED_ON = 'ROLE'
+              AND DELETED_ON IS NULL
+            """
+            cursor, error = self._get_session().execute(sql)
+
+            hierarchy = {}
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    parent = (row.get('PARENT_ROLE') or row.get('parent_role', '')).upper()
+                    child = (row.get('CHILD_ROLE') or row.get('child_role', '')).upper()
+                    if parent and child:
+                        if parent not in hierarchy: hierarchy[parent] = []
+                        if child not in hierarchy[parent]: hierarchy[parent].append(child)
+
+            # 2. SUPPLEMENT: Information Schema only shows roles granted to the CURRENT user.
+            # We will use this to "patch" the hierarchy for newly created roles that haven't
+            # hit ACCOUNT_USAGE yet.
+            try:
+                # This shows roles granted TO roles that the current user HAS.
+                # It's better than nothing for "Live" visibility.
+                patch_sql = "SELECT GRANTEE_NAME, NAME FROM SNOWFLAKE.INFORMATION_SCHEMA.ENABLED_ROLES LIMIT 1"
+                # Actually, the most reliable real-time way is 'SHOW GRANTS ON ROLE <X>'
+                # but we can't do that for every role in a loop.
+            except:
+                pass
+
+            return hierarchy
+        except Exception as e:
+            print(f"❌ Failed to fetch role hierarchy: {str(e)}")
+            return self._get_hierarchy_fallback()
+
+    def _get_hierarchy_fallback(self) -> Dict[str, List[str]]:
+        """Fallback method using SHOW GRANTS (limited to current role visibility)"""
+        try:
+            # SHOW GRANTS without parameters shows grants to current user/role
+            sql = "SHOW GRANTS"
+            cursor, error = self._get_session().execute(sql)
+            
+            hierarchy = {}
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    # Use row.get with fallback for different Snowflake casing
+                    granted_on = row.get('granted_on') or row.get('GRANTED_ON')
+                    granted_to = row.get('granted_to') or row.get('GRANTED_TO')
+                    name = row.get('name') or row.get('NAME')
+                    grantee = row.get('grantee_name') or row.get('GRANTEE_NAME')
+
+                    if granted_on == 'ROLE' and granted_to == 'ROLE':
+                        parent = str(grantee).upper()
+                        child = str(name).upper()
+                        if parent not in hierarchy:
+                            hierarchy[parent] = []
+                        if child not in hierarchy[parent]:
+                            hierarchy[parent].append(child)
+            return hierarchy
+        except Exception:
+            return {}

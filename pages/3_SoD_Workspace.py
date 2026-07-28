@@ -9,18 +9,30 @@ This module identifies, tracks, and mitigates toxic combinations of permissions:
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "SoD Workspace",
+    "tabs": [
+        "Conflict Matrix",
+        "Violation Scanner",
+        "Break-Glass Exceptions",
+        "Exception Audit",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.sod_components import (
+from src.presentation.views.sod import (
     BreakGlassExceptionsTab,
     ConflictMatrixTab,
     ExceptionAuditTab,
     ViolationScannerTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
 
@@ -28,56 +40,54 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "3_SoD_Workspace"
 container = get_application_container()
 
-st.title("⚖️ SoD Workspace")
+st.markdown("### ⚖️ SoD Workspace")
 st.caption("Segregation of Duties - Conflict Detection & Exception Management")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # Guide toggle button
-if st.button("📖 Guide", width="content", key="guide_btn"):
+if st.button("📖 Guide", key=f"guide_btn_{PAGE_ID}"):
     st.session_state.show_sod_guide = not st.session_state.get("show_sod_guide", False)
 
-# Create layout with guide on right if enabled
 show_guide = st.session_state.get("show_sod_guide", False)
 
-# Always create columns to preserve tab state
-main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+# ============================================================================
+# LAYOUT & DYNAMIC TAB VISIBILITY
+# ============================================================================
 
-# Create tabs in left column
+# Responsive layout: Full-width when guide hidden, 60/40 split when active
+guide_col = None
+if show_guide:
+    main_col, guide_col = st.columns([0.6, 0.4], gap="small")
+else:
+    main_col = st.container()
+
 with main_col:
-    tabs = st.tabs([
-        "📋 Conflict Matrix",
-        "🔍 Violation Scanner",
-        "🔓 Break-Glass Exceptions",
-        "✅ Exception Audit",
-    ])
+    # Fixed: Correct PAGE_ID passed to fetch relevant visibility rules
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+# Component dictionary mapping
+tab_components = {
+    "Conflict Matrix": ConflictMatrixTab(container),
+    "Violation Scanner": ViolationScannerTab(container),
+    "Break-Glass Exceptions": BreakGlassExceptionsTab(container),
+    "Exception Audit": ExceptionAuditTab(container),
+}
 
-with tabs[0]:
-    ConflictMatrixTab(container).render()
-
-with tabs[1]:
-    ViolationScannerTab(container).render()
-
-with tabs[2]:
-    BreakGlassExceptionsTab(container).render()
-
-with tabs[3]:
-    ExceptionAuditTab(container).render()
+# Fixed: Map dynamically rendered tabs without index out-of-range errors
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # GUIDE SIDEBAR
 # ============================================================================
 
-with guide_col:
-    render_guide_sidebar("src/domain/documentation/guides/sod_guide.md", show_guide)
+if show_guide and guide_col is not None:
+    with guide_col:
+        render_guide_sidebar("src/domain/documentation/guides/sod_guide.md", show_guide)
 
 # ============================================================================
 # FOOTER

@@ -13,18 +13,34 @@ import logging
 
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "RBAC Orchestration",
+    "tabs": [
+        "Account Roles",
+        "Quick Start Templates",
+        "Database Roles",
+        "Lifecycle Provisioning",
+        "Role Mutation Studio",
+        "Reconciliation & Drift",
+        "Auto-Revoke & Guardrails",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.rbac_components import (
+from src.presentation.views.rbac import (
     AutoRevokeGuardrailsTab,
     HierarchyDiagramTab,
     LifecycleProvisioningTab,
     QuickStartTemplatesTab,
     ReconciliationDriftTab,
     RoleMutationStudioTab,
+    DatabaseRoleGovernanceTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
-from src.utils.tab_visibility_helper import create_visible_tabs
-from src.utils.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -32,17 +48,28 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
-container = get_application_container()
+# Use force_refresh if requested via query param (helps resolve stale container issues)
+force_refresh = (st.query_params.get("refresh_container") == "true" or 
+                 st.session_state.get("refresh_container") == True)
+container = get_application_container(force_refresh=force_refresh)
 
-st.title("👤 RBAC Orchestration")
+if force_refresh:
+    # Clear the triggers
+    if "refresh_container" in st.session_state:
+        st.session_state["refresh_container"] = False
+    if "refresh_container" in st.query_params:
+        st.query_params.pop("refresh_container")
+    st.toast("Application container refreshed!")
+
+st.markdown("### 👤 RBAC Orchestration")
 st.caption("Complete Role-Based Access Control Lifecycle Management")
 
 # Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
 
 # Guide toggle button
-if st.button("📖 Guide", width="content", key="guide_btn"):
+PAGE_ID = "1_RBAC_Orchestration"
+
+if st.button("📖 Guide", width="content", key=f"guide_btn_{PAGE_ID}"):
     st.session_state.show_rbac_guide = not st.session_state.get("show_rbac_guide", False)
 
 # ============================================================================
@@ -58,17 +85,10 @@ if show_guide:
 else:
     main_col = st.container()
 
-# Create tabs in left column
+# Create tabs in left column using PAGE_METADATA directly
 with main_col:
-    all_tabs = [
-        "📦 Quick Start Templates",
-        "🚀 Lifecycle Provisioning",
-        "🌳 Role Hierarchy Diagram",
-        "🔧 Role Mutation Studio",
-        "📊 Reconciliation & Drift",
-        "⚙️ Auto-Revoke & Guardrails",
-    ]
-    tabs, visible_tabs = create_visible_tabs("1_RBAC_Orchestration", all_tabs)
+    # Use PAGE_METADATA["tabs"] instead of hardcoding all_tabs
+    tabs, visible_tabs = create_visible_tabs("1_RBAC_Orchestration", PAGE_METADATA["tabs"])
 
 # ============================================================================
 # RENDER TAB COMPONENTS
@@ -76,12 +96,13 @@ with main_col:
 
 # Map tab names to components
 tab_components = {
-    "📦 Quick Start Templates": QuickStartTemplatesTab(container),
-    "🚀 Lifecycle Provisioning": LifecycleProvisioningTab(container),
-    "🌳 Role Hierarchy Diagram": HierarchyDiagramTab(container),
-    "🔧 Role Mutation Studio": RoleMutationStudioTab(container),
-    "📊 Reconciliation & Drift": ReconciliationDriftTab(container),
-    "⚙️ Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
+    "Account Roles": HierarchyDiagramTab(container),
+    "Quick Start Templates": QuickStartTemplatesTab(container),
+    "Database Roles": DatabaseRoleGovernanceTab(container),
+    "Lifecycle Provisioning": LifecycleProvisioningTab(container),
+    "Role Mutation Studio": RoleMutationStudioTab(container),
+    "Reconciliation & Drift": ReconciliationDriftTab(container),
+    "Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
 }
 
 # Render visible tabs only

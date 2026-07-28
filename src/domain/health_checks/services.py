@@ -12,8 +12,8 @@ from src.domain.health_checks.models import (
     ScanType,
     ViolationSeverity,
 )
-from src.domain.contracts.common import Result, AuditLogger
-from src.domain.contracts.health_checks import (
+from src.domain.core.contracts import Result, AuditLogger
+from src.domain.health_checks.contracts import (
     HealthScanRepository,
     ViolationRepository,
     HealthCheckValidator,

@@ -1,16 +1,35 @@
 """
 Governance Templates, Compliance Documentation & Best Practices
+
 Dynamic template generation, sector-specific guidance, access review programs, role registers,
 change request workflows, compliance documentation, best practices library, training materials,
 and comprehensive audit trail management.
 """
 
 import logging
-
 import streamlit as st
 
+# ============================================================================
+# PAGE METADATA (Used by dynamic discovery engine)
+# ============================================================================
+PAGE_METADATA = {
+    "label": "Governance Templates",
+    "tabs": [
+        "Template Library",
+        "Sector Guidance",
+        "Access Review",
+        "Role Register",
+        "Change Requests",
+        "Bespoke Approvals",
+        "Compliance Docs",
+        "Best Practices",
+        "Training",
+        "Audit Trail",
+    ],
+}
+
 from src.application.container import get_application_container
-from src.presentation.governance_templates_components import (
+from src.presentation.views.governance_templates import (
     AccessReviewTab,
     ApprovalsTab,
     AuditTrailTab,
@@ -22,90 +41,58 @@ from src.presentation.governance_templates_components import (
     TemplateLibraryTab,
     TrainingTab,
 )
-from src.utils.mock_mode import is_mock_mode_enabled
+from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
-
-# ============================================================================
-# PAGE CONFIG
-# ============================================================================
-
-st.set_page_config(
-    page_title="Governance Templates",
-    page_icon="📚",
-    layout="wide",
-)
 
 # ============================================================================
 # INITIALIZATION
 # ============================================================================
 
+PAGE_ID = "11_Governance_Templates"
 container = get_application_container()
 
-st.title("📚 Governance Templates & Compliance Documentation")
+st.markdown("### 📚 Governance Templates & Compliance Documentation")
 st.caption("Comprehensive template library, sector-specific guidance, compliance documentation, and audit trails")
 
-# Show mode indicator
-if is_mock_mode_enabled():
-    st.info("🎭 **Mock Mode Active** - All data stored in session state for testing")
-
 # ============================================================================
-# TABS
+# LAYOUT & DYNAMIC TAB VISIBILITY
 # ============================================================================
 
-tabs = st.tabs([
-    "📖 Template Library",
-    "🏢 Sector Guidance",
-    "🔍 Access Review",
-    "📖 Role Register",
-    "📝 Change Requests",
-    "🔐 Bespoke Approvals",
-    "✅ Compliance Docs",
-    "📚 Best Practices",
-    "🎓 Training",
-    "📋 Audit Trail"
-])
+main_col = st.container()
 
-# ============================================================================
-# RENDER TAB COMPONENTS
-# ============================================================================
+with main_col:
+    tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
-with tabs[0]:
-    TemplateLibraryTab(container).render()
+# Map metadata tab names to component instances
+tab_components = {
+    "Template Library": TemplateLibraryTab(container),
+    "Sector Guidance": SectorGuidanceTab(container),
+    "Access Review": AccessReviewTab(container),
+    "Role Register": RoleRegisterTab(container),
+    "Change Requests": ChangeRequestsTab(container),
+    "Bespoke Approvals": ApprovalsTab(container),
+    "Compliance Docs": ComplianceDocsTab(container),
+    "Best Practices": BestPracticesTab(container),
+    "Training": TrainingTab(container),
+    "Audit Trail": AuditTrailTab(container),
+}
 
-with tabs[1]:
-    SectorGuidanceTab(container).render()
-
-with tabs[2]:
-    AccessReviewTab(container).render()
-
-with tabs[3]:
-    RoleRegisterTab(container).render()
-
-with tabs[4]:
-    ChangeRequestsTab(container).render()
-
-with tabs[5]:
-    ApprovalsTab(container).render()
-
-with tabs[6]:
-    ComplianceDocsTab(container).render()
-
-with tabs[7]:
-    BestPracticesTab(container).render()
-
-with tabs[8]:
-    TrainingTab(container).render()
-
-with tabs[9]:
-    AuditTrailTab(container).render()
+# Dynamic rendering loop preventing index errors when tabs are hidden in settings
+for tab_container, tab_name in zip(tabs, visible_tabs):
+    with tab_container:
+        if tab_name in tab_components:
+            tab_components[tab_name].render()
 
 # ============================================================================
 # FOOTER
 # ============================================================================
 
 st.divider()
-st.caption("""
+st.caption(
+    """
 📚 **Governance Templates** — Component-based architecture
 Comprehensive template library, sector-specific guidance, and compliance documentation.
-""")
+"""
+)

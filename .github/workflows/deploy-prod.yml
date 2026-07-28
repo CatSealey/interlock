@@ -1,0 +1,55 @@
+name: Deploy to Snowflake SPCS (Prod)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy_prod:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      # Requires GitHub environment protection rule: "Require reviewers"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install snowflake-connector-python
+
+      - name: Deploy to Prod Snowflake
+        env:
+          SNOWFLAKE_CONNECTION: ${{ secrets.SNOWFLAKE_CONNECTION_PROD }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD_PROD }}
+          DEPLOY_ENV: prod
+        run: |
+          python deploy-app-package.py \
+            --connection $SNOWFLAKE_CONNECTION_PROD \
+            --environment prod \
+            --dockerfile Dockerfile
+
+      - name: Deployment Summary
+        if: success()
+        run: |
+          echo "✅ Production Deployment successful!"
+          echo "App: INTERLOCK"
+          echo "Package: INTERLOCK_PKG"
+          echo "Environment: Production"
+          echo "View in Snowflake: Native Apps section"
+
+      - name: Notify Deployment
+        if: success()
+        run: |
+          echo "🎉 Production deployment completed"
+          echo "Commit: ${{ github.sha }}"
+          echo "Author: ${{ github.actor }}"
