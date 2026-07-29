@@ -22,7 +22,10 @@ export function useRoles() {
       const { data } = await rbacAPI.getRoles()
       return data
     },
-    staleTime: 30000,
+    staleTime: 300000,           // 5 minutes
+    gcTime: 600000,              // 10 minutes
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   })
 }
 
@@ -33,8 +36,9 @@ export function useRoleHierarchy() {
       const { data } = await rbacAPI.getRoleHierarchy()
       return data
     },
-    refetchInterval: 10000,
-    staleTime: 5000,
+    staleTime: 60000,            // 1 minute fresh
+    gcTime: 300000,             // 5 minutes
+    refetchOnWindowFocus: false,
   })
 }
 
@@ -45,8 +49,9 @@ export function useReconciliationDrift() {
       const { data } = await rbacAPI.getReconciliationDrift()
       return data
     },
-    refetchInterval: 15000,
-    staleTime: 5000,
+    staleTime: 300000,           // 5 minutes
+    gcTime: 600000,              // 10 minutes
+    refetchOnWindowFocus: false,
   })
 }
 

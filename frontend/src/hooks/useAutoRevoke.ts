@@ -1,7 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import axios from 'axios'
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+import { apiClient } from '@/lib/api'
 
 export interface AutoRevokeConfig {
   enabled: boolean
@@ -41,12 +39,12 @@ export function useAutoRevokeConfig() {
   return useQuery({
     queryKey: autoRevokeQueryKeys.config(),
     queryFn: async () => {
-      const { data } = await axios.get<AutoRevokeConfig>(
-        `${API_BASE}/api/v1/rbac/auto-revoke/config`
+      const { data } = await apiClient.get<AutoRevokeConfig>(
+        '/api/v1/rbac/auto-revoke/config'
       )
       return data
     },
-    staleTime: 60000,
+    staleTime: 300000,
   })
 }
 
@@ -55,8 +53,8 @@ export function useUpdateAutoRevokeConfig() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (config: Partial<AutoRevokeConfig>) => {
-      const { data } = await axios.put<AutoRevokeConfig>(
-        `${API_BASE}/api/v1/rbac/auto-revoke/config`,
+      const { data } = await apiClient.put<AutoRevokeConfig>(
+        '/api/v1/rbac/auto-revoke/config',
         config
       )
       return data
@@ -72,8 +70,8 @@ export function useGuardrailRules() {
   return useQuery({
     queryKey: autoRevokeQueryKeys.rules(),
     queryFn: async () => {
-      const { data } = await axios.get(
-        `${API_BASE}/api/v1/rbac/guardrails`
+      const { data } = await apiClient.get(
+        '/api/v1/rbac/guardrails'
       )
       // The API returns a GuardrailsStatusResponse object, not an array
       // Map rule_id -> id and enabled -> is_active for component compatibility

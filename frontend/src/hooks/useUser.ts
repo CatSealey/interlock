@@ -19,7 +19,7 @@ export function useUsers() {
             const { data } = await userAPI.getUsers()
             return data
         },
-        staleTime: 30000,
+        staleTime: 60000, // Keep list for 1 minute
     })
 }
 
@@ -62,7 +62,7 @@ export function useSCIMHealth() {
             const { data } = await userAPI.getSCIMHealth()
             return data
         },
-        refetchInterval: 60000, // Refresh every minute
+        staleTime: 60000,
     })
 }
 
@@ -73,7 +73,7 @@ export function useSCIMActivity() {
             const { data } = await userAPI.getSCIMActivity()
             return data
         },
-        refetchInterval: 30000, // Sync feed every 30s
+        staleTime: 30000,
     })
 }
 
@@ -95,8 +95,10 @@ export function useSCIMSummary() {
             const { data } = await userAPI.getSCIMSummary()
             return data
         },
-        refetchInterval: 60000, // Unified check every minute
-        staleTime: 30000,       // Data stays fresh for 30s
+        staleTime: 300000,           // 5 minutes (rarely changes)
+        gcTime: 600000,              // Keep in cache for 10 minutes
+        refetchOnWindowFocus: false, // Don't refetch on tab switch
+        refetchOnMount: false,       // Don't refetch on component remount
     })
 }
 

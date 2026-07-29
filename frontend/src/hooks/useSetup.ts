@@ -13,8 +13,12 @@ export function useSetupStatus() {
       const { data } = await setupAPI.getStatus()
       return data
     },
-    refetchInterval: 5000,
-    staleTime: 3000,
+    // Only poll every 30s if not complete, otherwise stay static for 5 mins
+    refetchInterval: (query) => {
+      const data = query.state.data as any
+      return data?.overall_complete ? false : 30000
+    },
+    staleTime: 60000,
   })
 }
 

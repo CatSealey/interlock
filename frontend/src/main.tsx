@@ -11,6 +11,8 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 300000, // Globally cache results for 5 minutes
+      gcTime: 600000,   // Keep unused data in cache for 10 minutes
     },
     mutations: {
       retry: 1,

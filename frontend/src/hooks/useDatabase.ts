@@ -207,8 +207,10 @@ export function useGetDatabaseRoleStatus(databaseName: string | null) {
       )
       return data
     },
-    staleTime: 30000,
+    staleTime: 300000,           // 5 minutes (governance status doesn't change rapidly)
+    gcTime: 600000,              // 10 minutes
     enabled: !!databaseName,
+    refetchOnWindowFocus: false, // Don't refetch on tab switch
   })
 }
 

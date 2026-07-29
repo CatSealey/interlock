@@ -57,7 +57,8 @@ class RoleRepositoryImpl(RoleRepository):
         """Get all roles from Snowflake"""
         try:
             sql = f"SELECT ROLE_NAME, ROLE_SCOPE, PARENT_ROLE, BUSINESS_OWNER, IS_ENABLED FROM {self.table} ORDER BY ROLE_NAME"
-            cursor, error = self.client.execute(sql)
+            # Use cache for role list to reduce query frequency during UI interaction
+            cursor, error = self.client.execute(sql, use_cache=True)
 
             if error:
                 logger.error(f"Query error: {error}")

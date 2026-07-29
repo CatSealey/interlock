@@ -12,6 +12,7 @@ export function useSettings() {
             const { data } = await settingsAPI.getSettings()
             return data
         },
+        staleTime: 300000, // Settings rarely change, keep for 5 mins
     })
 }
 
@@ -22,6 +23,7 @@ export function usePagesConfig() {
             const { data } = await settingsAPI.getConfig()
             return data
         },
+        staleTime: 300000, // Config is very stable
     })
 }
 
