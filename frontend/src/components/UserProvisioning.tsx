@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { UserPlus, Building, Mail, Plus, CheckCircle, Loader2, AlertCircle, Clock } from 'lucide-react';
-import { useCreateUser, useSCIMHealth, useSCIMActivity } from '@/hooks/useUser';
+import { UserPlus, Building, Mail, Plus, CheckCircle, Loader2, AlertCircle, Clock, Info, ExternalLink, ShieldAlert } from 'lucide-react';
+import { useCreateUser, useSCIMSummary } from '@/hooks/useUser';
 import { useRoles } from '@/hooks/useRBAC';
-import { rbacAPI } from '@/lib/api';
 
 const UserProvisioning: React.FC = () => {
     const [loginName, setLoginName] = useState('');
@@ -18,11 +17,17 @@ const UserProvisioning: React.FC = () => {
     const [defaultSecondaryRoles, setDefaultSecondaryRoles] = useState('ALL');
     const [mustChangePassword, setMustChangePassword] = useState(true);
     const [minsToBypassMfa, setMinsToBypassMfa] = useState<number | undefined>(undefined);
+    const [showBreakGlass, setShowBreakGlass] = useState(false);
 
     const createUser = useCreateUser();
     const { data: roles, isLoading: rolesLoading } = useRoles();
-    const { data: scimHealth, isLoading: scimLoading } = useSCIMHealth();
-    const { data: scimActivity } = useSCIMActivity();
+    const { data: scimData, isLoading: scimLoading } = useSCIMSummary();
+
+    const scimHealth = scimData?.health;
+    const scimActivity = scimData?.recent_activity;
+    const scimStatus = scimData?.status;
+
+    const isSCIMEnabled = scimStatus?.is_enabled;
 
     const handleProvision = async () => {
         if (!userName || !email) {
@@ -80,211 +85,263 @@ const UserProvisioning: React.FC = () => {
                         Provision New User
                     </h3>
                 </div>
-                <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                User Name (Object ID)
-                            </label>
-                            <input
-                                type="text"
-                                value={userName}
-                                onChange={(e) => setUserName(e.target.value)}
-                                placeholder="JDOE"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Login Name
-                            </label>
-                            <input
-                                type="text"
-                                value={loginName}
-                                onChange={(e) => setLoginName(e.target.value)}
-                                placeholder="john.doe@email.com"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
+
+                {isSCIMEnabled && !showBreakGlass && (
+                    <div className="mb-8 p-6 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-100 dark:border-blue-800">
+                        <div className="flex items-start gap-4">
+                            <div className="p-2 bg-blue-100 dark:bg-blue-800 rounded-xl text-blue-600 dark:text-blue-400">
+                                <Info size={20} />
+                            </div>
+                            <div className="flex-1">
+                                <h4 className="font-bold text-blue-900 dark:text-blue-100 mb-1">
+                                    SCIM Identity Sync Active
+                                </h4>
+                                <p className="text-sm text-blue-700 dark:text-blue-300 mb-4">
+                                    Native Identity Provisioning (e.g., Azure AD) is the authoritative source for user lifecycle management in this environment.
+                                </p>
+                                <div className="space-y-3">
+                                    <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors">
+                                        <ExternalLink size={16} />
+                                        Open Identity Portal
+                                    </button>
+                                    <button
+                                        onClick={() => setShowBreakGlass(true)}
+                                        className="block text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                    >
+                                        Use Break-Glass Local Provisioning
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                )}
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                First Name
-                            </label>
-                            <input
-                                type="text"
-                                value={firstName}
-                                onChange={(e) => setFirstName(e.target.value)}
-                                placeholder="John"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Last Name
-                            </label>
-                            <input
-                                type="text"
-                                value={lastName}
-                                onChange={(e) => setLastName(e.target.value)}
-                                placeholder="Doe"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Email Address
-                        </label>
-                        <div className="relative">
-                            <Mail
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                                size={16}
-                            />
-                            <input
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="john.doe@company.com"
-                                className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                User Type
-                            </label>
-                            <select
-                                value={userType}
-                                onChange={(e) => setUserType(e.target.value)}
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            >
-                                <option value="PERSON">Person</option>
-                                <option value="SERVICE">Service Principal</option>
-                                <option value="LEGACY_SERVICE">Legacy Service</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Initial Role (Default Role)
-                            </label>
-                            <select
-                                value={initialRole}
-                                onChange={(e) => setInitialRole(e.target.value)}
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            >
-                                <option value="">Select a role...</option>
-                                {rolesLoading ? (
-                                    <option disabled>Loading roles...</option>
-                                ) : (
-                                    roles?.map(role => (
-                                        <option key={role.role_name} value={role.role_name}>
-                                            {role.role_name}
-                                        </option>
-                                    ))
-                                )}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Default Warehouse
-                            </label>
-                            <input
-                                type="text"
-                                value={defaultWarehouse}
-                                onChange={(e) => setDefaultWarehouse(e.target.value)}
-                                placeholder="COMPUTE_WH"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Secondary Roles
-                            </label>
-                            <select
-                                value={defaultSecondaryRoles}
-                                onChange={(e) => setDefaultSecondaryRoles(e.target.value)}
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            >
-                                <option value="'ALL'">ALL</option>
-                                <option value="'NONE'">NONE</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Default Namespace
-                            </label>
-                            <input
-                                type="text"
-                                value={defaultNamespace}
-                                onChange={(e) => setDefaultNamespace(e.target.value)}
-                                placeholder="DB.SCHEMA"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                MFA Bypass (Mins)
-                            </label>
-                            <input
-                                type="number"
-                                value={minsToBypassMfa || ''}
-                                onChange={(e) => setMinsToBypassMfa(e.target.value ? parseInt(e.target.value) : undefined)}
-                                placeholder="0"
-                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                            />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Comment / Description
-                        </label>
-                        <textarea
-                            value={comment}
-                            onChange={(e) => setComment(e.target.value)}
-                            placeholder="User purpose and ownership..."
-                            className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white h-20 resize-none"
-                        />
-                    </div>
-
-                    <div className="flex items-center gap-2 py-2">
-                        <input
-                            type="checkbox"
-                            id="mustChangePassword"
-                            checked={mustChangePassword}
-                            onChange={(e) => setMustChangePassword(e.target.checked)}
-                            className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                        />
-                        <label htmlFor="mustChangePassword" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Must Change Password on first login
-                        </label>
-                    </div>
-
-                    <button
-                        onClick={handleProvision}
-                        disabled={createUser.isPending}
-                        className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                    >
-                        {createUser.isPending ? (
-                            <Loader2 size={18} className="animate-spin" />
-                        ) : (
-                            <Plus size={18} />
+                {(!isSCIMEnabled || showBreakGlass) && (
+                    <div className="space-y-4">
+                        {isSCIMEnabled && (
+                            <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-100 dark:border-amber-800 flex items-center gap-3">
+                                <ShieldAlert size={20} className="text-amber-600" />
+                                <div className="text-xs text-amber-700 dark:text-amber-300">
+                                    <strong>Break-Glass Mode:</strong> Direct provisioning while SCIM is enabled can lead to configuration drift. Use only in emergencies.
+                                </div>
+                            </div>
                         )}
-                        Provision User
-                    </button>
-                </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    User Name (Object ID)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={userName}
+                                    onChange={(e) => setUserName(e.target.value)}
+                                    placeholder="JDOE"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Login Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={loginName}
+                                    onChange={(e) => setLoginName(e.target.value)}
+                                    placeholder="john.doe@email.com"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    First Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={firstName}
+                                    onChange={(e) => setFirstName(e.target.value)}
+                                    placeholder="John"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Last Name
+                                </label>
+                                <input
+                                    type="text"
+                                    value={lastName}
+                                    onChange={(e) => setLastName(e.target.value)}
+                                    placeholder="Doe"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Email Address
+                            </label>
+                            <div className="relative">
+                                <Mail
+                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                    size={16}
+                                />
+                                <input
+                                    type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="john.doe@company.com"
+                                    className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    User Type
+                                </label>
+                                <select
+                                    value={userType}
+                                    onChange={(e) => setUserType(e.target.value)}
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                >
+                                    <option value="PERSON">Person</option>
+                                    <option value="SERVICE">Service Principal</option>
+                                    <option value="LEGACY_SERVICE">Legacy Service</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Initial Role (Default Role)
+                                </label>
+                                <select
+                                    value={initialRole}
+                                    onChange={(e) => setInitialRole(e.target.value)}
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                >
+                                    <option value="">Select a role...</option>
+                                    {rolesLoading ? (
+                                        <option disabled>Loading roles...</option>
+                                    ) : (
+                                        roles?.map(role => (
+                                            <option key={role.role_name} value={role.role_name}>
+                                                {role.role_name}
+                                            </option>
+                                        ))
+                                    )}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Default Warehouse
+                                </label>
+                                <input
+                                    type="text"
+                                    value={defaultWarehouse}
+                                    onChange={(e) => setDefaultWarehouse(e.target.value)}
+                                    placeholder="COMPUTE_WH"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Secondary Roles
+                                </label>
+                                <select
+                                    value={defaultSecondaryRoles}
+                                    onChange={(e) => setDefaultSecondaryRoles(e.target.value)}
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                >
+                                    <option value="'ALL'">ALL</option>
+                                    <option value="'NONE'">NONE</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    Default Namespace
+                                </label>
+                                <input
+                                    type="text"
+                                    value={defaultNamespace}
+                                    onChange={(e) => setDefaultNamespace(e.target.value)}
+                                    placeholder="DB.SCHEMA"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                    MFA Bypass (Mins)
+                                </label>
+                                <input
+                                    type="number"
+                                    value={minsToBypassMfa || ''}
+                                    onChange={(e) => setMinsToBypassMfa(e.target.value ? parseInt(e.target.value) : undefined)}
+                                    placeholder="0"
+                                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Comment / Description
+                            </label>
+                            <textarea
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                placeholder="User purpose and ownership..."
+                                className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white h-20 resize-none"
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-2 py-2">
+                            <input
+                                type="checkbox"
+                                id="mustChangePassword"
+                                checked={mustChangePassword}
+                                onChange={(e) => setMustChangePassword(e.target.checked)}
+                                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+                            />
+                            <label htmlFor="mustChangePassword" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Must Change Password on first login
+                            </label>
+                        </div>
+
+                        <button
+                            onClick={handleProvision}
+                            disabled={createUser.isPending}
+                            className={`w-full py-3 ${isSCIMEnabled ? 'bg-amber-600 hover:bg-amber-700 shadow-amber-500/20' : 'bg-primary-600 hover:bg-primary-700 shadow-primary-500/20'} text-white font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50`}
+                        >
+                            {createUser.isPending ? (
+                                <Loader2 size={18} className="animate-spin" />
+                            ) : isSCIMEnabled ? (
+                                <ShieldAlert size={18} />
+                            ) : (
+                                <Plus size={18} />
+                            )}
+                            {isSCIMEnabled ? 'Provision Manual User (🚨 Emergency)' : 'Provision User'}
+                        </button>
+
+                        {isSCIMEnabled && (
+                            <button
+                                onClick={() => setShowBreakGlass(false)}
+                                className="w-full py-2 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 font-medium transition-colors"
+                            >
+                                Cancel Break-Glass and Return to Guided Provisioning
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">

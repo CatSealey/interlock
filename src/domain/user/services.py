@@ -33,6 +33,7 @@ class UserService:
         scim_repository: SCIMRepository,
         validator: UserValidator,
         audit_logger: AuditLogger,
+        settings_service: Optional[Any] = None,
     ) -> None:
         self.user_repo = user_repository
         self.auth_policy_repo = auth_policy_repository
@@ -41,6 +42,7 @@ class UserService:
         self.scim_repo = scim_repository
         self.validator = validator
         self.audit_logger = audit_logger
+        self.settings_service = settings_service
 
     # =========================================================================
     # USER MANAGEMENT
@@ -83,6 +85,15 @@ class UserService:
             native_success = self.user_repo.provision_native_user(saved)
             # ----------------------------------------------------
 
+            # Determine if this was a SCIM override
+            is_scim = self.is_scim_enabled()
+            source = "INTERLOCK_INTERNAL"
+            details = f"User created via Interlock Governance - Native Provisioning: {'Success' if native_success else 'Manual Action Required'}"
+            
+            if is_scim:
+                source = "MANUAL_OVERRIDE"
+                details = f"[BREAKGLASS] {details}"
+
             # Log SCIM activity for transparency
             self.scim_repo.log_activity(SCIMActivityDTO(
                 id=str(uuid4()),
@@ -90,8 +101,8 @@ class UserService:
                 user_name=saved.user_name,
                 status="SUCCESS" if native_success else "WARNING",
                 timestamp=datetime.now().isoformat(),
-                details=f"User created via Interlock Governance - Native Provisioning: {'Success' if native_success else 'Manual Action Required'}",
-                source="INTERLOCK_INTERNAL"
+                details=details,
+                source=source
             ))
 
             self.audit_logger.log_success(
@@ -132,6 +143,25 @@ class UserService:
                 return Result.fail(errors)
 
             saved = self.user_repo.save(user_dto)
+
+            # Determine if this was a SCIM override
+            is_scim = self.is_scim_enabled()
+            source = "INTERLOCK_INTERNAL"
+            details = "User attributes updated via Interlock Governance"
+            
+            if is_scim:
+                source = "MANUAL_OVERRIDE"
+                details = f"[BREAKGLASS] {details}"
+
+            self.scim_repo.log_activity(SCIMActivityDTO(
+                id=str(uuid4()),
+                event_type="USER_UPDATED",
+                user_name=saved.user_name,
+                status="SUCCESS",
+                timestamp=datetime.now().isoformat(),
+                details=details,
+                source=source
+            ))
 
             self.audit_logger.log_success(
                 action="update_user",
@@ -217,6 +247,25 @@ class UserService:
             )
 
             self.user_repo.save(disabled_user)
+
+            # Determine if this was a SCIM override
+            is_scim = self.is_scim_enabled()
+            source = "INTERLOCK_INTERNAL"
+            details = "User disabled/offboarded via Interlock Governance"
+            
+            if is_scim:
+                source = "MANUAL_OVERRIDE"
+                details = f"[BREAKGLASS] {details}"
+
+            self.scim_repo.log_activity(SCIMActivityDTO(
+                id=str(uuid4()),
+                event_type="USER_DEPROVISIONED",
+                user_name=user_name,
+                status="SUCCESS",
+                timestamp=datetime.now().isoformat(),
+                details=details,
+                source=source
+            ))
 
             self.audit_logger.log_success(
                 action="disable_user",
@@ -395,6 +444,58 @@ class UserService:
             return Result.ok(activity)
         except Exception as e:
             return Result.fail([f"Error retrieving SCIM activity: {str(e)}"])
+    def is_scim_enabled(self) -> bool:
+        """Check if SCIM is enabled in the environment"""
+        # 1. Check persistent settings (database-backed)
+        if self.settings_service:
+            try:
+                all_settings = self.settings_service.get_all_settings()
+                if all_settings.get('mock_scim_enabled') is True:
+                    return True
+            except:
+                pass
+
+        # 2. Testing/Mock Override for Streamlit Session State (legacy/local)
+        try:
+            import streamlit as st
+            if st.session_state.get('mock_scim_enabled', False):
+                return True
+        except:
+            pass
+            
+        return self.scim_repo.is_scim_enabled()
+
+    def offboard_user(self, user_name: str, offboarding_date: Any, reason: str) -> Result[Dict[str, Any]]:
+        """
+        Orchestrate user offboarding.
+        Disables the user account and logs the event.
+        Note: Role revocation is handled by the OffboardingService separately in hybrid mode.
+        """
+        try:
+            # 1. Disable the user account
+            result = self.disable_user(user_name)
+            if not result.success:
+                return Result.fail(result.errors or ["Failed to disable user"])
+
+            # 2. Log SCIM activity if applicable
+            is_scim = self.is_scim_enabled()
+            self.scim_repo.log_activity(SCIMActivityDTO(
+                id=str(uuid4()),
+                event_type="USER_OFFBOARDED_LOCAL",
+                user_name=user_name,
+                status="SUCCESS",
+                timestamp=datetime.now().isoformat(),
+                details=f"User offboarded via InterLock. Reason: {reason}. SCIM Mode: {is_scim}",
+                source="INTERLOCK_INTERNAL"
+            ))
+
+            return Result.ok({
+                "user_name": user_name,
+                "status": "Disabled",
+                "offboarding_date": offboarding_date.isoformat() if hasattr(offboarding_date, 'isoformat') else str(offboarding_date)
+            })
+        except Exception as e:
+            return Result.fail([f"Error in offboarding orchestration: {str(e)}"])
 
     def log_scim_activity(self, dto: SCIMActivityDTO) -> Result[SCIMActivityDTO]:
         """Log new SCIM activity"""

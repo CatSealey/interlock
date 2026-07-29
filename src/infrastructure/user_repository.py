@@ -341,3 +341,34 @@ class SCIMRepositoryImpl(GenericSnowflakeRepository[SCIMActivityDTO]):
     def log_activity(self, entity: SCIMActivityDTO) -> SCIMActivityDTO:
         """Log new SCIM activity"""
         return self.save(entity)
+
+    def is_scim_enabled(self) -> bool:
+        """Check if SCIM is enabled in the environment"""
+        try:
+            # Check for SCIM security integrations
+            sql = "SHOW INTEGRATIONS"
+            cursor, error = self.client.execute(sql)
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    type_val = row.get('type') or row.get('TYPE')
+                    category_val = row.get('category') or row.get('CATEGORY')
+                    if type_val == 'SCIM' or category_val == 'SECURITY':
+                        # More specific check if needed: if "SCIM" is in the name or type
+                        if 'SCIM' in str(type_val).upper():
+                            return True
+            
+            # Fallback: check if any users are owned by a SCIM provisioner
+            sql_users = "SHOW USERS"
+            cursor, error = self.client.execute(sql_users)
+            if cursor:
+                rows = cursor.fetchall()
+                for row in rows:
+                    owner = row.get('owner') or row.get('OWNER')
+                    if owner in ['AAD_PROVISIONER', 'OKTA_PROVISIONER', 'GENERIC_SCIM_PROVISIONER']:
+                        return True
+            
+            return False
+        except Exception as e:
+            logger.warning(f"Error checking SCIM status: {str(e)}")
+            return False

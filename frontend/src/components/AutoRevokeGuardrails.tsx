@@ -42,9 +42,9 @@ export default function AutoRevokeGuardrails() {
     updateConfig.mutate(data)
   }
 
-  const onSubmitRule = (data: Omit<GuardrailRule, 'id' | 'created_at'>) => {
+  const onSubmitRule = (data: any) => {
     if (editingRule) {
-      createRule.mutate({ ...data })
+      createRule.mutate({ ...data, id: editingRule.id })
     } else {
       createRule.mutate(data)
     }
@@ -87,11 +87,10 @@ export default function AutoRevokeGuardrails() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-4 py-3 font-medium border-b-2 transition-colors ${
-              activeTab === tab
+            className={`px-4 py-3 font-medium border-b-2 transition-colors ${activeTab === tab
                 ? 'border-primary-600 text-primary-600'
                 : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
-            }`}
+              }`}
           >
             {tab === 'config' && 'Auto-Revoke Configuration'}
             {tab === 'rules' && 'Guardrail Rules'}
@@ -303,13 +302,12 @@ export default function AutoRevokeGuardrails() {
                       </td>
                       <td className="px-6 py-4 text-sm">
                         <span
-                          className={`px-2 py-1 rounded ${
-                            rule.action === 'BLOCK'
+                          className={`px-2 py-1 rounded ${rule.action === 'BLOCK'
                               ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300'
                               : rule.action === 'WARN'
                                 ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300'
                                 : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
-                          }`}
+                            }`}
                         >
                           {rule.action}
                         </span>
@@ -494,11 +492,10 @@ export default function AutoRevokeGuardrails() {
                   {expiredGrants.data?.map((grant, idx) => (
                     <tr
                       key={idx}
-                      className={`hover:bg-slate-50 dark:hover:bg-slate-800 ${
-                        grant.days_until_expiration < 7
+                      className={`hover:bg-slate-50 dark:hover:bg-slate-800 ${grant.days_until_expiration < 7
                           ? 'bg-red-50 dark:bg-red-900/10'
                           : ''
-                      }`}
+                        }`}
                     >
                       <td className="px-6 py-4 font-medium">
                         {grant.user_name}
@@ -509,13 +506,12 @@ export default function AutoRevokeGuardrails() {
                       </td>
                       <td className="px-6 py-4">
                         <span
-                          className={`px-2 py-1 rounded text-sm font-medium ${
-                            grant.days_until_expiration < 0
+                          className={`px-2 py-1 rounded text-sm font-medium ${grant.days_until_expiration < 0
                               ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300'
                               : grant.days_until_expiration < 7
                                 ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300'
                                 : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
-                          }`}
+                            }`}
                         >
                           {grant.days_until_expiration < 0
                             ? 'EXPIRED'

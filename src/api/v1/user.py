@@ -98,6 +98,14 @@ class SCIMActivityResponse(BaseModel):
     details: Optional[str] = None
     source: str
 
+class SCIMStatusResponse(BaseModel):
+    is_enabled: bool
+
+class SCIMSummaryResponse(BaseModel):
+    status: SCIMStatusResponse
+    health: Optional[SCIMHealthResponse] = None
+    recent_activity: List[SCIMActivityResponse] = []
+
 # ============================================================================
 # ENDPOINTS
 # ============================================================================
@@ -350,6 +358,17 @@ async def get_scim_activity(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+@router.get("/scim/status", response_model=SCIMStatusResponse)
+async def get_scim_status(
+    user_service: UserService = Depends(get_user_service),
+) -> SCIMStatusResponse:
+    """Check if SCIM is enabled in the environment."""
+    try:
+        is_enabled = user_service.is_scim_enabled()
+        return SCIMStatusResponse(is_enabled=is_enabled)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
 @router.get("/scim/health", response_model=SCIMHealthResponse)
 async def get_scim_health(
     user_service: UserService = Depends(get_user_service),
@@ -368,5 +387,53 @@ async def get_scim_health(
             )
         else:
             raise HTTPException(status_code=500, detail=f"Failed to get SCIM health: {result.errors}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/scim/summary", response_model=SCIMSummaryResponse)
+async def get_scim_summary(
+    user_service: UserService = Depends(get_user_service),
+) -> SCIMSummaryResponse:
+    """Get a consolidated summary of SCIM status, health, and activity."""
+    try:
+        is_enabled = user_service.is_scim_enabled()
+        status = SCIMStatusResponse(is_enabled=is_enabled)
+        
+        health = None
+        activity = []
+        
+        if is_enabled:
+            # Only fetch health and activity if SCIM is actually enabled
+            health_result = user_service.get_scim_health()
+            if health_result.success and health_result.value:
+                h = health_result.value
+                health = SCIMHealthResponse(
+                    status=h["status"],
+                    last_sync=h["last_sync"],
+                    users_syncing=h["users_syncing"],
+                    group_mappings=h["group_mappings"],
+                    errors=h["errors"],
+                )
+            
+            activity_result = user_service.get_scim_activity(limit=5)
+            if activity_result.success and activity_result.value:
+                activity = [
+                    SCIMActivityResponse(
+                        id=a.id,
+                        event_type=a.event_type,
+                        user_name=a.user_name,
+                        status=a.status,
+                        timestamp=a.timestamp,
+                        details=a.details,
+                        source=a.source,
+                    )
+                    for a in activity_result.value
+                ]
+                
+        return SCIMSummaryResponse(
+            status=status,
+            health=health,
+            recent_activity=activity
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

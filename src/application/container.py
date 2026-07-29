@@ -407,6 +407,7 @@ class ApplicationContainer:
                 scim_repository=self.get('scim_repository'),
                 validator=self.get('user_validator'),
                 audit_logger=self.get('audit_logger'),
+                settings_service=self.get('settings_service'),
             )
 
         def create_integration_service() -> IntegrationService:

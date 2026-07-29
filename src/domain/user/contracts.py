@@ -154,6 +154,10 @@ class SCIMRepository(Protocol):
         """Log new SCIM activity"""
         ...
 
+    def is_scim_enabled(self) -> bool:
+        """Check if SCIM is enabled in the environment"""
+        ...
+
 
 class PartnerAccessRepository(Protocol):
     """Repository for partner access™"""

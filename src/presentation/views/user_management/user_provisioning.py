@@ -21,8 +21,15 @@ class UserProvisioningTab(StreamlitComponent):
 
     def render(self) -> None:
         """Render the User Provisioning tab"""
+        user_service = self.container.get('user_service')
+        is_scim_enabled = user_service.is_scim_enabled() if user_service else False
+
         st.markdown("#### User Provisioning & SCIM Monitoring")
         
+        if is_scim_enabled:
+            st.info("ℹ️ **SCIM is enabled for this environment.** Native Identity Provisioning (e.g. Azure AD) is the authoritative source for user lifecycle management.")
+            st.caption("Standard users and groups should be managed in your Identity Provider. InterLock provides 'Break-Glass' local provisioning for emergency use.")
+
         tabs = st.tabs(["Manual Provisioning", "SCIM Activity Monitor"])
         
         with tabs[0]:
@@ -81,23 +88,48 @@ class UserProvisioningTab(StreamlitComponent):
 
     def _render_standard_user(self, col1: Any, col2: Any) -> None:
         """Render standard user provisioning form"""
+        user_service = self.container.get('user_service')
+        is_scim_enabled = user_service.is_scim_enabled() if user_service else False
+
         with col1:
             st.markdown("#### Standard User (SSO)")
-            email = st.text_input(
-                "Email Address",
-                placeholder="john.doe@company.com",
-                key="standard_email_input",
-            )
-            first_name = st.text_input("First Name", placeholder="John", key="standard_first_name_input")
-            last_name = st.text_input("Last Name", placeholder="Doe", key="standard_last_name_input")
-            department = st.text_input("Department", placeholder="Analytics", key="standard_dept_input")
-            manager_email = st.text_input(
-                "Manager Email", placeholder="jane.smith@company.com", key="standard_manager_input"
-            )
-            start_date = st.date_input("Start Date", value=datetime.now(), key="standard_start_date_input")
+            
+            if is_scim_enabled:
+                st.warning("⚠️ **Managed by SCIM.** Direct provisioning in Snowflake may cause configuration drift.")
+                action_mode = st.radio(
+                    "Provisioning Mode",
+                    ["Identity Provider (Recommended)", "Break-Glass (Manual)"],
+                    key="standard_provisioning_mode"
+                )
+            else:
+                action_mode = "Break-Glass (Manual)"
 
-            if st.button("✅ Provision Standard User", key="provision_standard_btn"):
-                self._provision_standard_user(email, first_name, last_name, department, manager_email, datetime.combine(start_date, datetime.min.time()))
+            if is_scim_enabled and action_mode == "Identity Provider (Recommended)":
+                st.markdown("""
+                **Instructions:**
+                1. Log into your Identity Provider (Azure AD / Okta).
+                2. Add the user to the appropriate Security Group.
+                3. The user will be automatically provisioned in Snowflake within 40 minutes.
+                """)
+                if st.button("🔗 Open Identity Provider Portal", key="open_idp_btn"):
+                    st.info("Directing to IdP Portal... (Placeholder API Call)")
+            else:
+                email = st.text_input(
+                    "Email Address",
+                    placeholder="john.doe@company.com",
+                    key="standard_email_input",
+                )
+                first_name = st.text_input("First Name", placeholder="John", key="standard_first_name_input")
+                last_name = st.text_input("Last Name", placeholder="Doe", key="standard_last_name_input")
+                department = st.text_input("Department", placeholder="Analytics", key="standard_dept_input")
+                manager_email = st.text_input(
+                    "Manager Email", placeholder="jane.smith@company.com", key="standard_manager_input"
+                )
+                start_date = st.date_input("Start Date", value=datetime.now(), key="standard_start_date_input")
+
+                btn_label = "🚨 Provision Manual User" if is_scim_enabled else "✅ Provision Standard User"
+                if st.button(btn_label, key="provision_standard_btn"):
+                    self._provision_standard_user(email, first_name, last_name, department, manager_email, datetime.combine(start_date, datetime.min.time()))
 
         with col2:
             st.markdown("#### Preview")
@@ -121,14 +153,34 @@ class UserProvisioningTab(StreamlitComponent):
                 st.error("❌ Email, first name, last name, and department are required")
                 return
 
+            user_service = self.container.get('user_service')
+            is_scim_enabled = user_service.is_scim_enabled() if user_service else False
+
+            if is_scim_enabled:
+                st.warning("🚨 **BREAK-GLASS ACTION:** Manually provisioning a user while SCIM is enabled.")
+                # Placeholder for IdP API Call
+                # self._trigger_idp_provisioning(email, department)
+
             _ = str(uuid4())
             # In production, this would use the actual database connection
-            st.success(f"✅ User {email} provisioned as Standard User")
-            logger.info(f"Provisioned standard user: {email}")
+            st.success(f"✅ User {email} provisioned in Snowflake")
+            if is_scim_enabled:
+                st.info("💡 Note: Ensure this user is also added to the Identity Provider to prevent sync issues.")
+            logger.info(f"Provisioned standard user: {email} (SCIM Enabled: {is_scim_enabled})")
 
         except Exception as e:
             st.error(f"❌ Error provisioning user: {str(e)}")
             logger.exception("Standard user provisioning error")
+
+    def _trigger_idp_provisioning(self, email: str, group: str) -> bool:
+        """
+        PLACEHOLDER: Trigger provisioning via Identity Provider API (e.g. Microsoft Graph API)
+        
+        Example implementation would call:
+        POST https://graph.microsoft.com/v1.0/groups/{groupId}/members/$ref
+        """
+        logger.info(f"Triggering IdP provisioning for {email} in group {group}")
+        return True
 
     def _render_service_principal(self, col1: Any, col2: Any) -> None:
         """Render service principal provisioning form"""

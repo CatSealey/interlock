@@ -77,6 +77,29 @@ export function useSCIMActivity() {
     })
 }
 
+export function useSCIMStatus() {
+    return useQuery({
+        queryKey: ['scim-status'],
+        queryFn: async () => {
+            const { data } = await userAPI.getSCIMStatus()
+            return data
+        },
+        staleTime: 300000, // Check once every 5 minutes - rarely changes
+    })
+}
+
+export function useSCIMSummary() {
+    return useQuery({
+        queryKey: ['scim-summary'],
+        queryFn: async () => {
+            const { data } = await userAPI.getSCIMSummary()
+            return data
+        },
+        refetchInterval: 60000, // Unified check every minute
+        staleTime: 30000,       // Data stays fresh for 30s
+    })
+}
+
 export function useCreateUser() {
     const queryClient = useQueryClient()
     return useMutation({
