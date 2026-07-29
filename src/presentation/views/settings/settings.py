@@ -150,6 +150,21 @@ class SettingsComponent(StreamlitComponent):
                 with col_lbl:
                     st.markdown(f"**{page_label}**")
 
+        # Developer Settings Section
+        st.divider()
+        with st.expander("🛠️ Developer & Mocking Settings", expanded=False):
+            st.caption("Testing utilities for feature development")
+            
+            mock_scim = st.toggle(
+                "Simulate SCIM Environment", 
+                value=st.session_state.get('mock_scim_enabled', False),
+                help="When enabled, the app behaves as if a SCIM Security Integration is present in Snowflake."
+            )
+            
+            if mock_scim != st.session_state.get('mock_scim_enabled', False):
+                st.session_state['mock_scim_enabled'] = mock_scim
+                st.rerun()
+
     # ------------------------------------------------------------------
     # Helper & Callback Methods
     # ------------------------------------------------------------------

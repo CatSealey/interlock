@@ -43,7 +43,7 @@ def get_setup_service() -> Any:
         return None
 
 
-@st.cache_data
+@st.cache_data(ttl=60)
 def get_status() -> Dict[str, Any]:
     """Get current setup status (cached)."""
     try:

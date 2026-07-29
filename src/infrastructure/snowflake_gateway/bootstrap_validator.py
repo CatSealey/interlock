@@ -54,6 +54,7 @@ class BootstrapValidator:
         "GOVERNANCE_TEMPLATES": ["RECORD_ID", "RECORD_DATA"],
         "COMPLIANCE_DOCUMENTS": ["RECORD_ID", "RECORD_DATA"],
         "AUDIT_TRAIL": ["RECORD_ID", "RECORD_DATA"],
+        "SCIM_ACTIVITY": ["RECORD_ID", "RECORD_DATA"],
     }
 
     def __init__(self, connection):

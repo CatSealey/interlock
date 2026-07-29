@@ -180,6 +180,9 @@ class SettingsRepository:
                             if page_id not in settings:
                                 settings[page_id] = {"visible": True, "tabs": {}}
                             settings[page_id]["tabs"][tab_name] = bool(is_active)
+                        elif feature_type == "GENERAL" and page_id:
+                            # For general settings, we store the value directly at the key
+                            settings[page_id] = bool(is_active)
                     except Exception as row_err:
                         logger.warning(f"Error processing settings row: {row_err}")
 
@@ -206,12 +209,32 @@ class SettingsRepository:
         try:
             select_subqueries = []
 
-            for page_id, config in settings_payload.items():
-                if page_id == "13_Settings":
+            for setting_key, config in settings_payload.items():
+                if setting_key == "13_Settings":
                     continue
 
                 try:
-                    safe_page_id = str(page_id).replace("'", "''")
+                    # Handle general boolean/scalar settings (non-dict)
+                    if not isinstance(config, dict):
+                        safe_key = str(setting_key).replace("'", "''")
+                        setting_id = f"SETTING_{safe_key}"
+                        
+                        record = {
+                            "setting_id": setting_id,
+                            "feature_type": "GENERAL",
+                            "page_id": setting_key,
+                            "tab_name": None,
+                            "is_active": config
+                        }
+                        
+                        record_json = json.dumps(record).replace("'", "''")
+                        select_subqueries.append(
+                            f"SELECT '{setting_id}' AS RECORD_ID, "
+                            f"PARSE_JSON('{record_json}') AS RECORD_DATA"
+                        )
+                        continue
+
+                    safe_page_id = str(setting_key).replace("'", "''")
                     page_setting_id = f"PAGE_{safe_page_id}"
                     page_is_active = config.get("visible", True)
 
@@ -219,7 +242,7 @@ class SettingsRepository:
                     page_record = {
                         "setting_id": page_setting_id,
                         "feature_type": "PAGE",
-                        "page_id": page_id,
+                        "page_id": setting_key,
                         "tab_name": None,
                         "is_active": page_is_active
                     }
@@ -242,7 +265,7 @@ class SettingsRepository:
                         tab_record = {
                             "setting_id": tab_setting_id,
                             "feature_type": "TAB",
-                            "page_id": page_id,
+                            "page_id": setting_key,
                             "tab_name": tab_name,
                             "is_active": tab_is_active
                         }
@@ -253,7 +276,7 @@ class SettingsRepository:
                             f"PARSE_JSON('{tab_json}') AS RECORD_DATA"
                         )
                 except Exception as e:
-                    logger.warning(f"Error processing page {page_id} in batch save: {e}")
+                    logger.warning(f"Error processing page {setting_key} in batch save: {e}")
                     continue
 
             if not select_subqueries:

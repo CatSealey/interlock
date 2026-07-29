@@ -36,6 +36,8 @@ import {
   Clock,
   HardDrive,
   List,
+  Info,
+  ShieldAlert,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 
@@ -227,6 +229,50 @@ const Settings: React.FC = () => {
             )}
             <span>Save Changes</span>
           </button>
+        </div>
+      </div>
+
+      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden mb-8">
+        <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <ShieldAlert size={20} className="text-amber-500" />
+              Environment Simulation
+            </h2>
+            <p className="text-sm text-slate-500 mt-1">
+              Test application behavior in different environment configurations.
+            </p>
+          </div>
+        </div>
+        <div className="p-6">
+          <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="flex items-start gap-3">
+              <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg text-blue-600">
+                <Info size={20} />
+              </div>
+              <div className="max-w-xl">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Simulate SCIM Environment
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  Enabling this will force the application to behave as if a SCIM / Identity Sync integration (e.g., Azure AD) is active in Snowflake. This allows testing of UI banners and "Emergency Lock" workflows without a live SCIM setup.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                const isEnabled = localSettings['mock_scim_enabled'] === true;
+                setLocalSettings(prev => ({
+                  ...prev,
+                  ['mock_scim_enabled']: !isEnabled
+                }));
+                toast.success(`SCIM Simulation ${!isEnabled ? 'Enabled' : 'Disabled'}. Save changes to apply.`);
+              }}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${localSettings['mock_scim_enabled'] === true ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-700'}`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${localSettings['mock_scim_enabled'] === true ? 'translate-x-6' : 'translate-x-1'}`} />
+            </button>
+          </div>
         </div>
       </div>
 

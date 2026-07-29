@@ -67,11 +67,14 @@ class ServiceContainer:
     """Dependency injection container for API services"""
 
     def __init__(self):
+        # 1. First, set up basic infrastructure and settings (needed by other services)
         self.snowflake_client = SnowflakeClient()
         self.audit_logger = APIAuditLogger()
         self.setup_service = SetupService(self.snowflake_client)
+        self.settings_repository = SettingsRepository(self.snowflake_client)
+        self.settings_service = SettingsService(repository=self.settings_repository)
 
-        # Repositories
+        # 2. Then, set up other repositories
         self.role_repository = RoleRepositoryImpl(self.snowflake_client)
         self.binding_repository = RoleBindingRepositoryImpl(self.snowflake_client)
         self.governance_repository = GovernanceRepositoryImpl(self.snowflake_client)
@@ -99,7 +102,6 @@ class ServiceContainer:
         self.template_repository = TemplateRepositoryImpl(self.snowflake_client)
         self.compliance_document_repository = ComplianceDocumentRepositoryImpl(self.snowflake_client)
         self.template_audit_repository = TemplateAuditRepositoryImpl(self.snowflake_client)
-        self.settings_repository = SettingsRepository(self.snowflake_client)
 
         # Validators
         self.role_validator = RBACValidator(self.role_repository)
@@ -186,6 +188,7 @@ class ServiceContainer:
             scim_repository=self.scim_repository,
             validator=self.user_validator,
             audit_logger=self.audit_logger,
+            settings_service=self.settings_service,
         )
         
         self.integration_service = IntegrationService(
@@ -236,10 +239,6 @@ class ServiceContainer:
             audit_repo=self.template_audit_repository,
             validator=self.template_validator,
             audit_logger=self.audit_logger,
-        )
-
-        self.settings_service = SettingsService(
-            repository=self.settings_repository,
         )
 
 

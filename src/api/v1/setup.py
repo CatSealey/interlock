@@ -1,6 +1,6 @@
 """Setup API endpoints for database and schema initialization"""
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
@@ -25,6 +25,7 @@ class SetupStageStatus(BaseModel):
     tables_expected: Optional[int] = None
     account_metadata: Optional[bool] = None
     governance_admin: Optional[bool] = None
+    invalid_tables: Optional[List[str]] = None
 
 
 class SetupStatusResponse(BaseModel):

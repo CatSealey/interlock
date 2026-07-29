@@ -5,13 +5,42 @@ from snowflake.connector import DictCursor
 from snowflake.connector.cursor import SnowflakeCursor
 from typing import Optional, Tuple, Dict, Any, List
 import os
+import time
+from cachetools import TTLCache
 
 try:
     import streamlit as st
+    from streamlit.runtime import exists as st_runtime_exists
     HAS_STREAMLIT = True
 except ImportError:
     st = None # type: ignore
+    st_runtime_exists = lambda: False
     HAS_STREAMLIT = False
+
+# Fallback cache for when Streamlit runtime is not available (e.g. FastAPI workers)
+# 1024 items, 5 minute TTL
+_BACKEND_CACHE = TTLCache(maxsize=1024, ttl=300)
+
+class CachedCursor:
+    """Mock cursor that behaves like a Snowflake cursor but uses cached data."""
+    def __init__(self, rows: List[Dict[str, Any]]):
+        self._rows = rows
+        self._idx = 0
+        self.rowcount = len(rows)
+
+    def fetchall(self) -> List[Dict[str, Any]]:
+        return self._rows
+
+    def fetchone(self) -> Optional[Dict[str, Any]]:
+        if self._idx < len(self._rows):
+            row = self._rows[self._idx]
+            self._idx += 1
+            return row
+        return None
+
+    def __iter__(self):
+        return iter(self._rows)
+
 
 class SnowflakeClient:
     """Manages Snowflake connections and execution."""
@@ -99,8 +128,15 @@ class SnowflakeClient:
             self._error = str(e)
             return False
 
-    def execute(self, sql: str, params: Optional[Any] = None) -> Tuple[Optional[Any], Optional[str]]:
-        """Execute a SQL query and return (cursor, error_message)."""
+    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+        """
+        Execute a SQL query and return (cursor, error_message).
+        
+        Args:
+            sql: SQL statement to execute
+            params: Optional parameters for the query
+            use_cache: If True, metadata (SHOW/DESCRIBE) queries will be cached to reduce costs.
+        """
         if not self._conn and not self.connect():
             return None, self._error
 
@@ -108,6 +144,48 @@ class SnowflakeClient:
             return None, self._error or "Connection is not initialized."
 
         try:
+            # OPTIMIZATION: Invalidate cache on mutations (writes)
+            upper_sql = sql.upper()
+            is_mutation = any(keyword in upper_sql for keyword in ["INSERT ", "UPDATE ", "DELETE ", "MERGE ", "CREATE ", "DROP ", "GRANT ", "REVOKE "])
+            if is_mutation:
+                if HAS_STREAMLIT and st is not None and st_runtime_exists():
+                    try:
+                        st.cache_data.clear()
+                    except Exception:
+                        pass
+                _BACKEND_CACHE.clear()
+
+            # OPTIMIZATION: Use cached execution for metadata and explicitly requested read-only queries.
+            # This significantly reduces Snowflake costs by preventing redundant queries on every Streamlit rerun.
+            
+            # 1. Automatic caching for SHOW, DESCRIBE, CURRENT_ functions
+            is_metadata_query = any(keyword in upper_sql for keyword in ["SHOW ", "DESCRIBE ", "CURRENT_", "LIST "])
+            
+            # 2. Heuristic for control table SELECTs or ACCOUNT_USAGE queries that are costly
+            is_costly_select = "ACCOUNT_USAGE" in upper_sql or "INFORMATION_SCHEMA" in upper_sql
+            
+            # 3. Explicitly requested cache for SELECT queries
+            is_select = sql.strip().upper().startswith("SELECT")
+            
+            if use_cache and (is_metadata_query or is_costly_select or is_select) and not params:
+                # Try backend cache first (safe for both Streamlit and FastAPI)
+                cache_key = f"{self.params.get('account')}:{self.params.get('user')}:{sql}"
+                if cache_key in _BACKEND_CACHE:
+                    cached_data = _BACKEND_CACHE[cache_key]
+                    if isinstance(cached_data, list):
+                        # Use casting or verify content for the type checker
+                        return CachedCursor(cached_data), None # type: ignore
+
+                # Fallback to Streamlit cache if available, otherwise hit database
+                results, err = self._fetch_cached(sql)
+                if err:
+                    return None, err
+                
+                # Store in backend cache for next time
+                _BACKEND_CACHE[cache_key] = results or []
+                return CachedCursor(results or []), None
+
+            # Standard non-cached execution
             # We use DictCursor by default as repositories expect dict-like rows
             cursor = self._conn.cursor(DictCursor)
             if params:
@@ -115,6 +193,61 @@ class SnowflakeClient:
             else:
                 cursor.execute(sql)
             return cursor, None
+        except Exception as e:
+            return None, str(e)
+
+    def _fetch_cached(_self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+        """
+        Internal cached fetch for metadata queries.
+        Returns the data directly instead of a cursor, as cursors cannot be cached.
+        """
+        # If Streamlit is not available or runtime doesn't exist, we can't use st.cache_data
+        if not HAS_STREAMLIT or not st_runtime_exists():
+            return _self._fetch_direct(sql)
+            
+        try:
+            # Wrap the Streamlit cache call
+            return _self._st_cached_fetch(sql)
+        except Exception:
+            # Fallback to direct fetch
+            return _self._fetch_direct(sql)
+
+    def _st_cached_fetch(self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+        """Streamlit-wrapped cache call"""
+        # Final safety check for the type checker and runtime
+        if st is None or not st_runtime_exists():
+            return self._fetch_direct(sql)
+
+        # We know st is not None here
+        cache_decorator = getattr(st, "cache_data", None)
+        if not cache_decorator:
+            return self._fetch_direct(sql)
+
+        @cache_decorator(ttl=300, show_spinner=False)
+        def _inner_cached(sql_query: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+            return self._fetch_direct(sql_query)
+        
+        return _inner_cached(sql)
+
+    def _fetch_direct(self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+        """Direct database fetch without Streamlit caching"""
+        if not self._conn and not self.connect():
+            return None, self._error
+
+        if self._conn is None:
+            return None, self._error or "Connection is not initialized."
+
+        try:
+            cursor = self._conn.cursor(DictCursor)
+            cursor.execute(sql)
+            results = cursor.fetchall()
+            # Ensure results is a list of dicts for typing compatibility
+            typed_results: List[Dict[str, Any]] = []
+            if results:
+                for row in results:
+                    if isinstance(row, dict):
+                        typed_results.append(row)
+            return typed_results, None
         except Exception as e:
             return None, str(e)
 

@@ -64,7 +64,7 @@ class SetupWizardComponent(StreamlitComponent):
                     **Q: What does each stage do?**
                     - **Stage 1**: Verify Snowflake Native App context
                     - **Stage 2**: Create governance database and schema
-                    - **Stage 3**: Create 12 control tables (9 RBAC + 3 Database Role Governance)
+                    - **Stage 3**: Create required control tables (RBAC, Monitoring, and SCIM)
                     - **Stage 4**: Grant permissions for metadata access
 
                     **Q: Can I skip Any stages?**
@@ -162,9 +162,21 @@ class SetupWizardComponent(StreamlitComponent):
             # Step 3: Control Tables
             if st.session_state.setup_step >= 3:
                 st.markdown("### 3️⃣ Create Control Tables")
+                
+                # Show table count status
+                found = status['stage_3'].get('tables_found', 0)
+                expected = status['stage_3'].get('tables_expected', 0)
+                
+                if expected > 0:
+                    delta = found - expected
+                    st.metric("Tables Found", f"{found}/{expected}", delta=delta if delta != 0 else None)
+
                 if status['stage_3']['complete']:
-                    st.success(f"✅ All control tables ready!")
+                    st.success(f"✅ All {expected} control tables ready!")
                 else:
+                    if status['stage_3'].get('invalid_tables'):
+                        st.warning(f"⚠️ Missing/Invalid Tables: {', '.join(status['stage_3']['invalid_tables'])}")
+                    
                     st.markdown("Click below to create control tables:")
                     if st.button("Create Control Tables", key="wizard_create_tables", width="stretch"):
                         try:

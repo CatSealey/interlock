@@ -24,13 +24,20 @@ export default function SetupWizardModal() {
   const createControlTables = useCreateControlTables()
   const verifyPermissions = useVerifyPermissions()
 
-  // Initialize collapse state based on completion status once data is available
+  // Initialize collapse state based on completion status
   useEffect(() => {
-    if (setupStatus && !hasInitializedState) {
-      setIsCollapsed(setupStatus.overall_complete)
+    if (setupStatus) {
+      // If we just loaded and it's not complete, expand it
+      // If setup BECOMES incomplete (e.g. new requirements added), expand it if it was previously considered initialized
+      if (!setupStatus.overall_complete) {
+        setIsCollapsed(false)
+      } else if (!hasInitializedState) {
+        // Only auto-collapse on initial load if complete
+        setIsCollapsed(true)
+      }
       setHasInitializedState(true)
     }
-  }, [setupStatus, hasInitializedState])
+  }, [setupStatus?.overall_complete])
 
   if (isLoading || !setupStatus) {
     return (
@@ -196,6 +203,18 @@ export default function SetupWizardModal() {
                     <p className="text-xs text-slate-500 dark:text-slate-500 mt-2">
                       {stage.status.message}
                     </p>
+                    {stage.num === 3 && stage.status.invalid_tables && stage.status.invalid_tables.length > 0 && (
+                      <div className="mt-2 p-2 bg-red-50 dark:bg-red-900/10 rounded border border-red-100 dark:border-red-900/20">
+                        <p className="text-xs font-semibold text-red-700 dark:text-red-400">Missing/Invalid Tables:</p>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {stage.status.invalid_tables.map(table => (
+                            <span key={table} className="text-[10px] px-1.5 py-0.5 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 rounded uppercase font-mono">
+                              {table}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

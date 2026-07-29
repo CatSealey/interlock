@@ -1,6 +1,6 @@
 """FastAPI application factory and configuration"""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
@@ -36,6 +36,18 @@ def create_app() -> FastAPI:
         version="1.0.0",
         lifespan=lifespan,
     )
+
+    # ========================================================================
+    # PERFORMANCE MIDDLEWARE
+    # ========================================================================
+    @app.middleware("http")
+    async def add_cache_headers(request: Request, call_next):
+        response = await call_next(request)
+        # Add basic cache-control for GET requests to reduce client-side refetching
+        if request.method == "GET" and response.status_code == 200:
+            if not response.headers.get("Cache-Control"):
+                response.headers["Cache-Control"] = "public, max-age=60"
+        return response
 
     # ========================================================================
     # CORS CONFIGURATION

@@ -8,6 +8,7 @@ export interface SetupStageStatus {
     tables_expected?: number
     account_metadata?: boolean
     governance_admin?: boolean
+    invalid_tables?: string[]
 }
 
 export interface SetupStatusResponse {
