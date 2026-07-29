@@ -16,37 +16,39 @@ import {
   History
 } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
-
-interface SoDConstraint {
-  constraint_name: string;
-  constraint_type: string;
-  role_or_function_a: string;
-  role_or_function_b: string;
-  description?: string;
-  severity: string;
-  is_enabled: boolean;
-  enforced_on?: string;
-}
-
-interface SoDViolation {
-  violation_id: string;
-  constraint_name: string;
-  user_or_role: string;
-  violation_type: string;
-  role_a: string;
-  role_b: string;
-  severity: string;
-  is_resolved: boolean;
-  resolution_notes?: string;
-}
+import { SoDConstraint } from '../lib/api';
+import {
+  useSoDConstraints,
+  useSoDViolations,
+  useCreateSoDConstraint,
+  useDeleteSoDConstraint,
+  useResolveSoDViolation
+} from '../hooks/useSoD';
 
 const SoD: React.FC = () => {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<'matrix' | 'scanner' | 'exceptions' | 'audit'>('matrix');
-  const [constraints, setConstraints] = useState<SoDConstraint[]>([]);
-  const [violations, setViolations] = useState<SoDViolation[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+
+  const {
+    data: constraints = [],
+    isLoading: constraintsLoading,
+    error: constraintsError,
+    refetch: refetchConstraints
+  } = useSoDConstraints();
+
+  const {
+    data: violations = [],
+    isLoading: violationsLoading,
+    error: violationsError,
+    refetch: refetchViolations
+  } = useSoDViolations();
+
+  const createConstraintMutation = useCreateSoDConstraint();
+  const deleteConstraintMutation = useDeleteSoDConstraint();
+  const resolveViolationMutation = useResolveSoDViolation();
+
+  const loading = constraintsLoading || violationsLoading;
+  const error = (constraintsError || violationsError) ? "Failed to synchronize conflict matrix" : null;
 
   // Form states
   const [newConstraint, setNewConstraint] = useState<Partial<SoDConstraint>>({
@@ -54,31 +56,9 @@ const SoD: React.FC = () => {
     severity: 'HIGH'
   });
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [constraintsRes, violationsRes] = await Promise.all([
-        fetch('/api/v1/sod/constraints'),
-        fetch('/api/v1/sod/violations')
-      ]);
-
-      if (!constraintsRes.ok || !violationsRes.ok) throw new Error('Failed to fetch SoD data');
-
-      const constraintsData = await constraintsRes.json();
-      const violationsData = await violationsRes.json();
-
-      setConstraints(constraintsData);
-      setViolations(violationsData);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const fetchData = () => {
+    refetchConstraints();
+    refetchViolations();
   };
 
   const tabs = useMemo(() => {
@@ -108,49 +88,31 @@ const SoD: React.FC = () => {
 
   const handleCreateConstraint = async () => {
     if (!newConstraint.constraint_name || !newConstraint.role_or_function_a || !newConstraint.role_or_function_b) {
-      setError("Please fill in all required fields");
+      alert("Please fill in all required fields");
       return;
     }
 
     try {
-      const response = await fetch('/api/v1/sod/constraints', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newConstraint)
-      });
-
-      if (!response.ok) throw new Error('Failed to create constraint');
-
+      await createConstraintMutation.mutateAsync(newConstraint);
       setNewConstraint({ constraint_type: 'ROLE_CONFLICT', severity: 'HIGH' });
-      await fetchData();
     } catch (err: any) {
-      setError(err.message);
+      console.error(err);
     }
   };
 
   const handleDeleteConstraint = async (name: string) => {
     try {
-      const response = await fetch(`/api/v1/sod/constraints/${name}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) throw new Error('Failed to delete constraint');
-      await fetchData();
+      await deleteConstraintMutation.mutateAsync(name);
     } catch (err: any) {
-      setError(err.message);
+      console.error(err);
     }
   };
 
   const handleResolveViolation = async (violationId: string, notes: string) => {
     try {
-      const response = await fetch('/api/v1/sod/violations/resolve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ violation_id: violationId, notes })
-      });
-      if (!response.ok) throw new Error('Failed to resolve violation');
-      await fetchData();
+      await resolveViolationMutation.mutateAsync({ violation_id: violationId, resolution_notes: notes });
     } catch (err: any) {
-      setError(err.message);
+      console.error(err);
     }
   };
 

@@ -12,63 +12,34 @@ import {
   Plus,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
-
-interface RLSPolicy {
-  policy_name: string;
-  table_name: string;
-  policy_type: string;
-  expression: string;
-  database_name?: string;
-  schema_name?: string;
-  columns_affected?: string[];
-  description?: string;
-  is_enabled: boolean;
-}
-
-interface CoverageStats {
-  total_tables: number;
-  protected_tables: number;
-  coverage_percentage: number;
-  masking_rules_count: number;
-  unprotected_tables: string[];
-}
+import { useRLSPolicies, useRLSStats } from "../hooks/useRLS";
 
 const RLS: React.FC = () => {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<
     "rls" | "cls" | "tag" | "preview" | "coverage"
   >("rls");
-  const [policies, setPolicies] = useState<RLSPolicy[]>([]);
-  const [stats, setStats] = useState<CoverageStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const {
+    data: policies = [],
+    isLoading: policiesLoading,
+    error: policiesError,
+    refetch: refetchPolicies
+  } = useRLSPolicies();
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const [policiesRes, statsRes] = await Promise.all([
-        fetch("/api/v1/rls/policies"),
-        fetch("/api/v1/rls/stats"),
-      ]);
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    error: statsError,
+    refetch: refetchStats
+  } = useRLSStats();
 
-      if (!policiesRes.ok || !statsRes.ok)
-        throw new Error("Failed to fetch data");
+  const loading = policiesLoading || statsLoading;
+  const error = (policiesError || statsError) ? "Failed to fetch security data" : null;
 
-      const policiesData = await policiesRes.json();
-      const statsData = await statsRes.json();
-
-      setPolicies(policiesData);
-      setStats(statsData);
-      setError(null);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+  const fetchData = () => {
+    refetchPolicies();
+    refetchStats();
   };
 
   const tabs = useMemo(() => {
@@ -150,11 +121,10 @@ const RLS: React.FC = () => {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? "border-primary-600 text-primary-600"
-                : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
-            }`}
+            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
+              ? "border-primary-600 text-primary-600"
+              : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
+              }`}
           >
             {tab.icon}
             {tab.label}
@@ -360,13 +330,13 @@ const RLS: React.FC = () => {
                       ))}
                       {(!stats?.unprotected_tables ||
                         stats.unprotected_tables.length === 0) && (
-                        <div className="flex items-center gap-3 p-4 bg-green-50/50 dark:bg-green-900/10 border border-green-100 dark:border-green-900/20 rounded-lg">
-                          <CheckCircle size={16} className="text-green-500" />
-                          <span className="text-sm font-medium text-green-700 dark:text-green-400">
-                            All sensitive tables are covered by policies.
-                          </span>
-                        </div>
-                      )}
+                          <div className="flex items-center gap-3 p-4 bg-green-50/50 dark:bg-green-900/10 border border-green-100 dark:border-green-900/20 rounded-lg">
+                            <CheckCircle size={16} className="text-green-500" />
+                            <span className="text-sm font-medium text-green-700 dark:text-green-400">
+                              All sensitive tables are covered by policies.
+                            </span>
+                          </div>
+                        )}
                     </div>
                   </div>
                   <div className="space-y-4">

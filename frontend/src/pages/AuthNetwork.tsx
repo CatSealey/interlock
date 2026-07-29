@@ -1,62 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Network, Shield, CheckCircle, Clock, Plus, Trash2, ShieldCheck, Globe, Lock } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
-
-interface NetworkPolicy {
-    policy_id: string;
-    policy_name: string;
-    policy_type: string;
-    description?: string;
-    is_enabled: boolean;
-    ip_whitelist_entries: string[];
-    vpc_rules: string[];
-}
-
-interface AuthPolicy {
-    policy_id: string;
-    policy_name: string;
-    description?: string;
-    requires_mfa: boolean;
-    requires_sso: boolean;
-    ip_restricted: boolean;
-    allowed_auth_methods: string[];
-    is_enabled: boolean;
-}
+import { useNetworkPolicies, useAuthPolicies } from '../hooks/useAuthNetwork';
 
 const AuthNetwork: React.FC = () => {
     const { data: settings } = useSettings();
     const [activeTab, setActiveTab] = useState<'network' | 'auth' | 'compliance' | 'audit' | 'auth-policies' | 'user-network-policies'>('network');
-    const [networkPolicies, setNetworkPolicies] = useState<NetworkPolicy[]>([]);
-    const [authPolicies, setAuthPolicies] = useState<AuthPolicy[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        fetchData();
-    }, []);
+    const {
+        data: networkPolicies = [],
+        isLoading: netLoading,
+        error: netError
+    } = useNetworkPolicies();
 
-    const fetchData = async () => {
-        setLoading(true);
-        try {
-            const [netRes, authRes] = await Promise.all([
-                fetch('http://localhost:8000/api/v1/auth_network/network-policies'),
-                fetch('http://localhost:8000/api/v1/auth_network/auth-policies')
-            ]);
+    const {
+        data: authPolicies = [],
+        isLoading: authLoading,
+        error: authError
+    } = useAuthPolicies();
 
-            if (!netRes.ok || !authRes.ok) throw new Error('Failed to fetch policies');
-
-            const netData = await netRes.json();
-            const authData = await authRes.json();
-
-            setNetworkPolicies(netData);
-            setAuthPolicies(authData);
-            setError(null);
-        } catch (err: any) {
-            setError(err.message);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const loading = netLoading || authLoading;
+    const error = (netError || authError) ? "Failed to fetch security policies" : null;
 
     const tabs = useMemo(() => {
         const allTabs = [
