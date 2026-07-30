@@ -60,8 +60,8 @@ export default function QuickStartTemplates() {
                   key={key}
                   onClick={() => setSelectedTemplate(key)}
                   className={`w-full text-left p-4 rounded-lg border-2 transition-all ${selectedTemplate === key
-                      ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600'
+                    ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20'
+                    : 'border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600'
                     }`}
                 >
                   <div className="flex items-start justify-between">
@@ -149,14 +149,48 @@ export default function QuickStartTemplates() {
               </button>
 
               {/* Status Messages */}
-              {deployMutation.isSuccess && (
-                <div className="p-3 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 rounded-lg text-sm">
-                  ✓ Template deployed successfully!
+              {(deployMutation.isSuccess || deployMutation.isPending) && (
+                <div className={`p-4 rounded-xl text-sm border ${deployMutation.isSuccess
+                  ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-100 dark:border-green-800'
+                  : 'bg-primary-50 dark:bg-primary-900/10 text-primary-700 dark:text-primary-400 border-primary-100 dark:border-primary-800'
+                  }`}>
+                  <div className="flex items-center gap-2 mb-2 font-bold uppercase tracking-tight">
+                    {deployMutation.isSuccess
+                      ? (deployMutation.data?.roles_created === 0 && deployMutation.data?.grants_applied === 0
+                        ? 'Template Already Deployed'
+                        : 'Deployment Complete')
+                      : 'Deploying Template...'}
+                  </div>
+
+                  {deployMutation.isPending && (
+                    <div className="flex items-center gap-2 text-xs opacity-80 animate-pulse">
+                      <Loader size={12} className="animate-spin" />
+                      Communicating with Snowflake...
+                    </div>
+                  )}
+
+                  {deployMutation.isSuccess && deployMutation.data?.actions_taken && (
+                    <div className="mt-3 space-y-1 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                      {deployMutation.data.actions_taken.map((action, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-xs font-mono py-1 border-b border-black/5 dark:border-white/5 last:border-0">
+                          <span className="text-green-600 dark:text-green-500 font-bold">{'>'}</span>
+                          {action}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {deployMutation.isSuccess && (
+                    <div className="mt-4 pt-3 border-t border-green-200/50 dark:border-green-800/50 flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+                      <span>Roles: {deployMutation.data.roles_created} created</span>
+                      <span>Grants: {deployMutation.data.grants_applied} applied</span>
+                    </div>
+                  )}
                 </div>
               )}
               {deployMutation.isError && (
-                <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm">
-                  ✗ Failed to deploy template
+                <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 rounded-lg text-sm border border-red-100 dark:border-red-800 uppercase font-bold text-xs tracking-widest">
+                  Failed to deploy template
                 </div>
               )}
             </>

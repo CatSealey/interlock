@@ -50,7 +50,7 @@ class TemplateService:
         """
         Deploy a template: create all roles and grants atomically.
 
-        Returns Result with deployment details (roles created, grants applied).
+        Returns Result with deployment details (roles created, grants applied, actions taken).
         """
         try:
             # Step 1: Validate
@@ -62,6 +62,8 @@ class TemplateService:
 
             # Step 2: Create all roles in Snowflake (skip if already exist)
             created_roles = []
+            actions_taken = []
+            
             # Normalize existing roles to uppercase for comparison
             actual_sf_roles = self.executor.get_actual_snowflake_roles() if self.executor else []
             existing_snowflake_roles = {r.upper() for r in actual_sf_roles}
@@ -73,6 +75,7 @@ class TemplateService:
                     # Ensure it's in the metadata table first so the app knows about it
                     existing_meta = self.role_repo.find_by_name(role_name_up)
                     if not existing_meta:
+                        actions_taken.append(f"Registering metadata for {role_name_up}")
                         self.role_repo.save(RoleDefinitionDTO(
                             role_name=role_name_up,
                             role_scope=template_role.scope,
@@ -86,6 +89,7 @@ class TemplateService:
                     # Create in Snowflake directly if missing
                     if role_name_up not in existing_snowflake_roles:
                         if self.executor:
+                            actions_taken.append(f"Deploying {role_name_up}")
                             success = self.executor.create_account_role(
                                 role_name=role_name_up,
                                 comment=template_role.description
@@ -97,6 +101,8 @@ class TemplateService:
                             created_roles.append(role_name_up)
                         else:
                             raise TemplateDeploymentError("No Snowflake executor available")
+                    else:
+                        actions_taken.append(f"Skipping existing role: {role_name_up}")
 
                 except Exception as e:
                     msg = f"Failed to process role {template_role.name}: {str(e)}"
@@ -151,6 +157,7 @@ class TemplateService:
                             logger.error(f"❌ {msg}")
                             raise TemplateDeploymentError(msg)
                         applied_grants.append(f"{c_name} -> {p_name}")
+                        actions_taken.append(f"Applying grant: {c_name} → {p_name}")
 
                     # Update metadata: set parent_role_name for the child role
                     child_meta = self.role_repo.find_by_name(c_name)
@@ -198,6 +205,7 @@ class TemplateService:
                     "roles_created": len(created_roles),
                     "grants_applied": len(applied_grants),
                     "role_names": created_roles,
+                    "actions_taken": actions_taken
                 })
 
             return Result.ok({
@@ -207,7 +215,8 @@ class TemplateService:
                 "role_names": created_roles,
                 "grants_applied": len(applied_grants),
                 "grant_details": applied_grants,
-                "status": "✅ Template deployed successfully",
+                "actions_taken": actions_taken,
+                "status": "Template deployed successfully",
             })
 
         except Exception as e:

@@ -280,6 +280,7 @@ class DeployTemplateResponse:
     roles_created: int = 0
     grants_applied: int = 0
     role_names: Optional[List[str]] = None
+    actions_taken: Optional[List[str]] = None
     errors: Optional[List[str]] = None
 
     @property
@@ -360,6 +361,7 @@ class DeployTemplateUseCase:
                     roles_created=data.get("roles_created", 0),
                     grants_applied=data.get("grants_applied", 0),
                     role_names=data.get("role_names"),
+                    actions_taken=data.get("actions_taken"),
                 )
             else:
                 # Log the actual failure to terminal
