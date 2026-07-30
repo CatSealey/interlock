@@ -25,6 +25,14 @@ const getStatusIcon = (status: string, size = 18) => {
   }
 }
 
+// Helper to guarantee X/Y format regardless of whether backend sends present/total or count
+const renderRatio = (metric?: { present?: number; total?: number; count?: number }) => {
+  if (!metric) return '0/0'
+  const present = metric.present ?? metric.count ?? 0
+  const total = metric.total ?? metric.count ?? 0
+  return `${present}/${total}`
+}
+
 // Discovery Tab Component - Shows all databases in a table
 function DiscoveryTab({
   databases,
@@ -156,37 +164,37 @@ function DatabaseDiscoveryRow({
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
           {getStatusIcon(statusData.db_roles.status, 16)}
-          <span className="font-medium">{statusData.db_roles.present}/{statusData.db_roles.total}</span>
+          <span className="font-medium">{renderRatio(statusData.db_roles)}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
           {getStatusIcon(statusData.db_grants.status, 16)}
-          <span className="font-medium">{statusData.db_grants.count}</span>
+          <span className="font-medium">{renderRatio(statusData.db_grants)}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
           {getStatusIcon(statusData.db_permissions.status, 16)}
-          <span className="font-medium">{statusData.db_permissions.count}</span>
+          <span className="font-medium">{renderRatio(statusData.db_permissions)}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
           {getStatusIcon(statusData.schema_roles.status, 16)}
-          <span className="font-medium">{statusData.schema_roles.present}/{statusData.schema_roles.total}</span>
+          <span className="font-medium">{renderRatio(statusData.schema_roles)}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
           {getStatusIcon(statusData.schema_grants.status, 16)}
-          <span className="font-medium">{statusData.schema_grants.count}</span>
+          <span className="font-medium">{renderRatio(statusData.schema_grants)}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">
         <span className="flex items-center justify-center space-x-1">
           {getStatusIcon(statusData.schema_permissions.status, 16)}
-          <span className="font-medium">{statusData.schema_permissions.count}</span>
+          <span className="font-medium">{renderRatio(statusData.schema_permissions)}</span>
         </span>
       </td>
       <td className="px-4 py-4 text-center text-xs">

@@ -33,11 +33,11 @@ export interface DatabaseRoleStatus {
   database_name: string
   status: string
   db_roles: RoleCount
-  db_grants: GrantCount
-  db_permissions: GrantCount
+  db_grants: RoleCount
+  db_permissions: RoleCount
   schema_roles: RoleCount
-  schema_grants: GrantCount
-  schema_permissions: GrantCount
+  schema_grants: RoleCount
+  schema_permissions: RoleCount
   non_standard_roles_count: number
 }
 
