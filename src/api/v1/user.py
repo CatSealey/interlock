@@ -27,6 +27,7 @@ class CreateUserRequest(BaseModel):
     default_role: Optional[str] = None
     default_secondary_roles: Optional[str] = None
     mins_to_bypass_mfa: Optional[int] = None
+    break_glass: bool = False
 
 class UserResponse(BaseModel):
     user_name: str
@@ -178,7 +179,7 @@ async def create_user(
             default_secondary_roles=request.default_secondary_roles,
             mins_to_bypass_mfa=request.mins_to_bypass_mfa
         )
-        result = user_service.create_user(dto)
+        result = user_service.create_user(dto, break_glass=request.break_glass)
         if result.success and result.value:
             u = result.value
             return UserResponse(

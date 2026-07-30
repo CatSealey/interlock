@@ -48,9 +48,13 @@ class UserService:
     # USER MANAGEMENT
     # =========================================================================
 
-    def create_user(self, user_dto: UserDTO) -> Result[UserDTO]:
+    def create_user(self, user_dto: UserDTO, break_glass: bool = False) -> Result[UserDTO]:
         """Create new user"""
         try:
+            # Check if SCIM is enabled
+            if self.is_scim_enabled() and not break_glass:
+                return Result.fail(["Manual provisioning is restricted when SCIM is enabled. Use Identity Provider or Break-Glass mode."])
+
             user = UserDefinition(
                 user_name=user_dto.user_name,
                 user_type=user_dto.user_type,

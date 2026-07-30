@@ -27,6 +27,7 @@ class CreateUserRequest:
     default_secondary_roles: Optional[str] = None
     mins_to_bypass_mfa: Optional[int] = None
     must_change_password: bool = False
+    break_glass: bool = False
 
 
 @dataclass
@@ -104,7 +105,7 @@ class CreateUserUseCase:
             )
 
             # Execute business logic
-            result = self.user_service.create_user(user_dto)
+            result = self.user_service.create_user(user_dto, break_glass=request.break_glass)
 
             if result.is_success():
                 return CreateUserResponse(
