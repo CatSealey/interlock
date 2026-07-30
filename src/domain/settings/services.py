@@ -105,12 +105,13 @@ class SettingsService:
     def show_all_pages(self) -> bool:
         """Show all pages and tabs using a single batch payload."""
         try:
-            all_settings = self.repository.get_all_settings()
+            from src.utils.ui.page_discovery import discover_pages_config
+            pages_config = discover_pages_config()
             payload = {}
-            for page_id, data in all_settings.items():
+            for page_id, data in pages_config.items():
                 payload[page_id] = {
                     "visible": True,
-                    "tabs": {tab_name: True for tab_name in data.get("tabs", {}).keys()}
+                    "tabs": {tab_name: True for tab_name in data.get("tabs", [])}
                 }
             return self.save_batch_settings(payload)
         except Exception as e:

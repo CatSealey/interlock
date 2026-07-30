@@ -17,8 +17,6 @@ interface AccountRolesTreeProps {
   onNavigateToTab?: (tabId: string, data?: Record<string, any>) => void
 }
 
-type OverlayMode = 'standard' | 'drift' | 'activity' | 'temporary'
-
 const SYSTEM_ROLES = new Set(['ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'])
 
 // Define custom node component to include ReactFlow target & source handles
@@ -44,7 +42,6 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
   const [roleSearch, setRoleSearch] = useState('')
   const [userSearch, setUserSearch] = useState('')
   const [objectSearch, setObjectSearch] = useState('')
-  const [overlayMode, setOverlayMode] = useState<OverlayMode>('standard')
 
   // Data fetching
   const { data: hierarchyData, isLoading } = useRoleHierarchy()
@@ -72,10 +69,6 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
     const isSystemRole = SYSTEM_ROLES.has(roleName.toUpperCase())
 
     if (isSystemRole) return '#8b5cf6'
-
-    if (overlayMode === 'drift') {
-      return isAppManaged ? '#3b82f6' : '#ef4444'
-    }
 
     return isAppManaged ? '#3b82f6' : '#ef4444'
   }
@@ -151,7 +144,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
     // Apply vertical hierarchy layout (TB = Top to Bottom)
     return getLayoutedElements(rawNodes, rawEdges, 'TB')
-  }, [hierarchyData, roleSearch, objectSearch, userSearch, overlayMode, driftData, selectedRole])
+  }, [hierarchyData, roleSearch, objectSearch, userSearch, driftData, selectedRole])
 
   if (isLoading) {
     return (
@@ -177,7 +170,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
       {/* Filters */}
       <div className="card">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Role Search */}
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
@@ -191,24 +184,6 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
               onChange={(e) => setRoleSearch(e.target.value)}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             />
-          </div>
-
-          {/* Overlay Mode */}
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-              <Eye size={14} className="text-primary-600" />
-              Visual Overlay
-            </label>
-            <select
-              value={overlayMode}
-              onChange={(e) => setOverlayMode(e.target.value as OverlayMode)}
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
-            >
-              <option value="standard">Standard Tree</option>
-              <option value="drift">Drift Overlay</option>
-              <option value="activity">Activity Heatmap</option>
-              <option value="temporary">Temporary Grants</option>
-            </select>
           </div>
 
           {/* Object Search */}
