@@ -14,7 +14,8 @@ import {
   useAuditTrail,
   type StandardizedRole,
 } from '@/hooks/useDatabase'
-import { Loader, AlertCircle, CheckCircle, Plus, Zap, RefreshCw, LogOut, Copy, Rocket, Search, Database, Scroll, AlertTriangle, XCircle } from 'lucide-react'
+import { Loader, AlertCircle, CheckCircle, Plus, Zap, RefreshCw, LogOut, Copy, Rocket, Search, Database, Scroll, AlertTriangle, XCircle, Table, GitBranch } from 'lucide-react'
+import StandardizedRoleTree from './StandardizedRoleTree'
 
 const getStatusIcon = (status: string, size = 18) => {
   switch (status) {
@@ -238,6 +239,7 @@ function DatabaseDiscoveryRow({
 // Role Catalog Tab Component
 function RoleCatalogTab() {
   const [showAddForm, setShowAddForm] = useState(false)
+  const [viewMode, setViewMode] = useState<'table' | 'tree'>('table')
   const { data: roles, isLoading: rolesLoading } = useStandardizedRolesCatalog()
   const { data: grants } = useStandardizedGrantsCatalog()
   const saveRole = useSaveStandardizedRole()
@@ -271,12 +273,36 @@ function RoleCatalogTab() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold">Role Catalog</h3>
+        <div className="flex items-center space-x-4">
+          <h3 className="text-lg font-semibold">Role Catalog</h3>
+          <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+            <button
+              onClick={() => setViewMode('table')}
+              className={`px-3 py-1 rounded-md text-sm flex items-center space-x-2 transition-all ${viewMode === 'table'
+                  ? 'bg-white dark:bg-slate-700 shadow-sm text-primary-600'
+                  : 'text-slate-500 hover:text-slate-700'
+                }`}
+            >
+              <Table size={14} />
+              <span>Table</span>
+            </button>
+            <button
+              onClick={() => setViewMode('tree')}
+              className={`px-3 py-1 rounded-md text-sm flex items-center space-x-2 transition-all ${viewMode === 'tree'
+                  ? 'bg-white dark:bg-slate-700 shadow-sm text-primary-600'
+                  : 'text-slate-500 hover:text-slate-700'
+                }`}
+            >
+              <GitBranch size={14} />
+              <span>Visual Tree</span>
+            </button>
+          </div>
+        </div>
         <button
           onClick={() => setShowAddForm(!showAddForm)}
           className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center space-x-2"
         >
-          <Plus size={16} className="text-primary-600" />
+          <Plus size={16} />
           <span>Add New Role</span>
         </button>
       </div>
@@ -350,60 +376,64 @@ function RoleCatalogTab() {
         </div>
       )}
 
-      <div className="card p-0 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-900">
-              <tr>
-                <th className="px-4 py-3 text-left font-semibold">Layer</th>
-                <th className="px-4 py-3 text-left font-semibold">Role ID</th>
-                <th className="px-4 py-3 text-left font-semibold">Level</th>
-                <th className="px-4 py-3 text-left font-semibold">Hierarchy Path</th>
-                <th className="px-4 py-3 text-left font-semibold">Status</th>
-                <th className="px-4 py-3 text-left font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
-              {roles?.map((role) => (
-                <tr key={role.role_id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
-                  <td className="px-4 py-3 font-medium text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded w-16">{role.layer}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{role.role_id}</td>
-                  <td className="px-4 py-3">{role.role_level}</td>
-                  <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{buildHierarchyPath(role)}</td>
-                  <td className="px-4 py-3">
-                    {role.is_active ? (
-                      <span className="px-2 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded text-xs">
-                        Active
-                      </span>
-                    ) : (
-                      <span className="px-2 py-1 bg-gray-100 dark:bg-gray-900/20 text-gray-700 dark:text-gray-300 rounded text-xs">
-                        Inactive
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => toggleActive.mutate({ roleId: role.role_id, isActive: !role.is_active })}
-                        disabled={toggleActive.isPending}
-                        title={role.is_active ? 'Deactivate role' : 'Activate role'}
-                        className="p-2 bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 rounded hover:bg-orange-200 dark:hover:bg-orange-900/40 disabled:opacity-50 text-xs"
-                      >
-                        <RefreshCw size={12} />
-                      </button>
-                    </div>
-                  </td>
+      {viewMode === 'tree' ? (
+        <StandardizedRoleTree />
+      ) : (
+        <div className="card p-0 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-900">
+                <tr>
+                  <th className="px-4 py-3 text-left font-semibold">Layer</th>
+                  <th className="px-4 py-3 text-left font-semibold">Role ID</th>
+                  <th className="px-4 py-3 text-left font-semibold">Level</th>
+                  <th className="px-4 py-3 text-left font-semibold">Hierarchy Path</th>
+                  <th className="px-4 py-3 text-left font-semibold">Status</th>
+                  <th className="px-4 py-3 text-left font-semibold">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!roles?.length && (
-          <div className="p-8 text-center text-slate-500">
-            No standardized roles configured. Create one to get started.
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+                {roles?.map((role) => (
+                  <tr key={role.role_id} className="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td className="px-4 py-3 font-medium text-xs bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded w-16">{role.layer}</td>
+                    <td className="px-4 py-3 font-mono text-xs">{role.role_id}</td>
+                    <td className="px-4 py-3">{role.role_level}</td>
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">{buildHierarchyPath(role)}</td>
+                    <td className="px-4 py-3">
+                      {role.is_active ? (
+                        <span className="px-2 py-1 bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300 rounded text-xs">
+                          Active
+                        </span>
+                      ) : (
+                        <span className="px-2 py-1 bg-gray-100 dark:bg-gray-900/20 text-gray-700 dark:text-gray-300 rounded text-xs">
+                          Inactive
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => toggleActive.mutate({ roleId: role.role_id, isActive: !role.is_active })}
+                          disabled={toggleActive.isPending}
+                          title={role.is_active ? 'Deactivate role' : 'Activate role'}
+                          className="p-2 bg-orange-100 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 rounded hover:bg-orange-200 dark:hover:bg-orange-900/40 disabled:opacity-50 text-xs"
+                        >
+                          <RefreshCw size={12} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
+          {!roles?.length && (
+            <div className="p-8 text-center text-slate-500">
+              No standardized roles configured. Create one to get started.
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

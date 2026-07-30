@@ -1,12 +1,15 @@
 import dagre from 'dagre'
 import { Node, Edge } from 'reactflow'
 
-export const getLayoutedElements = (nodes: Node[], edges: Edge[], direction = 'TB') => {
+export const getLayoutedElements = (
+  nodes: Node[],
+  edges: Edge[],
+  direction = 'TB',
+  nodeWidth = 180,
+  nodeHeight = 70
+) => {
   const dagreGraph = new dagre.graphlib.Graph()
   dagreGraph.setDefaultEdgeLabel(() => ({}))
-
-  const nodeWidth = 180
-  const nodeHeight = 70
 
   dagreGraph.setGraph({ rankdir: direction, nodesep: 50, ranksep: 80 })
 
