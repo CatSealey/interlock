@@ -16,7 +16,7 @@ import {
   History
 } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
-import { SoDConstraint } from '../lib/api';
+import type { SoDConstraint } from '@/types/sod';
 import {
   useSoDConstraints,
   useSoDViolations,

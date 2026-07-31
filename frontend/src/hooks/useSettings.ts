@@ -30,7 +30,7 @@ export function usePagesConfig() {
 export function useUpdatePageSetting() {
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: async ({ pageId, visible, tabs }: { pageId: string; visible: boolean; tabs?: Record<string, boolean> }) => {
+        mutationFn: async ({ pageId, visible }: { pageId: string; visible: boolean; tabs?: Record<string, boolean> }) => {
             const { data } = await settingsAPI.updatePageSetting(pageId, visible)
             return data
         },

@@ -1,11 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-  rbacAPI,
+import { rbacAPI } from '@/lib/api'
+import type {
   CreateRoleRequest,
   GrantRoleRequest,
   OffboardUserRequest,
   DeployTemplateRequest,
-} from '@/lib/api'
+} from '@/types/rbac'
 
 export const rbacQueryKeys = {
   all: ['rbac'] as const,

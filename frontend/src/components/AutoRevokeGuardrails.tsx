@@ -8,9 +8,8 @@ import {
   useDeleteGuardrailRule,
   useExpiredGrants,
   useTriggerAutoRevoke,
-  type AutoRevokeConfig,
-  type GuardrailRule,
 } from '@/hooks/useAutoRevoke'
+import type { AutoRevokeConfig, GuardrailRule } from '@/types/auto-revoke'
 import {
   Loader,
   AlertCircle,
@@ -88,8 +87,8 @@ export default function AutoRevokeGuardrails() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-3 font-medium border-b-2 transition-colors ${activeTab === tab
-                ? 'border-primary-600 text-primary-600'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
+              ? 'border-primary-600 text-primary-600'
+              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
               }`}
           >
             {tab === 'config' && 'Auto-Revoke Configuration'}
@@ -303,10 +302,10 @@ export default function AutoRevokeGuardrails() {
                       <td className="px-6 py-4 text-sm">
                         <span
                           className={`px-2 py-1 rounded ${rule.action === 'BLOCK'
-                              ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300'
-                              : rule.action === 'WARN'
-                                ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300'
-                                : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
+                            ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300'
+                            : rule.action === 'WARN'
+                              ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300'
+                              : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
                             }`}
                         >
                           {rule.action}
@@ -493,8 +492,8 @@ export default function AutoRevokeGuardrails() {
                     <tr
                       key={idx}
                       className={`hover:bg-slate-50 dark:hover:bg-slate-800 ${grant.days_until_expiration < 7
-                          ? 'bg-red-50 dark:bg-red-900/10'
-                          : ''
+                        ? 'bg-red-50 dark:bg-red-900/10'
+                        : ''
                         }`}
                     >
                       <td className="px-6 py-4 font-medium">
@@ -507,10 +506,10 @@ export default function AutoRevokeGuardrails() {
                       <td className="px-6 py-4">
                         <span
                           className={`px-2 py-1 rounded text-sm font-medium ${grant.days_until_expiration < 0
-                              ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300'
-                              : grant.days_until_expiration < 7
-                                ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300'
-                                : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
+                            ? 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300'
+                            : grant.days_until_expiration < 7
+                              ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-300'
+                              : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
                             }`}
                         >
                           {grant.days_until_expiration < 0

@@ -2,8 +2,9 @@
  * Company color configuration for light and dark themes.
  * Customize these colors to match your company branding.
  */
+import type { Theme } from '@/types/theme'
 
-export const lightTheme = {
+export const lightTheme: Theme = {
   // Background colors
   bg: {
     primary: '#ffffff',
@@ -38,7 +39,7 @@ export const lightTheme = {
   },
 }
 
-export const darkTheme = {
+export const darkTheme: Theme = {
   // Background colors
   bg: {
     primary: '#0f172a',
@@ -72,5 +73,3 @@ export const darkTheme = {
     info: '#0284c7',
   },
 }
-
-export type Theme = typeof lightTheme

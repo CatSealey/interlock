@@ -2,12 +2,7 @@
  * Detect the current theme and return theme-aware logo paths.
  * Uses prefers-color-scheme media query to detect dark/light mode.
  */
-
-export interface ThemeLogos {
-  small: string
-  large: string
-  shield: string
-}
+import type { ThemeLogos } from '@/types/theme'
 
 const LIGHT_LOGOS: ThemeLogos = {
   small: '/assets/InterLockColour.png',

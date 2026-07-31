@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useRoleGrants, useModifyGrant, type Grant } from '@/hooks/useGrants'
+import { useRoleGrants, useModifyGrant } from '@/hooks/useGrants'
+import type { Grant } from '@/types/grants'
 import {
   Loader,
   AlertCircle,

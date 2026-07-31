@@ -1,9 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-    sodAPI,
-    SoDConstraint,
-    SoDViolation,
-} from '@/lib/api'
+import { sodAPI } from '@/lib/api'
+import type { SoDConstraint } from '@/types/sod'
 
 export const sodQueryKeys = {
     all: ['sod'] as const,

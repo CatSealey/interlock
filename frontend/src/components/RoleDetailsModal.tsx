@@ -1,4 +1,5 @@
-import { useRoleGrants, type Grant } from '@/hooks/useGrants'
+import { useRoleGrants } from '@/hooks/useGrants'
+import type { Grant } from '@/types/grants'
 import { X, Copy, AlertCircle, Loader } from 'lucide-react'
 import { useState } from 'react'
 

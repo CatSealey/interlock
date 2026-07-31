@@ -1,8 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import {
-    userAPI,
-    CreateUserRequest,
-} from '@/lib/api'
+import { userAPI } from '@/lib/api'
+import type { CreateUserRequest } from '@/types/user'
 
 export const userQueryKeys = {
     all: ['user'] as const,

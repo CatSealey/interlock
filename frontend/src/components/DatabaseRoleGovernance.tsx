@@ -12,8 +12,8 @@ import {
   useToggleStandardizedRoleActive,
   useDeploymentPlan,
   useAuditTrail,
-  type StandardizedRole,
 } from '@/hooks/useDatabase'
+import type { StandardizedRole } from '@/types/database'
 import { Loader, AlertCircle, CheckCircle, Plus, Zap, RefreshCw, LogOut, Copy, Rocket, Search, Database, Scroll, AlertTriangle, XCircle, Table, GitBranch } from 'lucide-react'
 import StandardizedRoleTree from './StandardizedRoleTree'
 
@@ -279,8 +279,8 @@ function RoleCatalogTab() {
             <button
               onClick={() => setViewMode('table')}
               className={`px-3 py-1 rounded-md text-sm flex items-center space-x-2 transition-all ${viewMode === 'table'
-                  ? 'bg-white dark:bg-slate-700 shadow-sm text-primary-600'
-                  : 'text-slate-500 hover:text-slate-700'
+                ? 'bg-white dark:bg-slate-700 shadow-sm text-primary-600'
+                : 'text-slate-500 hover:text-slate-700'
                 }`}
             >
               <Table size={14} />
@@ -289,8 +289,8 @@ function RoleCatalogTab() {
             <button
               onClick={() => setViewMode('tree')}
               className={`px-3 py-1 rounded-md text-sm flex items-center space-x-2 transition-all ${viewMode === 'tree'
-                  ? 'bg-white dark:bg-slate-700 shadow-sm text-primary-600'
-                  : 'text-slate-500 hover:text-slate-700'
+                ? 'bg-white dark:bg-slate-700 shadow-sm text-primary-600'
+                : 'text-slate-500 hover:text-slate-700'
                 }`}
             >
               <GitBranch size={14} />
