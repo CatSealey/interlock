@@ -1,320 +1,216 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import axios from 'axios'
+import { useServices } from '@/contexts/ServiceContext'
+import { databaseQueryKeys } from '@/api/query-keys'
 import type {
   DatabaseRole,
-  DatabaseRoleStatus,
-  StandardizedRole,
-  StandardizedGrant,
-  DeploymentPlan,
-  AuditTrail,
-  PermissionCounts,
-  RolePermission,
 } from '@/types/database'
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-
-// Query keys factory
-const databaseQueryKeys = {
-  all: ['databases'] as const,
-  lists: () => [...databaseQueryKeys.all, 'list'] as const,
-  detail: (id: string) => [...databaseQueryKeys.all, 'detail', id] as const,
-  roles: () => [...databaseQueryKeys.all, 'roles'] as const,
-  status: (dbName: string) => [...databaseQueryKeys.all, 'status', dbName] as const,
-  permissionCounts: () => [...databaseQueryKeys.all, 'permission-counts'] as const,
-  standardizedRoles: () => [...databaseQueryKeys.all, 'standardized-roles'] as const,
-  standardizedGrants: () => [...databaseQueryKeys.all, 'standardized-grants'] as const,
-  rolePermissions: (roleId: string) => [...databaseQueryKeys.all, 'role-permissions', roleId] as const,
-  deploymentPlan: (dbName: string) => [...databaseQueryKeys.all, 'deployment-plan', dbName] as const,
-  auditTrail: () => [...databaseQueryKeys.all, 'audit-trail'] as const,
-}
-
-// Fetch all managed databases
+// Fetch all databases
 export function useManagedDatabases() {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseQueryKeys.lists(),
-    queryFn: async () => {
-      const { data } = await axios.get<{ databases: Array<{ database_name: string, is_managed: boolean }>, total_count: number }>(`${API_BASE}/api/v1/rbac/databases`)
-
-      // Filter out duplicate database names to ensure a clean UI
-      const uniqueDatabases = (data.databases || []).reduce((acc: any[], db) => {
-        if (!acc.find(item => item.database_name === db.database_name)) {
-          acc.push(db)
-        }
-        return acc
-      }, [])
-
-      return uniqueDatabases.map(db => ({
-        name: db.database_name,
-        managed: db.is_managed,
-      }))
-    },
-    staleTime: 30000,
+  queryKey: databaseQueryKeys.lists(),
+  queryFn: async () => {
+      const data = await databaseService.getManagedDatabases();
+      return data.databases || [];
+  },
+  staleTime: 60000,
   })
 }
 
+// Fetch all databases (alias for legacy/other components)
+export const useDatabases = useManagedDatabases;
+
 // Fetch database roles
 export function useDatabaseRoles() {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseQueryKeys.roles(),
-    queryFn: async () => {
-      const { data } = await axios.get<{ roles: DatabaseRole[], total_count: number }>(`${API_BASE}/api/v1/rbac/database-roles`)
-      return data.roles || []
-    },
-    staleTime: 30000,
+  queryKey: databaseQueryKeys.roles(),
+  queryFn: async () => {
+      const data = await databaseService.getDatabaseRoles();
+      return data.roles || [];
+  },
+  staleTime: 60000,
   })
 }
 
 // Create database role mutation
 export function useCreateDatabaseRole() {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (role: Omit<DatabaseRole, 'id' | 'created_at'>) => {
-      const { data } = await axios.post<DatabaseRole>(
-        `${API_BASE}/api/v1/rbac/database-roles`,
-        role
-      )
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: (role: Omit<DatabaseRole, 'id' | 'created_at'>) => databaseService.createDatabaseRole(role),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.roles() })
-    },
+  },
   })
 }
 
 // Update database role mutation
 export function useUpdateDatabaseRole() {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (role: DatabaseRole) => {
-      const { data } = await axios.put<DatabaseRole>(
-        `${API_BASE}/api/v1/rbac/database-roles/${role.id}`,
-        role
-      )
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: (role: DatabaseRole) => databaseService.updateDatabaseRole(role),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.roles() })
-    },
+  },
   })
 }
 
 // Delete database role mutation
 export function useDeleteDatabaseRole() {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (roleId: string) => {
-      await axios.delete(`${API_BASE}/api/v1/rbac/database-roles/${roleId}`)
-    },
-    onSuccess: () => {
+  mutationFn: (roleId: string) => databaseService.deleteDatabaseRole(roleId),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.roles() })
-    },
+  },
   })
 }
 
 // Get database role status
 export function useGetDatabaseRoleStatus(databaseName: string | null) {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseName ? databaseQueryKeys.status(databaseName) : ['disabled'],
-    queryFn: async () => {
-      if (!databaseName) return null
-      const { data } = await axios.get<DatabaseRoleStatus>(
-        `${API_BASE}/api/v1/rbac/database-roles/status/${databaseName}`
-      )
-      return data
-    },
-    staleTime: 300000,           // 5 minutes (governance status doesn't change rapidly)
-    gcTime: 600000,              // 10 minutes
-    enabled: !!databaseName,
-    refetchOnWindowFocus: false, // Don't refetch on tab switch
+  queryKey: databaseQueryKeys.status(databaseName || ''),
+  queryFn: () => {
+      if (!databaseName) return Promise.resolve(null)
+      return databaseService.getDatabaseRoleStatus(databaseName)
+  },
+  enabled: !!databaseName,
+  staleTime: 60000,
   })
 }
 
-// Get permission counts
-export function usePermissionCounts() {
-  return useQuery({
-    queryKey: databaseQueryKeys.permissionCounts(),
-    queryFn: async () => {
-      const { data } = await axios.get<PermissionCounts>(
-        `${API_BASE}/api/v1/rbac/database-roles/permission-counts`
-      )
-      return data
-    },
-    staleTime: 60000,
-  })
-}
-
-// Deploy database roles
+// Deploy roles to database
 export function useDeployDatabaseRoles(databaseName: string) {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await axios.post(
-        `${API_BASE}/api/v1/rbac/database-roles/${databaseName}/deploy`
-      )
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: () => databaseService.deployDatabaseRoles(databaseName),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.lists() })
-    },
+  },
   })
 }
 
 // Standardize database roles
 export function useStandardizeDatabaseRoles(databaseName: string) {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await axios.post(
-        `${API_BASE}/api/v1/rbac/database-roles/${databaseName}/standardize`
-      )
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: () => databaseService.standardizeDatabaseRoles(databaseName),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
-    },
+  },
   })
 }
 
-// Offboard database roles
+// Offboard database
 export function useOffboardDatabaseRoles(databaseName: string) {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await axios.post(
-        `${API_BASE}/api/v1/rbac/database-roles/${databaseName}/offboard`
-      )
-      return data
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.lists() })
+  mutationFn: () => databaseService.offboardDatabaseRoles(databaseName),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
-    },
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.lists() })
+  },
   })
 }
 
 // Fetch standardized roles catalog
 export function useStandardizedRolesCatalog() {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseQueryKeys.standardizedRoles(),
-    queryFn: async () => {
-      const { data } = await axios.get<{ roles: StandardizedRole[], total_count: number }>(
-        `${API_BASE}/api/v1/rbac/database-roles/standardized/catalog`
-      )
+  queryKey: databaseQueryKeys.standardizedRoles(),
+  queryFn: async () => {
+      const data = await databaseService.getStandardizedRolesCatalog();
       return data.roles || []
-    },
-    staleTime: 30000,
+  },
+  staleTime: 60000,
   })
 }
 
-// Fetch standardized grants
+// Fetch standardized grants catalog
 export function useStandardizedGrantsCatalog() {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseQueryKeys.standardizedGrants(),
-    queryFn: async () => {
-      const { data } = await axios.get<{ grants: StandardizedGrant[], total_count: number }>(
-        `${API_BASE}/api/v1/rbac/database-roles/standardized/grants`
-      )
+  queryKey: databaseQueryKeys.standardizedGrants(),
+  queryFn: async () => {
+      const data = await databaseService.getStandardizedGrantsCatalog();
       return data.grants || []
-    },
-    staleTime: 30000,
-  })
-}
-
-// Fetch role permissions
-export function useRolePermissions(roleId: string) {
-  return useQuery({
-    queryKey: databaseQueryKeys.rolePermissions(roleId),
-    queryFn: async () => {
-      const { data } = await axios.get<RolePermission[]>(
-        `${API_BASE}/api/v1/rbac/database-roles/${roleId}/permissions`
-      )
-      return data || []
-    },
-    staleTime: 30000,
-    enabled: !!roleId,
+  },
+  staleTime: 60000,
   })
 }
 
 // Save standardized role
 export function useSaveStandardizedRole() {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (role: {
-      role_id: string
-      layer: string
-      role_level: string
-      description?: string
-      reason?: string
-    }) => {
-      const { data } = await axios.post(
-        `${API_BASE}/api/v1/rbac/database-roles/standardized/role`,
-        role
-      )
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: (role: any) => databaseService.saveStandardizedRole(role),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.standardizedRoles() })
-    },
+  },
   })
 }
 
 // Toggle standardized role active status
 export function useToggleStandardizedRoleActive() {
+  const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({
-      roleId,
-      isActive,
-      reason,
-    }: {
-      roleId: string
-      isActive: boolean
-      reason?: string
-    }) => {
-      const { data } = await axios.put(
-        `${API_BASE}/api/v1/rbac/database-roles/standardized/role/${roleId}/toggle`,
-        null,
-        {
-          params: { is_active: isActive, reason: reason || null },
-        }
-      )
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: ({ roleId, isActive, reason }: { roleId: string, isActive: boolean, reason?: string }) =>
+      databaseService.toggleStandardizedRoleActive(roleId, isActive, reason),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.standardizedRoles() })
-    },
+  },
   })
 }
 
-// Fetch deployment plan
+// Fetch deployment plan for a database
 export function useDeploymentPlan(databaseName: string) {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseQueryKeys.deploymentPlan(databaseName),
-    queryFn: async () => {
-      const { data } = await axios.get<DeploymentPlan>(
-        `${API_BASE}/api/v1/rbac/database-roles/standardized/deployment-plan/${databaseName}`
-      )
-      return data
-    },
-    staleTime: 30000,
-    enabled: !!databaseName,
+  queryKey: databaseQueryKeys.deploymentPlan(databaseName),
+  queryFn: () => databaseService.getDeploymentPlan(databaseName),
+  enabled: !!databaseName,
   })
 }
 
-// Fetch audit trail
-export function useAuditTrail(limit: number = 50) {
+// Fetch audit trail for database operations
+export function useAuditTrail() {
+  const { databaseService } = useServices()
   return useQuery({
-    queryKey: databaseQueryKeys.auditTrail(),
-    queryFn: async () => {
-      const { data } = await axios.get<AuditTrail>(
-        `${API_BASE}/api/v1/rbac/database-roles/standardized/audit-trail`,
-        {
-          params: { limit },
-        }
-      )
-      return data
-    },
-    staleTime: 60000,
+  queryKey: databaseQueryKeys.auditTrail(),
+  queryFn: () => databaseService.getAuditTrail(),
+  })
+}
+
+// Get permissions for a specific database role
+export function useRolePermissions(roleId: string) {
+  const { databaseService } = useServices()
+  return useQuery({
+  queryKey: databaseQueryKeys.rolePermissions(roleId),
+  queryFn: () => databaseService.getRolePermissions(roleId),
+  enabled: !!roleId,
+  })
+}
+
+// Automated standardization mutation
+export function useAutoStandardize() {
+  const { databaseService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+  mutationFn: (variables: { database_name: string; dry_run?: boolean }) =>
+      databaseService.standardizeDatabaseRoles(variables.database_name),
+  onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(variables.database_name) })
+  },
   })
 }

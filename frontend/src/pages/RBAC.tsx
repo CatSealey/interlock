@@ -9,14 +9,18 @@ import {
   Activity,
   ShieldAlert,
 } from "lucide-react";
-import RoleMutationStudio from "@/components/RoleMutationStudio";
+import RoleMutationStudio from "@/components/studio/RoleMutationStudio";
 import AccountRolesTree from "@/components/AccountRolesTree";
-import ReconciliationGrid from "@/components/ReconciliationGrid";
+import ReconciliationGrid from "@/components/drift/ReconciliationGrid";
 import LifecycleProvisioningWizard from "@/components/LifecycleProvisioningWizard";
-import DatabaseRoleGovernance from "@/components/DatabaseRoleGovernance";
-import AutoRevokeGuardrails from "@/components/AutoRevokeGuardrails";
-import QuickStartTemplates from "@/components/QuickStartTemplates";
+import DatabaseRoleGovernance from "@/components/governance/DatabaseRoleGovernance";
+import AutoRevokeGuardrails from "@/components/guardrails/AutoRevokeGuardrails";
+import QuickStartTemplates from "@/components/rbac/QuickStartTemplates";
 import { useSettings } from "@/hooks/useSettings";
+import { PageHeader } from "@/components/PageHeader";
+
+import { Tabs } from "@/components/ui/Tabs";
+import type { TabItem } from "@/components/ui/Tabs";
 
 type TabId =
   | "account-roles"
@@ -27,12 +31,16 @@ type TabId =
   | "reconciliation"
   | "auto-revoke";
 
+interface RbacTabItem extends TabItem {
+  streamlitName: string;
+}
+
 export default function RBAC() {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<TabId>("account-roles");
 
-  const tabs = useMemo(() => {
-    const allTabs = [
+  const tabs = useMemo<TabItem[]>(() => {
+    const allTabs: RbacTabItem[] = [
       {
         id: "account-roles",
         label: "Account Roles",
@@ -75,23 +83,22 @@ export default function RBAC() {
         icon: <ShieldAlert size={18} className="text-primary-600" />,
         streamlitName: "Auto-Revoke",
       },
-    ] as const;
+    ];
 
-    if (!settings) return [...allTabs];
+    if (!settings) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
 
     const pageSettings = settings["1_RBAC_Orchestration"];
-    if (!pageSettings?.tabs) return [...allTabs];
+    if (!pageSettings?.tabs) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
 
-    return allTabs.filter((tab) => {
-      // Check if visible in settings
-      return pageSettings.tabs[tab.streamlitName] !== false;
-    });
+    return allTabs
+      .filter((tab) => pageSettings.tabs?.[tab.streamlitName] !== false)
+      .map(({ id, label, icon }) => ({ id, label, icon }));
   }, [settings]);
 
   // Ensure active tab is valid if tabs change
   useEffect(() => {
     if (tabs.length > 0 && !tabs.find((t) => t.id === activeTab)) {
-      setActiveTab(tabs[0].id);
+      setActiveTab(tabs[0].id as TabId);
     }
   }, [tabs, activeTab]);
 
@@ -100,36 +107,19 @@ export default function RBAC() {
   };
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
-          <Lock className="text-primary-600" size={32} />
-          RBAC Orchestration
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400">
-          Manage roles, permissions, and access control
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="RBAC Orchestration"
+        description="Complete role-based access control lifecycle management, hierarchy visualization, and drift detection."
+        icon={<Lock size={32} />}
+      />
 
-      {/* Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? "border-primary-600 text-primary-600"
-                : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={tabs}
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id as TabId)}
+      />
 
-      {/* Tab Content */}
       <div className="min-h-[400px]">
         {activeTab === "account-roles" && (
           <AccountRolesTree onNavigateToTab={handleNavigateToTab} />
@@ -144,3 +134,4 @@ export default function RBAC() {
     </div>
   );
 }
+

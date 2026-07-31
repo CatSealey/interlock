@@ -1,31 +1,31 @@
 /**
- * Centralized theme management for both UI theme and CSS variables
- */
+* Centralized theme management for both UI theme and CSS variables
+*/
 import { lightTheme, darkTheme } from '../theme/colors'
 
 /**
- * Convert hex color to RGB values
- */
+* Convert hex color to RGB values
+*/
 function hexToRgb(hex: string): string {
   const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
   if (result) {
-    const r = parseInt(result[1], 16)
-    const g = parseInt(result[2], 16)
-    const b = parseInt(result[3], 16)
-    return `${r} ${g} ${b}`
+  const r = parseInt(result[1], 16)
+  const g = parseInt(result[2], 16)
+  const b = parseInt(result[3], 16)
+  return `${r} ${g} ${b}`
   }
   return '0 0 0'
 }
 
 /**
- * Apply theme colors as CSS variables
- */
+* Apply theme colors as CSS variables
+*/
 export function applyCSSVariables(isDark: boolean) {
   const theme = isDark ? darkTheme : lightTheme
   const root = document.documentElement
 
   const setCSSVar = (name: string, value: string) => {
-    root.style.setProperty(name, value)
+  root.style.setProperty(name, value)
   }
 
   // Background colors
@@ -57,24 +57,24 @@ export function applyCSSVariables(isDark: boolean) {
 }
 
 /**
- * Detect if dark mode is currently active
- */
+* Detect if dark mode is currently active
+*/
 export function isDarkMode(): boolean {
   return document.documentElement.classList.contains('dark')
 }
 
 /**
- * Set theme to dark or light
- */
+* Set theme to dark or light
+*/
 export function setTheme(isDark: boolean) {
   const htmlElement = document.documentElement
 
   if (isDark) {
-    htmlElement.classList.add('dark')
-    localStorage.setItem('theme', 'dark')
+  htmlElement.classList.add('dark')
+  localStorage.setItem('theme', 'dark')
   } else {
-    htmlElement.classList.remove('dark')
-    localStorage.setItem('theme', 'light')
+  htmlElement.classList.remove('dark')
+  localStorage.setItem('theme', 'light')
   }
 
   // Apply CSS variables
@@ -82,8 +82,8 @@ export function setTheme(isDark: boolean) {
 }
 
 /**
- * Toggle between light and dark themes
- */
+* Toggle between light and dark themes
+*/
 export function toggleTheme() {
   const newIsDark = !isDarkMode()
   setTheme(newIsDark)
@@ -91,34 +91,34 @@ export function toggleTheme() {
 }
 
 /**
- * Initialize theme from localStorage or system preference
- */
+* Initialize theme from localStorage or system preference
+*/
 export function initializeTheme() {
   const saved = localStorage.getItem('theme')
 
   if (saved === 'light') {
-    setTheme(false)
+  setTheme(false)
   } else if (saved === 'dark') {
-    setTheme(true)
+  setTheme(true)
   } else {
-    // Use system preference
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    setTheme(prefersDark)
+  // Use system preference
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+  setTheme(prefersDark)
   }
 }
 
 /**
- * Listen for theme changes
- */
+* Listen for theme changes
+*/
 export function onThemeChange(callback: (isDark: boolean) => void): () => void {
   // Listen for class changes on HTML element
   const observer = new MutationObserver(() => {
-    callback(isDarkMode())
+  callback(isDarkMode())
   })
 
   observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class'],
+  attributes: true,
+  attributeFilter: ['class'],
   })
 
   return () => observer.disconnect()

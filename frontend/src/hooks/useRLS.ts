@@ -1,30 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { rlsAPI } from '@/lib/api'
-
-export const rlsQueryKeys = {
-    all: ['rls'] as const,
-    policies: () => [...rlsQueryKeys.all, 'policies'] as const,
-    stats: () => [...rlsQueryKeys.all, 'stats'] as const,
-}
+import { useServices } from '@/contexts/ServiceContext'
+import { rlsQueryKeys } from '@/api/query-keys'
 
 export function useRLSPolicies() {
-    return useQuery({
-        queryKey: rlsQueryKeys.policies(),
-        queryFn: async () => {
-            const { data } = await rlsAPI.getPolicies()
-            return data
-        },
-        staleTime: 60000,
-    })
+  const { rlsService } = useServices()
+  return useQuery({
+  queryKey: rlsQueryKeys.policies(),
+  queryFn: () => rlsService.getPolicies(),
+  staleTime: 60000,
+  })
 }
 
 export function useRLSStats() {
-    return useQuery({
-        queryKey: rlsQueryKeys.stats(),
-        queryFn: async () => {
-            const { data } = await rlsAPI.getStats()
-            return data
-        },
-        staleTime: 60000,
-    })
+  const { rlsService } = useServices()
+  return useQuery({
+  queryKey: rlsQueryKeys.stats(),
+  queryFn: () => rlsService.getStats(),
+  staleTime: 60000,
+  })
 }

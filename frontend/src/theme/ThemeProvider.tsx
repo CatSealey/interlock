@@ -7,15 +7,15 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
-    // Initialize theme on mount
-    initializeTheme()
+  // Initialize theme on mount
+  initializeTheme()
 
-    // Listen for theme changes and update CSS variables
-    const unsubscribe = onThemeChange(() => {
+  // Listen for theme changes and update CSS variables
+  const unsubscribe = onThemeChange(() => {
       // The setTheme function in themeManager already handles CSS variables
-    })
+  })
 
-    return unsubscribe
+  return unsubscribe
   }, [])
 
   return <>{children}</>

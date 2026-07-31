@@ -1,30 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { authNetworkAPI } from '@/lib/api'
-
-export const authNetworkQueryKeys = {
-    all: ['auth-network'] as const,
-    networkPolicies: () => [...authNetworkQueryKeys.all, 'network-policies'] as const,
-    authPolicies: () => [...authNetworkQueryKeys.all, 'auth-policies'] as const,
-}
+import { useServices } from '@/contexts/ServiceContext'
+import { authNetworkQueryKeys } from '@/api/query-keys'
 
 export function useNetworkPolicies() {
-    return useQuery({
-        queryKey: authNetworkQueryKeys.networkPolicies(),
-        queryFn: async () => {
-            const { data } = await authNetworkAPI.getNetworkPolicies()
-            return data
-        },
-        staleTime: 60000,
-    })
+  const { authNetworkService } = useServices()
+  return useQuery({
+  queryKey: authNetworkQueryKeys.networkPolicies(),
+  queryFn: () => authNetworkService.getNetworkPolicies(),
+  staleTime: 60000,
+  })
 }
 
 export function useAuthPolicies() {
-    return useQuery({
-        queryKey: authNetworkQueryKeys.authPolicies(),
-        queryFn: async () => {
-            const { data } = await authNetworkAPI.getAuthPolicies()
-            return data
-        },
-        staleTime: 60000,
-    })
+  const { authNetworkService } = useServices()
+  return useQuery({
+  queryKey: authNetworkQueryKeys.authPolicies(),
+  queryFn: () => authNetworkService.getAuthPolicies(),
+  staleTime: 60000,
+  })
 }

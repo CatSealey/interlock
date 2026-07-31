@@ -7,19 +7,27 @@ import {
   Key,
   Briefcase,
 } from "lucide-react";
-import { useSettings } from "../hooks/useSettings";
-import UserProvisioning from "../components/UserProvisioning";
-import RoleAndSoDAssignment from "../components/RoleAndSoDAssignment";
-import UserOffboarding from "../components/UserOffboarding";
-import CredentialsAndTokens from "../components/CredentialsAndTokens";
-import PartnerAccess from "../components/PartnerAccess";
+import { useSettings } from "@/hooks/useSettings";
+import UserProvisioning from "@/components/users/UserProvisioning";
+import RoleAndSoDAssignment from "@/components/rbac/RoleAndSoDAssignment";
+import UserOffboarding from "@/components/users/UserOffboarding";
+import CredentialsAndTokens from "@/components/users/CredentialsAndTokens";
+import PartnerAccess from "@/components/users/PartnerAccess";
+import { PageHeader } from "@/components/PageHeader";
+
+import { Tabs } from "@/components/ui/Tabs";
+import type { TabItem } from "@/components/ui/Tabs";
+
+interface UserManagementTabItem extends TabItem {
+  streamlitName: string;
+}
 
 const UserManagement: React.FC = () => {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("provisioning");
 
-  const tabs = useMemo(() => {
-    const allTabs = [
+  const tabs = useMemo<TabItem[]>(() => {
+    const allTabs: UserManagementTabItem[] = [
       {
         id: "provisioning",
         label: "User Provisioning",
@@ -52,13 +60,13 @@ const UserManagement: React.FC = () => {
       },
     ];
 
-    if (!settings) return allTabs;
+    if (!settings) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
     const pageSettings = settings["5_User_Management"];
-    if (!pageSettings?.tabs) return allTabs;
+    if (!pageSettings?.tabs) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
 
-    return allTabs.filter(
-      (tab) => pageSettings.tabs[tab.streamlitName] !== false,
-    );
+    return allTabs
+      .filter((tab) => pageSettings.tabs?.[tab.streamlitName] !== false)
+      .map(({ id, label, icon }) => ({ id, label, icon }));
   }, [settings]);
 
   useEffect(() => {
@@ -68,43 +76,29 @@ const UserManagement: React.FC = () => {
   }, [tabs, activeTab]);
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Users className="text-primary-600" size={32} />
-          User Management
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400">
-          Provisioning, role assignment, and offboarding workflows for Snowflake
-          users.
-        </p>
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        title="User Management"
+        description="Provisioning, role assignment, and offboarding workflows for Snowflake users."
+        icon={<Users size={24} />}
+      />
 
-      <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
-              ? "border-primary-600 text-primary-600"
-              : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
-              }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={tabs}
+        activeId={activeTab}
+        onChange={(id) => setActiveTab(id)}
+      />
 
-      <div className="space-y-8">
+      <div className="min-h-[400px]">
         {activeTab === "provisioning" && <UserProvisioning />}
         {activeTab === "roles" && <RoleAndSoDAssignment />}
         {activeTab === "offboarding" && <UserOffboarding />}
         {activeTab === "credentials" && <CredentialsAndTokens />}
         {activeTab === "partner" && <PartnerAccess />}
       </div>
-    </div >
+    </div>
   );
 };
+
 
 export default UserManagement;

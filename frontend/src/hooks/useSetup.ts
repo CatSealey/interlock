@@ -1,62 +1,50 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { setupAPI } from '@/lib/api'
-
-export const setupQueryKeys = {
-  all: ['setup'] as const,
-  status: () => [...setupQueryKeys.all, 'status'] as const,
-}
+import { useServices } from '@/contexts/ServiceContext'
+import { setupQueryKeys } from '@/api/query-keys'
 
 export function useSetupStatus() {
+  const { setupService } = useServices()
   return useQuery({
-    queryKey: setupQueryKeys.status(),
-    queryFn: async () => {
-      const { data } = await setupAPI.getStatus()
-      return data
-    },
-    // Only poll every 30s if not complete, otherwise stay static for 5 mins
-    refetchInterval: (query) => {
+  queryKey: setupQueryKeys.status(),
+  queryFn: () => setupService.getStatus(),
+  // Only poll every 30s if not complete, otherwise stay static for 5 mins
+  refetchInterval: (query) => {
       const data = query.state.data as any
       return data?.overall_complete ? false : 30000
-    },
-    staleTime: 60000,
+  },
+  staleTime: 60000,
   })
 }
 
 export function useCreateDatabase() {
+  const { setupService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await setupAPI.createDatabase()
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: () => setupService.createDatabase(),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: setupQueryKeys.status() })
-    },
+  },
   })
 }
 
 export function useCreateControlTables() {
+  const { setupService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await setupAPI.createControlTables()
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: () => setupService.createControlTables(),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: setupQueryKeys.status() })
-    },
+  },
   })
 }
 
 export function useVerifyPermissions() {
+  const { setupService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const { data } = await setupAPI.verifyPermissions()
-      return data
-    },
-    onSuccess: () => {
+  mutationFn: () => setupService.verifyPermissions(),
+  onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: setupQueryKeys.status() })
-    },
+  },
   })
 }
