@@ -35,7 +35,8 @@ from src.domain.migration.validators import MigrationValidator
 from src.domain.audit.services import AuditService
 from src.domain.notifications.services import NotificationService
 from src.domain.settings.services import SettingsService
-from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.infrastructure.ports.setup_service import SetupServiceProtocol
+from src.infrastructure.database_factory import DatabaseClientFactory
 from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
 from src.infrastructure.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.settings_repository import SettingsRepository
@@ -65,8 +66,9 @@ from src.infrastructure.data_governance_repository import (
 )
 from src.infrastructure.migration_repository import PlanRepositoryImpl, AssessmentRepositoryImpl
 from src.infrastructure.persistence.audit_logger import StreamlitAuditLogger
-from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.rbac_executor_factory import RBACExecutionGatewayFactory
+from src.infrastructure.setup_service_factory import SetupServiceFactory
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase, DeployTemplateUseCase
 from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
 from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
@@ -103,14 +105,21 @@ class ApplicationContainer:
         # =====================================================================
 
         def create_snowflake_client():
-            """Get cached Snowflake client (shared across all services)"""
-            return SnowflakeClient()
+            """Get cached database client for the selected provider."""
+            return DatabaseClientFactory.create("snowflake")
 
         def create_audit_logger() -> StreamlitAuditLogger:
             return StreamlitAuditLogger()
 
+        def create_setup_service() -> SetupServiceProtocol:
+            return SetupServiceFactory.create(
+                provider="snowflake",
+                client=self.get('snowflake_client'),
+            )
+
         self.register('snowflake_client', create_snowflake_client, singleton=True)
         self.register('audit_logger', create_audit_logger, singleton=True)
+        self.register('setup_service', create_setup_service, singleton=True)
 
         # =====================================================================
         # PERSISTENCE LAYER SINGLETONS
@@ -294,6 +303,7 @@ class ApplicationContainer:
             # Define MockRBACExecutor as fallback only if real connection fails
             class MockRBACExecutor:
                 """Fallback executor when Snowflake connection is unavailable"""
+                provider: str = "mock"
                 session: Optional[Any] = None
 
                 def __init__(self):
@@ -319,7 +329,8 @@ class ApplicationContainer:
             # Try to create a real Snowflake executor, fall back to mock only if connection fails
             try:
                 snowflake_client = self.get('snowflake_client')
-                return SnowflakeRBACExecutor(
+                return RBACExecutionGatewayFactory.create(
+                    provider="snowflake",
                     session=snowflake_client,
                     role_repo=self.get('role_repository'),
                 )
@@ -459,14 +470,6 @@ class ApplicationContainer:
                 validator=self.get('migration_validator'),
                 audit_logger=self.get('audit_logger'),
             )
-
-        def create_setup_service() -> SetupService:
-            try:
-                snowflake_client = self.get('snowflake_client')
-                return SetupService(client=snowflake_client)
-            except Exception as e:
-                print(f"⚠️  Could not initialize SetupService: {str(e)}")
-                raise
 
         def create_audit_service() -> AuditService:
             return AuditService(audit_logger=self.get('audit_logger'))

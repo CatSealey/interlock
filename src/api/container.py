@@ -2,15 +2,15 @@
 
 from typing import Optional
 
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_setup_service import SnowflakeSetupService
 # Repositories
 from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
 from src.infrastructure.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
 from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
 from src.infrastructure.user_repository import (
-    UserRepositoryImpl, 
+    UserRepositoryImpl,
     AuthPolicyRepositoryImpl,
     PartnerAccessRepositoryImpl,
     UserCredentialRepositoryImpl,
@@ -60,7 +60,8 @@ from src.domain.templates.validators import TemplateValidator
 from src.domain.settings.services import SettingsService
 
 from src.infrastructure.persistence.api_audit_logger import APIAuditLogger
-from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
+from src.infrastructure.rbac_executor_factory import RBACExecutionGatewayFactory
+from src.infrastructure.setup_service_factory import SetupServiceFactory
 
 
 class ServiceContainer:
@@ -70,7 +71,10 @@ class ServiceContainer:
         # 1. First, set up basic infrastructure and settings (needed by other services)
         self.snowflake_client = SnowflakeClient()
         self.audit_logger = APIAuditLogger()
-        self.setup_service = SetupService(self.snowflake_client)
+        self.setup_service = SetupServiceFactory.create(
+            provider="snowflake",
+            client=self.snowflake_client,
+        )
         self.settings_repository = SettingsRepository(self.snowflake_client)
         self.settings_service = SettingsService(repository=self.settings_repository)
 
@@ -117,7 +121,11 @@ class ServiceContainer:
         self.template_validator = TemplateValidator()
 
         # Gateway
-        self.rbac_execution_gateway = SnowflakeRBACExecutor(self.snowflake_client, self.role_repository)
+        self.rbac_execution_gateway = RBACExecutionGatewayFactory.create(
+            provider="snowflake",
+            session=self.snowflake_client,
+            role_repo=self.role_repository,
+        )
 
         # Services
         self.rbac_service = RBACService(
@@ -165,21 +173,21 @@ class ServiceContainer:
         self.hierarchy_visualization_service = HierarchyVisualizationService(
             role_repository=self.role_repository,
         )
-        
+
         self.rls_service = RLSService(
             policy_repository=self.rls_policy_repository,
             assignment_repository=self.rls_assignment_repository,
             validator=self.rls_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.sod_service = SoDService(
             constraint_repository=self.sod_constraint_repository,
             violation_repository=self.sod_violation_repository,
             validator=self.sod_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.user_service = UserService(
             user_repository=self.user_repository,
             auth_policy_repository=self.auth_policy_repository,
@@ -190,34 +198,34 @@ class ServiceContainer:
             audit_logger=self.audit_logger,
             settings_service=self.settings_service,
         )
-        
+
         self.integration_service = IntegrationService(
             integration_repository=self.integration_repository,
             log_repository=self.integration_log_repository,
             validator=self.integration_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.auth_network_service = AuthNetworkSecurityService(
             policy_repository=self.network_policy_repository,
             validator=self.auth_network_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.monitoring_service = MonitoringService(
             metric_repository=self.metric_repository,
             alert_repository=self.alert_repository,
             anomaly_repository=self.alert_repository, # Assuming same repo for now as in container.py
             audit_logger=self.audit_logger,
         )
-        
+
         self.health_check_service = HealthCheckService(
             scan_repository=self.health_scan_repository,
             violation_repository=self.violation_repository,
             validator=self.health_check_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.data_governance_service = DataGovernanceService(
             asset_repo=self.asset_repository,
             lineage_repo=self.lineage_repository,
@@ -226,13 +234,13 @@ class ServiceContainer:
             validator=self.data_governance_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.migration_service = MigrationService(
             plan_repository=self.migration_plan_repository,
             validator=self.migration_validator,
             audit_logger=self.audit_logger,
         )
-        
+
         self.data_governance_template_service = DataGovernanceTemplateService(
             template_repo=self.template_repository,
             document_repo=self.compliance_document_repository,

@@ -7,11 +7,11 @@ from src.domain.health_checks.contracts import (
     HealthScanDefinitionDTO,
     ViolationDTO,
 )
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class HealthScanRepositoryImpl(GenericSnowflakeRepository[HealthScanDefinitionDTO], HealthScanRepository):
+class HealthScanRepositoryImpl(GenericJsonRepository[HealthScanDefinitionDTO], HealthScanRepository):
     """Repository for storing and retrieving health scan definitions"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -44,7 +44,7 @@ class HealthScanRepositoryImpl(GenericSnowflakeRepository[HealthScanDefinitionDT
         return [scan for scan in all_scans if scan.is_active]
 
 
-class ViolationRepositoryImpl(GenericSnowflakeRepository[ViolationDTO], ViolationRepository):
+class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepository):
     """Repository for storing and retrieving violations"""
 
     def __init__(self, client: SnowflakeClient) -> None:

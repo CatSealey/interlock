@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+import os
+from typing import Any, cast
+
+from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway import SnowflakeRBACExecutionGateway
+from src.infrastructure.databases.databricks.databricks_rbac_execution_gateway import DatabricksRBACExecutionGateway
+
+
+class RBACExecutionGatewayFactory:
+    """Create an RBAC execution gateway for the configured provider."""
+
+    @staticmethod
+    def create(provider: str | None = None, session: Any | None = None, role_repo: Any | None = None) -> RBACExecutionGateway:
+        provider_name = (provider or os.getenv("DATABASE_PROVIDER") or "snowflake").lower()
+
+        if provider_name == "snowflake":
+            session_client = cast(SnowflakeClient, session)
+            role_repository = cast(RoleRepository, role_repo)
+            return SnowflakeRBACExecutionGateway(session=session_client, role_repo=role_repository)
+
+        if provider_name == "databricks":
+            return DatabricksRBACExecutionGateway(session=session, role_repo=role_repo)
+
+        raise ValueError(f"Unsupported RBAC provider: {provider_name}")

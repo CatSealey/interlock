@@ -1,15 +1,13 @@
 """RBAC-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict, Any, TYPE_CHECKING
+from typing import Protocol, List, Optional, Dict, Any
 from dataclasses import dataclass
 from src.domain.rbac.governance_models import (
     GovAccessPrivilege,
     GovAccessHierarchyNode,
     GovManagedDatabase
 )
-
-if TYPE_CHECKING:
-    from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
 @dataclass(frozen=True)
@@ -130,6 +128,7 @@ class RoleValidator(Protocol):
 class RBACExecutionGateway(Protocol):
     """Contract for RBAC Snowflake execution"""
 
+    provider: str
     session: Optional['SnowflakeClient']
 
     def create_account_role(self, role_name: str, comment: str = "") -> bool:

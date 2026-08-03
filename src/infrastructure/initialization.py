@@ -6,9 +6,9 @@ This eliminates manual setup for new clients.
 """
 
 import logging
-from typing import Any, Tuple, List
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.infrastructure.snowflake_gateway.bootstrap_validator import BootstrapValidator
+from typing import Any, Tuple
+from src.infrastructure.databases.base_setup_service import SupportsConnection
+from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
 
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,9 @@ logger = logging.getLogger(__name__)
 
 class AutoInitializer:
     """Automatically initialize Snowflake infrastructure on app startup."""
+
+    def __init__(self, client: SupportsConnection) -> None:
+        self.client = client
 
     # SQL to create all database objects
     INIT_SQL = """
@@ -346,9 +349,6 @@ class AutoInitializer:
     );
     """
 
-    def __init__(self, client: SnowflakeClient):
-        self.client = client
-
     def initialize(self, force: bool = False) -> Tuple[bool, str]:
         """
         Auto-initialize the database if needed.
@@ -370,16 +370,16 @@ class AutoInitializer:
             # If some tables failed validation due to column mismatch, we might need to drop them
             # if they contain no data or if we are in a dev environment.
             # For now, we rely on the user or the wizard to handle deep repairs.
-            
+
             # Identify tables with schema mismatches
             mismatched_tables = [
-                r.name.replace("Table: ", "") 
-                for r in results 
+                r.name.replace("Table: ", "")
+                for r in results
                 if not r.passed and "missing columns" in r.message
             ]
             if mismatched_tables:
                 logger.warning(f"Detected mismatched schema in tables: {mismatched_tables}")
-                # We can't safely drop them here without user confirmation, 
+                # We can't safely drop them here without user confirmation,
                 # but we'll try to run the INIT_SQL which might fail or be ignored by IF NOT EXISTS.
 
         logger.info("🔄 Auto-initializing InterLock database objects...")

@@ -4,7 +4,7 @@ from typing import List, Optional, Dict, Any
 import logging
 import json
 from src.domain.rbac.guardrail_service import GuardrailRule, RuleAction, RuleSeverity
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 

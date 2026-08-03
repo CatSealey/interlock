@@ -5,30 +5,33 @@ Performs actual Snowflake checks and setup operations.
 """
 
 import logging
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple, cast
 
 from src.domain.rbac.standard_model import (
     seed_standard_grants_config,
     seed_standard_role_permissions,
     seed_standard_roles_config,
 )
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.infrastructure.snowflake_gateway.bootstrap_validator import BootstrapValidator
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
+from src.infrastructure.databases.base_setup_service import BaseSetupService
 from src.infrastructure.initialization import AutoInitializer
 from src.utils.ui.page_discovery import discover_pages_config
 
 logger = logging.getLogger(__name__)
 
 
-class SetupService:
-    """Service for checking and performing actual setup operations."""
+class SnowflakeSetupService(BaseSetupService):
+    """Service for checking and performing actual Snowflake setup operations."""
 
-    def __init__(self, client: SnowflakeClient):
-        self.client = client
+    def __init__(self, client: Optional[SnowflakeClient]):
+        super().__init__(client)
+        self.client = cast(Any, client if client is not None else self.client)
+        self.provider = "snowflake"
 
     def check_all_stages(self) -> Dict[str, Any]:
         """Check all setup stages and return comprehensive status.
-        
+
         Returns dict with:
         {
             'stage_1': {'complete': bool, 'message': str},
@@ -157,11 +160,11 @@ class SetupService:
             validator = BootstrapValidator(self.client.get_connection())
             # We only care about the table validation results here
             _, results = validator.validate_all()
-            
+
             table_results = [r for r in results if r.name.startswith("Table:")]
             passed_tables = [r for r in table_results if r.passed]
             failed_tables = [r for r in table_results if not r.passed]
-            
+
             tables_found = len(passed_tables)
             tables_expected = len(table_results)
 
@@ -409,7 +412,7 @@ class SetupService:
                             success_count += 1
                         else:
                             logger.warning(f"Could not seed individual setting {record_id}: {err}")
-                    
+
                     logger.info(f"✅ Seeded {success_count}/{len(values)} records into APP_FEATURE_SETTINGS")
 
             return True
@@ -434,7 +437,7 @@ class SetupService:
             # Use AutoInitializer for the heavy lifting
             initializer = AutoInitializer(self.client)
             success, message = initializer.initialize()
-            
+
             if not success:
                 logger.error(f"Auto-initialization failed: {message}")
                 return False, f"Auto-initialization failed: {message}"
@@ -442,10 +445,10 @@ class SetupService:
             # Post-initialization validation to detect column mismatches
             validator = BootstrapValidator(self.client.get_connection())
             passed, results = validator.validate_all()
-            
+
             if not passed:
                 logger.warning("Auto-initialization finished but schema is still invalid. Identifying tables for repair...")
-                
+
                 # Identify tables with schema issues or missing columns
                 mismatched_tables = []
                 for r in results:
@@ -453,17 +456,17 @@ class SetupService:
                         table_name = r.name.replace("Table: ", "")
                         # Log the specific issue for this table
                         logger.warning(f"Table {table_name} failed validation: {r.message}")
-                        
+
                         # Only repair if it's a schema issue (table exists but check failed)
                         # or if it's missing (INIT_SQL should handle missing, but we'll try repair if it persistent)
                         mismatched_tables.append(table_name)
-                
+
                 if mismatched_tables:
                     logger.info(f"Repairing mismatched tables: {mismatched_tables}")
                     repair_success_count = 0
                     for table in mismatched_tables:
                         logger.info(f"Repairing table: {table}")
-                        
+
                         # Find the SQL for this table in AutoInitializer.INIT_SQL
                         matching_sql = None
                         # Split by semicolon then clean up whitespace
@@ -471,14 +474,14 @@ class SetupService:
                             statement = statement.strip()
                             if not statement:
                                 continue
-                            
+
                             # Check for the table name in a CREATE TABLE statement
                             # Match qualified name: INTERLOCK_DB.INTERLOCK_CONTROLS.TABLE_NAME
                             search_pattern = f"INTERLOCK_DB.INTERLOCK_CONTROLS.{table}"
                             if search_pattern in statement and "CREATE TABLE" in statement:
                                 matching_sql = statement
                                 break
-                        
+
                         if matching_sql:
                             # Replace with CREATE OR REPLACE for repair
                             repair_sql = matching_sql.replace("CREATE TABLE IF NOT EXISTS", "CREATE OR REPLACE TABLE")
@@ -491,7 +494,7 @@ class SetupService:
                                 repair_success_count += 1
                         else:
                             logger.warning(f"Could not find SQL definition to repair table {table}")
-                    
+
                     if repair_success_count > 0:
                         # Re-validate after repairs
                         passed, results = validator.validate_all()
@@ -586,4 +589,3 @@ class SetupService:
                 'databases': [],
                 'error': f"Failed to fetch environment metadata: {str(e)}",
             }
-        

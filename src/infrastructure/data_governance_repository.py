@@ -1,8 +1,8 @@
 """Data Governance Repositories - Data persistence implementations"""
 
 from typing import Any, Dict, List
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.domain.data_governance.contracts import (
     AssetRepository,
     LineageRepository,
@@ -17,7 +17,7 @@ from src.domain.data_governance.models import (
 )
 
 
-class AssetRepositoryImpl(GenericSnowflakeRepository, AssetRepository):
+class AssetRepositoryImpl(GenericJsonRepository, AssetRepository):
     """Repository for storing and retrieving data assets"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -36,7 +36,7 @@ class AssetRepositoryImpl(GenericSnowflakeRepository, AssetRepository):
         return entity.asset_id
 
 
-class LineageRepositoryImpl(GenericSnowflakeRepository, LineageRepository):
+class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
     """Repository for storing and retrieving data lineage flows"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -69,7 +69,7 @@ class LineageRepositoryImpl(GenericSnowflakeRepository, LineageRepository):
         return [l for l in all_lineages if l.target_asset_id == target_asset_id]
 
 
-class ClassificationRepositoryImpl(GenericSnowflakeRepository, ClassificationRepository):
+class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationRepository):
     """Repository for storing and retrieving classifications"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -88,7 +88,7 @@ class ClassificationRepositoryImpl(GenericSnowflakeRepository, ClassificationRep
         return entity.classification_id
 
 
-class QualityMetricRepositoryImpl(GenericSnowflakeRepository, QualityMetricRepository):
+class QualityMetricRepositoryImpl(GenericJsonRepository, QualityMetricRepository):
     """Repository for storing and retrieving quality metrics"""
 
     def __init__(self, client: SnowflakeClient) -> None:

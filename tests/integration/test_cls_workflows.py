@@ -1,16 +1,16 @@
 """Integration tests for CLS workflows - end-to-end scenarios."""
 
-from typing import TYPE_CHECKING, Any
-import pytest
+from typing import Any
 from datetime import datetime, timedelta
 
-if TYPE_CHECKING:
-    from src.domain.column_level_security.models import (
-        CLSColumnDefinition,
-        SensitivityLevel,
-        ColumnPermissionType,
-        MaskingStrategy,
-    )
+import pytest
+
+from src.domain.column_level_security.models import (
+    CLSColumnDefinition,
+    SensitivityLevel,
+    ColumnPermissionType,
+    MaskingStrategy,
+)
 
 
 class TestCLSMaskingRuleLifecycle:

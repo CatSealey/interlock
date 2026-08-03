@@ -1,12 +1,12 @@
 """SoD Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class SoDConstraintRepositoryImpl(GenericSnowflakeRepository[SoDConstraintDTO]):
+class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
     """SoD Constraint Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -48,7 +48,7 @@ class SoDConstraintRepositoryImpl(GenericSnowflakeRepository[SoDConstraintDTO]):
         return [c for c in all_constraints if c.severity == severity]
 
 
-class SoDViolationRepositoryImpl(GenericSnowflakeRepository[SoDViolationDTO]):
+class SoDViolationRepositoryImpl(GenericJsonRepository[SoDViolationDTO]):
     """SoD Violation Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:

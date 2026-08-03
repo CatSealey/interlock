@@ -6,17 +6,19 @@ Handles role creation, grants, revocation, and circular dependency detection.
 
 from typing import Dict, List, Optional, Set, Any, cast
 from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class SnowflakeRBACExecutor(RBACExecutionGateway):
+class SnowflakeRBACExecutionGateway(RBACExecutionGateway):
     """Execute RBAC operations against Snowflake"""
 
+    provider: str = "snowflake"
     SYSTEM_ROLES = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'}
     PROTECTED_ROLES = SYSTEM_ROLES
 
     def __init__(self, session: SnowflakeClient, role_repo: RoleRepository):
         """Initialize with Snowflake session and role repository for validation"""
+        self.provider = "snowflake"
         self.session = session
         self.role_repo = role_repo
 
@@ -151,14 +153,14 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
         # Snowflake grants: GRANT ROLE <child> TO ROLE <parent>
         # This means parent inherits from child.
         # A cycle exists if parent is already a descendant of child.
-        
+
         # Traverse upward from parent_role to see if child_role is already a parent/ancestor
         visited: Set[str] = set()
         current = parent_role.upper()
 
         while current:
             if current == child_role.upper():
-                # If parent already has child as an ancestor, 
+                # If parent already has child as an ancestor,
                 # then granting child to parent would create a cycle
                 return True
 
@@ -244,7 +246,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
             # This avoids the 2-hour latency of ACCOUNT_USAGE
             # and works better for small-to-medium accounts.
             sql = """
-            SELECT 
+            SELECT
                 parent_role.name as PARENT_ROLE,
                 child_role.name as CHILD_ROLE
             FROM (
@@ -253,25 +255,25 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
                 SELECT name, 'ROLE' as type FROM SNOWFLAKE.INFORMATION_SCHEMA.ENABLED_ROLES
             ) as roles
             CROSS JOIN LATERAL (
-                SELECT grantee_name as parent, name as child 
-                FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES 
-                WHERE GRANTED_TO = 'ROLE' 
+                SELECT grantee_name as parent, name as child
+                FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES
+                WHERE GRANTED_TO = 'ROLE'
                 AND GRANTED_ON = 'ROLE'
                 AND DELETED_ON IS NULL
             ) as grants
             LIMIT 0 -- Dummy to show intent. We should actually just use recursive SHOW GRANTS or ACCOUNT_USAGE with a hint
             """
-            
+
             # REVISION: Since ACCOUNT_USAGE has latency, we will use a hybrid approach
             # for the "Live" view to ensure newly created roles show up correctly.
-            
+
             # 1. Get the base hierarchy from ACCOUNT_USAGE (the 'big' map)
             sql = """
-            SELECT 
-                GRANTEE_NAME as PARENT_ROLE, 
-                NAME as CHILD_ROLE 
-            FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES 
-            WHERE GRANTED_TO = 'ROLE' 
+            SELECT
+                GRANTEE_NAME as PARENT_ROLE,
+                NAME as CHILD_ROLE
+            FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES
+            WHERE GRANTED_TO = 'ROLE'
               AND GRANTED_ON = 'ROLE'
               AND DELETED_ON IS NULL
             """
@@ -310,7 +312,7 @@ class SnowflakeRBACExecutor(RBACExecutionGateway):
             # SHOW GRANTS without parameters shows grants to current user/role
             sql = "SHOW GRANTS"
             cursor, error = self._get_session().execute(sql)
-            
+
             hierarchy = {}
             if cursor:
                 rows = cursor.fetchall()

@@ -55,7 +55,7 @@ class HierarchyVisualizationService:
     def build_hierarchy_tree(self, rbac_source: str = "CONTROL") -> List[HierarchyNode]:
         """
         Build complete role hierarchy tree (returns root nodes only).
-        
+
         Args:
             rbac_source: "CONTROL" (Interlock tables), "SNOWFLAKE" (Live SF), or "HYBRID" (Both)
         """
@@ -91,10 +91,10 @@ class HierarchyVisualizationService:
             for role in all_roles:
                 parent_name = role.parent_role_name.upper() if role.parent_role_name else None
                 current_name = role.role_name.upper()
-                
+
                 if parent_name:
                     # SYSTEM ROLE ANCHORING: If the parent is a system role (like SYSADMIN)
-                    # and NOT in our node map (e.g. from InterLock source), 
+                    # and NOT in our node map (e.g. from InterLock source),
                     # create a virtual node for it so it appears in the tree.
                     if parent_name not in nodes_map and parent_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"]:
                          nodes_map[parent_name] = HierarchyNode(
@@ -104,7 +104,7 @@ class HierarchyVisualizationService:
                             owner="Snowflake",
                             depth=0,
                         )
-                    
+
                     if parent_name in nodes_map:
                         parent_node = nodes_map[parent_name]
                         child_node = nodes_map[current_name]
@@ -123,10 +123,10 @@ class HierarchyVisualizationService:
             def set_depths(node: HierarchyNode, current_depth: int = 0, current_visited: Optional[Set[str]] = None):
                 if current_visited is None:
                     current_visited = set()
-                
+
                 if node.role_name in current_visited:
                     return # Avoid infinite recursion on cycles
-                
+
                 current_visited.add(node.role_name)
                 node.depth = current_depth
                 for child in node.children:
@@ -146,15 +146,15 @@ class HierarchyVisualizationService:
     def _fetch_live_snowflake_roles(self) -> List[RoleDefinitionDTO]:
         """Internal helper to fetch all roles + hierarchy from Snowflake live"""
         try:
-            from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
+            from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway import SnowflakeRBACExecutionGateway
             client = getattr(self.role_repo, 'client', None)
             if not client:
                 return self.role_repo.find_all()
-            
-            executor = SnowflakeRBACExecutor(client, self.role_repo)
+
+            executor = SnowflakeRBACExecutionGateway(session=client, role_repo=self.role_repo)
             sf_roles = executor.get_actual_snowflake_roles()
             sf_hierarchy = executor.get_actual_role_hierarchy() # Returns PARENT -> [CHILDREN]
-            
+
             # Create a reverse map for easier lookup: CHILD -> PARENT
             child_to_parent = {}
             for parent, children in sf_hierarchy.items():
@@ -162,12 +162,12 @@ class HierarchyVisualizationService:
                     # If multiple parents, this version picks the last one found
                     # for the 'tree' view. Improvements could handle DAGs better.
                     child_to_parent[child.upper()] = parent.upper()
-            
+
             roles_dto = []
             for role_name in sf_roles:
                 role_name_up = role_name.upper()
                 parent_role = child_to_parent.get(role_name_up)
-                
+
                 roles_dto.append(RoleDefinitionDTO(
                     role_name=role_name_up,
                     role_scope="ACCOUNT", # Default for live discovery
@@ -290,15 +290,15 @@ class HierarchyVisualizationService:
         """Heuristic search for roles that might have access to an object based on name/scope"""
         if not object_path:
             return set()
-            
+
         parts = object_path.upper().split('.')
         highlight_set = set()
-        
+
         for role in roles:
             # Simple heuristic: if role name contains parts of the object path
             if any(p in role.role_name.upper() for p in parts if len(p) > 2):
                 highlight_set.add(role.role_name)
-        
+
         return highlight_set
 
     def get_hierarchy_stats(self) -> Dict[str, Any]:

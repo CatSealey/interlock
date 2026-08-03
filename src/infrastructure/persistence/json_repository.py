@@ -1,21 +1,21 @@
-"""Snowflake Repository - Base class for Snowflake-backed repositories"""
+"""JSON-backed repository base for provider-agnostic persistence."""
 
 from abc import ABC, abstractmethod
 from typing import TypeVar, Generic, List, Optional, Any, Dict
 import json
 import logging
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 
 T = TypeVar('T')
 
 
-class SnowflakeRepository(ABC, Generic[T]):
+class JsonRepository(ABC, Generic[T]):
     """
-    Base repository class for Snowflake persistence.
+    Base repository class for JSON-backed persistence.
 
-    Provides common CRUD operations using direct Snowflake queries.
+    Provides common CRUD operations using direct database queries.
     Subclasses implement specific table schema and entity conversion.
     """
 
@@ -63,7 +63,7 @@ class SnowflakeRepository(ABC, Generic[T]):
             MERGE INTO {self.table_name} t
             USING (SELECT '{entity_id}' as RECORD_ID, PARSE_JSON('{record_json}') as RECORD_DATA) s
             ON t.RECORD_ID = s.RECORD_ID
-            WHEN MATCHED THEN UPDATE SET 
+            WHEN MATCHED THEN UPDATE SET
                 RECORD_DATA = s.RECORD_DATA,
                 UPDATED_AT = CURRENT_TIMESTAMP
             WHEN NOT MATCHED THEN INSERT (RECORD_ID, RECORD_DATA) VALUES (s.RECORD_ID, s.RECORD_DATA)
@@ -84,7 +84,7 @@ class SnowflakeRepository(ABC, Generic[T]):
 
             entities = []
             if error:
-                # If the table doesn't have the new schema, this will fail. 
+                # If the table doesn't have the new schema, this will fail.
                 # The SetupService should have repaired it, but we handle it gracefully here.
                 logger.error(f"Failed to fetch from {self.table_name}: {error}")
                 return []
@@ -98,7 +98,7 @@ class SnowflakeRepository(ABC, Generic[T]):
                             data_str = row.get("RECORD_DATA")
                         else:
                             data_str = row[1]
-                        
+
                         if data_str:
                             if isinstance(data_str, str):
                                 data = json.loads(data_str)
@@ -130,7 +130,7 @@ class SnowflakeRepository(ABC, Generic[T]):
                         data_str = row.get("RECORD_DATA")
                     else:
                         data_str = row[0]
-                    
+
                     if data_str:
                         if isinstance(data_str, str):
                             data = json.loads(data_str)
@@ -153,9 +153,9 @@ class SnowflakeRepository(ABC, Generic[T]):
             return False
 
 
-class GenericSnowflakeRepository(SnowflakeRepository[T]):
+class GenericJsonRepository(JsonRepository[T]):
     """
-    Generic Snowflake repository using JSON storage pattern.
+    Generic JSON repository using a record-and-payload storage pattern.
 
     Uses RECORD_ID and RECORD_DATA columns for any entity type.
     """

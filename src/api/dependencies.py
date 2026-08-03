@@ -1,6 +1,6 @@
 """FastAPI dependencies for InterLock API"""
 
-from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.role_grants_service import RoleGrantsService
 from src.domain.rbac.offboarding import OffboardingService
@@ -30,7 +30,7 @@ from src.api.container import get_container
 # DEPENDENCY OVERRIDES FOR FASTAPI
 # ============================================================================
 
-async def get_setup_service() -> SetupService:
+async def get_setup_service() -> SetupServiceProtocol:
     """FastAPI dependency for SetupService"""
     return get_container().setup_service
 

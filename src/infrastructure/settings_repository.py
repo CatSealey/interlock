@@ -4,7 +4,7 @@ import logging
 import json
 from typing import Dict, Optional
 
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ class SettingsRepository:
         try:
             setting_id = f"PAGE_{page_id}"
             is_active_val = "true" if is_active else "false"
-            
+
             # Use RECORD_ID and RECORD_DATA for Variant storage
             sql = f"""
             MERGE INTO {self.table} t
@@ -139,10 +139,10 @@ class SettingsRepository:
         try:
             # We query the JSON directly and alias the flattened results for predictable access
             sql = f"""
-            SELECT 
-                RECORD_DATA:feature_type::STRING as FEATURE_TYPE, 
-                RECORD_DATA:page_id::STRING as PAGE_ID, 
-                RECORD_DATA:tab_name::STRING as TAB_NAME, 
+            SELECT
+                RECORD_DATA:feature_type::STRING as FEATURE_TYPE,
+                RECORD_DATA:page_id::STRING as PAGE_ID,
+                RECORD_DATA:tab_name::STRING as TAB_NAME,
                 RECORD_DATA:is_active::BOOLEAN as IS_ACTIVE
             FROM {self.table}
             """
@@ -218,7 +218,7 @@ class SettingsRepository:
                     if not isinstance(config, dict):
                         safe_key = str(setting_key).replace("'", "''")
                         setting_id = f"SETTING_{safe_key}"
-                        
+
                         record = {
                             "setting_id": setting_id,
                             "feature_type": "GENERAL",
@@ -226,7 +226,7 @@ class SettingsRepository:
                             "tab_name": None,
                             "is_active": config
                         }
-                        
+
                         record_json = json.dumps(record).replace("'", "''")
                         select_subqueries.append(
                             f"SELECT '{setting_id}' AS RECORD_ID, "
@@ -246,7 +246,7 @@ class SettingsRepository:
                         "tab_name": None,
                         "is_active": page_is_active
                     }
-                    
+
                     # Convert to JSON and escape single quotes for SQL
                     page_json = json.dumps(page_record).replace("'", "''")
 
@@ -261,7 +261,7 @@ class SettingsRepository:
                     for tab_name, tab_is_active in tabs.items():
                         safe_tab_name = str(tab_name).replace("'", "''")
                         tab_setting_id = f"TAB_{safe_page_id}_{safe_tab_name}"
-                        
+
                         tab_record = {
                             "setting_id": tab_setting_id,
                             "feature_type": "TAB",
@@ -370,4 +370,3 @@ class SettingsRepository:
         except Exception as e:
             logger.error(f"Error in sync_and_initialize_settings: {str(e)}", exc_info=True)
             return False
-        

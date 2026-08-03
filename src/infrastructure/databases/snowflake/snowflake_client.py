@@ -1,12 +1,29 @@
 """Snowflake client for connection management with native app support"""
 
-import snowflake.connector
-from snowflake.connector import DictCursor
-from snowflake.connector.cursor import SnowflakeCursor
-from typing import Optional, Tuple, Dict, Any, List
+from __future__ import annotations
+
+from typing import Optional, Tuple, Dict, Any, List, cast
 import os
-import time
-from cachetools import TTLCache
+
+try:
+    from cachetools import TTLCache
+    CACHETOOLS_AVAILABLE = True
+except ImportError:  # pragma: no cover - exercised in environments without the dependency
+    TTLCache = None  # type: ignore
+    CACHETOOLS_AVAILABLE = False
+
+try:
+    import snowflake.connector
+    from snowflake.connector import DictCursor
+    from snowflake.connector.cursor import SnowflakeCursor
+    SNOWFLAKE_AVAILABLE = True
+except ImportError:  # pragma: no cover - exercised in environments without the dependency
+    snowflake = None  # type: ignore
+    DictCursor = None  # type: ignore
+    SnowflakeCursor = None  # type: ignore
+    SNOWFLAKE_AVAILABLE = False
+
+from src.infrastructure.databases.base_client import BaseDatabaseClient
 
 try:
     import streamlit as st
@@ -19,7 +36,10 @@ except ImportError:
 
 # Fallback cache for when Streamlit runtime is not available (e.g. FastAPI workers)
 # 1024 items, 5 minute TTL
-_BACKEND_CACHE = TTLCache(maxsize=1024, ttl=300)
+if CACHETOOLS_AVAILABLE and TTLCache is not None:
+    _BACKEND_CACHE = TTLCache(maxsize=1024, ttl=300)
+else:
+    _BACKEND_CACHE = {}
 
 class CachedCursor:
     """Mock cursor that behaves like a Snowflake cursor but uses cached data."""
@@ -42,15 +62,13 @@ class CachedCursor:
         return iter(self._rows)
 
 
-class SnowflakeClient:
+class SnowflakeClient(BaseDatabaseClient):
     """Manages Snowflake connections and execution."""
 
     def __init__(self, connection_params: Optional[Dict[str, Any]] = None):
-        self.params: Dict[str, Any] = connection_params or {}
-        self._conn = None
-        self._error = None
+        super().__init__(provider="snowflake", connection_params=connection_params)
         self._is_native_app = False
-        
+
         # Check if running in Snowflake Native App environment
         if os.path.exists("/snowflake/session/token"):
             self._is_native_app = True
@@ -80,48 +98,41 @@ class SnowflakeClient:
             except Exception:
                 pass
 
-    def get_connection(self):
-        """Return the underlying connection object."""
-        if not self._conn:
-            self.connect()
-        return self._conn
-
     def connect(self) -> bool:
         """Establish a connection to Snowflake."""
+        if not SNOWFLAKE_AVAILABLE or snowflake is None:
+            self._error = "snowflake-connector-python is not installed"
+            return False
+
         try:
+            connector = snowflake.connector
             if self._is_native_app:
-                # Native App connection
-                self._conn = snowflake.connector.connect(connection_name="fallback")
+                self._conn = connector.connect(connection_name="fallback")
             elif st is not None and "connection" in self.params:
-                # Streamlit-managed connection (only if in streamlit context)
                 try:
-                    # connection_factory name param must be str
                     conn_name = str(self.params["connection"])
                     conn_wrapper = st.connection(conn_name)
-                    # Access the underlying raw Snowflake connection
                     self._conn = getattr(conn_wrapper, "raw_connection", conn_wrapper)
                 except Exception:
-                    # Fallback to standard connector if st.connection fails
                     conn_name = self.params.get("connection")
                     remaining_params = {k: v for k, v in self.params.items() if k != "connection"}
                     if isinstance(conn_name, str):
-                        self._conn = snowflake.connector.connect(connection_name=conn_name, **remaining_params)
+                        self._conn = connector.connect(connection_name=conn_name, **remaining_params)
                     else:
-                        self._conn = snowflake.connector.connect(**self.params)
+                        self._conn = connector.connect(**self.params)
             else:
-                # Standard connection using params
-                # If 'connection' is in params, use it as 'connection_name'
                 if "connection" in self.params:
                     conn_name_val = self.params.pop("connection")
-                    if isinstance(conn_name_val, str):
-                        self._conn = snowflake.connector.connect(connection_name=conn_name_val, **self.params)
-                    else:
-                        self._conn = snowflake.connector.connect(**self.params)
-                    # Put it back just in case
-                    self.params["connection"] = conn_name_val
+                    try:
+                        if isinstance(conn_name_val, str):
+                            self._conn = connector.connect(connection_name=conn_name_val, **self.params)
+                        else:
+                            self._conn = connector.connect(**self.params)
+                    finally:
+                        self.params["connection"] = conn_name_val
                 else:
-                    self._conn = snowflake.connector.connect(**self.params)
-            
+                    self._conn = connector.connect(**self.params)
+
             self._error = None
             return True
         except Exception as e:
@@ -131,7 +142,7 @@ class SnowflakeClient:
     def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
         """
         Execute a SQL query and return (cursor, error_message).
-        
+
         Args:
             sql: SQL statement to execute
             params: Optional parameters for the query
@@ -157,16 +168,16 @@ class SnowflakeClient:
 
             # OPTIMIZATION: Use cached execution for metadata and explicitly requested read-only queries.
             # This significantly reduces Snowflake costs by preventing redundant queries on every Streamlit rerun.
-            
+
             # 1. Automatic caching for SHOW, DESCRIBE, CURRENT_ functions
             is_metadata_query = any(keyword in upper_sql for keyword in ["SHOW ", "DESCRIBE ", "CURRENT_", "LIST "])
-            
+
             # 2. Heuristic for control table SELECTs or ACCOUNT_USAGE queries that are costly
             is_costly_select = "ACCOUNT_USAGE" in upper_sql or "INFORMATION_SCHEMA" in upper_sql
-            
+
             # 3. Explicitly requested cache for SELECT queries
             is_select = sql.strip().upper().startswith("SELECT")
-            
+
             if use_cache and (is_metadata_query or is_costly_select or is_select) and not params:
                 # Try backend cache first (safe for both Streamlit and FastAPI)
                 cache_key = f"{self.params.get('account')}:{self.params.get('user')}:{sql}"
@@ -180,14 +191,15 @@ class SnowflakeClient:
                 results, err = self._fetch_cached(sql)
                 if err:
                     return None, err
-                
+
                 # Store in backend cache for next time
                 _BACKEND_CACHE[cache_key] = results or []
                 return CachedCursor(results or []), None
 
             # Standard non-cached execution
             # We use DictCursor by default as repositories expect dict-like rows
-            cursor = self._conn.cursor(DictCursor)
+            cursor_class = cast(Any, DictCursor)
+            cursor = self._conn.cursor(cursor_class)
             if params:
                 cursor.execute(sql, params)
             else:
@@ -204,7 +216,7 @@ class SnowflakeClient:
         # If Streamlit is not available or runtime doesn't exist, we can't use st.cache_data
         if not HAS_STREAMLIT or not st_runtime_exists():
             return _self._fetch_direct(sql)
-            
+
         try:
             # Wrap the Streamlit cache call
             return _self._st_cached_fetch(sql)
@@ -226,7 +238,7 @@ class SnowflakeClient:
         @cache_decorator(ttl=300, show_spinner=False)
         def _inner_cached(sql_query: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
             return self._fetch_direct(sql_query)
-        
+
         return _inner_cached(sql)
 
     def _fetch_direct(self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
@@ -238,7 +250,8 @@ class SnowflakeClient:
             return None, self._error or "Connection is not initialized."
 
         try:
-            cursor = self._conn.cursor(DictCursor)
+            cursor_class = cast(Any, DictCursor)
+            cursor = self._conn.cursor(cursor_class)
             cursor.execute(sql)
             results = cursor.fetchall()
             # Ensure results is a list of dicts for typing compatibility
@@ -255,7 +268,7 @@ class SnowflakeClient:
         """Check if required credentials are provided."""
         if self._is_native_app:
             return True
-        
+
         # If a named connection is provided, assume it's configured externally
         if "connection" in self.params and self.params["connection"]:
             return True
@@ -263,22 +276,22 @@ class SnowflakeClient:
         required = ["account", "user"]
         if "password" not in self.params and "private_key" not in self.params:
             return False
-            
+
         return all(k in self.params for k in required)
 
     def get_missing_credentials(self) -> List[str]:
         """Return list of missing required credentials."""
         if self._is_native_app:
             return []
-            
+
         missing = []
         for k in ["account", "user"]:
             if k not in self.params:
                 missing.append(k)
-        
+
         if "password" not in self.params and "private_key" not in self.params:
             missing.append("password/private_key")
-            
+
         return missing
 
     def test_connection(self) -> Tuple[bool, str]:

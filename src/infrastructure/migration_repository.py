@@ -3,11 +3,11 @@
 from typing import Any, Dict, List, Optional
 from src.domain.migration.contracts import MigrationRepository
 from src.domain.migration.models import MigrationPlan, AssessmentResult, MigrationStatus
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class PlanRepositoryImpl(GenericSnowflakeRepository[MigrationPlan], MigrationRepository):
+class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationRepository):
     """Repository for storing and retrieving migration plans"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -61,7 +61,7 @@ class PlanRepositoryImpl(GenericSnowflakeRepository[MigrationPlan], MigrationRep
         return [p for p in plans if p.status.value == status]
 
 
-class AssessmentRepositoryImpl(GenericSnowflakeRepository[AssessmentResult], MigrationRepository):
+class AssessmentRepositoryImpl(GenericJsonRepository[AssessmentResult], MigrationRepository):
     """Repository for storing and retrieving assessments"""
 
     def __init__(self, client: SnowflakeClient) -> None:

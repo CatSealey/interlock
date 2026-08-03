@@ -3,7 +3,7 @@
 from typing import Optional, Dict, Any
 import logging
 from src.domain.rbac.auto_revoke_service import AutoRevokeConfig
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 

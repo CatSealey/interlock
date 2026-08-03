@@ -1,12 +1,12 @@
 """Integrations Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.domain.integrations.contracts import IntegrationDTO, IntegrationLogDTO
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class IntegrationRepositoryImpl(GenericSnowflakeRepository[IntegrationDTO]):
+class IntegrationRepositoryImpl(GenericJsonRepository[IntegrationDTO]):
     """Integration Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -46,7 +46,7 @@ class IntegrationRepositoryImpl(GenericSnowflakeRepository[IntegrationDTO]):
         return [i for i in all_integrations if i.integration_type == integration_type]
 
 
-class IntegrationLogRepositoryImpl(GenericSnowflakeRepository[IntegrationLogDTO]):
+class IntegrationLogRepositoryImpl(GenericJsonRepository[IntegrationLogDTO]):
     """Integration Log Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:

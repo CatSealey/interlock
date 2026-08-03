@@ -2,20 +2,20 @@
 
 import logging
 from typing import List, Dict, Any
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.domain.user.contracts import (
-    UserDTO, 
-    AuthPolicyDTO, 
-    PartnerAccessDTO, 
+    UserDTO,
+    AuthPolicyDTO,
+    PartnerAccessDTO,
     UserCredentialDTO,
     SCIMActivityDTO
 )
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 
 
-class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
+class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
     """User Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -61,11 +61,11 @@ class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
     def find_native_users(self) -> List[UserDTO]:
         """Retrieve actual users from Snowflake catalog to sync with governance definitions"""
         try:
-            # Note: SHOW USERS requires MANAGE GRANTS or ACCOUNTADMIN usually, 
+            # Note: SHOW USERS requires MANAGE GRANTS or ACCOUNTADMIN usually,
             # but in native app context or with correct privileges it works.
             sql = "SHOW USERS"
             cursor, error = self.client.execute(sql)
-            
+
             native_users = []
             if cursor:
                 rows = cursor.fetchall()
@@ -74,7 +74,7 @@ class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
                     # Typical columns: name, created_on, login_name, display_name, email, disabled, etc.
                     user_name = row.get('name') or row.get('NAME')
                     if not user_name: continue
-                    
+
                     native_users.append(UserDTO(
                         user_name=user_name,
                         user_type=row.get('type') or row.get('TYPE') or "PERSON",
@@ -115,38 +115,38 @@ class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
         try:
             # We'll build a dynamic CREATE USER statement based on provided fields
             options = []
-            
+
             # Credential options
             password = "TemporaryPassword123!" # Ideally passed or randomized
             options.append(f"PASSWORD = '{password}'")
-            
+
             if user_dto.login_name:
                 options.append(f"LOGIN_NAME = '{user_dto.login_name}'")
-            
+
             if user_dto.display_name:
                 options.append(f"DISPLAY_NAME = '{user_dto.display_name}'")
-                
+
             if user_dto.first_name:
                 options.append(f"FIRST_NAME = '{user_dto.first_name}'")
-                
+
             if user_dto.last_name:
                 options.append(f"LAST_NAME = '{user_dto.last_name}'")
-                
+
             if user_dto.email:
                 options.append(f"EMAIL = '{user_dto.email}'")
 
             options.append(f"MUST_CHANGE_PASSWORD = {'TRUE' if user_dto.must_change_password else 'FALSE'}")
             options.append(f"DISABLED = {'FALSE' if user_dto.is_enabled else 'TRUE'}")
-            
+
             if user_dto.default_warehouse:
                 options.append(f"DEFAULT_WAREHOUSE = '{user_dto.default_warehouse}'")
-                
+
             if user_dto.default_namespace:
                 options.append(f"DEFAULT_NAMESPACE = '{user_dto.default_namespace}'")
-                
+
             if user_dto.default_role:
                 options.append(f"DEFAULT_ROLE = '{user_dto.default_role}'")
-                
+
             if user_dto.default_secondary_roles:
                 # Expecting 'ALL' or 'NONE' or a specific list
                 options.append(f"DEFAULT_SECONDARY_ROLES = ({user_dto.default_secondary_roles})")
@@ -164,7 +164,7 @@ class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
                 options.append(f"MINS_TO_BYPASS_MFA = {user_dto.mins_to_bypass_mfa}")
 
             options_str = "\n".join(options)
-            
+
             sql = f"""
             CREATE USER IF NOT EXISTS "{user_dto.user_name}"
             {options_str}
@@ -179,7 +179,7 @@ class UserRepositoryImpl(GenericSnowflakeRepository[UserDTO]):
             return False
 
 
-class AuthPolicyRepositoryImpl(GenericSnowflakeRepository[AuthPolicyDTO]):
+class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
     """Authentication Policy Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -223,7 +223,7 @@ class AuthPolicyRepositoryImpl(GenericSnowflakeRepository[AuthPolicyDTO]):
         return [p for p in all_policies if p.user_name == user_name]
 
 
-class PartnerAccessRepositoryImpl(GenericSnowflakeRepository[PartnerAccessDTO]):
+class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
     """Partner Access Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -261,7 +261,7 @@ class PartnerAccessRepositoryImpl(GenericSnowflakeRepository[PartnerAccessDTO]):
         return [d for d in all_data if d.user_name == user_name]
 
 
-class UserCredentialRepositoryImpl(GenericSnowflakeRepository[UserCredentialDTO]):
+class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
     """User Credential Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -299,7 +299,7 @@ class UserCredentialRepositoryImpl(GenericSnowflakeRepository[UserCredentialDTO]
         return [d for d in all_data if d.user_name == user_name]
 
 
-class SCIMRepositoryImpl(GenericSnowflakeRepository[SCIMActivityDTO]):
+class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
     """SCIM Activity Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -357,7 +357,7 @@ class SCIMRepositoryImpl(GenericSnowflakeRepository[SCIMActivityDTO]):
                         # More specific check if needed: if "SCIM" is in the name or type
                         if 'SCIM' in str(type_val).upper():
                             return True
-            
+
             # Fallback: check if any users are owned by a SCIM provisioner
             sql_users = "SHOW USERS"
             cursor, error = self.client.execute(sql_users)
@@ -367,7 +367,7 @@ class SCIMRepositoryImpl(GenericSnowflakeRepository[SCIMActivityDTO]):
                     owner = row.get('owner') or row.get('OWNER')
                     if owner in ['AAD_PROVISIONER', 'OKTA_PROVISIONER', 'GENERIC_SCIM_PROVISIONER']:
                         return True
-            
+
             return False
         except Exception as e:
             logger.warning(f"Error checking SCIM status: {str(e)}")

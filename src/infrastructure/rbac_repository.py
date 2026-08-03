@@ -3,7 +3,7 @@
 from typing import List, Optional
 import logging
 from src.domain.rbac.contracts import RoleRepository, RoleBindingRepository, RoleDefinitionDTO, RoleBindingDTO
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 logger = logging.getLogger(__name__)
 

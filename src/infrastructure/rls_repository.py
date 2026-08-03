@@ -1,12 +1,12 @@
 """RLS Repository Implementations"""
 
 from typing import List, Dict, Any
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class RLSPolicyRepositoryImpl(GenericSnowflakeRepository[RLSPolicyDTO]):
+class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
     """RLS Policy Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -50,7 +50,7 @@ class RLSPolicyRepositoryImpl(GenericSnowflakeRepository[RLSPolicyDTO]):
         return [p for p in all_policies if p.table_name == table_name]
 
 
-class RLSAssignmentRepositoryImpl(GenericSnowflakeRepository[RLSAssignmentDTO]):
+class RLSAssignmentRepositoryImpl(GenericJsonRepository[RLSAssignmentDTO]):
     """RLS Assignment Repository using Snowflake"""
 
     def __init__(self, client: SnowflakeClient) -> None:

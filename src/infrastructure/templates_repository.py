@@ -10,11 +10,11 @@ from src.domain.templates.contracts import (
     ComplianceDocumentRepository,
     AuditRepository,
 )
-from src.infrastructure.persistence.snowflake_repository import GenericSnowflakeRepository
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
-class TemplateRepositoryImpl(GenericSnowflakeRepository[TemplateDTO], TemplateRepository):
+class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateRepository):
     """Repository for storing and retrieving governance templates"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -52,7 +52,7 @@ class TemplateRepositoryImpl(GenericSnowflakeRepository[TemplateDTO], TemplateRe
         return [t for t in all_templates if t.is_active]
 
 
-class ComplianceDocumentRepositoryImpl(GenericSnowflakeRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
+class ComplianceDocumentRepositoryImpl(GenericJsonRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
     """Repository for storing and retrieving compliance documents"""
 
     def __init__(self, client: SnowflakeClient) -> None:
@@ -98,7 +98,7 @@ class ComplianceDocumentRepositoryImpl(GenericSnowflakeRepository[ComplianceDocu
         return True
 
 
-class AuditRepositoryImpl(GenericSnowflakeRepository[AuditTrailDTO], AuditRepository):
+class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository):
     """Repository for storing and retrieving audit trail entries"""
 
     def __init__(self, client: SnowflakeClient) -> None:

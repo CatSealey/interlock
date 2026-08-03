@@ -4,7 +4,7 @@ from typing import Dict, Any, Optional, List
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
-from src.infrastructure.snowflake_gateway.setup_service import SetupService
+from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.api.dependencies import get_setup_service
 
 router = APIRouter(prefix="/api/v1/setup", tags=["setup"])
@@ -88,7 +88,7 @@ class RefreshResponse(BaseModel):
 # ============================================================================
 
 @router.get("/status", response_model=SetupStatusResponse)
-async def get_setup_status(service: SetupService = Depends(get_setup_service)) -> SetupStatusResponse:
+async def get_setup_status(service: SetupServiceProtocol = Depends(get_setup_service)) -> SetupStatusResponse:
     """
     Check all setup stages and return completion status.
 
@@ -111,7 +111,7 @@ async def get_setup_status(service: SetupService = Depends(get_setup_service)) -
 
 
 @router.post("/stage-2/database", response_model=OperationResponse)
-async def create_database(service: SetupService = Depends(get_setup_service)) -> OperationResponse:
+async def create_database(service: SetupServiceProtocol = Depends(get_setup_service)) -> OperationResponse:
     """
     Create INTERLOCK_DB and INTERLOCK_CONTROLS schema.
 
@@ -132,7 +132,7 @@ async def create_database(service: SetupService = Depends(get_setup_service)) ->
 
 
 @router.post("/stage-3/control-tables", response_model=OperationResponse)
-async def create_control_tables(service: SetupService = Depends(get_setup_service)) -> OperationResponse:
+async def create_control_tables(service: SetupServiceProtocol = Depends(get_setup_service)) -> OperationResponse:
     """
     Create all required control tables.
 
@@ -153,7 +153,7 @@ async def create_control_tables(service: SetupService = Depends(get_setup_servic
 
 
 @router.post("/permissions/verify", response_model=OperationResponse)
-async def verify_permissions(service: SetupService = Depends(get_setup_service)) -> OperationResponse:
+async def verify_permissions(service: SetupServiceProtocol = Depends(get_setup_service)) -> OperationResponse:
     """
     Verify that all required permissions are granted.
 
@@ -174,7 +174,7 @@ async def verify_permissions(service: SetupService = Depends(get_setup_service))
 
 
 @router.get("/environment", response_model=EnvironmentMetadataResponse)
-async def get_environment(service: SetupService = Depends(get_setup_service)) -> EnvironmentMetadataResponse:
+async def get_environment(service: SetupServiceProtocol = Depends(get_setup_service)) -> EnvironmentMetadataResponse:
     """
     Get current Snowflake environment metadata including account, role, warehouse, and database info.
 
@@ -198,7 +198,7 @@ async def get_environment(service: SetupService = Depends(get_setup_service)) ->
 
 
 @router.post("/refresh", response_model=RefreshResponse)
-async def refresh_setup_cache(service: SetupService = Depends(get_setup_service)) -> RefreshResponse:
+async def refresh_setup_cache(service: SetupServiceProtocol = Depends(get_setup_service)) -> RefreshResponse:
     """
     Clear cached setup status to force re-evaluation on next check.
 
@@ -209,9 +209,7 @@ async def refresh_setup_cache(service: SetupService = Depends(get_setup_service)
         RefreshResponse with success status and count of cleared items
     """
     try:
-        # Clear the SnowflakeClient's cached environment info
-        service.client.account = None
-        service.client.user = None
+        service.clear_environment_cache()
 
         cleared_items = 2
 
