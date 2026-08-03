@@ -7,7 +7,7 @@ import {
 } from '@/hooks/useDatabase'
 import { Loader, Search, Database as DatabaseIcon, Rocket, Scroll, ShieldCheck } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { PageHeader } from '../PageHeader'
+import { PageHeader } from '../ui/PageHeader'
 import DiscoveryTab from './DiscoveryTab'
 import RoleCatalogTab from './RoleCatalogTab'
 import DeploymentTab from './DeploymentTab'

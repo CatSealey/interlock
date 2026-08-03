@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
-import Layout from './components/Layout'
+import Layout from './components/ui/Layout'
 
 // Lazy load pages for better bundle size and performance
 const Home = lazy(() => import('./pages/Home'))
@@ -22,34 +22,34 @@ const Settings = lazy(() => import('./pages/Settings'))
 // Loading component for Suspense
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-[400px]">
-  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
   </div>
 )
 
 export default function App() {
   return (
-  <Router>
+    <Router>
       <Toaster position="top-right" />
       <Layout>
-    <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<PageLoader />}>
           <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/rbac" element={<RBAC />} />
-      <Route path="/rls" element={<RLS />} />
-      <Route path="/sod" element={<SoD />} />
-      <Route path="/health-checks" element={<HealthChecks />} />
-      <Route path="/user-management" element={<UserManagement />} />
-      <Route path="/auth-network" element={<AuthNetwork />} />
-      <Route path="/monitoring" element={<Monitoring />} />
-      <Route path="/integrations" element={<Integrations />} />
-      <Route path="/data-governance" element={<DataGovernance />} />
-      <Route path="/migration" element={<Migration />} />
-      <Route path="/templates" element={<Templates />} />
-      <Route path="/knowledge-base" element={<KnowledgeBase />} />
-      <Route path="/settings" element={<Settings />} />
+            <Route path="/" element={<Home />} />
+            <Route path="/rbac" element={<RBAC />} />
+            <Route path="/rls" element={<RLS />} />
+            <Route path="/sod" element={<SoD />} />
+            <Route path="/health-checks" element={<HealthChecks />} />
+            <Route path="/user-management" element={<UserManagement />} />
+            <Route path="/auth-network" element={<AuthNetwork />} />
+            <Route path="/monitoring" element={<Monitoring />} />
+            <Route path="/integrations" element={<Integrations />} />
+            <Route path="/data-governance" element={<DataGovernance />} />
+            <Route path="/migration" element={<Migration />} />
+            <Route path="/templates" element={<Templates />} />
+            <Route path="/knowledge-base" element={<KnowledgeBase />} />
+            <Route path="/settings" element={<Settings />} />
           </Routes>
-    </Suspense>
+        </Suspense>
       </Layout>
-  </Router>
+    </Router>
   )
 }

@@ -10,14 +10,14 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import RoleMutationStudio from "@/components/studio/RoleMutationStudio";
-import AccountRolesTree from "@/components/AccountRolesTree";
+import AccountRolesTree from "@/components/rbac/AccountRolesTree";
 import ReconciliationGrid from "@/components/drift/ReconciliationGrid";
-import LifecycleProvisioningWizard from "@/components/LifecycleProvisioningWizard";
+import LifecycleProvisioningWizard from "@/components/rbac/LifecycleProvisioningWizard";
 import DatabaseRoleGovernance from "@/components/governance/DatabaseRoleGovernance";
 import AutoRevokeGuardrails from "@/components/guardrails/AutoRevokeGuardrails";
 import QuickStartTemplates from "@/components/rbac/QuickStartTemplates";
 import { useSettings } from "@/hooks/useSettings";
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 import { Tabs } from "@/components/ui/Tabs";
 import type { TabItem } from "@/components/ui/Tabs";

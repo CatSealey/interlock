@@ -13,7 +13,7 @@ import RoleAndSoDAssignment from "@/components/rbac/RoleAndSoDAssignment";
 import UserOffboarding from "@/components/users/UserOffboarding";
 import CredentialsAndTokens from "@/components/users/CredentialsAndTokens";
 import PartnerAccess from "@/components/users/PartnerAccess";
-import { PageHeader } from "@/components/PageHeader";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 import { Tabs } from "@/components/ui/Tabs";
 import type { TabItem } from "@/components/ui/Tabs";

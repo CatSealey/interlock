@@ -70,18 +70,12 @@ export default function UserOffboarding() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in duration-500">
       <Card
+        title="Offboard Profile"
+        subtitle="Atomic de-provisioning & lifecycle termination"
+        icon={<UserMinus size={20} />}
+        iconColor="text-rose-600"
         className="relative overflow-hidden"
       >
-        <div className="mb-8">
-          <div className="flex items-center space-x-3 text-rose-600 dark:text-rose-400 mb-2">
-            <UserMinus size={24} />
-            <h2 className="text-2xl font-black tracking-tighter italic">Offboard Profile.</h2>
-          </div>
-          <p className="text-xs text-slate-500 font-bold uppercase tracking-[0.2em]">
-            Atomic de-provisioning & lifecycle termination
-          </p>
-        </div>
-
         <div className="space-y-6">
           <div className="space-y-2">
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">

@@ -11,8 +11,8 @@ import {
   useCreateControlTables,
   useVerifyPermissions,
 } from '@/hooks/useSetup'
-import { SetupWizardHeader } from './setup/SetupWizardHeader'
-import { SetupStageItem } from './setup/SetupStageItem'
+import { SetupWizardHeader } from './SetupWizardHeader'
+import { SetupStageItem } from './SetupStageItem'
 import { SetupStatusResponse } from '@/types/setup'
 
 interface SetupWizardModalProps {

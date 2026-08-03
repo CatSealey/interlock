@@ -1,8 +1,8 @@
 import { ReactNode, useEffect, useState, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Sun, Moon } from 'lucide-react'
-import { getLogoPath } from '../utils/themeDetector'
-import { toggleTheme as toggleAppTheme, isDarkMode, onThemeChange } from '../utils/themeManager'
+import { getLogoPath } from '../../utils/themeDetector'
+import { toggleTheme as toggleAppTheme, isDarkMode, onThemeChange } from '../../utils/themeManager'
 import { useSettings } from '@/hooks/useSettings'
 import { NAV_ITEMS } from '@/config/navigation'
 

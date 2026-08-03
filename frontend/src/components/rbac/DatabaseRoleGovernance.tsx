@@ -7,11 +7,11 @@ import {
 } from '@/hooks/useDatabase'
 import { Loader, Search, Database as DatabaseIcon, Rocket, Scroll, ShieldCheck } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { PageHeader } from './PageHeader'
-import DiscoveryTab from './governance/DiscoveryTab'
-import RoleCatalogTab from './governance/RoleCatalogTab'
-import DeploymentTab from './governance/DeploymentTab'
-import AuditTrailTab from './governance/AuditTrailTab'
+import { PageHeader } from '../ui/PageHeader'
+import DiscoveryTab from '../governance/DiscoveryTab'
+import RoleCatalogTab from '../governance/RoleCatalogTab'
+import DeploymentTab from '../governance/DeploymentTab'
+import AuditTrailTab from '../governance/AuditTrailTab'
 
 export default function DatabaseRoleGovernance() {
   const [activeTab, setActiveTab] = useState<'discovery' | 'catalog' | 'deployment' | 'audit'>('discovery')

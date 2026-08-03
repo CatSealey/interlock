@@ -1,5 +1,5 @@
 import { ShieldCheck, AlertTriangle, Settings, ChevronDown, ChevronUp, CheckCircle } from 'lucide-react'
-import EnvironmentBadge from '../EnvironmentBadge'
+import EnvironmentBadge from './EnvironmentBadge'
 import { SetupStatusResponse } from '@/types/setup'
 
 interface SetupWizardHeaderProps {
