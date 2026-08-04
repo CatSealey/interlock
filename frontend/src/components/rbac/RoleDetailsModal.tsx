@@ -2,6 +2,7 @@ import { useRoleGrants } from '@/hooks/useGrants'
 import type { Grant } from '@/types/grants'
 import { X, AlertCircle, Loader } from 'lucide-react'
 import { GrantGroup } from '../grants/GrantGroup'
+import { useProviderName } from '@/hooks/useProvider'
 
 interface RoleDetailsModalProps {
     isOpen: boolean
@@ -14,6 +15,7 @@ export default function RoleDetailsModal({
     roleName,
     onClose,
 }: RoleDetailsModalProps) {
+  const providerName = useProviderName()
     const { data: grants, isLoading, isError } = useRoleGrants(roleName)
 
     if (!isOpen || !roleName) return null
@@ -54,7 +56,7 @@ export default function RoleDetailsModal({
                     {isLoading && (
                         <div className="flex flex-col items-center justify-center h-64 space-y-4">
                             <Loader className="animate-spin text-primary-600" size={40} />
-                            <span className="text-sm font-medium text-slate-500">Retrieving grants from Snowflake...</span>
+                            <span className="text-sm font-medium text-slate-500">{`Retrieving grants from ${providerName}...`}</span>
                         </div>
                     )}
 
@@ -64,7 +66,7 @@ export default function RoleDetailsModal({
                             <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
                             <div>
                                 <p className="font-bold">Failed to load role details</p>
-                                <p className="text-sm opacity-80">There was an error communicating with the Snowflake API.</p>
+                                <p className="text-sm opacity-80">{`There was an error communicating with the ${providerName} API.`}</p>
                             </div>
                         </div>
                     )}

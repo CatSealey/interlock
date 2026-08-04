@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useDeployTemplate } from '@/hooks/useRBAC'
 import { ChevronRight, Loader, AlertCircle, CheckCircle, ClipboardList, Link2 } from 'lucide-react'
+import { useProviderName } from '@/hooks/useProvider'
 
 type Step = 'template-selection' | 'review' | 'confirm'
 
 export default function LifecycleProvisioningWizard() {
+  const providerName = useProviderName()
   const [step, setStep] = useState<Step>('template-selection')
   const [selectedTemplate, setSelectedTemplate] = useState<string>('')
   const deployTemplate = useDeployTemplate()
@@ -134,7 +136,7 @@ export default function LifecycleProvisioningWizard() {
                   <div className="text-sm text-blue-700 dark:text-blue-300">
                     <p className="font-semibold mb-1">What will happen:</p>
                     <ul className="space-y-1 list-disc list-inside">
-                      <li>New roles will be created in your Snowflake account</li>
+                      <li>{`New roles will be created in your ${providerName} account`}</li>
                       <li>Necessary grants will be automatically applied</li>
                       <li>All changes will be logged in the audit trail</li>
                       <li>You can review and modify roles afterward</li>
@@ -236,7 +238,7 @@ export default function LifecycleProvisioningWizard() {
               <div className="space-y-4">
                 <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
                   <p className="text-sm text-amber-800 dark:text-amber-300">
-                    ⚠️ This action will create new roles and grants in your Snowflake account. Make sure
+                    {`⚠️ This action will create new roles and grants in your ${providerName} account. Make sure`}
                     you have reviewed the template details and have the necessary permissions.
                   </p>
                 </div>

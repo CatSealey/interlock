@@ -7,6 +7,7 @@ import {
   Filter,
 } from 'lucide-react'
 import { GrantGroup } from './GrantGroup'
+import { useProviderName } from '@/hooks/useProvider'
 
 interface GrantsListProps {
   roleName: string
@@ -19,6 +20,7 @@ export default function GrantsList({
   roleName,
   onGrantRemoved,
 }: GrantsListProps) {
+  const providerName = useProviderName()
   const [filterType, setFilterType] = useState<FilterType>('all')
 
   const { data: grants, isLoading, isError } = useRoleGrants(roleName)
@@ -75,7 +77,7 @@ export default function GrantsList({
     return (
       <div className="flex items-start space-x-2 p-4 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg card border border-red-200">
         <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
-        <span>Failed to retrieve grant metadata from Snowflake.</span>
+        <span>{`Failed to retrieve grant metadata from ${providerName}.`}</span>
       </div>
     )
   }
@@ -139,7 +141,7 @@ export default function GrantsList({
       {modifyGrant.isError && (
         <div className="flex items-start space-x-2 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded-lg border border-red-200 animate-in shake duration-300">
           <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-          <span className="text-sm font-medium">Action failed: Snowflake rejected the REVOKE command.</span>
+          <span className="text-sm font-medium">{`Action failed: ${providerName} rejected the REVOKE command.`}</span>
         </div>
       )}
     </div>

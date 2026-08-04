@@ -1,12 +1,14 @@
 import { AlertTriangle, Loader, AlertCircle } from 'lucide-react'
 import { ExpiredGrant } from '@/types/auto-revoke'
 import { useTriggerAutoRevoke } from '@/hooks/useAutoRevoke'
+import { useProviderName } from '@/hooks/useProvider'
 
 interface ExpiredGrantsTabProps {
   grants: ExpiredGrant[]
 }
 
 export const ExpiredGrantsTab = ({ grants }: ExpiredGrantsTabProps) => {
+  const providerName = useProviderName()
   const triggerAutoRevoke = useTriggerAutoRevoke()
 
   const handleRevoke = () => {
@@ -95,7 +97,7 @@ export const ExpiredGrantsTab = ({ grants }: ExpiredGrantsTabProps) => {
     <div className="flex items-start space-x-2 p-3 bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300 rounded border border-red-200">
           <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
           <span className="text-sm font-medium">
-      Failed to trigger auto-revoke. Please check Snowflake connectivity.
+      {`Failed to trigger auto-revoke. Please check ${providerName} connectivity.`}
           </span>
     </div>
       )}

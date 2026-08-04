@@ -14,6 +14,7 @@ import {
 import { SetupWizardHeader } from './SetupWizardHeader'
 import { SetupStageItem } from './SetupStageItem'
 import { SetupStatusResponse } from '@/types/setup'
+import { useProviderName } from '@/hooks/useProvider'
 
 interface SetupWizardModalProps {
   setupStatus?: SetupStatusResponse
@@ -21,6 +22,7 @@ interface SetupWizardModalProps {
 }
 
 export default function SetupWizardModal({ setupStatus, isLoading }: SetupWizardModalProps) {
+  const providerName = useProviderName()
   const [isCollapsed, setIsCollapsed] = useState(true)
   const [hasInitializedState, setHasInitializedState] = useState(false)
 
@@ -45,7 +47,7 @@ export default function SetupWizardModal({ setupStatus, isLoading }: SetupWizard
       {
         num: 1,
         name: 'Credentials',
-        description: 'Verify Snowflake connection',
+        description: `Verify ${providerName} connection`,
         status: setupStatus.stage_1,
         action: null,
         icon: <Key size={24} />,
@@ -115,7 +117,7 @@ export default function SetupWizardModal({ setupStatus, isLoading }: SetupWizard
                 <div>
                   <h4 className="font-bold text-emerald-900 dark:text-emerald-100 mb-1">Setup Complete!</h4>
                   <p className="text-sm text-emerald-700 dark:text-emerald-300">
-                    Your Snowflake governance infrastructure is fully configured and ready.
+                    {`Your ${providerName} governance infrastructure is fully configured and ready.`}
                   </p>
                 </div>
               </div>

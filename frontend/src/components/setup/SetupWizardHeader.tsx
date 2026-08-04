@@ -1,6 +1,7 @@
 import { ShieldCheck, AlertTriangle, Settings, ChevronDown, ChevronUp, CheckCircle } from 'lucide-react'
 import EnvironmentBadge from './EnvironmentBadge'
 import { SetupStatusResponse } from '@/types/setup'
+import { useProviderName } from '@/hooks/useProvider'
 
 interface SetupWizardHeaderProps {
   status: SetupStatusResponse
@@ -9,6 +10,7 @@ interface SetupWizardHeaderProps {
 }
 
 export function SetupWizardHeader({ status, isCollapsed, onToggle }: SetupWizardHeaderProps) {
+  const providerName = useProviderName()
   if (isCollapsed) {
   return (
       <div className="flex items-center justify-between group cursor-pointer p-4 px-6 md:p-6 md:px-8" onClick={onToggle}>
@@ -62,7 +64,7 @@ export function SetupWizardHeader({ status, isCollapsed, onToggle }: SetupWizard
           Setup Wizard
     </h2>
     <p className="text-slate-600 dark:text-slate-400 text-sm">
-          Initialize your Snowflake governance infrastructure
+          {`Initialize your ${providerName} governance infrastructure`}
     </p>
       </div>
       <div className="flex items-center gap-3">

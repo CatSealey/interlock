@@ -1,6 +1,8 @@
 import { Info } from 'lucide-react'
+import { useProviderName } from '@/hooks/useProvider'
 
 export function ReconciliationInfo() {
+  const providerName = useProviderName()
   return (
   <div className="p-6 bg-indigo-50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-900/30 rounded-2xl">
       <div className="flex items-start gap-4">
@@ -16,7 +18,7 @@ export function ReconciliationInfo() {
       </p>
       <p className="text-xs text-indigo-700 dark:text-indigo-300">
               <strong className="block mb-0.5">Actual State:</strong>
-              The current live configuration discovered in your Snowflake account.
+              {`The current live configuration discovered in your ${providerName} account.`}
       </p>
           </div>
     </div>

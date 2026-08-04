@@ -8,8 +8,10 @@ import {
 import type { DriftItem } from '@/types/rbac'
 import { Button } from '@/components/ui/Button'
 import { DriftItemCard } from './DriftItemCard'
+import { useProviderName } from '@/hooks/useProvider'
 
 export default function DriftRemediationActions() {
+  const providerName = useProviderName()
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set())
 
@@ -94,7 +96,7 @@ export default function DriftRemediationActions() {
         </div>
         <h3 className="text-xl font-semibold">Infrastructure In Sync</h3>
         <p className="text-slate-600 dark:text-slate-400 mt-2 max-w-sm mx-auto">
-          No deviations detected between Snowflake and your RBAC metadata.
+          {`No deviations detected between ${providerName} and your RBAC metadata.`}
         </p>
       </div>
     )

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/Input'
 import { OffboardingChecklist } from './OffboardingChecklist'
 import { OffboardingImpactAssessment } from './OffboardingImpactAssessment'
 import { SCIMManagedUserWarning } from './SCIMManagedUserWarning'
+import { useProviderName } from '@/hooks/useProvider'
 
 const OFFBOARDING_STEPS = [
   { id: 'revoke', label: 'Revoke account role assignments' },
@@ -20,6 +21,7 @@ const OFFBOARDING_STEPS = [
 ]
 
 export default function UserOffboarding() {
+  const providerName = useProviderName()
   const [selectedUser, setSelectedUser] = useState('')
   const [offboardStep, setOffboardStep] = useState(0)
   const [isProcessing, setIsProcessing] = useState(false)
@@ -139,8 +141,7 @@ export default function UserOffboarding() {
                     Safety Critical Warning
                   </p>
                   <p className="text-sm text-rose-800 dark:text-rose-400 font-medium">
-                    This action will revoke all roles and object ownership across the
-                    entire Snowflake account. Operation is non-reversible.
+                    {`This action will revoke all roles and object ownership across the entire ${providerName} account. Operation is non-reversible.`}
                   </p>
                 </div>
               </div>

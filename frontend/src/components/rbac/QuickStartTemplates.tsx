@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useTemplates, useDeployTemplate } from '@/hooks/useRBAC'
 import { Loader, Play, BookOpen, Package } from 'lucide-react'
+import { useProviderName } from '@/hooks/useProvider'
 
 export default function QuickStartTemplates() {
+  const providerName = useProviderName()
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [showDocumentation, setShowDocumentation] = useState(false)
 
@@ -165,7 +167,7 @@ export default function QuickStartTemplates() {
                   {deployMutation.isPending && (
           <div className="flex items-center gap-2 text-xs opacity-80 animate-pulse">
                       <Loader size={12} className="animate-spin" />
-                      Communicating with Snowflake...
+                      {`Communicating with ${providerName}...`}
           </div>
                   )}
 

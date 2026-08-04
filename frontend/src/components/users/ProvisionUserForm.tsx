@@ -18,6 +18,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
+import { useProviderName } from '@/hooks/useProvider'
 
 interface ProvisionUserFormProps {
   roles?: RBACRole[]
@@ -34,6 +35,7 @@ export function ProvisionUserForm({
   showBreakGlass,
   onBreakGlass,
 }: ProvisionUserFormProps) {
+  const providerName = useProviderName()
   const createUser = useCreateUser()
 
   const {
@@ -79,7 +81,7 @@ export function ProvisionUserForm({
   return (
   <Card
       title="Provision New User"
-      subtitle="Configure new Snowflake user account details"
+      subtitle={`Configure new ${providerName} user account details`}
       icon={<UserPlus size={20} />}
       iconColor="text-primary-600"
   >
