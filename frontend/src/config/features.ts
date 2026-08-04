@@ -53,7 +53,7 @@ export const FEATURES = [
   {
     id: '5_User_Management',
     title: 'User Management',
-    description: 'Provisioning, role assignment, and offboarding workflows for Snowflake users.',
+    description: 'Provisioning, role assignment, and offboarding workflows for database users.',
     path: '/user-management',
     icon: Users,
     color: 'bg-violet-50 dark:bg-violet-900/20',
