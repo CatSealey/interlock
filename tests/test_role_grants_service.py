@@ -393,7 +393,7 @@ class TestRoleGrantsService:
         ]
 
         for object_type in valid_types:
-            errors = service._validate_privilege_grant("SELECT", object_type)
+            errors = service._validate_privilege_grant("SELECT", object_type, None)
             assert len(errors) == 0, f"Should accept {object_type}"
 
     def test_validate_bulk_grants_not_list(self, service):

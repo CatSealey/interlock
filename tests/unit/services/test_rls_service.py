@@ -199,6 +199,14 @@ class TestRLSService:
 
     def test_get_assignments_by_policy(self, rls_service: RLSService) -> None:
         """Test getting assignments for a policy"""
+        # A policy must exist before it can be assigned
+        rls_service.create_policy(RLSPolicyDTO(
+            policy_name="MASK_EMAIL",
+            table_name="CUSTOMERS",
+            policy_type="MASKING",
+            expression="true",
+        ))
+
         assignment_dto = RLSAssignmentDTO(
             assignment_id="assign_1",
             policy_name="MASK_EMAIL",
@@ -216,6 +224,14 @@ class TestRLSService:
 
     def test_revoke_assignment(self, rls_service: RLSService) -> None:
         """Test revoking assignment"""
+        # A policy must exist before it can be assigned
+        rls_service.create_policy(RLSPolicyDTO(
+            policy_name="MASK_EMAIL",
+            table_name="CUSTOMERS",
+            policy_type="MASKING",
+            expression="true",
+        ))
+
         assignment_dto = RLSAssignmentDTO(
             assignment_id="assign_123",
             policy_name="MASK_EMAIL",

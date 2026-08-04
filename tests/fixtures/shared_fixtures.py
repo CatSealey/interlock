@@ -174,13 +174,51 @@ def cleanup_mocks(
     sod_constraint_repo,
     user_repo,
 ):
-    """Auto-cleanup all mocks after each test."""
+    """Auto-cleanup all mocks after each test.
+
+    Test modules may legitimately override any of these fixtures with their own
+    doubles, which are not required to implement reset(). Resetting is therefore
+    best-effort rather than assumed.
+    """
+    mocks = (
+        audit_logger,
+        rls_policy_repo,
+        rls_assignment_repo,
+        rbac_role_repo,
+        rbac_binding_repo,
+        sod_constraint_repo,
+        user_repo,
+    )
     yield
-    # Cleanup after test
-    audit_logger.reset()
-    rls_policy_repo.reset()
-    rls_assignment_repo.reset()
-    rbac_role_repo.reset()
-    rbac_binding_repo.reset()
-    sod_constraint_repo.reset()
-    user_repo.reset()
+    for mock in mocks:
+        reset = getattr(mock, "reset", None)
+        if callable(reset):
+            reset()
+
+
+# =========================================================================
+# SERVICE FIXTURES
+# =========================================================================
+# Shared so integration tests can use them too; the unit test modules that
+# define their own equivalents simply shadow these.
+
+@pytest.fixture
+def rls_service(rls_policy_repo, rls_assignment_repo, audit_logger):
+    """Provide an RLS service wired to mock persistence and a real validator."""
+    from src.domain.rls.services import RLSService
+    from src.domain.rls.validators import RLSValidator
+
+    return RLSService(
+        policy_repository=rls_policy_repo,
+        assignment_repository=rls_assignment_repo,
+        validator=RLSValidator(),
+        audit_logger=audit_logger,
+    )
+
+
+@pytest.fixture
+def cls_service(cls_validator, audit_logger):
+    """Provide a CLS service wired to mocked dependencies."""
+    from src.domain.column_level_security.services import CLSService
+
+    return CLSService(audit_logger, cls_validator)

@@ -5,17 +5,36 @@ from tests.mocks.base_mock import BaseMock
 
 
 class MockRepository(BaseMock):
-    """Base repository mock with common CRUD operations."""
+    """Base repository mock with common CRUD operations.
+
+    Mirrors the real repository contracts, which are all `save(entity)`. The
+    storage key is derived from the entity so that find_by_id/delete — which the
+    services call with a business identifier — resolve to the same record.
+    """
+
+    #: Entity attributes to use as the storage key, in order of preference.
+    KEY_ATTRS: tuple = ("id",)
 
     def __init__(self) -> None:
         super().__init__()
         self.data: Dict[str, Any] = {}
 
-    def save(self, key: str, obj: Any) -> Any:
-        """Save object by key."""
+    def _key_for(self, entity: Any) -> str:
+        for attr in self.KEY_ATTRS:
+            value = getattr(entity, attr, None)
+            if value:
+                return str(value)
+        raise AttributeError(
+            f"{type(self).__name__} cannot key {type(entity).__name__}: "
+            f"none of {self.KEY_ATTRS} are set"
+        )
+
+    def save(self, entity: Any) -> Any:
+        """Persist an entity, keyed by its business identifier."""
+        key = self._key_for(entity)
         self.record_call("save", key)
-        self.data[key] = obj
-        return obj
+        self.data[key] = entity
+        return entity
 
     def find_by_id(self, key: str) -> Optional[Any]:
         """Find object by ID/key."""
@@ -49,6 +68,8 @@ class MockRepository(BaseMock):
 class MockRLSPolicyRepository(MockRepository):
     """Mock RLS policy repository."""
 
+    KEY_ATTRS = ("policy_name",)
+
     def find_by_table(self, table_name: str) -> List[Any]:
         """Find policies by table name."""
         self.record_call("find_by_table", table_name)
@@ -57,6 +78,8 @@ class MockRLSPolicyRepository(MockRepository):
 
 class MockRLSAssignmentRepository(MockRepository):
     """Mock RLS assignment repository."""
+
+    KEY_ATTRS = ("assignment_id",)
 
     def find_by_policy(self, policy_name: str) -> List[Any]:
         """Find assignments by policy name."""
@@ -72,6 +95,8 @@ class MockRLSAssignmentRepository(MockRepository):
 class MockRBACRoleRepository(MockRepository):
     """Mock RBAC role repository."""
 
+    KEY_ATTRS = ("role_name",)
+
     def find_by_scope(self, scope: str) -> List[Any]:
         """Find roles by scope."""
         self.record_call("find_by_scope", scope)
@@ -80,6 +105,8 @@ class MockRBACRoleRepository(MockRepository):
 
 class MockRBACRoleBindingRepository(MockRepository):
     """Mock RBAC role binding repository."""
+
+    KEY_ATTRS = ("binding_id", "role_name")
 
     def find_by_role(self, role_name: str) -> List[Any]:
         """Find bindings by role name."""
@@ -95,6 +122,8 @@ class MockRBACRoleBindingRepository(MockRepository):
 class MockSoDConstraintRepository(MockRepository):
     """Mock SoD constraint repository."""
 
+    KEY_ATTRS = ("constraint_name",)
+
     def find_by_type(self, constraint_type: str) -> List[Any]:
         """Find constraints by type."""
         self.record_call("find_by_type", constraint_type)
@@ -103,6 +132,8 @@ class MockSoDConstraintRepository(MockRepository):
 
 class MockUserRepository(MockRepository):
     """Mock user repository."""
+
+    KEY_ATTRS = ("user_name",)
 
     def find_by_email(self, email: str) -> Optional[Any]:
         """Find user by email."""

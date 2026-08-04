@@ -64,7 +64,7 @@ class DatabaseAdapterFactoryTests(unittest.TestCase):
             def create_control_tables(self):
                 return True, "ok"
 
-            def _check_permissions(self):
+            def check_permissions(self):
                 return {"complete": True, "message": "ok"}
 
             def get_environment_metadata(self):
