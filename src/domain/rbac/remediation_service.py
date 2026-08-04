@@ -124,9 +124,9 @@ class RemediationService:
             # Get actual roles from Snowflake
             actual_role_names: Set[str] = set()
             if self.executor:
-                actual_snowflake_roles = self.executor.get_actual_snowflake_roles()
-                if actual_snowflake_roles:
-                    actual_role_names = set(actual_snowflake_roles) - self.SYSTEM_ROLES
+                actual_provider_roles = self.executor.get_provider_roles()
+                if actual_provider_roles:
+                    actual_role_names = set(actual_provider_roles) - self.SYSTEM_ROLES
 
             # Identify missing (need creation) and rogue (need deletion) roles
             missing_roles = list(control_role_names - actual_role_names)
@@ -547,7 +547,7 @@ class RemediationService:
                     return False
                 # Check if role exists
                 if self.executor:
-                    actual_roles = self.executor.get_actual_snowflake_roles()
+                    actual_roles = self.executor.get_provider_roles()
                     if actual_roles and action.target not in actual_roles:
                         return False  # Doesn't exist
                 return True
@@ -555,7 +555,7 @@ class RemediationService:
             elif action.action_type in (RemediationType.GRANT_ROLE, RemediationType.REVOKE_ROLE):
                 # Check if role exists
                 if self.executor:
-                    actual_roles = self.executor.get_actual_snowflake_roles()
+                    actual_roles = self.executor.get_provider_roles()
                     if actual_roles and action.target not in actual_roles:
                         return False
                 return True

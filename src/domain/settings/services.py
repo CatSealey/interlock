@@ -2,7 +2,7 @@
 
 import logging
 from typing import Dict, Any, Optional
-from src.infrastructure.settings_repository import SettingsRepository
+from src.domain.settings.contracts import SettingsRepository
 
 logger = logging.getLogger(__name__)
 

@@ -2,7 +2,7 @@
 
 from typing import Any, List, Dict, Optional, Set
 from dataclasses import dataclass, field
-from src.domain.rbac.contracts import RoleRepository, RoleDefinitionDTO
+from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository, RoleDefinitionDTO
 
 
 @dataclass
@@ -49,8 +49,13 @@ class HierarchyNode:
 class HierarchyVisualizationService:
     """Service for visualizing role hierarchies"""
 
-    def __init__(self, role_repository: RoleRepository):
+    def __init__(
+        self,
+        role_repository: RoleRepository,
+        executor: Optional[RBACExecutionGateway] = None,
+    ):
         self.role_repo = role_repository
+        self.executor = executor
 
     def build_hierarchy_tree(self, rbac_source: str = "CONTROL") -> List[HierarchyNode]:
         """
@@ -62,11 +67,9 @@ class HierarchyVisualizationService:
         try:
             # Detect source and fetch roles
             if rbac_source == "SNOWFLAKE":
-                # We need the executor to get actual roles and hierarchy
-                from src.domain.rbac.reconciliation import ReconciliationService
-                # This is a bit of a shortcut - usually we'd pass this in during DI
-                # But to maintain compatibility with existing constructor:
-                all_roles = self._fetch_live_snowflake_roles()
+                # Live discovery via the injected provider gateway; falls back to
+                # the control layer when no gateway is available.
+                all_roles = self._fetch_live_provider_roles()
             else:
                 all_roles = self.role_repo.find_all()
 
@@ -143,28 +146,25 @@ class HierarchyVisualizationService:
             print(f"❌ Error building hierarchy tree: {str(e)}")
             return []
 
-    def _fetch_live_snowflake_roles(self) -> List[RoleDefinitionDTO]:
-        """Internal helper to fetch all roles + hierarchy from Snowflake live"""
-        try:
-            from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway import SnowflakeRBACExecutionGateway
-            client = getattr(self.role_repo, 'client', None)
-            if not client:
-                return self.role_repo.find_all()
+    def _fetch_live_provider_roles(self) -> List[RoleDefinitionDTO]:
+        """Fetch all roles + hierarchy live from the provider via the injected gateway"""
+        if self.executor is None:
+            return self.role_repo.find_all()
 
-            executor = SnowflakeRBACExecutionGateway(session=client, role_repo=self.role_repo)
-            sf_roles = executor.get_actual_snowflake_roles()
-            sf_hierarchy = executor.get_actual_role_hierarchy() # Returns PARENT -> [CHILDREN]
+        try:
+            live_roles = self.executor.get_provider_roles()
+            live_hierarchy = self.executor.get_actual_role_hierarchy()  # PARENT -> [CHILDREN]
 
             # Create a reverse map for easier lookup: CHILD -> PARENT
             child_to_parent = {}
-            for parent, children in sf_hierarchy.items():
+            for parent, children in live_hierarchy.items():
                 for child in children:
                     # If multiple parents, this version picks the last one found
                     # for the 'tree' view. Improvements could handle DAGs better.
                     child_to_parent[child.upper()] = parent.upper()
 
             roles_dto = []
-            for role_name in sf_roles:
+            for role_name in live_roles:
                 role_name_up = role_name.upper()
                 parent_role = child_to_parent.get(role_name_up)
 
@@ -177,7 +177,7 @@ class HierarchyVisualizationService:
                 ))
             return roles_dto
         except Exception as e:
-            print(f"❌ Error fetching live SF roles: {str(e)}")
+            print(f"❌ Error fetching live provider roles: {str(e)}")
             return self.role_repo.find_all()
 
     def get_role_family(self, role_name: str) -> Optional[Dict[str, Any]]:

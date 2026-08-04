@@ -127,29 +127,12 @@ class RoleGrantsService:
             return []
 
         try:
-            # Query GRANTS_TO_ROLES to get all grants on this role
-            sql = f"""
-            SELECT
-                PRIVILEGE,
-                GRANTED_ON,
-                NAME,
-                WITH_GRANT_OPTION
-            FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES
-            WHERE GRANTEE_NAME = '{role_name}'
-              AND DELETED_ON IS NULL
-            ORDER BY GRANTED_ON, NAME, PRIVILEGE
-            """
-
-            session = cast(Any, self.executor.session)
-            if session is None:
-                return []
-            cursor, error = session.execute(sql)
-            if error:
-                return []
+            gateway = cast(Any, self.executor)
+            rows = gateway.get_role_object_grants(role_name)
 
             grants = []
-            if cursor:
-                for row_obj in cursor.fetchall():
+            if True:
+                for row_obj in rows:
                     row = dict(row_obj)
                     privilege = row.get("PRIVILEGE") or row.get("privilege", "")
                     object_type = row.get("GRANTED_ON") or row.get("granted_on", "")
@@ -710,11 +693,10 @@ class RoleGrantsService:
 
         try:
             session = cast(Any, self.executor.session)
-            # Build GRANT statement
-            if object_name:
-                grant_sql = f"GRANT {privilege} ON {object_type} {object_name} TO ROLE {role_name}"
-            else:
-                grant_sql = f"GRANT {privilege} ON {object_type} TO ROLE {role_name}"
+            gateway = cast(Any, self.executor)
+            grant_sql = gateway.sql_grant_privilege_to_role(
+                privilege, object_type, object_name, role_name
+            )
 
             cursor, error = session.execute(grant_sql)
             if error:
@@ -740,11 +722,10 @@ class RoleGrantsService:
 
         try:
             session = cast(Any, self.executor.session)
-            # Build REVOKE statement
-            if object_name:
-                revoke_sql = f"REVOKE {privilege} ON {object_type} {object_name} FROM ROLE {role_name}"
-            else:
-                revoke_sql = f"REVOKE {privilege} ON {object_type} FROM ROLE {role_name}"
+            gateway = cast(Any, self.executor)
+            revoke_sql = gateway.sql_revoke_privilege_from_role(
+                privilege, object_type, object_name, role_name
+            )
 
             cursor, error = session.execute(revoke_sql)
             if error:

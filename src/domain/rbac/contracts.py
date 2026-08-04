@@ -7,7 +7,6 @@ from src.domain.rbac.governance_models import (
     GovAccessHierarchyNode,
     GovManagedDatabase
 )
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 
 @dataclass(frozen=True)
@@ -126,21 +125,23 @@ class RoleValidator(Protocol):
 # ============================================================================
 
 class RBACExecutionGateway(Protocol):
-    """Contract for RBAC Snowflake execution"""
+    """Contract for executing RBAC changes against the configured database provider"""
 
     provider: str
-    session: Optional['SnowflakeClient']
+    # Provider-specific client/session. Deliberately untyped here so the domain
+    # layer does not depend on any infrastructure implementation.
+    session: Optional[Any]
 
     def create_account_role(self, role_name: str, comment: str = "") -> bool:
-        """Create account-level role in Snowflake"""
+        """Create account-level role"""
         ...
 
     def grant_role_to_user(self, role_name: str, user_name: str) -> bool:
-        """Grant role to user in Snowflake"""
+        """Grant role to user"""
         ...
 
     def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
-        """Grant role to role in Snowflake"""
+        """Grant role to role"""
         ...
 
     def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
@@ -152,15 +153,104 @@ class RBACExecutionGateway(Protocol):
         ...
 
     def delete_role(self, role_name: str) -> bool:
-        """Delete role from Snowflake"""
+        """Delete role"""
         ...
-    def get_actual_snowflake_roles(self) -> List[str]:
-        """Fetch all account roles currently in Snowflake"""
+
+    def get_provider_roles(self) -> List[str]:
+        """Fetch all account roles that currently exist in the provider"""
         ...
 
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
-        """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
+        """Fetch current PARENT -> [CHILDREN] hierarchy from the provider"""
         ...
+
+    def list_databases(self) -> List[str]:
+        """Fetch databases that can hold database roles.
+
+        Catalog inspection is provider-specific, so it belongs here rather than
+        in a repository.
+        """
+        ...
+
+
+class DatabaseRoleGateway(Protocol):
+    """Provider capabilities for database-scoped roles and object grants.
+
+    Kept separate from RBACExecutionGateway so services depend only on the
+    capabilities they use. Implementations map these to provider SQL; the domain
+    never writes SQL itself.
+
+    The sql_* methods return statements rather than executing them, because the
+    deployment plan is shown to users as a preview before being applied.
+    """
+
+    provider: str
+
+    # -- catalog and metadata reads ------------------------------------
+
+    def database_exists(self, database_name: str) -> bool:
+        """Whether a database is present and visible to the current role."""
+        ...
+
+    def list_database_roles(self, database_name: str) -> List[str]:
+        """Names of database roles defined in a database."""
+        ...
+
+    def get_grants_to_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Privileges held by a database role."""
+        ...
+
+    def get_grants_on_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Grants made *of* a database role, i.e. its place in the hierarchy."""
+        ...
+
+    def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
+        """Object-level privileges granted to an account role."""
+        ...
+
+    def get_provider_roles(self) -> List[str]:
+        """Account roles that currently exist in the provider."""
+        ...
+
+    # -- statement construction ---------------------------------------
+
+    def sql_create_database_role(self, database_name: str, role_name: str) -> str:
+        """Statement creating a database role if it does not exist."""
+        ...
+
+    def sql_grant_database_role_to_role(self, database_name: str, child_role: str, parent_role: str) -> str:
+        """Statement granting one database role to another."""
+        ...
+
+    def sql_grant_privilege_on_database(self, privilege: str, database_name: str, role_name: str) -> str:
+        """Statement granting a privilege on the database itself."""
+        ...
+
+    def sql_grant_privilege_on_all_schemas(
+        self, privilege: str, database_name: str, role_name: str, revoke_current_grants: bool = False
+    ) -> str:
+        """Statement granting a privilege on all schemas in a database."""
+        ...
+
+    def sql_grant_privilege_on_all_objects(
+        self, privilege: str, object_type: str, database_name: str, role_name: str
+    ) -> str:
+        """Statement granting a privilege on all objects of a type in a database."""
+        ...
+
+    def sql_grant_privilege_to_role(
+        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+    ) -> str:
+        """Statement granting an object privilege to an account role."""
+        ...
+
+    def sql_revoke_privilege_from_role(
+        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+    ) -> str:
+        """Statement revoking an object privilege from an account role."""
+        ...
+
+
 # ============================================================================
 # DATABASE ROLE GOVERNANCE CONTRACTS
 # ============================================================================
@@ -262,10 +352,10 @@ class DatabaseRoleService(Protocol):
         """Execute the deployment plan for a specific database"""
         ...
 
-    def get_actual_snowflake_roles(self) -> List[str]:
-        """Fetch all account roles currently in Snowflake"""
+    def get_provider_roles(self) -> List[str]:
+        """Fetch all account roles that currently exist in the provider"""
         ...
 
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
-        """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
+        """Fetch current PARENT -> [CHILDREN] hierarchy from the provider"""
         ...

@@ -61,6 +61,7 @@ class CLSMaskingRule:
     strategy: str
     parameters: Dict[str, Any]
     description: Optional[str] = None
+    created_by: Optional[str] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
 
@@ -115,6 +116,7 @@ class CLSColumnPermission:
     permission_type: str
     masking_rule_id: Optional[str] = None
     reason: Optional[str] = None
+    granted_by: Optional[str] = None
     expires_at: Optional[datetime] = None
     created_at: Optional[str] = None
     updated_at: Optional[str] = None

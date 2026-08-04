@@ -167,7 +167,23 @@ class SoDService:
         try:
             violation_id = violation_dto.violation_id or str(uuid4())
 
-            errors = self.validator.validate_violation(violation_dto)
+            # Validate the domain model, not the DTO. The validator delegates to
+            # SoDViolation.validate(), which a DTO does not have — passing the
+            # DTO straight through made every report fail. create_constraint
+            # already converts first; this now matches.
+            violation = SoDViolation(
+                violation_id=violation_id,
+                constraint_name=violation_dto.constraint_name,
+                user_or_role=violation_dto.user_or_role,
+                violation_type=violation_dto.violation_type,
+                role_a=violation_dto.role_a,
+                role_b=violation_dto.role_b,
+                severity=violation_dto.severity,
+                is_resolved=violation_dto.is_resolved,
+                resolution_notes=violation_dto.resolution_notes,
+            )
+
+            errors = self.validator.validate_violation(violation)
             if errors:
                 self.audit_logger.log_failure(
                     action="report_violation",

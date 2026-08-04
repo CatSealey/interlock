@@ -65,8 +65,8 @@ class TemplateService:
             actions_taken = []
             
             # Normalize existing roles to uppercase for comparison
-            actual_sf_roles = self.executor.get_actual_snowflake_roles() if self.executor else []
-            existing_snowflake_roles = {r.upper() for r in actual_sf_roles}
+            actual_provider_roles = self.executor.get_provider_roles() if self.executor else []
+            existing_provider_roles = {r.upper() for r in actual_provider_roles}
 
             for template_role in template.roles:
                 try:
@@ -88,7 +88,7 @@ class TemplateService:
                         ))
 
                     # Create in Snowflake directly if missing
-                    if role_name_up not in existing_snowflake_roles:
+                    if role_name_up not in existing_provider_roles:
                         if self.executor:
                             actions_taken.append(f"Deploying {role_name_up}")
                             success = self.executor.create_account_role(
@@ -101,7 +101,7 @@ class TemplateService:
                                 )
                             created_roles.append(role_name_up)
                             # Add to local set so children can grant to it in the same run
-                            existing_snowflake_roles.add(role_name_up)
+                            existing_provider_roles.add(role_name_up)
                         else:
                             raise TemplateDeploymentError("No Snowflake executor available")
                     else:
@@ -136,8 +136,8 @@ class TemplateService:
                     is_system_parent = p_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"]
                     
                     # Verify roles exist in Snowflake for validation
-                    child_exists = c_name in existing_snowflake_roles
-                    parent_exists = is_system_parent or p_name in existing_snowflake_roles
+                    child_exists = c_name in existing_provider_roles
+                    parent_exists = is_system_parent or p_name in existing_provider_roles
 
                     if not child_exists:
                         logger.error(f"❌ Grant child not found: {c_name}")
@@ -145,7 +145,7 @@ class TemplateService:
                     
                     if not parent_exists:
                         # Log the debug info to help troubleshoot
-                        logger.error(f"❌ Template grant failed: Parent '{p_name}' not found. is_system: {is_system_parent}. Roles count: {len(existing_snowflake_roles)}")
+                        logger.error(f"❌ Template grant failed: Parent '{p_name}' not found. is_system: {is_system_parent}. Roles count: {len(existing_provider_roles)}")
                         raise TemplateDeploymentError(f"Grant parent not found: {p_name}")
 
                     # Only apply if it doesn't already exist
@@ -238,8 +238,8 @@ class TemplateService:
         Useful for confirming before executing.
         """
         # Get actual state for comparison
-        actual_sf_roles = self.executor.get_actual_snowflake_roles() if self.executor else []
-        existing_roles = {r.upper() for r in actual_sf_roles}
+        actual_provider_roles = self.executor.get_provider_roles() if self.executor else []
+        existing_roles = {r.upper() for r in actual_provider_roles}
         
         actual_hierarchy = self.executor.get_actual_role_hierarchy() if self.executor else {}
         existing_grants = set()

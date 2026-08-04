@@ -54,9 +54,9 @@ class ReconciliationService:
             # Get roles from Snowflake, excluding system roles
             actual_role_names = set()
             if self.executor:
-                actual_snowflake_roles = self.executor.get_actual_snowflake_roles()
-                if actual_snowflake_roles:
-                    actual_role_names = set(actual_snowflake_roles) - self.SYSTEM_ROLES
+                actual_provider_roles = self.executor.get_provider_roles()
+                if actual_provider_roles:
+                    actual_role_names = set(actual_provider_roles) - self.SYSTEM_ROLES
 
             # Calculate drift
             missing_roles = list(control_role_names - actual_role_names)  # Control has but SF doesn't

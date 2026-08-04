@@ -19,19 +19,33 @@ class RLSServiceAdapter:
     Does NOT add business logic - delegates to RLSService.
     """
 
-    def __init__(self, db: Optional[Any], connector_id: int, workspace_id: int) -> None:
+    def __init__(
+        self,
+        db: Optional[Any],
+        connector_id: int,
+        workspace_id: int,
+        service: Optional[RLSService] = None,
+    ) -> None:
         """Initialize RLS adapter.
 
         Args:
             db: Database connection (reserved for future persistence layer)
             connector_id: Connector identifier for this workspace integration
             workspace_id: Workspace identifier
+            service: The RLS service to delegate to. When omitted, an unwired
+                service is created and its dependencies must be assigned before
+                use — the previous constructor did this implicitly but passed
+                too few arguments, so it raised TypeError for every caller.
         """
         self.db = db
         self.connector_id = connector_id
         self.workspace_id = workspace_id
-        # Service initialized by test fixtures with mocked dependencies
-        self.service: RLSService = RLSService(validator=None, audit_logger=None)  # type: ignore
+        self.service: RLSService = service or RLSService(
+            policy_repository=None,  # type: ignore[arg-type]
+            assignment_repository=None,  # type: ignore[arg-type]
+            validator=None,  # type: ignore[arg-type]
+            audit_logger=None,  # type: ignore[arg-type]
+        )
 
     # =========================================================================
     # POLICY ENDPOINTS

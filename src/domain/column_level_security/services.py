@@ -16,6 +16,10 @@ from src.domain.column_level_security.models import (
 )
 from src.domain.core.contracts import Result, AuditLogger
 
+#: Distinguishes "argument omitted" from "explicitly set to None", so callers
+#: can clear an optional value rather than only replace it.
+_UNSET: Any = object()
+
 
 class CLSService:
     """Service orchestrating Column-Level Security workflows."""
@@ -195,6 +199,7 @@ class CLSService:
         column_id: str,
         strategy: str,
         parameters: Optional[Dict[str, Any]] = None,
+        created_by: Optional[str] = None,
     ) -> Result[CLSMaskingRule]:
         """Create masking rule for column.
 
@@ -203,6 +208,7 @@ class CLSService:
             column_id: ID of the column
             strategy: Masking strategy
             parameters: Strategy parameters
+            created_by: Who created the rule, for audit attribution
 
         Returns:
             Result containing the created rule
@@ -220,6 +226,7 @@ class CLSService:
             column_id=column_id,
             strategy=strategy,
             parameters=parameters,
+            created_by=created_by,
             created_at=datetime.utcnow().isoformat(),
         )
 
@@ -347,6 +354,8 @@ class CLSService:
         grantee_name: str,
         permission_type: str,
         reason: Optional[str] = None,
+        masking_rule_id: Optional[str] = None,
+        granted_by: Optional[str] = None,
     ) -> Result[CLSColumnPermission]:
         """Grant column permission.
 
@@ -372,6 +381,9 @@ class CLSService:
             grantee_type=grantee_type,
             grantee_name=grantee_name,
             permission_type=permission_type,
+            reason=reason,
+            masking_rule_id=masking_rule_id,
+            granted_by=granted_by,
             created_at=datetime.utcnow().isoformat(),
         )
 
@@ -423,7 +435,7 @@ class CLSService:
         permission_id: str,
         permission_type: Optional[str] = None,
         masking_rule_id: Optional[str] = None,
-        expires_at: Optional[datetime] = None,
+        expires_at: Any = _UNSET,
     ) -> Result[CLSColumnPermission]:
         """Update column permission.
 
@@ -432,7 +444,8 @@ class CLSService:
             permission_id: ID of the permission
             permission_type: New permission type (optional)
             masking_rule_id: ID of masking rule (optional)
-            expires_at: Expiration datetime (optional)
+            expires_at: New expiration. Pass None to clear it and grant
+                indefinite access; omit it to leave the existing value alone.
 
         Returns:
             Result containing updated permission
@@ -452,7 +465,9 @@ class CLSService:
             grantee_name=permission.grantee_name,
             permission_type=permission_type or permission.permission_type,
             masking_rule_id=masking_rule_id or permission.masking_rule_id,
-            expires_at=expires_at if expires_at is not None else permission.expires_at,
+            # A sentinel distinguishes "not supplied" from an explicit None,
+            # so callers can clear an expiry rather than only replace it.
+            expires_at=permission.expires_at if expires_at is _UNSET else expires_at,
             created_at=permission.created_at,
         )
 

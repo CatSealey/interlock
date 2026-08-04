@@ -275,6 +275,13 @@ class CLSServiceAdapter:
                 permission_type=permission_type,
             )
             self.service.permissions[permission_id] = permission
+            # This adapter mutates state directly rather than delegating, so it
+            # must record its own audit entry.
+            self.service.audit_logger.log_success(
+                action="grant_column_permission",
+                resource=permission_id,
+                details=reason,
+            )
             return {
                 "success": True,
                 "permission": {
@@ -298,6 +305,10 @@ class CLSServiceAdapter:
         try:
             if permission_id in self.service.permissions:
                 del self.service.permissions[permission_id]
+                self.service.audit_logger.log_success(
+                    action="revoke_column_permission",
+                    resource=permission_id,
+                )
                 return {"success": True, "message": f"Permission {permission_id} revoked"}
             return {"success": False, "error": f"Permission {permission_id} not found"}
         except Exception as e:

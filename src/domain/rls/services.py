@@ -2,7 +2,6 @@
 
 from typing import Any, List, Optional
 from uuid import uuid4
-from src.domain.rls.models import RLSPolicyAssignment
 from src.domain.core.contracts import Result
 from src.domain.rls.contracts import (
     RLSPolicyRepository,
@@ -152,26 +151,10 @@ class RLSService:
             # Generate ID if not provided
             assignment_id = assignment_dto.assignment_id or str(uuid4())
 
-            assignment = RLSPolicyAssignment(
-                assignment_id=assignment_id,
-                policy_name=assignment_dto.policy_name,
-                grantee_type=assignment_dto.grantee_type,
-                grantee_name=assignment_dto.grantee_name,
-                assignment_reason=assignment_dto.assignment_reason,
-                is_exception=assignment_dto.is_exception,
-                approved_by=assignment_dto.approved_by,
-            )
-
-            errors = self.validator.validate_assignment(assignment)
-            if errors:
-                self.audit_logger.log_failure(
-                    action="assign_policy",
-                    resource=f"{assignment.policy_name}→{assignment.grantee_name}",
-                    reason=" | ".join(errors),
-                )
-                return Result.fail(errors)
-
-            # Update DTO with generated ID
+            # Carry the generated ID onto the DTO, then validate that DTO.
+            # RLSValidator.validate_assignment requires an RLSAssignmentDTO, so
+            # validating an intermediate domain model — which was built here,
+            # checked, and then discarded — rejected every assignment.
             saved_dto = RLSAssignmentDTO(
                 assignment_id=assignment_id,
                 policy_name=assignment_dto.policy_name,
@@ -181,6 +164,26 @@ class RLSService:
                 is_exception=assignment_dto.is_exception,
                 approved_by=assignment_dto.approved_by,
             )
+
+            errors = self.validator.validate_assignment(saved_dto)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="assign_policy",
+                    resource=f"{saved_dto.policy_name}→{saved_dto.grantee_name}",
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            # A policy must exist before it can be assigned, otherwise the
+            # control layer accumulates assignments that reference nothing.
+            if self.policy_repo.find_by_id(saved_dto.policy_name) is None:
+                reason = f"Policy '{saved_dto.policy_name}' not found"
+                self.audit_logger.log_failure(
+                    action="assign_policy",
+                    resource=f"{saved_dto.policy_name}→{saved_dto.grantee_name}",
+                    reason=reason,
+                )
+                return Result.fail([reason])
 
             saved = self.assignment_repo.save(saved_dto)
 
