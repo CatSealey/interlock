@@ -17,8 +17,10 @@ import {
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useProviderName } from '@/hooks/useProvider'
 
 const Migration: React.FC = () => {
+  const providerName = useProviderName()
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("assessment");
 
@@ -119,7 +121,7 @@ const Migration: React.FC = () => {
                   Legacy RBAC Assessment
                 </h3>
                 <p className="text-sm text-gray-500">
-                  Scan existing Snowflake environment for normalization
+                  {`Scan existing ${providerName} environment for normalization`}
                   opportunities
                 </p>
               </div>
@@ -573,7 +575,7 @@ const Migration: React.FC = () => {
                   Post-Migration Validation
                 </h3>
                 <p className="text-sm text-gray-500">
-                  Verify integrity and adoption across the Snowflake landscape
+                  {`Verify integrity and adoption across the ${providerName} landscape`}
                 </p>
               </div>
             </div>

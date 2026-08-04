@@ -23,8 +23,10 @@ import {
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { useProviderName } from '@/hooks/useProvider'
 
 const Integrations: React.FC = () => {
+  const providerName = useProviderName()
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("notifications");
 
@@ -459,7 +461,7 @@ const Integrations: React.FC = () => {
                         ✓
                       </div>
                       <span className="text-xs dark:text-gray-300">
-                        Map groups to Snowflake functional roles
+                        {`Map groups to ${providerName} functional roles`}
                       </span>
                     </div>
                   </div>

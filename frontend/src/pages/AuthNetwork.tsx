@@ -3,8 +3,10 @@ import { Network, Shield, CheckCircle, Clock, Plus, Trash2, ShieldCheck, Globe, 
 import { useSettings } from '../hooks/useSettings';
 import { useNetworkPolicies, useAuthPolicies } from '../hooks/useAuthNetwork';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { useProviderName } from '@/hooks/useProvider'
 
 const AuthNetwork: React.FC = () => {
+  const providerName = useProviderName()
     const { data: settings } = useSettings();
     const [activeTab, setActiveTab] = useState<'network' | 'auth' | 'compliance' | 'audit' | 'auth-policies' | 'user-network-policies'>('network');
 
@@ -69,7 +71,7 @@ const AuthNetwork: React.FC = () => {
             <div className="flex justify-between items-center">
                 <div>
                     <h2 className="text-xl font-semibold">Network Security Policies</h2>
-                    <p className="text-sm text-gray-500">Configure IP whitelisting and VPC rules for Snowflake access.</p>
+                    <p className="text-sm text-gray-500">{`Configure IP whitelisting and VPC rules for ${providerName} access.`}</p>
                 </div>
                 <button className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors">
                     <Plus size={18} />
@@ -352,7 +354,7 @@ const AuthNetwork: React.FC = () => {
         <div>
             <PageHeader
                 title="Auth & Network Security"
-                description="Manage access controls and authentication protocols for your Snowflake landscape."
+                description={`Manage access controls and authentication protocols for your ${providerName} landscape.`}
                 icon={<Globe size={32} />}
             />
 

@@ -15,8 +15,10 @@ import { useSettings } from "../hooks/useSettings";
 import { useRLSPolicies, useRLSStats } from "../hooks/useRLS";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { useProviderName } from '@/hooks/useProvider'
 
 const RLS: React.FC = () => {
+  const providerName = useProviderName()
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<
     "rls" | "cls" | "tag" | "preview" | "coverage"
@@ -300,7 +302,7 @@ const RLS: React.FC = () => {
                       Data Visualization Layer Initializing...
                     </p>
                     <p className="text-xs mt-2 px-6 text-center text-gray-400">
-                      Fetching Snowflake security metadata and computing policy
+                      {`Fetching ${providerName} security metadata and computing policy`}
                       overlap matrices.
                     </p>
                   </div>

@@ -17,12 +17,14 @@ import { PageHeader } from "@/components/ui/PageHeader";
 
 import { Tabs } from "@/components/ui/Tabs";
 import type { TabItem } from "@/components/ui/Tabs";
+import { useProviderName } from '@/hooks/useProvider'
 
 interface UserManagementTabItem extends TabItem {
   streamlitName: string;
 }
 
 const UserManagement: React.FC = () => {
+  const providerName = useProviderName()
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("provisioning");
 
@@ -79,7 +81,7 @@ const UserManagement: React.FC = () => {
     <div className="space-y-8">
       <PageHeader
         title="User Management"
-        description="Provisioning, role assignment, and offboarding workflows for Snowflake users."
+        description={`Provisioning, role assignment, and offboarding workflows for ${providerName} users.`}
         icon={<Users size={24} />}
       />
 
