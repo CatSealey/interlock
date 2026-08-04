@@ -6,6 +6,9 @@ from typing import Any
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +63,7 @@ class UserOffboardingTab(StreamlitComponent):
                         offboard_mode = "Manual"
 
                     if is_scim_managed and offboard_mode == "Identity Provider (Permanent)":
-                        st.info("Instructions: Offboard this user in Azure AD / Okta. SCIM will automatically disable the user in Snowflake.")
+                        st.info(f"Instructions: Offboard this user in Azure AD / Okta. SCIM will automatically disable the user in {PROVIDER_NAME}.")
                         if st.button("🔗 Open IdP Portal", key="open_idp_offboard_btn"):
                             st.info("Directing to IdP portal... (Placeholder API Call)")
                     else:
@@ -102,7 +105,7 @@ class UserOffboardingTab(StreamlitComponent):
 
             with st.spinner(f"Offboarding {user_name}..."):
                 if is_scim_managed:
-                    st.warning("🚨 **EMERGENCY ACTION:** Disabling SCIM-managed user directly in Snowflake.")
+                    st.warning(f"🚨 **EMERGENCY ACTION:** Disabling SCIM-managed user directly in {PROVIDER_NAME}.")
                     # Placeholder for IdP API call to disable user at source
                     # self._trigger_idp_offboard(user_name)
 
@@ -111,7 +114,7 @@ class UserOffboardingTab(StreamlitComponent):
                 if result.success:
                     st.success(f"✅ User {user_name} {'locked' if is_scim_managed else 'offboarded'} successfully")
                     st.markdown("**Offboarding Actions Completed:**")
-                    st.write("  ✓ Account disabled in Snowflake")
+                    st.write(f"  ✓ Account disabled in {PROVIDER_NAME}")
                     if not is_scim_managed:
                         st.write("  ✓ All roles revoked")
                         st.write("  ✓ Authentication tokens revoked")

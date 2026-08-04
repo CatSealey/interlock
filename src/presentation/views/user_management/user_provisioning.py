@@ -9,6 +9,9 @@ import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.presentation.views.user_management.shared import USER_TYPES
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +98,7 @@ class UserProvisioningTab(StreamlitComponent):
             st.markdown("#### Standard User (SSO)")
             
             if is_scim_enabled:
-                st.warning("⚠️ **Managed by SCIM.** Direct provisioning in Snowflake may cause configuration drift.")
+                st.warning(f"⚠️ **Managed by SCIM.** Direct provisioning in {PROVIDER_NAME} may cause configuration drift.")
                 action_mode = st.radio(
                     "Provisioning Mode",
                     ["Identity Provider (Recommended)", "Break-Glass (Manual)"],
@@ -163,7 +166,7 @@ class UserProvisioningTab(StreamlitComponent):
 
             _ = str(uuid4())
             # In production, this would use the actual database connection
-            st.success(f"✅ User {email} provisioned in Snowflake")
+            st.success(f"✅ User {email} provisioned in {PROVIDER_NAME}")
             if is_scim_enabled:
                 st.info("💡 Note: Ensure this user is also added to the Identity Provider to prevent sync issues.")
             logger.info(f"Provisioned standard user: {email} (SCIM Enabled: {is_scim_enabled})")

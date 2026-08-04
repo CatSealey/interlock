@@ -4,6 +4,9 @@ from typing import Dict, Any
 import streamlit as st
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.utils.ui.page_discovery import discover_pages_config
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +161,7 @@ class SettingsComponent(StreamlitComponent):
             mock_scim = st.toggle(
                 "Simulate SCIM Environment", 
                 value=st.session_state.get('mock_scim_enabled', False),
-                help="When enabled, the app behaves as if a SCIM Security Integration is present in Snowflake."
+                help=f"When enabled, the app behaves as if a SCIM Security Integration is present in {PROVIDER_NAME}."
             )
             
             if mock_scim != st.session_state.get('mock_scim_enabled', False):

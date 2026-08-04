@@ -51,7 +51,7 @@ def show_deploy_confirmation(container: ContainerProtocol, db_name: str, status_
 def show_standardize_confirmation(container: ContainerProtocol, db_name: str, status_info: Dict) -> None:
     """Show confirmation dialog for standardizing (removing non-standard roles/grants)"""
     gov_service = container.get("database_role_service")
-    client = container.get("snowflake_client")
+    client = container.get("database_client")
 
     @st.dialog("Standardize to Model", width="large")
     def standardize_dialog():
@@ -188,7 +188,7 @@ def show_edit_role_dialog(container: ContainerProtocol, rid: str, layer: str, le
 
 def show_offboard_confirmation(container: ContainerProtocol, db_name: str) -> None:
     """Show confirmation dialog for offboarding"""
-    client = container.get("snowflake_client")
+    client = container.get("database_client")
     repo = container.get("governance_repository")
 
     @st.dialog("Confirm Offboarding", width="large")

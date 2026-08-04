@@ -9,12 +9,15 @@ from src.presentation.base_component import ContainerProtocol
 from src.presentation.views.rbac.base import RBACComponent
 from src.presentation.views.rbac.components.recon_metrics import ReconMetrics
 from src.presentation.views.rbac.components.recon_analysis import ReconAnalysis
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
 
 class ReconciliationDriftTab(RBACComponent):
-    """Component for detecting drift between control layer and actual Snowflake state"""
+    """Component for detecting drift between the control layer and live provider state"""
 
     def __init__(self, container: ContainerProtocol) -> None:
         super().__init__(container)
@@ -24,7 +27,7 @@ class ReconciliationDriftTab(RBACComponent):
     def render(self) -> None:
         """Render the Reconciliation & Drift Detection tab"""
         st.markdown("#### ⚖️ Reconciliation & Drift Analysis")
-        st.markdown("Compare the InterLock control table (intent) against the actual Snowflake environment (reality).")
+        st.markdown(f"Compare the InterLock control table (intent) against the actual {PROVIDER_NAME} environment (reality).")
 
         col1, col2 = st.columns([1, 1])
         with col1:

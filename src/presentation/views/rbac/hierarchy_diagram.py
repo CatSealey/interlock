@@ -11,6 +11,9 @@ from src.presentation.views.rbac.base import RBACComponent
 from src.presentation.views.rbac.components.hierarchy_canvas import HierarchyCanvas
 from src.presentation.views.rbac.components.hierarchy_controls import HierarchyControls
 from src.presentation.views.rbac.components.hierarchy_actions import HierarchyActions
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -86,9 +89,9 @@ class HierarchyDiagramTab(RBACComponent):
             st.markdown("### 🔍 Discovery Mode")
             discovery_mode = st.radio(
                 "Role Source",
-                options=["InterLock Control Table", "Live Snowflake Environment"],
+                options=["InterLock Control Table", f"Live {PROVIDER_NAME} Environment"],
                 index=0,
-                help="Choose whether to view roles managed by InterLock or every role currently in Snowflake."
+                help=f"Choose whether to view roles managed by InterLock or every role currently in {PROVIDER_NAME}."
             )
             
             if st.button("🔄 Force Refresh Visual Explorer", width="stretch"):

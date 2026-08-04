@@ -7,6 +7,9 @@ import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.domain.rbac.contracts import RoleBindingDTO
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +101,7 @@ class RoleAssignmentTab(StreamlitComponent):
 
     def _render_scim_mapping(self) -> None:
         st.markdown("##### External Identity Mapping (SCIM)")
-        st.write("Current mappings from Azure AD / Okta to Snowflake Roles")
+        st.write(f"Current mappings from Azure AD / Okta to {PROVIDER_NAME} Roles")
         
         mapping_data = {
             "External Group": ["Azure_Global_Admins", "Okta_FinOps", "AWS_SSO_Devs"],

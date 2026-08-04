@@ -4,6 +4,9 @@ import logging
 import streamlit as st
 from src.presentation.views.rbac.base import RBACComponent
 from src.presentation.base_component import ContainerProtocol
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -27,16 +30,14 @@ class GovernanceDiagnostics(RBACComponent):
         self._check_dropped_databases()
 
     def _check_dropped_databases(self) -> None:
-        """Cleanup databases that no longer exist in Snowflake"""
-        client = self.container.get("snowflake_client")
-        
+        """Cleanup databases that no longer exist in the provider"""
         managed = {db.database_name for db in self.repo.get_managed_databases()}
         if not managed: return
 
-        cursor, err = client.execute("SHOW DATABASES")
-        if err or not cursor: return
-        
-        actual = {row.get('NAME') or row.get('name') for row in cursor.fetchall()}
+        # Catalog inspection is provider-specific, so it comes from the gateway
+        actual = set(self.container.get("rbac_executor").list_databases())
+        if not actual: return
+
         dropped = managed - actual
         
         if dropped:

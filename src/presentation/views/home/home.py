@@ -44,9 +44,13 @@ class HomeComponent(StreamlitComponent):
                 if not client:
                     st.error("No database client available")
                     return
+                # Naming and SQL come from the repository's configured provider
+                schema = self.repo.schema_config
+                dialect = self.repo.dialect
 
                 # Check ACCESS_HIERARCHY
-                cursor, err = client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY")
+                sql, params = dialect.count_rows(schema.table("DB_ACCESS_HIERARCHY"))
+                cursor, err = client.execute(sql, params)
                 ah_count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -54,7 +58,8 @@ class HomeComponent(StreamlitComponent):
                         ah_count = row.get('CNT') or row.get('cnt') or 0
 
                 # Check ROLE_PERMISSIONS
-                cursor, err = client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS")
+                sql, params = dialect.count_rows(schema.table("DB_ROLE_PERMISSIONS"))
+                cursor, err = client.execute(sql, params)
                 rp_count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -98,6 +103,8 @@ class HomeComponent(StreamlitComponent):
         """Display control table contents"""
         try:
             client = getattr(self.repo, 'client', None)
+            schema = self.repo.schema_config
+            dialect = self.repo.dialect
             if not client:
                 st.error("No database client available")
                 return
@@ -106,7 +113,8 @@ class HomeComponent(StreamlitComponent):
 
             with tab1:
                 st.subheader("ACCESS_HIERARCHY")
-                cursor, err = client.execute("SELECT * FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY ORDER BY LAYER, ACCESS_LEVEL")
+                sql, params = dialect.select_rows(schema.table("DB_ACCESS_HIERARCHY"), order_by=("LAYER", "ACCESS_LEVEL"))
+                cursor, err = client.execute(sql, params)
                 if not err and cursor:
                     rows = cursor.fetchall()
                     if rows:
@@ -118,7 +126,8 @@ class HomeComponent(StreamlitComponent):
 
             with tab2:
                 st.subheader("ROLE_PERMISSIONS (User-Configured)")
-                cursor, err = client.execute("SELECT * FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS WHERE IS_ACTIVE = TRUE ORDER BY ROLE_ID")
+                sql, params = dialect.select_rows(schema.table("DB_ROLE_PERMISSIONS"), where={"IS_ACTIVE": True}, order_by="ROLE_ID")
+                cursor, err = client.execute(sql, params)
                 if not err and cursor:
                     rows = cursor.fetchall()
                     if rows:

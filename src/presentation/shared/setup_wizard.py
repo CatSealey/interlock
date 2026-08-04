@@ -6,6 +6,9 @@ from typing import Any, Dict, Optional
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +121,7 @@ class SetupWizardComponent(StreamlitComponent):
             if st.session_state.setup_step >= 1:
                 st.markdown("### 1️⃣ Credentials Configured")
                 if status['stage_1']['complete']:
-                    st.success(f"✅ Connected to Snowflake account")
+                    st.success(f"✅ Connected to {PROVIDER_NAME} account")
                 else:
                     st.error("❌ Snowflake Native App context not available")
 
@@ -232,7 +235,7 @@ class SetupWizardComponent(StreamlitComponent):
                     if st.button("🔍 Verify Permissions", key="wizard_verify_perms", width="stretch"):
                         try:
                             setup_service = self.container.get('setup_service')
-                            perm_status = setup_service._check_permissions()
+                            perm_status = setup_service.check_permissions()
                             if perm_status['complete']:
                                 st.success("✅ Permissions verified!")
                                 st.cache_data.clear()
