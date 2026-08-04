@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.api.dependencies import get_setup_service
+from src.infrastructure.provider_config import PROVIDER_DISPLAY_NAMES, resolve_provider
 
 router = APIRouter(prefix="/api/v1/setup", tags=["setup"])
 
@@ -68,8 +69,15 @@ class DatabaseInfo(BaseModel):
     owner: Optional[str] = None
 
 
+class ProviderInfo(BaseModel):
+    """Which database provider the backend is running against"""
+    name: str
+    display_name: str
+
+
 class EnvironmentMetadataResponse(BaseModel):
     """Complete environment metadata response"""
+    provider: Optional[ProviderInfo] = None
     environment: Optional[EnvironmentInfo] = None
     warehouses: list[WarehouseInfo] = []
     databases: list[DatabaseInfo] = []
@@ -81,6 +89,17 @@ class RefreshResponse(BaseModel):
     success: bool
     message: str
     cleared_items: int
+
+
+def _as_model(model: type[BaseModel], item: Any) -> BaseModel:
+    """Build a model from either a metadata dict or a bare name string.
+
+    Providers may return simple name lists (e.g. SHOW WAREHOUSES reduced to names)
+    or richer dicts; accept both so the response shape stays stable.
+    """
+    if isinstance(item, dict):
+        return model(**item)
+    return model(name=str(item))
 
 
 # ============================================================================
@@ -113,7 +132,7 @@ async def get_setup_status(service: SetupServiceProtocol = Depends(get_setup_ser
 @router.post("/stage-2/database", response_model=OperationResponse)
 async def create_database(service: SetupServiceProtocol = Depends(get_setup_service)) -> OperationResponse:
     """
-    Create INTERLOCK_DB and INTERLOCK_CONTROLS schema.
+    Create the control database and schema.
 
     Returns:
         OperationResponse with success status and message
@@ -161,7 +180,7 @@ async def verify_permissions(service: SetupServiceProtocol = Depends(get_setup_s
         OperationResponse with success status and message
     """
     try:
-        status = service._check_permissions()
+        status = service.check_permissions()
 
         if not status['complete']:
             raise HTTPException(status_code=400, detail=status['message'])
@@ -176,7 +195,7 @@ async def verify_permissions(service: SetupServiceProtocol = Depends(get_setup_s
 @router.get("/environment", response_model=EnvironmentMetadataResponse)
 async def get_environment(service: SetupServiceProtocol = Depends(get_setup_service)) -> EnvironmentMetadataResponse:
     """
-    Get current Snowflake environment metadata including account, role, warehouse, and database info.
+    Get current environment metadata including provider, account, role, warehouse and database info.
 
     Returns:
         EnvironmentMetadataResponse with current environment info, available warehouses, and databases
@@ -184,10 +203,15 @@ async def get_environment(service: SetupServiceProtocol = Depends(get_setup_serv
     try:
         metadata = service.get_environment_metadata()
 
+        provider_name = resolve_provider()
         return EnvironmentMetadataResponse(
+            provider=ProviderInfo(
+                name=provider_name,
+                display_name=PROVIDER_DISPLAY_NAMES.get(provider_name, provider_name.title()),
+            ),
             environment=EnvironmentInfo(**metadata['environment']) if metadata['environment'] else None,
-            warehouses=[WarehouseInfo(**wh) for wh in metadata.get('warehouses', [])],
-            databases=[DatabaseInfo(**db) for db in metadata.get('databases', [])],
+            warehouses=[_as_model(WarehouseInfo, wh) for wh in metadata.get('warehouses', [])],
+            databases=[_as_model(DatabaseInfo, db) for db in metadata.get('databases', [])],
             error=metadata.get('error'),
         )
     except Exception as e:

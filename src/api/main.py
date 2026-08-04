@@ -23,8 +23,8 @@ async def lifespan(app: FastAPI):
     yield
     # Shutdown
     container = get_container()
-    if container.snowflake_client:
-        container.snowflake_client.close()
+    if container.database_client:
+        container.database_client.close()
 
 
 def create_app() -> FastAPI:

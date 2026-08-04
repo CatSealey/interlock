@@ -2,8 +2,7 @@
 
 from typing import Optional
 
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
-from src.infrastructure.databases.snowflake.snowflake_setup_service import SnowflakeSetupService
+from src.infrastructure.database_factory import DatabaseClientFactory
 # Repositories
 from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
 from src.infrastructure.governance_repository import GovernanceRepositoryImpl
@@ -69,43 +68,49 @@ class ServiceContainer:
 
     def __init__(self):
         # 1. First, set up basic infrastructure and settings (needed by other services)
-        self.snowflake_client = SnowflakeClient()
+        self.database_client = DatabaseClientFactory.create()
         self.audit_logger = APIAuditLogger()
-        self.setup_service = SetupServiceFactory.create(
-            provider="snowflake",
-            client=self.snowflake_client,
-        )
-        self.settings_repository = SettingsRepository(self.snowflake_client)
+        self.setup_service = SetupServiceFactory.create(client=self.database_client)
+        self.settings_repository = SettingsRepository(self.database_client)
         self.settings_service = SettingsService(repository=self.settings_repository)
 
         # 2. Then, set up other repositories
-        self.role_repository = RoleRepositoryImpl(self.snowflake_client)
-        self.binding_repository = RoleBindingRepositoryImpl(self.snowflake_client)
-        self.governance_repository = GovernanceRepositoryImpl(self.snowflake_client)
-        self.rls_policy_repository = RLSPolicyRepositoryImpl(self.snowflake_client)
-        self.rls_assignment_repository = RLSAssignmentRepositoryImpl(self.snowflake_client)
-        self.sod_constraint_repository = SoDConstraintRepositoryImpl(self.snowflake_client)
-        self.sod_violation_repository = SoDViolationRepositoryImpl(self.snowflake_client)
-        self.user_repository = UserRepositoryImpl(self.snowflake_client)
-        self.auth_policy_repository = AuthPolicyRepositoryImpl(self.snowflake_client)
-        self.partner_repository = PartnerAccessRepositoryImpl(self.snowflake_client)
-        self.credential_repository = UserCredentialRepositoryImpl(self.snowflake_client)
-        self.scim_repository = SCIMRepositoryImpl(self.snowflake_client)
-        self.integration_repository = IntegrationRepositoryImpl(self.snowflake_client)
-        self.integration_log_repository = IntegrationLogRepositoryImpl(self.snowflake_client)
-        self.network_policy_repository = NetworkPolicyRepositoryImpl(self.snowflake_client)
-        self.metric_repository = MetricRepositoryImpl(self.snowflake_client)
-        self.alert_repository = AlertRepositoryImpl(self.snowflake_client)
-        self.health_scan_repository = HealthScanRepositoryImpl(self.snowflake_client)
-        self.violation_repository = ViolationRepositoryImpl(self.snowflake_client)
-        self.asset_repository = AssetRepositoryImpl(self.snowflake_client)
-        self.lineage_repository = LineageRepositoryImpl(self.snowflake_client)
-        self.classification_repository = ClassificationRepositoryImpl(self.snowflake_client)
-        self.quality_metric_repository = QualityMetricRepositoryImpl(self.snowflake_client)
-        self.migration_plan_repository = MigrationPlanRepositoryImpl(self.snowflake_client)
-        self.template_repository = TemplateRepositoryImpl(self.snowflake_client)
-        self.compliance_document_repository = ComplianceDocumentRepositoryImpl(self.snowflake_client)
-        self.template_audit_repository = TemplateAuditRepositoryImpl(self.snowflake_client)
+        self.role_repository = RoleRepositoryImpl(self.database_client)
+        self.binding_repository = RoleBindingRepositoryImpl(self.database_client)
+
+        # Gateway: needed by the governance repository for catalog inspection
+        self.rbac_execution_gateway = RBACExecutionGatewayFactory.create(
+            session=self.database_client,
+            role_repo=self.role_repository,
+        )
+
+        self.governance_repository = GovernanceRepositoryImpl(
+            self.database_client, gateway=self.rbac_execution_gateway
+        )
+        self.rls_policy_repository = RLSPolicyRepositoryImpl(self.database_client)
+        self.rls_assignment_repository = RLSAssignmentRepositoryImpl(self.database_client)
+        self.sod_constraint_repository = SoDConstraintRepositoryImpl(self.database_client)
+        self.sod_violation_repository = SoDViolationRepositoryImpl(self.database_client)
+        self.user_repository = UserRepositoryImpl(self.database_client)
+        self.auth_policy_repository = AuthPolicyRepositoryImpl(self.database_client)
+        self.partner_repository = PartnerAccessRepositoryImpl(self.database_client)
+        self.credential_repository = UserCredentialRepositoryImpl(self.database_client)
+        self.scim_repository = SCIMRepositoryImpl(self.database_client)
+        self.integration_repository = IntegrationRepositoryImpl(self.database_client)
+        self.integration_log_repository = IntegrationLogRepositoryImpl(self.database_client)
+        self.network_policy_repository = NetworkPolicyRepositoryImpl(self.database_client)
+        self.metric_repository = MetricRepositoryImpl(self.database_client)
+        self.alert_repository = AlertRepositoryImpl(self.database_client)
+        self.health_scan_repository = HealthScanRepositoryImpl(self.database_client)
+        self.violation_repository = ViolationRepositoryImpl(self.database_client)
+        self.asset_repository = AssetRepositoryImpl(self.database_client)
+        self.lineage_repository = LineageRepositoryImpl(self.database_client)
+        self.classification_repository = ClassificationRepositoryImpl(self.database_client)
+        self.quality_metric_repository = QualityMetricRepositoryImpl(self.database_client)
+        self.migration_plan_repository = MigrationPlanRepositoryImpl(self.database_client)
+        self.template_repository = TemplateRepositoryImpl(self.database_client)
+        self.compliance_document_repository = ComplianceDocumentRepositoryImpl(self.database_client)
+        self.template_audit_repository = TemplateAuditRepositoryImpl(self.database_client)
 
         # Validators
         self.role_validator = RBACValidator(self.role_repository)
@@ -119,13 +124,6 @@ class ServiceContainer:
         self.data_governance_validator = DataGovernanceValidator()
         self.migration_validator = MigrationValidator()
         self.template_validator = TemplateValidator()
-
-        # Gateway
-        self.rbac_execution_gateway = RBACExecutionGatewayFactory.create(
-            provider="snowflake",
-            session=self.snowflake_client,
-            role_repo=self.role_repository,
-        )
 
         # Services
         self.rbac_service = RBACService(
@@ -172,6 +170,7 @@ class ServiceContainer:
         )
         self.hierarchy_visualization_service = HierarchyVisualizationService(
             role_repository=self.role_repository,
+            executor=self.rbac_execution_gateway,
         )
 
         self.rls_service = RLSService(

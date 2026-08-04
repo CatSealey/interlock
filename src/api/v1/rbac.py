@@ -1427,7 +1427,7 @@ async def get_database_role_status(
         from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 
         repo = database_role_governance_service.repo
-        db_role_service = DatabaseRoleServiceImpl(repo)
+        db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
         # Get detailed status
         status_info = db_role_service.get_database_role_status(database_name)
@@ -1530,7 +1530,7 @@ async def deploy_database_roles(
         from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 
         repo = database_role_governance_service.repo
-        db_role_service = DatabaseRoleServiceImpl(repo)
+        db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
         # Get deployment plan
         plan = db_role_service.calculate_deployment_plan(database_name)
@@ -1590,7 +1590,7 @@ async def standardize_database_roles(
         from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 
         repo = database_role_governance_service.repo
-        db_role_service = DatabaseRoleServiceImpl(repo)
+        db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
         # Get non-standard roles
         non_standard = db_role_service.get_non_standard_roles(database_name) or []
@@ -2330,7 +2330,7 @@ async def get_deployment_plan(
         from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 
         repo = database_role_governance_service.repo
-        db_role_service = DatabaseRoleServiceImpl(repo)
+        db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
         # Calculate deployment plan
         statements = db_role_service.calculate_deployment_plan(database_name)
