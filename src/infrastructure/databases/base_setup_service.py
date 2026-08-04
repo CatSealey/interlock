@@ -74,7 +74,7 @@ class BaseSetupService:
             "stage_1": self._check_credentials(),
             "stage_2": self._check_database_schema(),
             "stage_3": self._check_control_tables(),
-            "stage_4": self._check_permissions(),
+            "stage_4": self.check_permissions(),
             "overall_complete": False,
             "completion_pct": 0,
         }
@@ -94,7 +94,7 @@ class BaseSetupService:
     def _check_control_tables(self) -> Dict[str, Any]:
         return {"complete": False, "message": "Not implemented", "tables_found": 0, "tables_expected": 0}
 
-    def _check_permissions(self) -> Dict[str, Any]:
+    def check_permissions(self) -> Dict[str, Any]:
         return {"complete": False, "message": "Not implemented", "account_metadata": False, "governance_admin": False}
 
     def create_database_and_schema(self) -> Tuple[bool, str]:

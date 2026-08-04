@@ -5,13 +5,13 @@ from src.domain.monitoring.contracts import (
     MonitoringRepository, MetricDTO, AlertDTO, AnomalyDTO
 )
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class MetricRepositoryImpl(GenericJsonRepository[MetricDTO], MonitoringRepository):
     """Repository for storing and retrieving monitoring metrics"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "MONITORING_METRICS")
 
     def _to_dict(self, entity: MetricDTO) -> Dict[str, Any]:
@@ -66,7 +66,7 @@ class MetricRepositoryImpl(GenericJsonRepository[MetricDTO], MonitoringRepositor
 class AlertRepositoryImpl(GenericJsonRepository[AlertDTO], MonitoringRepository):
     """Repository for storing and retrieving monitoring alerts"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "MONITORING_ALERTS")
 
     def _to_dict(self, entity: AlertDTO) -> Dict[str, Any]:
@@ -137,7 +137,7 @@ class AlertRepositoryImpl(GenericJsonRepository[AlertDTO], MonitoringRepository)
 class AnomalyRepositoryImpl(GenericJsonRepository[AnomalyDTO], MonitoringRepository):
     """Repository for storing and retrieving anomalies"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "MONITORING_ANOMALIES")
 
     def _to_dict(self, entity: AnomalyDTO) -> Dict[str, Any]:

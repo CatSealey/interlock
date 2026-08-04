@@ -3,13 +3,13 @@
 from typing import List, Dict, Any
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
     """SoD Constraint Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "SOD_CONFLICT_RULES")
 
     def _to_dict(self, entity: SoDConstraintDTO) -> Dict[str, Any]:
@@ -51,7 +51,7 @@ class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
 class SoDViolationRepositoryImpl(GenericJsonRepository[SoDViolationDTO]):
     """SoD Violation Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "SOD_EXCEPTIONS")
 
     def _to_dict(self, entity: SoDViolationDTO) -> Dict[str, Any]:

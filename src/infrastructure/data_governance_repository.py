@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.domain.data_governance.contracts import (
     AssetRepository,
     LineageRepository,
@@ -20,7 +20,7 @@ from src.domain.data_governance.models import (
 class AssetRepositoryImpl(GenericJsonRepository, AssetRepository):
     """Repository for storing and retrieving data assets"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "DATA_ASSETS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
@@ -39,7 +39,7 @@ class AssetRepositoryImpl(GenericJsonRepository, AssetRepository):
 class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
     """Repository for storing and retrieving data lineage flows"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "DATA_LINEAGE")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
@@ -72,7 +72,7 @@ class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
 class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationRepository):
     """Repository for storing and retrieving classifications"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "DATA_CLASSIFICATIONS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
@@ -91,7 +91,7 @@ class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationReposito
 class QualityMetricRepositoryImpl(GenericJsonRepository, QualityMetricRepository):
     """Repository for storing and retrieving quality metrics"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "DATA_QUALITY_METRICS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:

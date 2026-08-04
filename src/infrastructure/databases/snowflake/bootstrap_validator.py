@@ -1,7 +1,11 @@
 """Bootstrap validator for checking Snowflake control layer setup."""
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from dataclasses import dataclass
+
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
+from src.infrastructure.persistence.schema_model import SchemaSpec
 
 
 @dataclass
@@ -17,48 +21,21 @@ class ValidationResult:
 class BootstrapValidator:
     """Validates that Snowflake control layer is properly set up."""
 
-    REQUIRED_TABLES = {
-        "RBAC_ROLE_DEFINITIONS": ["ROLE_ID", "ROLE_NAME", "ROLE_TYPE", "ROLE_SCOPE"],
-        "RBAC_ROLE_BINDINGS": ["BINDING_ID", "ROLE_ID", "USER_NAME", "IS_ACTIVE"],
-        "RLS_POLICY_DEFINITIONS": ["RECORD_ID", "RECORD_DATA"],
-        "RLS_ASSIGNMENTS": ["RECORD_ID", "RECORD_DATA"],
-        "SOD_CONFLICT_RULES": ["RECORD_ID", "RECORD_DATA"],
-        "SOD_EXCEPTIONS": ["RECORD_ID", "RECORD_DATA"],
-        "GOVERNANCE_AUDIT_LOG": ["LOG_ID", "TIMESTAMP", "ACTION", "WHO"],
-        "USER_PROFILES": ["RECORD_ID", "RECORD_DATA"],
-        "AUTH_POLICIES": ["RECORD_ID", "RECORD_DATA"],
-        "CREDENTIALS_VAULT": ["RECORD_ID", "RECORD_DATA"],
-        "MONITORING_CONFIGURATION": ["RECORD_ID", "RECORD_DATA"],
-        "MONITORING_METRICS": ["RECORD_ID", "RECORD_DATA"],
-        "MONITORING_ALERTS": ["RECORD_ID", "RECORD_DATA"],
-        "MONITORING_ANOMALIES": ["RECORD_ID", "RECORD_DATA"],
-        "APP_FEATURE_SETTINGS": ["RECORD_ID", "RECORD_DATA"],
-        "DB_ACCESS_HIERARCHY": ["LAYER", "ACCESS_LEVEL"],
-        "DB_STANDARDIZED_ROLES": ["ROLE_ID", "LAYER", "ROLE_LEVEL"],
-        "DB_STANDARDIZED_GRANTS": ["GRANT_ID", "LAYER", "CHILD_LEVEL"],
-        "DB_ROLE_PERMISSIONS": ["ROLE_PERMISSION_ID", "ROLE_ID", "PRIVILEGE"],
-        "DB_STANDARDIZED_AUDIT": ["AUDIT_ID", "OBJECT_TYPE", "ACTION"],
-        "DB_MANAGED_DATABASES": ["DATABASE_NAME"],
-        "AUTH_NETWORK_POLICIES": ["RECORD_ID", "RECORD_DATA"],
-        "IP_WHITELIST_ENTRIES": ["RECORD_ID", "RECORD_DATA"],
-        "DATA_ASSETS": ["RECORD_ID", "RECORD_DATA"],
-        "DATA_LINEAGE": ["RECORD_ID", "RECORD_DATA"],
-        "DATA_CLASSIFICATIONS": ["RECORD_ID", "RECORD_DATA"],
-        "DATA_QUALITY_METRICS": ["RECORD_ID", "RECORD_DATA"],
-        "HEALTH_SCAN_DEFINITIONS": ["RECORD_ID", "RECORD_DATA"],
-        "HEALTH_CHECK_VIOLATIONS": ["RECORD_ID", "RECORD_DATA"],
-        "INTEGRATIONS": ["RECORD_ID", "RECORD_DATA"],
-        "INTEGRATION_LOGS": ["RECORD_ID", "RECORD_DATA"],
-        "MIGRATION_PLANS": ["RECORD_ID", "RECORD_DATA"],
-        "MIGRATION_ASSESSMENTS": ["RECORD_ID", "RECORD_DATA"],
-        "GOVERNANCE_TEMPLATES": ["RECORD_ID", "RECORD_DATA"],
-        "COMPLIANCE_DOCUMENTS": ["RECORD_ID", "RECORD_DATA"],
-        "AUDIT_TRAIL": ["RECORD_ID", "RECORD_DATA"],
-        "SCIM_ACTIVITY": ["RECORD_ID", "RECORD_DATA"],
-    }
+    @property
+    def required_tables(self) -> Dict[str, List[str]]:
+        """Required columns per table, from the single schema declaration."""
+        return self.schema_spec.required_columns()
 
-    def __init__(self, connection):
+
+    def __init__(
+        self,
+        connection,
+        control_schema: Optional[ControlSchema] = None,
+        schema_spec: Optional[SchemaSpec] = None,
+    ):
         self.conn = connection
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.schema_spec = schema_spec or CONTROL_SCHEMA_SPEC
         self.results: List[ValidationResult] = []
 
     def validate_all(self) -> Tuple[bool, List[ValidationResult]]:
@@ -69,39 +46,39 @@ class BootstrapValidator:
         self._validate_database_schema()
 
         # Check tables
-        for table_name, required_columns in self.REQUIRED_TABLES.items():
+        for table_name, required_columns in self.required_tables.items():
             self._validate_table(table_name, required_columns)
 
         all_passed = all(r.passed for r in self.results if r.is_critical)
         return all_passed, self.results
 
     def _validate_database_schema(self):
-        """Validate INTERLOCK_DB and INTERLOCK_CONTROLS exist."""
+        """Validate the control database and schema exist."""
         try:
             cursor = self.conn.cursor()
 
             # Check database
-            cursor.execute("SHOW DATABASES LIKE 'INTERLOCK_DB'")
+            cursor.execute(f"SHOW DATABASES LIKE '{self.control_schema.database}'")
             if not cursor.fetchone():
                 self.results.append(
                     ValidationResult(
                         name="Database",
                         passed=False,
-                        message="❌ INTERLOCK_DB database does not exist",
+                        message=f"❌ {self.control_schema.database} database does not exist",
                         is_critical=True,
                     )
                 )
                 return
 
             # Check schema
-            cursor.execute("USE DATABASE INTERLOCK_DB")
-            cursor.execute("SHOW SCHEMAS LIKE 'INTERLOCK_CONTROLS'")
+            cursor.execute(f"USE DATABASE {self.control_schema.database}")
+            cursor.execute(f"SHOW SCHEMAS LIKE '{self.control_schema.schema}'")
             if not cursor.fetchone():
                 self.results.append(
                     ValidationResult(
                         name="Schema",
                         passed=False,
-                        message="❌ INTERLOCK_CONTROLS schema does not exist in INTERLOCK_DB",
+                        message=f"❌ {self.control_schema.schema} schema does not exist in {self.control_schema.database}",
                         is_critical=True,
                     )
                 )
@@ -111,7 +88,7 @@ class BootstrapValidator:
                 ValidationResult(
                     name="Database & Schema",
                     passed=True,
-                    message="✅ INTERLOCK_DB.INTERLOCK_CONTROLS exists",
+                    message=f"✅ {self.control_schema.qualified_schema} exists",
                     is_critical=True,
                 )
             )
@@ -132,7 +109,7 @@ class BootstrapValidator:
 
             # Check table exists
             cursor.execute(
-                f"SHOW TABLES LIKE '{table_name}' IN SCHEMA INTERLOCK_DB.INTERLOCK_CONTROLS"
+                f"SHOW TABLES LIKE '{table_name}' IN SCHEMA {self.control_schema.qualified_schema}"
             )
             if not cursor.fetchone():
                 self.results.append(
@@ -146,7 +123,7 @@ class BootstrapValidator:
                 return
 
             # Check columns
-            cursor.execute(f"DESCRIBE TABLE INTERLOCK_DB.INTERLOCK_CONTROLS.{table_name}")
+            cursor.execute(f"DESCRIBE TABLE {self.control_schema.table(table_name)}")
             existing_columns = {row[0] for row in cursor.fetchall()}
             missing = set(required_columns) - existing_columns
 

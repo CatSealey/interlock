@@ -178,9 +178,15 @@ class SnowflakeClient(BaseDatabaseClient):
             # 3. Explicitly requested cache for SELECT queries
             is_select = sql.strip().upper().startswith("SELECT")
 
-            if use_cache and (is_metadata_query or is_costly_select or is_select) and not params:
+            # Bound parameters are part of a query's identity, so they must form part
+            # of the cache key. Only hashable positional params can be cached safely;
+            # anything else (e.g. a dict) bypasses the cache rather than risk a
+            # collision serving one query's rows for another's inputs.
+            cache_params = self._cacheable_params(params)
+
+            if use_cache and (is_metadata_query or is_costly_select or is_select) and cache_params is not None:
                 # Try backend cache first (safe for both Streamlit and FastAPI)
-                cache_key = f"{self.params.get('account')}:{self.params.get('user')}:{sql}"
+                cache_key = f"{self.params.get('account')}:{self.params.get('user')}:{sql}:{cache_params!r}"
                 if cache_key in _BACKEND_CACHE:
                     cached_data = _BACKEND_CACHE[cache_key]
                     if isinstance(cached_data, list):
@@ -188,7 +194,7 @@ class SnowflakeClient(BaseDatabaseClient):
                         return CachedCursor(cached_data), None # type: ignore
 
                 # Fallback to Streamlit cache if available, otherwise hit database
-                results, err = self._fetch_cached(sql)
+                results, err = self._fetch_cached(sql, cache_params)
                 if err:
                     return None, err
 
@@ -208,40 +214,54 @@ class SnowflakeClient(BaseDatabaseClient):
         except Exception as e:
             return None, str(e)
 
-    def _fetch_cached(_self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+    @staticmethod
+    def _cacheable_params(params: Optional[Any]) -> Optional[Tuple[Any, ...]]:
+        """Normalise bound params to a hashable tuple, or None if not cacheable."""
+        if params is None:
+            return ()
+        if isinstance(params, (list, tuple)):
+            try:
+                normalised = tuple(params)
+                hash(normalised)
+                return normalised
+            except TypeError:
+                return None
+        return None
+
+    def _fetch_cached(_self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
         """
         Internal cached fetch for metadata queries.
         Returns the data directly instead of a cursor, as cursors cannot be cached.
         """
         # If Streamlit is not available or runtime doesn't exist, we can't use st.cache_data
         if not HAS_STREAMLIT or not st_runtime_exists():
-            return _self._fetch_direct(sql)
+            return _self._fetch_direct(sql, params)
 
         try:
             # Wrap the Streamlit cache call
-            return _self._st_cached_fetch(sql)
+            return _self._st_cached_fetch(sql, params)
         except Exception:
             # Fallback to direct fetch
-            return _self._fetch_direct(sql)
+            return _self._fetch_direct(sql, params)
 
-    def _st_cached_fetch(self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+    def _st_cached_fetch(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
         """Streamlit-wrapped cache call"""
         # Final safety check for the type checker and runtime
         if st is None or not st_runtime_exists():
-            return self._fetch_direct(sql)
+            return self._fetch_direct(sql, params)
 
         # We know st is not None here
         cache_decorator = getattr(st, "cache_data", None)
         if not cache_decorator:
-            return self._fetch_direct(sql)
+            return self._fetch_direct(sql, params)
 
         @cache_decorator(ttl=300, show_spinner=False)
-        def _inner_cached(sql_query: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
-            return self._fetch_direct(sql_query)
+        def _inner_cached(sql_query: str, query_params: Optional[Tuple[Any, ...]]) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+            return self._fetch_direct(sql_query, query_params)
 
-        return _inner_cached(sql)
+        return _inner_cached(sql, params)
 
-    def _fetch_direct(self, sql: str) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+    def _fetch_direct(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
         """Direct database fetch without Streamlit caching"""
         if not self._conn and not self.connect():
             return None, self._error
@@ -252,7 +272,10 @@ class SnowflakeClient(BaseDatabaseClient):
         try:
             cursor_class = cast(Any, DictCursor)
             cursor = self._conn.cursor(cursor_class)
-            cursor.execute(sql)
+            if params:
+                cursor.execute(sql, params)
+            else:
+                cursor.execute(sql)
             results = cursor.fetchall()
             # Ensure results is a list of dicts for typing compatibility
             typed_results: List[Dict[str, Any]] = []

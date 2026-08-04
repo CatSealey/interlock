@@ -8,13 +8,13 @@ from src.domain.health_checks.contracts import (
     ViolationDTO,
 )
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class HealthScanRepositoryImpl(GenericJsonRepository[HealthScanDefinitionDTO], HealthScanRepository):
     """Repository for storing and retrieving health scan definitions"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "HEALTH_SCAN_DEFINITIONS")
 
     def _to_dict(self, entity: HealthScanDefinitionDTO) -> Dict[str, Any]:
@@ -47,7 +47,7 @@ class HealthScanRepositoryImpl(GenericJsonRepository[HealthScanDefinitionDTO], H
 class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepository):
     """Repository for storing and retrieving violations"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "HEALTH_CHECK_VIOLATIONS")
 
     def _to_dict(self, entity: ViolationDTO) -> Dict[str, Any]:

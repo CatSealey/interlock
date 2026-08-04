@@ -3,13 +3,13 @@
 from typing import List, Dict, Any
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
     """RLS Policy Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "RLS_POLICY_DEFINITIONS")
 
     def _to_dict(self, entity: RLSPolicyDTO) -> Dict[str, Any]:
@@ -53,7 +53,7 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
 class RLSAssignmentRepositoryImpl(GenericJsonRepository[RLSAssignmentDTO]):
     """RLS Assignment Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "RLS_ASSIGNMENTS")
 
     def _to_dict(self, entity: RLSAssignmentDTO) -> Dict[str, Any]:

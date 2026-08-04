@@ -10,7 +10,7 @@ from src.domain.user.contracts import (
     UserCredentialDTO,
     SCIMActivityDTO
 )
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
     """User Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "USER_PROFILES")
 
     def _to_dict(self, entity: UserDTO) -> Dict[str, Any]:
@@ -182,7 +182,7 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
 class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
     """Authentication Policy Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "AUTH_POLICIES")
 
     def _to_dict(self, entity: AuthPolicyDTO) -> Dict[str, Any]:
@@ -226,7 +226,7 @@ class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
 class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
     """Partner Access Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "PARTNER_ACCESS")
 
     def _to_dict(self, entity: PartnerAccessDTO) -> Dict[str, Any]:
@@ -264,7 +264,7 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
 class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
     """User Credential Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "USER_CREDENTIALS")
 
     def _to_dict(self, entity: UserCredentialDTO) -> Dict[str, Any]:
@@ -302,7 +302,7 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
 class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
     """SCIM Activity Repository using Snowflake"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "SCIM_ACTIVITY")
 
     def _to_dict(self, entity: SCIMActivityDTO) -> Dict[str, Any]:

@@ -16,6 +16,10 @@ from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeCli
 from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
 from src.infrastructure.databases.base_setup_service import BaseSetupService
 from src.infrastructure.initialization import AutoInitializer
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 from src.utils.ui.page_discovery import discover_pages_config
 
 logger = logging.getLogger(__name__)
@@ -24,10 +28,17 @@ logger = logging.getLogger(__name__)
 class SnowflakeSetupService(BaseSetupService):
     """Service for checking and performing actual Snowflake setup operations."""
 
-    def __init__(self, client: Optional[SnowflakeClient]):
+    def __init__(
+        self,
+        client: Optional[SnowflakeClient],
+        control_schema: Optional[ControlSchema] = None,
+        dialect: Optional[SqlDialectProtocol] = None,
+    ):
         super().__init__(client)
         self.client = cast(Any, client if client is not None else self.client)
         self.provider = "snowflake"
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.dialect = dialect or SqlDialectFactory.create()
 
     def check_all_stages(self) -> Dict[str, Any]:
         """Check all setup stages and return comprehensive status.
@@ -54,7 +65,7 @@ class SnowflakeSetupService(BaseSetupService):
         results['stage_3'] = self._check_control_tables()
 
         # Stage 4: Permission Grants
-        results['stage_4'] = self._check_permissions()
+        results['stage_4'] = self.check_permissions()
 
         # Calculate overall completion
         completed = sum(
@@ -91,7 +102,7 @@ class SnowflakeSetupService(BaseSetupService):
             }
 
     def _check_database_schema(self) -> Dict[str, Any]:
-        """Check if INTERLOCK_DB and INTERLOCK_CONTROLS exist."""
+        """Check the control database and schema exist."""
         if not self.client.get_connection():
             return {
                 'complete': False,
@@ -101,42 +112,41 @@ class SnowflakeSetupService(BaseSetupService):
             }
 
         try:
-            cursor, error = self.client.execute(
-                "SHOW DATABASES LIKE 'INTERLOCK_DB'"
-            )
+            database = self.control_schema.database
+            schema = self.control_schema.schema
+
+            cursor, error = self.client.execute(f"SHOW DATABASES LIKE '{database}'")
             if error or not cursor or not cursor.fetchone():
                 return {
                     'complete': False,
-                    'message': 'INTERLOCK_DB does not exist',
+                    'message': f'{database} does not exist',
                     'database': None,
                     'schema': None,
                 }
 
-            cursor, error = self.client.execute("USE DATABASE INTERLOCK_DB")
+            cursor, error = self.client.execute(f"USE DATABASE {database}")
             if error:
                 return {
                     'complete': False,
-                    'message': f'Cannot use INTERLOCK_DB: {error}',
-                    'database': 'INTERLOCK_DB',
+                    'message': f'Cannot use {database}: {error}',
+                    'database': database,
                     'schema': None,
                 }
 
-            cursor, error = self.client.execute(
-                "SHOW SCHEMAS LIKE 'INTERLOCK_CONTROLS'"
-            )
+            cursor, error = self.client.execute(f"SHOW SCHEMAS LIKE '{schema}'")
             if error or not cursor or not cursor.fetchone():
                 return {
                     'complete': False,
-                    'message': 'INTERLOCK_CONTROLS schema does not exist',
-                    'database': 'INTERLOCK_DB',
-                    'schema': 'INTERLOCK_CONTROLS',
+                    'message': f'{schema} schema does not exist',
+                    'database': database,
+                    'schema': schema,
                 }
 
             return {
                 'complete': True,
                 'message': 'Database and schema created',
-                'database': 'INTERLOCK_DB',
-                'schema': 'INTERLOCK_CONTROLS',
+                'database': database,
+                'schema': schema,
             }
         except Exception as e:
             return {
@@ -153,7 +163,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'complete': False,
                 'message': 'Not connected to Snowflake',
                 'tables_found': 0,
-                'tables_expected': len(BootstrapValidator.REQUIRED_TABLES),
+                'tables_expected': len(CONTROL_SCHEMA_SPEC.tables),
             }
 
         try:
@@ -193,7 +203,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'tables_expected': 0,
             }
 
-    def _check_permissions(self) -> Dict[str, Any]:
+    def check_permissions(self) -> Dict[str, Any]:
         """Check if reference bindings and table permissions are granted."""
         if not self.client.get_connection():
             return {
@@ -204,11 +214,11 @@ class SnowflakeSetupService(BaseSetupService):
             }
 
         try:
-            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+            self.client.execute(f"USE DATABASE {self.control_schema.database}")[0]
 
             # Try to write to audit log (requires proper write permissions)
             cursor, error = self.client.execute(
-                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG
+                f"""INSERT INTO {self.control_schema.table('GOVERNANCE_AUDIT_LOG')}
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
                    VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_CHECK', CURRENT_USER(),
                           'Permission verification', 'SUCCESS')"""
@@ -241,7 +251,7 @@ class SnowflakeSetupService(BaseSetupService):
         try:
             # Check if DB_ACCESS_HIERARCHY is already seeded
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY")
+                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_ACCESS_HIERARCHY')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -251,8 +261,8 @@ class SnowflakeSetupService(BaseSetupService):
                 count = 0
 
             if count == 0:
-                _, err = self.client.execute("""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY
+                _, err = self.client.execute(f"""
+                    INSERT INTO {self.control_schema.table('DB_ACCESS_HIERARCHY')}
                     VALUES
                         ('DATABASE', 'OWNER', 'PLATFORM', NULL),
                         ('DATABASE', 'WRITER', 'DATABASE', 'OWNER'),
@@ -268,7 +278,7 @@ class SnowflakeSetupService(BaseSetupService):
 
             # Seed DB_STANDARDIZED_ROLES
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES")
+                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_ROLES')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -285,7 +295,7 @@ class SnowflakeSetupService(BaseSetupService):
                     for r in roles
                 ])
                 _, err = self.client.execute(f"""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES
+                    INSERT INTO {self.control_schema.table('DB_STANDARDIZED_ROLES')}
                     (ROLE_ID, LAYER, ROLE_LEVEL, DESCRIPTION, IS_ACTIVE)
                     VALUES {values_clause}
                 """)
@@ -294,7 +304,7 @@ class SnowflakeSetupService(BaseSetupService):
 
             # Seed DB_STANDARDIZED_GRANTS
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS")
+                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_GRANTS')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -311,7 +321,7 @@ class SnowflakeSetupService(BaseSetupService):
                     for g in grants
                 ])
                 _, err = self.client.execute(f"""
-                    INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS
+                    INSERT INTO {self.control_schema.table('DB_STANDARDIZED_GRANTS')}
                     (GRANT_ID, LAYER, CHILD_LEVEL, PARENT_LEVEL, DESCRIPTION, IS_ACTIVE)
                     VALUES {values_clause}
                 """)
@@ -320,7 +330,7 @@ class SnowflakeSetupService(BaseSetupService):
 
             # Seed DB_ROLE_PERMISSIONS
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS")
+                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_ROLE_PERMISSIONS')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
@@ -339,7 +349,7 @@ class SnowflakeSetupService(BaseSetupService):
                         values.append(f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', '{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
                     values_clause = ",".join(values)
                     _, err = self.client.execute(f"""
-                        INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS
+                        INSERT INTO {self.control_schema.table('DB_ROLE_PERMISSIONS')}
                         (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE, PRIVILEGE_TYPE, IS_ACTIVE)
                         VALUES {values_clause}
                     """)
@@ -354,10 +364,14 @@ class SnowflakeSetupService(BaseSetupService):
     def _seed_settings_table(self) -> bool:
         """Seed APP_FEATURE_SETTINGS using dynamic page discovery."""
         try:
-            # Check if APP_FEATURE_SETTINGS is already seeded
+            import json
+
+            table = self.control_schema.table("APP_FEATURE_SETTINGS")
+
+            count = 0
             try:
-                cursor, err = self.client.execute("SELECT COUNT(*) as CNT FROM INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS")
-                count = 0
+                sql, params = self.dialect.count_rows(table)
+                cursor, err = self.client.execute(sql, params)
                 if cursor and not err:
                     row = cursor.fetchone()
                     if row:
@@ -365,68 +379,56 @@ class SnowflakeSetupService(BaseSetupService):
             except Exception:
                 count = 0
 
-            if count == 0:
-                logger.info("Seeding APP_FEATURE_SETTINGS via dynamic page discovery...")
-                pages_config = discover_pages_config()
+            if count:
+                return True
 
-                values = []
-                import json
-                for page_id, config in pages_config.items():
-                    # Seed Page record
-                    record_data = {
-                        "setting_id": f"PAGE_{page_id}",
-                        "feature_type": "PAGE",
-                        "page_id": page_id,
-                        "tab_name": None,
-                        "is_active": True
-                    }
-                    json_data = json.dumps(record_data).replace("'", "''")
-                    values.append((f"PAGE_{page_id}", json_data))
+            logger.info("Seeding APP_FEATURE_SETTINGS via dynamic page discovery...")
+            pages_config = discover_pages_config()
 
-                    # Seed Tab records
-                    tabs = config.get('tabs', [])
-                    for tab_name in tabs:
-                        record_data = {
-                            "setting_id": f"TAB_{page_id}_{tab_name}",
-                            "feature_type": "TAB",
-                            "page_id": page_id,
-                            "tab_name": tab_name,
-                            "is_active": True
-                        }
-                        json_data = json.dumps(record_data).replace("'", "''")
-                        values.append((f"TAB_{page_id}_{tab_name}", json_data))
+            def record(setting_id, feature_type, page_id, tab_name):
+                payload = {
+                    "setting_id": setting_id,
+                    "feature_type": feature_type,
+                    "page_id": page_id,
+                    "tab_name": tab_name,
+                    "is_active": True,
+                }
+                return setting_id, json.dumps(payload)
 
-                if values:
-                    # Use individual inserts for VARIANT data
-                    # Note: We must avoid the VALUES clause entirely for complex expressions in some Snowflake versions
-                    success_count = 0
-                    for record_id, json_str in values:
-                        # Fix: Instead of VALUES (id, PARSE_JSON(str)), use SELECT to avoid the VALUES restriction
-                        sql = f"""
-                            INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS
-                            (RECORD_ID, RECORD_DATA)
-                            SELECT '{record_id}', PARSE_JSON('{json_str}')
-                        """
-                        _, err = self.client.execute(sql)
-                        if not err:
-                            success_count += 1
-                        else:
-                            logger.warning(f"Could not seed individual setting {record_id}: {err}")
+            records = []
+            for page_id, config in pages_config.items():
+                records.append(record(f"PAGE_{page_id}", "PAGE", page_id, None))
+                for tab_name in config.get('tabs', []):
+                    records.append(
+                        record(f"TAB_{page_id}_{tab_name}", "TAB", page_id, tab_name)
+                    )
 
-                    logger.info(f"✅ Seeded {success_count}/{len(values)} records into APP_FEATURE_SETTINGS")
+            if not records:
+                return True
 
+            # One statement, values bound rather than interpolated
+            sql, params = self.dialect.insert_json_records_if_absent(table, records)
+            _, err = self.client.execute(sql, params)
+            if err:
+                logger.warning(f"Could not seed APP_FEATURE_SETTINGS: {err}")
+                return False
+
+            logger.info(f"✅ Seeded {len(records)} records into APP_FEATURE_SETTINGS")
             return True
         except Exception as e:
             logger.error(f"Error in _seed_settings_table: {str(e)}", exc_info=True)
             return False
 
     def create_database_and_schema(self) -> Tuple[bool, str]:
-        """Create INTERLOCK_DB and INTERLOCK_CONTROLS if they don't exist."""
+        """Create the control database and schema if they don't exist."""
         try:
-            self.client.execute("CREATE DATABASE IF NOT EXISTS INTERLOCK_DB")[0]
-            self.client.execute(
-                "CREATE SCHEMA IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS"
-            )[0]
+            for sql, params in (
+                self.dialect.create_database(self.control_schema.database),
+                self.dialect.create_schema(self.control_schema.qualified_schema),
+            ):
+                _, error = self.client.execute(sql, params)
+                if error:
+                    return False, f"Error creating database/schema: {error}"
             return True, "Database and schema created successfully"
         except Exception as e:
             return False, f"Error creating database/schema: {str(e)}"
@@ -464,36 +466,20 @@ class SnowflakeSetupService(BaseSetupService):
                 if mismatched_tables:
                     logger.info(f"Repairing mismatched tables: {mismatched_tables}")
                     repair_success_count = 0
-                    for table in mismatched_tables:
-                        logger.info(f"Repairing table: {table}")
 
-                        # Find the SQL for this table in AutoInitializer.INIT_SQL
-                        matching_sql = None
-                        # Split by semicolon then clean up whitespace
-                        for statement in initializer.INIT_SQL.split(";"):
-                            statement = statement.strip()
-                            if not statement:
-                                continue
-
-                            # Check for the table name in a CREATE TABLE statement
-                            # Match qualified name: INTERLOCK_DB.INTERLOCK_CONTROLS.TABLE_NAME
-                            search_pattern = f"INTERLOCK_DB.INTERLOCK_CONTROLS.{table}"
-                            if search_pattern in statement and "CREATE TABLE" in statement:
-                                matching_sql = statement
-                                break
-
-                        if matching_sql:
-                            # Replace with CREATE OR REPLACE for repair
-                            repair_sql = matching_sql.replace("CREATE TABLE IF NOT EXISTS", "CREATE OR REPLACE TABLE")
-                            logger.info(f"Executing repair: {repair_sql[:120]}...")
-                            _, err = self.client.execute(repair_sql)
-                            if err:
-                                logger.error(f"Failed to repair table {table}: {err}")
-                                # Don't return False immediately, try other tables
-                            else:
-                                repair_success_count += 1
+                    # Rebuild from the schema declaration. This is destructive,
+                    # which is why it only runs for tables that failed validation.
+                    for sql, params in initializer.build_statements(
+                        replace_tables=mismatched_tables
+                    ):
+                        if "CREATE OR REPLACE TABLE" not in sql:
+                            continue
+                        logger.info(f"Executing repair: {sql[:120]}...")
+                        _, err = self.client.execute(sql, params)
+                        if err:
+                            logger.error(f"Failed to repair table: {err}")
                         else:
-                            logger.warning(f"Could not find SQL definition to repair table {table}")
+                            repair_success_count += 1
 
                     if repair_success_count > 0:
                         # Re-validate after repairs
@@ -525,10 +511,10 @@ class SnowflakeSetupService(BaseSetupService):
     def grant_permissions(self) -> Tuple[bool, str]:
         """Grant necessary permissions on database, schema, and tables."""
         try:
-            self.client.execute("USE DATABASE INTERLOCK_DB")[0]
+            self.client.execute(f"USE DATABASE {self.control_schema.database}")[0]
 
             cursor, error = self.client.execute(
-                """INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG
+                f"""INSERT INTO {self.control_schema.table('GOVERNANCE_AUDIT_LOG')}
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
                    VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_GRANT', CURRENT_USER(),
                           'Permission grant verification', 'SUCCESS')"""

@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import os
-from typing import Any
-
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from src.infrastructure.provider_config import resolve_provider
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.databricks.databricks_client import DatabricksClient
 
@@ -13,7 +11,7 @@ class DatabaseClientFactory:
 
     @staticmethod
     def create(provider: str | None = None) -> DatabaseClientProtocol:
-        provider_name = (provider or os.getenv("DATABASE_PROVIDER") or "snowflake").lower()
+        provider_name = resolve_provider(provider)
 
         if provider_name == "snowflake":
             return SnowflakeClient()

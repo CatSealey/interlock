@@ -3,361 +3,73 @@ Auto-initialization system for InterLock
 
 Automatically detects and creates missing database objects on app startup.
 This eliminates manual setup for new clients.
+
+The schema itself is declared in control_schema_spec.py; the DDL is rendered by
+the configured provider's dialect, so this module contains no provider SQL.
 """
 
 import logging
-from typing import Any, Tuple
+from typing import Any, List, Optional, Tuple
+
 from src.infrastructure.databases.base_setup_service import SupportsConnection
 from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
+from src.infrastructure.persistence.schema_model import SchemaSpec
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 
 logger = logging.getLogger(__name__)
 
 
 class AutoInitializer:
-    """Automatically initialize Snowflake infrastructure on app startup."""
+    """Automatically provision control-layer infrastructure on app startup."""
 
-    def __init__(self, client: SupportsConnection) -> None:
+    def __init__(
+        self,
+        client: SupportsConnection,
+        control_schema: Optional[ControlSchema] = None,
+        dialect: Optional[SqlDialectProtocol] = None,
+        schema_spec: Optional[SchemaSpec] = None,
+    ) -> None:
         self.client = client
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.dialect = dialect or SqlDialectFactory.create()
+        self.schema_spec = schema_spec or CONTROL_SCHEMA_SPEC
 
-    # SQL to create all database objects
-    INIT_SQL = """
-    -- Create database
-    CREATE DATABASE IF NOT EXISTS INTERLOCK_DB;
+    def build_statements(self, replace_tables: Optional[List[str]] = None) -> List[Tuple[str, Any]]:
+        """Render the full provisioning script as (sql, params) pairs.
 
-    -- Create schema
-    CREATE SCHEMA IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS;
-
-    -- RBAC_ROLE_DEFINITIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS (
-        ROLE_ID VARCHAR PRIMARY KEY,
-        ROLE_NAME VARCHAR NOT NULL UNIQUE,
-        ROLE_TYPE VARCHAR NOT NULL,
-        ROLE_SCOPE VARCHAR NOT NULL,
-        PARENT_ROLE VARCHAR,
-        BUSINESS_OWNER VARCHAR,
-        IS_ENABLED BOOLEAN DEFAULT TRUE,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- RBAC_ROLE_BINDINGS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS (
-        BINDING_ID VARCHAR PRIMARY KEY,
-        ROLE_ID VARCHAR NOT NULL,
-        USER_NAME VARCHAR NOT NULL,
-        BINDING_REASON VARCHAR,
-        BINDING_DATE TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        EXPIRATION_DATE TIMESTAMP,
-        IS_ACTIVE BOOLEAN DEFAULT TRUE,
-        FOREIGN KEY (ROLE_ID) REFERENCES INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS(ROLE_ID)
-    );
-
-    -- RLS_POLICY_DEFINITIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RLS_POLICY_DEFINITIONS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- RLS_ASSIGNMENTS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RLS_ASSIGNMENTS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- SOD_CONFLICT_RULES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.SOD_CONFLICT_RULES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- SOD_EXCEPTIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.SOD_EXCEPTIONS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- GOVERNANCE_AUDIT_LOG
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG (
-        LOG_ID VARCHAR PRIMARY KEY,
-        TIMESTAMP TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        ACTION VARCHAR NOT NULL,
-        WHO VARCHAR NOT NULL,
-        WHAT VARCHAR NOT NULL,
-        BEFORE_STATE VARCHAR,
-        AFTER_STATE VARCHAR,
-        STATUS VARCHAR DEFAULT 'SUCCESS',
-        ERROR_MESSAGE VARCHAR
-    );
-
-    -- USER_PROFILES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.USER_PROFILES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- CREDENTIALS_VAULT
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.CREDENTIALS_VAULT (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- MONITORING_CONFIGURATION
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MONITORING_CONFIGURATION (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- DB_ACCESS_HIERARCHY
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ACCESS_HIERARCHY (
-        LAYER STRING NOT NULL,
-        ACCESS_LEVEL STRING NOT NULL,
-        PARENT_LAYER STRING NOT NULL,
-        PARENT_ACCESS_LEVEL STRING
-    );
-
-    -- DB_STANDARDIZED_ROLES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_ROLES (
-        ROLE_ID STRING PRIMARY KEY,
-        LAYER STRING NOT NULL,
-        ROLE_LEVEL STRING NOT NULL,
-        DESCRIPTION STRING,
-        IS_ACTIVE BOOLEAN DEFAULT TRUE,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP()
-    );
-
-    -- DB_STANDARDIZED_GRANTS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_GRANTS (
-        GRANT_ID STRING PRIMARY KEY,
-        LAYER STRING NOT NULL,
-        CHILD_LEVEL STRING NOT NULL,
-        PARENT_LEVEL STRING NOT NULL,
-        DESCRIPTION STRING,
-        IS_ACTIVE BOOLEAN DEFAULT TRUE,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP()
-    );
-
-    -- DB_ROLE_PERMISSIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DB_ROLE_PERMISSIONS (
-        ROLE_PERMISSION_ID STRING PRIMARY KEY,
-        ROLE_ID STRING NOT NULL,
-        PRIVILEGE STRING NOT NULL,
-        CHILD_OBJECT_TYPE STRING,
-        PRIVILEGE_TYPE STRING DEFAULT 'GRANT',
-        IS_ACTIVE BOOLEAN DEFAULT TRUE,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP()
-    );
-
-    -- DB_STANDARDIZED_AUDIT
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DB_STANDARDIZED_AUDIT (
-        AUDIT_ID STRING PRIMARY KEY,
-        OBJECT_TYPE STRING NOT NULL,
-        OBJECT_ID STRING NOT NULL,
-        ACTION STRING NOT NULL,
-        CHANGED_BY STRING,
-        CHANGED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP(),
-        REASON STRING
-    );
-
-    -- AUTH_NETWORK_POLICIES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.AUTH_NETWORK_POLICIES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- IP_WHITELIST_ENTRIES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.IP_WHITELIST_ENTRIES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- DATA_ASSETS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DATA_ASSETS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- DATA_LINEAGE
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DATA_LINEAGE (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- DATA_CLASSIFICATIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DATA_CLASSIFICATIONS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- DATA_QUALITY_METRICS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DATA_QUALITY_METRICS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- HEALTH_SCAN_DEFINITIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.HEALTH_SCAN_DEFINITIONS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- HEALTH_CHECK_VIOLATIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.HEALTH_CHECK_VIOLATIONS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- INTEGRATIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.INTEGRATIONS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- INTEGRATION_LOGS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.INTEGRATION_LOGS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- MIGRATION_PLANS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MIGRATION_PLANS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- MIGRATION_ASSESSMENTS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MIGRATION_ASSESSMENTS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- MONITORING_METRICS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MONITORING_METRICS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- MONITORING_ALERTS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MONITORING_ALERTS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- MONITORING_ANOMALIES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MONITORING_ANOMALIES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- GOVERNANCE_TEMPLATES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_TEMPLATES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- COMPLIANCE_DOCUMENTS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.COMPLIANCE_DOCUMENTS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- AUDIT_TRAIL
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.AUDIT_TRAIL (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- AUTH_POLICIES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.AUTH_POLICIES (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- DB_MANAGED_DATABASES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.DB_MANAGED_DATABASES (
-        DATABASE_NAME STRING NOT NULL PRIMARY KEY
-    );
-
-    -- APP_FEATURE_SETTINGS - Manage page and tab visibility
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- SCIM_ACTIVITY - Track identity sync events
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.SCIM_ACTIVITY (
-        RECORD_ID VARCHAR PRIMARY KEY,
-        RECORD_DATA VARIANT NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-    """
+        Args:
+            replace_tables: tables to rebuild rather than create-if-absent.
+                Destructive, so only the repair path supplies this.
+        """
+        rebuild = set(replace_tables or ())
+        statements: List[Tuple[str, Any]] = [
+            self.dialect.create_database(self.control_schema.database),
+            self.dialect.create_schema(self.control_schema.qualified_schema),
+        ]
+        for spec in self.schema_spec.tables:
+            statements.append(
+                self.dialect.create_table(
+                    self.control_schema.table(spec.name),
+                    spec,
+                    self.control_schema.table,
+                    replace=spec.name in rebuild,
+                )
+            )
+        return statements
 
     def initialize(self, force: bool = False) -> Tuple[bool, str]:
         """
         Auto-initialize the database if needed.
 
         Args:
-            force: If True, bypass validation and re-run all initialization SQL.
-                  Note: This uses CREATE TABLE IF NOT EXISTS, so won't repair schema mismatches.
+            force: If True, bypass validation and re-run all provisioning.
+                  Tables are still created only if absent, so this does not
+                  repair schema mismatches.
         """
-        # Check if already initialized
         validator = BootstrapValidator(self.client.get_connection())
         passed, results = validator.validate_all()
 
@@ -366,33 +78,28 @@ class AutoInitializer:
             return True, "Already initialized"
 
         if not passed:
-            logger.warning("⚠️ Schema validation failed. Attempting to repair/initialize...")
-            # If some tables failed validation due to column mismatch, we might need to drop them
-            # if they contain no data or if we are in a dev environment.
-            # For now, we rely on the user or the wizard to handle deep repairs.
-
-            # Identify tables with schema mismatches
+            logger.warning("⚠️ Schema validation failed. Attempting to initialize...")
             mismatched_tables = [
                 r.name.replace("Table: ", "")
                 for r in results
                 if not r.passed and "missing columns" in r.message
             ]
             if mismatched_tables:
-                logger.warning(f"Detected mismatched schema in tables: {mismatched_tables}")
-                # We can't safely drop them here without user confirmation,
-                # but we'll try to run the INIT_SQL which might fail or be ignored by IF NOT EXISTS.
+                # Rebuilding is destructive, so it is left to the setup wizard's
+                # explicit repair path rather than done silently here.
+                logger.warning(
+                    f"Detected mismatched schema in tables: {mismatched_tables}. "
+                    "Run the setup wizard's repair step to rebuild them."
+                )
 
         logger.info("🔄 Auto-initializing InterLock database objects...")
 
         try:
-            # Execute all initialization SQL
-            for statement in self.INIT_SQL.split(";"):
-                statement = statement.strip()
-                if statement and not statement.startswith("--"):
-                    cursor, error = self.client.execute(statement)
-                    if error:
-                        logger.error(f"Failed to execute: {statement[:50]}... Error: {error}")
-                        return False, f"Initialization failed: {error}"
+            for sql, params in self.build_statements():
+                _, error = self.client.execute(sql, params)
+                if error:
+                    logger.error(f"Failed to execute: {sql[:60]}... Error: {error}")
+                    return False, f"Initialization failed: {error}"
 
             logger.info("✅ InterLock initialization complete")
             return True, "Initialized successfully"
@@ -406,14 +113,14 @@ class AutoInitializer:
         if not self.client.is_configured():
             return {
                 "status": "NOT_CONFIGURED",
-                "message": "Snowflake credentials not configured",
+                "message": "Database credentials not configured",
                 "details": self.client.get_missing_credentials(),
             }
 
         if not self.client.get_connection():
             return {
                 "status": "DISCONNECTED",
-                "message": "Cannot connect to Snowflake",
+                "message": "Cannot connect to the database",
                 "details": self.client.get_error(),
             }
 

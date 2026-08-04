@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-import os
 from typing import Any, cast
 
 from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from src.infrastructure.provider_config import resolve_provider
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway import SnowflakeRBACExecutionGateway
 from src.infrastructure.databases.databricks.databricks_rbac_execution_gateway import DatabricksRBACExecutionGateway
@@ -14,7 +14,7 @@ class RBACExecutionGatewayFactory:
 
     @staticmethod
     def create(provider: str | None = None, session: Any | None = None, role_repo: Any | None = None) -> RBACExecutionGateway:
-        provider_name = (provider or os.getenv("DATABASE_PROVIDER") or "snowflake").lower()
+        provider_name = resolve_provider(provider)
 
         if provider_name == "snowflake":
             session_client = cast(SnowflakeClient, session)

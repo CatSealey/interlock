@@ -11,13 +11,13 @@ from src.domain.templates.contracts import (
     AuditRepository,
 )
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateRepository):
     """Repository for storing and retrieving governance templates"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "GOVERNANCE_TEMPLATES")
 
     def _to_dict(self, entity: TemplateDTO) -> Dict[str, Any]:
@@ -55,7 +55,7 @@ class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateReposit
 class ComplianceDocumentRepositoryImpl(GenericJsonRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
     """Repository for storing and retrieving compliance documents"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "COMPLIANCE_DOCUMENTS")
 
     def _to_dict(self, entity: ComplianceDocumentDTO) -> Dict[str, Any]:
@@ -101,7 +101,7 @@ class ComplianceDocumentRepositoryImpl(GenericJsonRepository[ComplianceDocumentD
 class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository):
     """Repository for storing and retrieving audit trail entries"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "AUDIT_TRAIL")
 
     def _to_dict(self, entity: AuditTrailDTO) -> Dict[str, Any]:

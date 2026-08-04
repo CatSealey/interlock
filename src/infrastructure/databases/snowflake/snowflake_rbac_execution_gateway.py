@@ -4,12 +4,17 @@ Executes RBAC metadata (from control tables) as actual Snowflake role deployment
 Handles role creation, grants, revocation, and circular dependency detection.
 """
 
+import logging
+import re
 from typing import Dict, List, Optional, Set, Any, cast
-from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from src.domain.rbac.contracts import DatabaseRoleGateway, RBACExecutionGateway, RoleRepository
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.sql_identifiers import validate_identifier
+
+logger = logging.getLogger(__name__)
 
 
-class SnowflakeRBACExecutionGateway(RBACExecutionGateway):
+class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     """Execute RBAC operations against Snowflake"""
 
     provider: str = "snowflake"
@@ -216,7 +221,32 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway):
     # SNOWFLAKE EXECUTION HELPER
     # =========================================================================
 
-    def get_actual_snowflake_roles(self) -> List[str]:
+    def list_databases(self) -> List[str]:
+        """Query Snowflake for databases that can hold database roles.
+
+        Shared databases are excluded because they do not support DATABASE ROLE
+        creation.
+        """
+        try:
+            cursor, error = self._get_session().execute("SHOW DATABASES")
+
+            if error:
+                print(f"❌ Failed to fetch databases: {error}")
+                return []
+
+            databases = []
+            if cursor:
+                for row in cursor.fetchall():
+                    name = row.get('name') or row.get('NAME')
+                    kind = row.get('kind') or row.get('KIND')
+                    if name and kind == 'STANDARD':
+                        databases.append(str(name))
+            return databases
+        except Exception as e:
+            print(f"❌ Failed to fetch databases from Snowflake: {str(e)}")
+            return []
+
+    def get_provider_roles(self) -> List[str]:
         """Query Snowflake for actual roles (used for drift detection)"""
         try:
             sql = "SHOW ROLES"
@@ -333,3 +363,135 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway):
             return hierarchy
         except Exception:
             return {}
+
+    # =========================================================================
+    # DATABASE-ROLE CAPABILITIES (DatabaseRoleGateway)
+    # =========================================================================
+
+    def _fetch_rows(self, sql: str, params: Any = None) -> List[Dict[str, Any]]:
+        """Run a read and return dict rows, [] on any failure."""
+        try:
+            cursor, error = self._get_session().execute(sql, params)
+            if error or not cursor:
+                if error:
+                    logger.warning(f"Query failed: {error}")
+                return []
+            return [dict(row) for row in cursor.fetchall()]
+        except Exception as e:
+            logger.warning(f"Query raised: {str(e)}")
+            return []
+
+    @staticmethod
+    def _identifier(name: str) -> str:
+        """Validate an object name used as an identifier in generated SQL."""
+        return validate_identifier(name, "object name")
+
+    def database_exists(self, database_name: str) -> bool:
+        rows = self._fetch_rows("SHOW DATABASES LIKE %s", (database_name,))
+        return bool(rows)
+
+    def list_database_roles(self, database_name: str) -> List[str]:
+        rows = self._fetch_rows(f"SHOW DATABASE ROLES IN {self._identifier(database_name)}")
+        names = []
+        for row in rows:
+            name = row.get('name') or row.get('NAME')
+            if name:
+                names.append(str(name))
+        return names
+
+    def get_grants_to_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        db = self._identifier(database_name)
+        return self._fetch_rows(f"SHOW GRANTS TO DATABASE ROLE {db}.{self._identifier(role_name)}")
+
+    def get_grants_on_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        db = self._identifier(database_name)
+        return self._fetch_rows(f"SHOW GRANTS ON DATABASE ROLE {db}.{self._identifier(role_name)}")
+
+    def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
+        """Object grants for an account role, from the account usage catalog."""
+        sql = """
+        SELECT PRIVILEGE, GRANTED_ON, NAME, WITH_GRANT_OPTION
+        FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES
+        WHERE GRANTEE_NAME = %s AND DELETED_ON IS NULL
+        ORDER BY GRANTED_ON, NAME, PRIVILEGE
+        """
+        return self._fetch_rows(sql, (role_name,))
+
+    # -- statement construction ---------------------------------------
+
+    def sql_create_database_role(self, database_name: str, role_name: str) -> str:
+        db = self._identifier(database_name)
+        return f"CREATE DATABASE ROLE IF NOT EXISTS {db}.{self._identifier(role_name)};"
+
+    def sql_grant_database_role_to_role(self, database_name: str, child_role: str, parent_role: str) -> str:
+        db = self._identifier(database_name)
+        child = f"{db}.{self._identifier(child_role)}"
+        parent = f"{db}.{self._identifier(parent_role)}"
+        return f"GRANT DATABASE ROLE {child} TO DATABASE ROLE {parent};"
+
+    def sql_grant_privilege_on_database(self, privilege: str, database_name: str, role_name: str) -> str:
+        db = self._identifier(database_name)
+        return (
+            f"GRANT {self._privilege(privilege)} ON DATABASE {db} "
+            f"TO DATABASE ROLE {db}.{self._identifier(role_name)};"
+        )
+
+    def sql_grant_privilege_on_all_schemas(
+        self, privilege: str, database_name: str, role_name: str, revoke_current_grants: bool = False
+    ) -> str:
+        db = self._identifier(database_name)
+        role = f"{db}.{self._identifier(role_name)}"
+        stmt = (
+            f"GRANT {self._privilege(privilege)} ON ALL SCHEMAS IN DATABASE {db} "
+            f"TO DATABASE ROLE {role}"
+        )
+        # OWNERSHIP transfers need dependent grants handled explicitly
+        return f"{stmt} REVOKE CURRENT GRANTS;" if revoke_current_grants else f"{stmt};"
+
+    def sql_grant_privilege_on_all_objects(
+        self, privilege: str, object_type: str, database_name: str, role_name: str
+    ) -> str:
+        db = self._identifier(database_name)
+        role = f"{db}.{self._identifier(role_name)}"
+        plural = f"{self._object_type(object_type).upper()}S"
+        return (
+            f"GRANT {self._privilege(privilege)} ON ALL {plural} IN DATABASE {db} "
+            f"TO DATABASE ROLE {role};"
+        )
+
+    def sql_grant_privilege_to_role(
+        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+    ) -> str:
+        target = self._grant_target(object_type, object_name)
+        return f"GRANT {self._privilege(privilege)} ON {target} TO ROLE {self._identifier(role_name)}"
+
+    def sql_revoke_privilege_from_role(
+        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+    ) -> str:
+        target = self._grant_target(object_type, object_name)
+        return f"REVOKE {self._privilege(privilege)} ON {target} FROM ROLE {self._identifier(role_name)}"
+
+    def _grant_target(self, object_type: str, object_name: Optional[str]) -> str:
+        obj_type = self._object_type(object_type)
+        if not object_name:
+            return obj_type
+        return f"{obj_type} {self._qualified_object(object_name)}"
+
+    @staticmethod
+    def _privilege(privilege: str) -> str:
+        """Privileges are keywords, not values, so they are validated not bound."""
+        if not privilege or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_ ]*", privilege.strip()):
+            raise ValueError(f"Invalid privilege: {privilege!r}")
+        return privilege.strip().upper()
+
+    @staticmethod
+    def _object_type(object_type: str) -> str:
+        if not object_type or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_ ]*", object_type.strip()):
+            raise ValueError(f"Invalid object type: {object_type!r}")
+        return object_type.strip().upper()
+
+    @staticmethod
+    def _qualified_object(object_name: str) -> str:
+        """Validate a possibly dotted object name, e.g. DB.SCHEMA.TABLE."""
+        parts = str(object_name).split(".")
+        return ".".join(validate_identifier(p, "object name") for p in parts)

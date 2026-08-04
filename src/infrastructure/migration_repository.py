@@ -4,13 +4,13 @@ from typing import Any, Dict, List, Optional
 from src.domain.migration.contracts import MigrationRepository
 from src.domain.migration.models import MigrationPlan, AssessmentResult, MigrationStatus
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationRepository):
     """Repository for storing and retrieving migration plans"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "MIGRATION_PLANS")
 
     def _to_dict(self, entity: MigrationPlan) -> Dict[str, Any]:
@@ -64,7 +64,7 @@ class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationReposito
 class AssessmentRepositoryImpl(GenericJsonRepository[AssessmentResult], MigrationRepository):
     """Repository for storing and retrieving assessments"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(self, client: DatabaseClientProtocol) -> None:
         super().__init__(client, "MIGRATION_ASSESSMENTS")
 
     def _to_dict(self, entity: AssessmentResult) -> Dict[str, Any]:

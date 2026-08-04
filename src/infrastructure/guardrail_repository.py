@@ -1,10 +1,13 @@
-"""Guardrail Repository - Persist guardrail rules to Snowflake"""
+"""Guardrail Repository - Persist guardrail rules to the control layer"""
 
-from typing import List, Optional, Dict, Any
+from typing import Any, Dict, List, Mapping, Optional
 import logging
 import json
 from src.domain.rbac.guardrail_service import GuardrailRule, RuleAction, RuleSeverity
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 logger = logging.getLogger(__name__)
 
@@ -12,53 +15,108 @@ logger = logging.getLogger(__name__)
 class GuardrailRuleRepository:
     """Repository for storing and retrieving guardrail rules"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(
+        self,
+        client: DatabaseClientProtocol,
+        control_schema: Optional[ControlSchema] = None,
+        dialect: Optional[SqlDialectProtocol] = None,
+    ) -> None:
         self.client = client
-        self.table = "INTERLOCK_DB.INTERLOCK_CONTROLS.GUARDRAIL_RULES"
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.dialect = dialect or SqlDialectFactory.create()
+        self.table = self.control_schema.table("GUARDRAIL_RULES")
+
+    # ------------------------------------------------------------------
+    # Row conversion
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _decode_json_column(raw: Any, fallback: Any) -> Any:
+        """Decode a JSON-encoded column, falling back on malformed content."""
+        if not raw:
+            return fallback
+        if not isinstance(raw, str):
+            return raw
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return fallback
+
+    def _rule_from_row(self, row_obj: Any) -> GuardrailRule:
+        """Convert a single cursor row into a GuardrailRule."""
+        row = dict(row_obj)
+        return GuardrailRule(
+            rule_id=str(row.get('RULE_ID', '')),
+            name=str(row.get('NAME', '')),
+            description=str(row.get('DESCRIPTION', '')),
+            rule_type=str(row.get('RULE_TYPE', '')),
+            enabled=bool(row.get('ENABLED', True)),
+            condition=self._decode_json_column(row.get('CONDITION'), {}),
+            action=RuleAction(row.get('ACTION', 'warn')),
+            severity=RuleSeverity(row.get('SEVERITY', 'medium')),
+            created_at=str(row.get('CREATED_AT', '')),
+            updated_at=str(row.get('UPDATED_AT', '')),
+            created_by=str(row.get('CREATED_BY')) if row.get('CREATED_BY') else None,
+            tags=self._decode_json_column(row.get('TAGS'), []),
+        )
+
+    def _query_rules(self, where: Optional[Mapping[str, Any]], context: str) -> List[GuardrailRule]:
+        """Run a filtered read and convert every row, skipping unparseable ones."""
+        try:
+            sql, params = self.dialect.select_rows(
+                self.table, where=where, order_by="CREATED_AT", descending=True
+            )
+            cursor, error = self.client.execute(sql, params)
+
+            if error:
+                logger.error(f"Query error ({context}): {error}")
+                return []
+
+            rules: List[GuardrailRule] = []
+            if cursor:
+                for row_obj in cursor.fetchall():
+                    try:
+                        rules.append(self._rule_from_row(row_obj))
+                    except Exception as row_error:
+                        logger.error(f"Error parsing guardrail rule row: {row_error}")
+            return rules
+
+        except Exception as e:
+            logger.error(f"Failed to fetch guardrail rules ({context}): {str(e)}", exc_info=True)
+            return []
+
+    # ------------------------------------------------------------------
+    # CRUD
+    # ------------------------------------------------------------------
 
     def save(self, rule: GuardrailRule) -> GuardrailRule:
-        """Persist guardrail rule to Snowflake"""
+        """Persist guardrail rule"""
         try:
-            condition_json = json.dumps(rule.condition) if rule.condition else "{}"
-            tags_json = json.dumps(rule.tags) if rule.tags else "[]"
-
-            sql = f"""
-            MERGE INTO {self.table} t
-            USING (SELECT
-                '{rule.rule_id}' as RULE_ID,
-                '{rule.name}' as NAME,
-                '{rule.description}' as DESCRIPTION,
-                '{rule.rule_type}' as RULE_TYPE,
-                {rule.enabled} as ENABLED,
-                '{condition_json}' as CONDITION,
-                '{rule.action.value}' as ACTION,
-                '{rule.severity.value}' as SEVERITY,
-                '{rule.created_at}' as CREATED_AT,
-                '{rule.updated_at}' as UPDATED_AT,
-                {f"'{rule.created_by}'" if rule.created_by else 'NULL'} as CREATED_BY,
-                '{tags_json}' as TAGS
-            ) s
-            ON t.RULE_ID = s.RULE_ID
-            WHEN MATCHED THEN UPDATE SET
-                NAME = s.NAME,
-                DESCRIPTION = s.DESCRIPTION,
-                RULE_TYPE = s.RULE_TYPE,
-                ENABLED = s.ENABLED,
-                CONDITION = s.CONDITION,
-                ACTION = s.ACTION,
-                SEVERITY = s.SEVERITY,
-                UPDATED_AT = s.UPDATED_AT,
-                CREATED_BY = s.CREATED_BY,
-                TAGS = s.TAGS
-            WHEN NOT MATCHED THEN INSERT
-                (RULE_ID, NAME, DESCRIPTION, RULE_TYPE, ENABLED, CONDITION, ACTION, SEVERITY, CREATED_AT, UPDATED_AT, CREATED_BY, TAGS)
-                VALUES (s.RULE_ID, s.NAME, s.DESCRIPTION, s.RULE_TYPE, s.ENABLED, s.CONDITION, s.ACTION, s.SEVERITY, s.CREATED_AT, s.UPDATED_AT, s.CREATED_BY, s.TAGS)
-            """
-            cursor, error = self.client.execute(sql)
+            values: Dict[str, Any] = {
+                "RULE_ID": rule.rule_id,
+                "NAME": rule.name,
+                "DESCRIPTION": rule.description,
+                "RULE_TYPE": rule.rule_type,
+                "ENABLED": rule.enabled,
+                "CONDITION": json.dumps(rule.condition) if rule.condition else "{}",
+                "ACTION": rule.action.value,
+                "SEVERITY": rule.severity.value,
+                "CREATED_AT": rule.created_at,
+                "UPDATED_AT": rule.updated_at,
+                "CREATED_BY": rule.created_by,
+                "TAGS": json.dumps(rule.tags) if rule.tags else "[]",
+            }
+            sql, params = self.dialect.upsert_row(
+                self.table,
+                key_columns=("RULE_ID",),
+                values=values,
+                immutable_columns=("CREATED_AT",),
+            )
+            cursor, error = self.client.execute(sql, params)
 
             if error:
                 logger.error(f"Failed to save guardrail rule {rule.rule_id}: {error}")
-                raise Exception(f"Snowflake error: {error}")
+                raise Exception(f"Database error: {error}")
 
             logger.info(f"Successfully saved guardrail rule {rule.rule_id}")
             return rule
@@ -69,223 +127,33 @@ class GuardrailRuleRepository:
 
     def find_all(self) -> List[GuardrailRule]:
         """Get all guardrail rules"""
-        try:
-            sql = f"SELECT * FROM {self.table} ORDER BY CREATED_AT DESC"
-            cursor, error = self.client.execute(sql)
-
-            if error:
-                logger.error(f"Query error: {error}")
-                return []
-
-            rules = []
-            if cursor:
-                rows = cursor.fetchall()
-                for row_obj in rows:
-                    try:
-                        row = dict(row_obj)
-                        condition = {}
-                        if row.get('CONDITION'):
-                            try:
-                                condition = json.loads(str(row.get('CONDITION')))
-                            except json.JSONDecodeError:
-                                pass
-
-                        tags = []
-                        if row.get('TAGS'):
-                            try:
-                                tags = json.loads(str(row.get('TAGS')))
-                            except json.JSONDecodeError:
-                                pass
-
-                        rule = GuardrailRule(
-                            rule_id=str(row.get('RULE_ID', '')),
-                            name=str(row.get('NAME', '')),
-                            description=str(row.get('DESCRIPTION', '')),
-                            rule_type=str(row.get('RULE_TYPE', '')),
-                            enabled=bool(row.get('ENABLED', True)),
-                            condition=condition,
-                            action=RuleAction(row.get('ACTION', 'warn')),
-                            severity=RuleSeverity(row.get('SEVERITY', 'medium')),
-                            created_at=str(row.get('CREATED_AT', '')),
-                            updated_at=str(row.get('UPDATED_AT', '')),
-                            created_by=str(row.get('CREATED_BY')) if row.get('CREATED_BY') else None,
-                            tags=tags,
-                        )
-                        rules.append(rule)
-                    except Exception as row_error:
-                        logger.error(f"Error parsing guardrail rule row: {row_error}")
-
-            return rules
-
-        except Exception as e:
-            logger.error(f"Failed to fetch guardrail rules: {str(e)}", exc_info=True)
-            return []
-
-    def find_by_id(self, rule_id: str) -> Optional[GuardrailRule]:
-        """Find guardrail rule by ID"""
-        try:
-            sql = f"SELECT * FROM {self.table} WHERE RULE_ID = '{rule_id}' LIMIT 1"
-            cursor, error = self.client.execute(sql)
-
-            if error:
-                logger.error(f"Query error: {error}")
-                return None
-
-            if cursor:
-                rows = cursor.fetchall()
-                if rows and len(rows) > 0:
-                    row = dict(rows[0])
-                    condition = {}
-                    if row.get('CONDITION'):
-                        try:
-                            condition = json.loads(str(row.get('CONDITION')))
-                        except json.JSONDecodeError:
-                            pass
-
-                    tags = []
-                    if row.get('TAGS'):
-                        try:
-                            tags = json.loads(str(row.get('TAGS')))
-                        except json.JSONDecodeError:
-                            pass
-
-                    return GuardrailRule(
-                        rule_id=str(row.get('RULE_ID', '')),
-                        name=str(row.get('NAME', '')),
-                        description=str(row.get('DESCRIPTION', '')),
-                        rule_type=str(row.get('RULE_TYPE', '')),
-                        enabled=bool(row.get('ENABLED', True)),
-                        condition=condition,
-                        action=RuleAction(row.get('ACTION', 'warn')),
-                        severity=RuleSeverity(row.get('SEVERITY', 'medium')),
-                        created_at=str(row.get('CREATED_AT', '')),
-                        updated_at=str(row.get('UPDATED_AT', '')),
-                        created_by=str(row.get('CREATED_BY')) if row.get('CREATED_BY') else None,
-                        tags=tags,
-                    )
-
-            return None
-
-        except Exception as e:
-            logger.error(f"Failed to find guardrail rule {rule_id}: {str(e)}", exc_info=True)
-            return None
+        return self._query_rules(None, "all")
 
     def find_by_type(self, rule_type: str) -> List[GuardrailRule]:
         """Find guardrail rules by type"""
-        try:
-            sql = f"SELECT * FROM {self.table} WHERE RULE_TYPE = '{rule_type}' ORDER BY CREATED_AT DESC"
-            cursor, error = self.client.execute(sql)
+        return self._query_rules({"RULE_TYPE": rule_type}, f"type={rule_type}")
 
-            if error:
-                logger.error(f"Query error: {error}")
-                return []
+    def find_enabled(self) -> List[GuardrailRule]:
+        """Find all enabled guardrail rules"""
+        return self._query_rules({"ENABLED": True}, "enabled")
 
-            rules = []
-            if cursor:
-                rows = cursor.fetchall()
-                for row_obj in rows:
-                    try:
-                        row = dict(row_obj)
-                        condition = {}
-                        if row.get('CONDITION'):
-                            try:
-                                condition = json.loads(str(row.get('CONDITION')))
-                            except json.JSONDecodeError:
-                                pass
-
-                        tags = []
-                        if row.get('TAGS'):
-                            try:
-                                tags = json.loads(str(row.get('TAGS')))
-                            except json.JSONDecodeError:
-                                pass
-
-                        rule = GuardrailRule(
-                            rule_id=str(row.get('RULE_ID', '')),
-                            name=str(row.get('NAME', '')),
-                            description=str(row.get('DESCRIPTION', '')),
-                            rule_type=str(row.get('RULE_TYPE', '')),
-                            enabled=bool(row.get('ENABLED', True)),
-                            condition=condition,
-                            action=RuleAction(row.get('ACTION', 'warn')),
-                            severity=RuleSeverity(row.get('SEVERITY', 'medium')),
-                            created_at=str(row.get('CREATED_AT', '')),
-                            updated_at=str(row.get('UPDATED_AT', '')),
-                            created_by=str(row.get('CREATED_BY')) if row.get('CREATED_BY') else None,
-                            tags=tags,
-                        )
-                        rules.append(rule)
-                    except Exception as row_error:
-                        logger.error(f"Error parsing guardrail rule row: {row_error}")
-
-            return rules
-
-        except Exception as e:
-            logger.error(f"Failed to find guardrail rules by type {rule_type}: {str(e)}", exc_info=True)
-            return []
+    def find_by_id(self, rule_id: str) -> Optional[GuardrailRule]:
+        """Find guardrail rule by ID"""
+        rules = self._query_rules({"RULE_ID": rule_id}, f"id={rule_id}")
+        return rules[0] if rules else None
 
     def delete(self, rule_id: str) -> bool:
         """Delete guardrail rule by ID"""
         try:
-            sql = f"DELETE FROM {self.table} WHERE RULE_ID = '{rule_id}'"
-            self.client.execute(sql)
+            sql, params = self.dialect.delete_rows(self.table, {"RULE_ID": rule_id})
+            _, error = self.client.execute(sql, params)
+            if error:
+                logger.error(f"Failed to delete guardrail rule {rule_id}: {error}")
+                return False
+
             logger.info(f"Successfully deleted guardrail rule {rule_id}")
             return True
 
         except Exception as e:
             logger.error(f"Failed to delete guardrail rule {rule_id}: {str(e)}")
             return False
-
-    def find_enabled(self) -> List[GuardrailRule]:
-        """Find all enabled guardrail rules"""
-        try:
-            sql = f"SELECT * FROM {self.table} WHERE ENABLED = TRUE ORDER BY CREATED_AT DESC"
-            cursor, error = self.client.execute(sql)
-
-            if error:
-                logger.error(f"Query error: {error}")
-                return []
-
-            rules = []
-            if cursor:
-                rows = cursor.fetchall()
-                for row_obj in rows:
-                    try:
-                        row = dict(row_obj)
-                        condition = {}
-                        if row.get('CONDITION'):
-                            try:
-                                condition = json.loads(str(row.get('CONDITION')))
-                            except json.JSONDecodeError:
-                                pass
-
-                        tags = []
-                        if row.get('TAGS'):
-                            try:
-                                tags = json.loads(str(row.get('TAGS')))
-                            except json.JSONDecodeError:
-                                pass
-
-                        rule = GuardrailRule(
-                            rule_id=str(row.get('RULE_ID', '')),
-                            name=str(row.get('NAME', '')),
-                            description=str(row.get('DESCRIPTION', '')),
-                            rule_type=str(row.get('RULE_TYPE', '')),
-                            enabled=bool(row.get('ENABLED', True)),
-                            condition=condition,
-                            action=RuleAction(row.get('ACTION', 'warn')),
-                            severity=RuleSeverity(row.get('SEVERITY', 'medium')),
-                            created_at=str(row.get('CREATED_AT', '')),
-                            updated_at=str(row.get('UPDATED_AT', '')),
-                            created_by=str(row.get('CREATED_BY')) if row.get('CREATED_BY') else None,
-                            tags=tags,
-                        )
-                        rules.append(rule)
-                    except Exception as row_error:
-                        logger.error(f"Error parsing guardrail rule row: {row_error}")
-
-            return rules
-
-        except Exception as e:
-            logger.error(f"Failed to find enabled guardrail rules: {str(e)}", exc_info=True)
-            return []

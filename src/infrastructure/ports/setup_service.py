@@ -18,7 +18,8 @@ class SetupServiceProtocol(Protocol):
     def create_control_tables(self) -> Tuple[bool, str]:
         ...
 
-    def _check_permissions(self) -> dict[str, Any]:
+    def check_permissions(self) -> dict[str, Any]:
+        """Report whether the connected principal can perform governance operations."""
         ...
 
     def get_environment_metadata(self) -> dict[str, Any]:

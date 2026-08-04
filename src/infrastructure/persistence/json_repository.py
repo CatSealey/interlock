@@ -4,7 +4,11 @@ from abc import ABC, abstractmethod
 from typing import TypeVar, Generic, List, Optional, Any, Dict
 import json
 import logging
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 logger = logging.getLogger(__name__)
 
@@ -15,13 +19,23 @@ class JsonRepository(ABC, Generic[T]):
     """
     Base repository class for JSON-backed persistence.
 
-    Provides common CRUD operations using direct database queries.
-    Subclasses implement specific table schema and entity conversion.
+    Storage location comes from ControlSchema and all SQL comes from the
+    provider's SqlDialect, so this class contains no provider-specific SQL.
+    Both are injectable; the defaults resolve from environment and the
+    configured provider so existing subclasses need no changes.
     """
 
-    def __init__(self, client: SnowflakeClient, table_name: str) -> None:
+    def __init__(
+        self,
+        client: DatabaseClientProtocol,
+        table_name: str,
+        control_schema: Optional[ControlSchema] = None,
+        dialect: Optional[SqlDialectProtocol] = None,
+    ) -> None:
         self.client = client
-        self.table_name = f"INTERLOCK_DB.INTERLOCK_CONTROLS.{table_name}"
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.dialect = dialect or SqlDialectFactory.create()
+        self.table_name = self.control_schema.table(table_name)
 
     @abstractmethod
     def _to_dict(self, entity: T) -> Dict[str, Any]:
@@ -38,72 +52,57 @@ class JsonRepository(ABC, Generic[T]):
         """Extract ID from entity"""
         pass
 
-    @abstractmethod
-    def _get_sql_columns(self) -> str:
-        """Get column names for SELECT (override if using generic JSON storage)"""
-        pass
+    # ============================================================================
+    # ROW DECODING
+    # ============================================================================
 
-    @abstractmethod
-    def _entity_from_row(self, row: Any) -> T:
-        """Convert database row to entity (override for domain-specific tables)"""
-        pass
+    def _payload_from_row(self, row: Any, column_index: int, column_name: str = "RECORD_DATA") -> Optional[Dict[str, Any]]:
+        """Extract and decode the JSON payload from a cursor row.
+
+        Providers return either dict-like or positional rows, and either a JSON
+        string or an already-decoded structure.
+        """
+        raw = row.get(column_name) if isinstance(row, dict) else row[column_index]
+        if not raw:
+            return None
+        return json.loads(raw) if isinstance(raw, str) else raw
 
     # ============================================================================
     # CRUD OPERATIONS
     # ============================================================================
 
     def save(self, entity: T) -> T:
-        """Persist entity to Snowflake"""
+        """Persist entity to the configured database"""
         try:
-            entity_id = str(self._get_id(entity)).replace("'", "''")
-            record = self._to_dict(entity)
-            record_json = json.dumps(record, default=str).replace("'", "''")
+            payload = json.dumps(self._to_dict(entity), default=str)
+            sql, params = self.dialect.upsert_json_record(
+                self.table_name, str(self._get_id(entity)), payload
+            )
 
-            sql = f"""
-            MERGE INTO {self.table_name} t
-            USING (SELECT '{entity_id}' as RECORD_ID, PARSE_JSON('{record_json}') as RECORD_DATA) s
-            ON t.RECORD_ID = s.RECORD_ID
-            WHEN MATCHED THEN UPDATE SET
-                RECORD_DATA = s.RECORD_DATA,
-                UPDATED_AT = CURRENT_TIMESTAMP
-            WHEN NOT MATCHED THEN INSERT (RECORD_ID, RECORD_DATA) VALUES (s.RECORD_ID, s.RECORD_DATA)
-            """
-
-            self.client.execute(sql)
+            _, error = self.client.execute(sql, params)
+            if error:
+                raise RuntimeError(error)
             return entity
         except Exception as e:
             logger.error(f"Failed to save to {self.table_name}: {str(e)}")
             raise
 
     def find_all(self) -> List[T]:
-        """Retrieve all entities from Snowflake"""
+        """Retrieve all entities from the configured database"""
         try:
-            # Note: We expect the table to have RECORD_ID and RECORD_DATA columns
-            sql = f"SELECT RECORD_ID, RECORD_DATA FROM {self.table_name}"
-            cursor, error = self.client.execute(sql)
+            sql, params = self.dialect.select_json_records(self.table_name)
+            cursor, error = self.client.execute(sql, params)
 
-            entities = []
             if error:
-                # If the table doesn't have the new schema, this will fail.
-                # The SetupService should have repaired it, but we handle it gracefully here.
                 logger.error(f"Failed to fetch from {self.table_name}: {error}")
                 return []
 
+            entities: List[T] = []
             if cursor:
-                rows = cursor.fetchall()
-                for row in rows:
+                for row in cursor.fetchall():
                     try:
-                        # Snowflake cursor might return dict or tuple
-                        if isinstance(row, dict):
-                            data_str = row.get("RECORD_DATA")
-                        else:
-                            data_str = row[1]
-
-                        if data_str:
-                            if isinstance(data_str, str):
-                                data = json.loads(data_str)
-                            else:
-                                data = data_str # Already a dict from Snowflake
+                        data = self._payload_from_row(row, column_index=1)
+                        if data:
                             entities.append(self._from_dict(data))
                     except Exception as e:
                         logger.warning(f"Failed to convert row from {self.table_name}: {str(e)}")
@@ -113,11 +112,10 @@ class JsonRepository(ABC, Generic[T]):
             return []
 
     def find_by_id(self, entity_id: str) -> Optional[T]:
-        """Retrieve entity by ID from Snowflake"""
+        """Retrieve entity by ID from the configured database"""
         try:
-            safe_id = str(entity_id).replace("'", "''")
-            sql = f"SELECT RECORD_DATA FROM {self.table_name} WHERE RECORD_ID = '{safe_id}'"
-            cursor, error = self.client.execute(sql)
+            sql, params = self.dialect.select_json_record(self.table_name, str(entity_id))
+            cursor, error = self.client.execute(sql, params)
 
             if error:
                 logger.error(f"Failed to find by ID {entity_id} in {self.table_name}: {error}")
@@ -126,16 +124,8 @@ class JsonRepository(ABC, Generic[T]):
             if cursor:
                 row = cursor.fetchone()
                 if row:
-                    if isinstance(row, dict):
-                        data_str = row.get("RECORD_DATA")
-                    else:
-                        data_str = row[0]
-
-                    if data_str:
-                        if isinstance(data_str, str):
-                            data = json.loads(data_str)
-                        else:
-                            data = data_str
+                    data = self._payload_from_row(row, column_index=0)
+                    if data:
                         return self._from_dict(data)
             return None
         except Exception as e:
@@ -143,10 +133,13 @@ class JsonRepository(ABC, Generic[T]):
             return None
 
     def delete(self, entity_id: str) -> bool:
-        """Delete entity by ID from Snowflake"""
+        """Delete entity by ID from the configured database"""
         try:
-            sql = f"DELETE FROM {self.table_name} WHERE RECORD_ID = '{entity_id}'"
-            self.client.execute(sql)
+            sql, params = self.dialect.delete_json_record(self.table_name, str(entity_id))
+            _, error = self.client.execute(sql, params)
+            if error:
+                logger.error(f"Failed to delete {entity_id} from {self.table_name}: {error}")
+                return False
             return True
         except Exception as e:
             logger.error(f"Failed to delete {entity_id} from {self.table_name}: {str(e)}")
@@ -159,17 +152,3 @@ class GenericJsonRepository(JsonRepository[T]):
 
     Uses RECORD_ID and RECORD_DATA columns for any entity type.
     """
-
-    def __init__(self, client: SnowflakeClient, table_name: str) -> None:
-        super().__init__(client, table_name)
-
-    def _get_sql_columns(self) -> str:
-        """Get columns for generic JSON storage"""
-        return "RECORD_ID, RECORD_DATA"
-
-    def _entity_from_row(self, row: tuple) -> T:
-        """Convert row to entity using JSON deserialization"""
-        if len(row) >= 2 and row[1]:
-            data = json.loads(row[1])
-            return self._from_dict(data)
-        raise ValueError("Invalid row format for JSON deserialization")

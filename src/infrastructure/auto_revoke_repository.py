@@ -1,9 +1,12 @@
-"""Auto-Revoke Configuration Repository - Persist auto-revoke settings to Snowflake"""
+"""Auto-Revoke Configuration Repository - Persist auto-revoke settings"""
 
 from typing import Optional, Dict, Any
 import logging
 from src.domain.rbac.auto_revoke_service import AutoRevokeConfig
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 logger = logging.getLogger(__name__)
 
@@ -11,15 +14,22 @@ logger = logging.getLogger(__name__)
 class AutoRevokeConfigRepository:
     """Repository for storing and retrieving auto-revoke configuration"""
 
-    def __init__(self, client: SnowflakeClient) -> None:
+    def __init__(
+        self,
+        client: DatabaseClientProtocol,
+        control_schema: Optional[ControlSchema] = None,
+        dialect: Optional[SqlDialectProtocol] = None,
+    ) -> None:
         self.client = client
-        self.table = "INTERLOCK_DB.INTERLOCK_CONTROLS.AUTO_REVOKE_CONFIG"
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.dialect = dialect or SqlDialectFactory.create()
+        self.table = self.control_schema.table("AUTO_REVOKE_CONFIG")
 
     def get_config(self) -> Optional[AutoRevokeConfig]:
         """Get current auto-revoke configuration"""
         try:
-            sql = f"SELECT * FROM {self.table} LIMIT 1"
-            cursor, error = self.client.execute(sql)
+            sql, params = self.dialect.select_rows(self.table, limit=1)
+            cursor, error = self.client.execute(sql, params)
 
             if error:
                 logger.error(f"Query error: {error}")
@@ -48,36 +58,27 @@ class AutoRevokeConfigRepository:
     def save_config(self, config: AutoRevokeConfig) -> AutoRevokeConfig:
         """Save or update auto-revoke configuration"""
         try:
-            sql = f"""
-            MERGE INTO {self.table} t
-            USING (SELECT
-                {config.enabled} as ENABLED,
-                {config.grace_period_days} as GRACE_PERIOD_DAYS,
-                {config.check_frequency_hours} as CHECK_FREQUENCY_HOURS,
-                {config.auto_revoke_on_expiration} as AUTO_REVOKE_ON_EXPIRATION,
-                {config.notify_before_hours} as NOTIFY_BEFORE_HOURS,
-                {config.require_approval} as REQUIRE_APPROVAL,
-                '{config.created_at}' as CREATED_AT,
-                '{config.updated_at}' as UPDATED_AT
-            ) s
-            ON 1=1
-            WHEN MATCHED THEN UPDATE SET
-                ENABLED = s.ENABLED,
-                GRACE_PERIOD_DAYS = s.GRACE_PERIOD_DAYS,
-                CHECK_FREQUENCY_HOURS = s.CHECK_FREQUENCY_HOURS,
-                AUTO_REVOKE_ON_EXPIRATION = s.AUTO_REVOKE_ON_EXPIRATION,
-                NOTIFY_BEFORE_HOURS = s.NOTIFY_BEFORE_HOURS,
-                REQUIRE_APPROVAL = s.REQUIRE_APPROVAL,
-                UPDATED_AT = s.UPDATED_AT
-            WHEN NOT MATCHED THEN INSERT
-                (ENABLED, GRACE_PERIOD_DAYS, CHECK_FREQUENCY_HOURS, AUTO_REVOKE_ON_EXPIRATION, NOTIFY_BEFORE_HOURS, REQUIRE_APPROVAL, CREATED_AT, UPDATED_AT)
-                VALUES (s.ENABLED, s.GRACE_PERIOD_DAYS, s.CHECK_FREQUENCY_HOURS, s.AUTO_REVOKE_ON_EXPIRATION, s.NOTIFY_BEFORE_HOURS, s.REQUIRE_APPROVAL, s.CREATED_AT, s.UPDATED_AT)
-            """
-            cursor, error = self.client.execute(sql)
+            # Single-row configuration table, so no key columns: match everything.
+            sql, params = self.dialect.upsert_row(
+                self.table,
+                key_columns=(),
+                values={
+                    "ENABLED": config.enabled,
+                    "GRACE_PERIOD_DAYS": config.grace_period_days,
+                    "CHECK_FREQUENCY_HOURS": config.check_frequency_hours,
+                    "AUTO_REVOKE_ON_EXPIRATION": config.auto_revoke_on_expiration,
+                    "NOTIFY_BEFORE_HOURS": config.notify_before_hours,
+                    "REQUIRE_APPROVAL": config.require_approval,
+                    "CREATED_AT": config.created_at,
+                    "UPDATED_AT": config.updated_at,
+                },
+                immutable_columns=("CREATED_AT",),
+            )
+            cursor, error = self.client.execute(sql, params)
 
             if error:
                 logger.error(f"Failed to save auto-revoke config: {error}")
-                raise Exception(f"Snowflake error: {error}")
+                raise Exception(f"Database error: {error}")
 
             logger.info("Successfully saved auto-revoke configuration")
             return config
