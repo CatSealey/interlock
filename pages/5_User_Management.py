@@ -24,12 +24,14 @@ PAGE_METADATA = {
         "User Offboarding",
         "Credentials & Tokens",
         "Partner & Contractor Access",
+        "Service Accounts",
     ],
 }
 
 from src.application.container import get_application_container
 from src.presentation.views.user_management import (
     CredentialsTab,
+    ServiceAccountsTab,
     PartnerAccessTab,
     RoleAssignmentTab,
     UserOffboardingTab,
@@ -66,6 +68,7 @@ tab_components = {
     "User Offboarding": UserOffboardingTab(container),
     "Credentials & Tokens": CredentialsTab(container),
     "Partner & Contractor Access": PartnerAccessTab(container),
+    "Service Accounts": ServiceAccountsTab(container),
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings
