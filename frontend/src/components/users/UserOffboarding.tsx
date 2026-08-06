@@ -1,96 +1,178 @@
-import { useState, useMemo } from 'react'
-import { UserMinus, AlertCircle, ShieldAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { FileCheck2, UserMinus, Users } from 'lucide-react'
 import { useUsers } from '@/hooks/useUser'
-import { useOffboardUser } from '@/hooks/useRBAC'
-import { Card } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import { Select } from '@/components/ui/Select'
-import { Input } from '@/components/ui/Input'
-import { OffboardingChecklist } from './OffboardingChecklist'
-import { OffboardingImpactAssessment } from './OffboardingImpactAssessment'
-import { SCIMManagedUserWarning } from './SCIMManagedUserWarning'
+import { useRoles } from '@/hooks/useRBAC'
 import { useProviderName } from '@/hooks/useProvider'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Select'
+import {
+  useExecuteOffboardingPipeline,
+  useExecuteOffboardingStep,
+  useOffboardingCase,
+  useOffboardingCertificate,
+  useOffboardingQueue,
+  useOpenOffboardingCase,
+} from '@/hooks/useOffboardingLifecycle'
+import { SCIMManagedUserWarning } from './SCIMManagedUserWarning'
+import { OffboardingImpactAssessment } from './OffboardingImpactAssessment'
+import { OffboardingStagePipeline } from './OffboardingStagePipeline'
+import { OwnedObjectTransfer } from './OwnedObjectTransfer'
+import { SelectionPrompt } from './shared/SelectionPrompt'
+import { describeApiError } from '@/utils/apiError'
 
-const OFFBOARDING_STEPS = [
-  { id: 'revoke', label: 'Revoke account role assignments' },
-  { id: 'ownership', label: 'Reassign database object ownership' },
-  { id: 'tokens', label: 'Revoke authentication tokens' },
-  { id: 'sod', label: 'Clear active SoD exceptions' },
-  { id: 'disable', label: 'Disable database account login' },
-  { id: 'audit', label: 'Audit log all actions performed' },
+const DEPARTURE_REASONS = [
+  { label: 'Voluntary Resignation', value: 'Voluntary resignation' },
+  { label: 'Termination', value: 'Termination' },
+  { label: 'Internal Transfer', value: 'Internal transfer' },
+  { label: 'Contract Ended', value: 'Contract ended' },
+  { label: 'Service Decommissioned', value: 'Service decommissioned' },
 ]
 
 export default function UserOffboarding() {
   const providerName = useProviderName()
   const [selectedUser, setSelectedUser] = useState('')
-  const [offboardStep, setOffboardStep] = useState(0)
-  const [isProcessing, setIsProcessing] = useState(false)
+  const [reason, setReason] = useState(DEPARTURE_REASONS[0].value)
+  const [idpDate, setIdpDate] = useState('')
+  const [isSharedAccount, setIsSharedAccount] = useState(false)
+  const [applicationOwner, setApplicationOwner] = useState('')
   const [offboardMode, setOffboardMode] = useState<'idp' | 'emergency'>('idp')
+  const [activeStepId, setActiveStepId] = useState<string | undefined>()
+  const [showCertificate, setShowCertificate] = useState(false)
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; message: string } | null>(
+    null,
+  )
 
   const { data: users, isLoading: usersLoading } = useUsers()
-  const offboardUser = useOffboardUser()
+  const { data: roles, isLoading: rolesLoading } = useRoles()
+  const { data: queue } = useOffboardingQueue()
+  const { data: offboardingCase } = useOffboardingCase(selectedUser)
+  const { data: certificate } = useOffboardingCertificate(selectedUser, showCertificate)
+  const openCase = useOpenOffboardingCase()
+  const executeStep = useExecuteOffboardingStep()
+  const executePipeline = useExecuteOffboardingPipeline()
 
-  const selectedUserData = useMemo(() => {
-    return users?.find(u => u.userName === selectedUser)
-  }, [users, selectedUser])
-
+  const selectedUserData = useMemo(
+    () => users?.find((user) => user.userName === selectedUser),
+    [users, selectedUser],
+  )
   const isSCIMManaged = selectedUserData?.isSCIMManaged || false
-
-  const handleOffboard = async () => {
-    if (!selectedUser) return
-
-    setIsProcessing(true)
-    setOffboardStep(1)
-
-    try {
-      const response = await offboardUser.mutateAsync({
-        user_name: selectedUser,
-        reason: 'Employee departure',
-        immediate_revoke: true,
-        clean_ownership: true
-      })
-
-      if (response.success) {
-        // Animate steps for UX
-        for (let i = 1; i <= OFFBOARDING_STEPS.length; i++) {
-          setOffboardStep(i)
-          await new Promise(resolve => setTimeout(resolve, 300))
-        }
-      }
-    } catch (error: any) {
-      console.error('Failed to offboard user:', error)
-    } finally {
-      setIsProcessing(false)
-    }
-  }
 
   const userOptions = [
     { label: 'SELECT TARGET USER...', value: '' },
-    ...(users?.map(u => ({ label: u.email || u.userName, value: u.userName })) || [])
+    ...(users?.map((user) => ({ label: user.email || user.userName, value: user.userName })) ||
+      []),
   ]
 
+  const queuedNames = new Set((queue || []).map((entry) => entry.user_name))
+
+  const handleOpenCase = async () => {
+    if (!selectedUser) return
+    setFeedback(null)
+    try {
+      await openCase.mutateAsync({
+        user_name: selectedUser,
+        reason,
+        idp_deactivated_at: idpDate || undefined,
+        is_shared_service_account: isSharedAccount,
+        application_owner: applicationOwner || undefined,
+      })
+      setFeedback({ tone: 'ok', message: 'Offboarding case opened and objects scanned.' })
+    } catch (error) {
+      setFeedback({ tone: 'error', message: describeApiError(error) })
+    }
+  }
+
+  const handleExecuteStep = async (stepId: string) => {
+    setActiveStepId(stepId)
+    setFeedback(null)
+    try {
+      await executeStep.mutateAsync({ userName: selectedUser, stepId })
+      setFeedback({ tone: 'ok', message: `Step ${stepId.replace(/_/g, ' ')} completed.` })
+    } catch (error) {
+      setFeedback({ tone: 'error', message: describeApiError(error) })
+    } finally {
+      setActiveStepId(undefined)
+    }
+  }
+
+  const handleExecutePipeline = async () => {
+    setFeedback(null)
+    try {
+      await executePipeline.mutateAsync(selectedUser)
+      setFeedback({ tone: 'ok', message: 'Remediation pipeline executed.' })
+    } catch (error) {
+      setFeedback({ tone: 'error', message: describeApiError(error) })
+    }
+  }
+
+  const downloadCertificate = () => {
+    if (!certificate) return
+    const blob = new Blob([JSON.stringify(certificate, null, 2)], {
+      type: 'application/json',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `offboarding-certificate-${certificate.user_name}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in fade-in duration-500">
+    <div className="space-y-8">
       <Card
-        title="Offboard Profile"
-        subtitle="Atomic de-provisioning & lifecycle termination"
+        title="Offboarding Queue & IdP Sync"
+        subtitle={`Identities disabled in the IdP still requiring ${providerName} cleanup`}
         icon={<UserMinus size={20} />}
         iconColor="text-rose-600"
-        className="relative overflow-hidden"
       >
         <div className="space-y-6">
-          <div className="space-y-2">
-            <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
-              Identity Search
-            </label>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Select
+              label="Target User"
               options={userOptions}
               value={selectedUser}
-              onChange={(e) => setSelectedUser(e.target.value)}
-              disabled={isProcessing || usersLoading}
-              className="bg-slate-50 dark:bg-slate-900 shadow-inner"
+              disabled={usersLoading}
+              onChange={(event) => {
+                setSelectedUser(event.target.value)
+                setShowCertificate(false)
+                setFeedback(null)
+              }}
+            />
+            <Select
+              label="Departure Reason"
+              options={DEPARTURE_REASONS}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
             />
           </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Input
+              label="IdP Deactivation Date"
+              type="date"
+              value={idpDate}
+              onChange={(event) => setIdpDate(event.target.value)}
+            />
+            <Input
+              label="Application Owner (service accounts)"
+              placeholder="data-eng@company.com"
+              value={applicationOwner}
+              onChange={(event) => setApplicationOwner(event.target.value)}
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={isSharedAccount}
+              onChange={(event) => setIsSharedAccount(event.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+            />
+            Shared service account - block hard deletion
+          </label>
 
           {isSCIMManaged && (
             <SCIMManagedUserWarning
@@ -100,79 +182,97 @@ export default function UserOffboarding() {
             />
           )}
 
-          {(!isSCIMManaged || offboardMode === 'emergency') && (
-            <div className="space-y-6 animate-in slide-in-from-top-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
-                    Termination Date
-                  </label>
-                  <Input
-                    type="date"
-                    defaultValue={new Date().toISOString().split('T')[0]}
-                    className="bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-1">
-                    Departure Reason
-                  </label>
-                  <Select
-                    options={[
-                      { label: 'Voluntary Resignation', value: 'resignation' },
-                      { label: 'Termination', value: 'termination' },
-                      { label: 'Internal Transfer', value: 'transfer' },
-                      { label: 'Retirement', value: 'retirement' },
-                      { label: 'Other / N/A', value: 'other' },
-                    ]}
-                    className="bg-slate-50 dark:bg-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                <OffboardingImpactAssessment userName={selectedUser} />
-              </div>
-
-              <div className="flex items-start gap-4 p-4 bg-rose-50/50 dark:bg-rose-900/10 rounded-2xl border border-rose-100 dark:border-rose-900/20">
-                <AlertCircle className="text-rose-600 shrink-0 mt-0.5" size={20} />
-                <div className="space-y-1">
-                  <p className="text-xs text-rose-900 dark:text-rose-200 font-bold uppercase tracking-wider">
-                    Safety Critical Warning
-                  </p>
-                  <p className="text-sm text-rose-800 dark:text-rose-400 font-medium">
-                    {`This action will revoke all roles and object ownership across the entire ${providerName} account. Operation is non-reversible.`}
-                  </p>
-                </div>
-              </div>
-
-              <Button
-                onClick={handleOffboard}
-                disabled={!selectedUser || isProcessing}
-                variant={isSCIMManaged ? 'warning' : 'danger'}
-                className="w-full py-4 text-lg font-black italic shadow-xl shadow-rose-500/10"
-                isLoading={isProcessing}
-                icon={isSCIMManaged ? <ShieldAlert size={20} /> : <UserMinus size={20} />}
-              >
-                {isSCIMManaged ? 'EXECUTE EMERGENCY LOCK' : 'INITIATE TERMINATION'}
-              </Button>
-            </div>
+          {feedback && (
+            <p
+              className={`text-xs font-bold ${
+                feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+              }`}
+            >
+              {feedback.message}
+            </p>
           )}
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              variant="primary"
+              className="flex-1"
+              disabled={!selectedUser}
+              isLoading={openCase.isPending}
+              onClick={handleOpenCase}
+            >
+              {queuedNames.has(selectedUser) ? 'Rescan Case' : 'Open Offboarding Case'}
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1"
+              disabled={!selectedUser}
+              icon={<FileCheck2 size={16} />}
+              onClick={() => setShowCertificate(true)}
+            >
+              Export Offboarding Certificate
+            </Button>
+          </div>
         </div>
       </Card>
 
-      <div className="space-y-6">
-        <div className="px-4 py-2 bg-slate-100 dark:bg-slate-800 rounded-full inline-flex items-center space-x-2 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-          <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest">
-            Audit Trail Active
-          </span>
-        </div>
-        <OffboardingChecklist
-          steps={OFFBOARDING_STEPS}
-          currentStep={offboardStep}
+      {!selectedUser || !offboardingCase ? (
+        <SelectionPrompt
+          icon={<Users size={40} />}
+          title="Open a case to begin offboarding"
+          description="InterLock scans owned objects, revokes roles, and stages the hard purge behind a grace period so pipelines are never broken abruptly."
         />
-      </div>
+      ) : (
+        <div className="space-y-8">
+          <OffboardingImpactAssessment
+            userName={selectedUser}
+            impactItems={[
+              {
+                label: 'owned object(s) will be reassigned',
+                count: offboardingCase.owned_objects.length,
+              },
+              {
+                label: 'role(s) already revoked',
+                count: offboardingCase.revoked_roles.length,
+              },
+              {
+                label: 'session(s) aborted',
+                count: offboardingCase.aborted_sessions.length,
+              },
+            ]}
+          />
+
+          <OwnedObjectTransfer
+            offboardingCase={offboardingCase}
+            roles={roles}
+            rolesLoading={rolesLoading}
+          />
+
+          <OffboardingStagePipeline
+            offboardingCase={offboardingCase}
+            onExecuteStep={handleExecuteStep}
+            onExecutePipeline={handleExecutePipeline}
+            isExecuting={executeStep.isPending || executePipeline.isPending}
+            activeStepId={activeStepId}
+          />
+
+          {showCertificate && certificate && (
+            <Card
+              title="Offboarding Audit Certificate"
+              subtitle={`Generated ${certificate.generated_at.slice(0, 19).replace('T', ' ')}`}
+              icon={<FileCheck2 size={20} />}
+              extra={
+                <Button variant="ghost" size="sm" onClick={downloadCertificate}>
+                  Download
+                </Button>
+              }
+            >
+              <pre className="max-h-80 overflow-auto rounded-xl bg-slate-50 p-4 font-mono text-[10px] text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                {JSON.stringify(certificate, null, 2)}
+              </pre>
+            </Card>
+          )}
+        </div>
+      )}
     </div>
   )
 }
