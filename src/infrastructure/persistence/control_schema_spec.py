@@ -417,6 +417,90 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
+        # PARTNER_ACCESS - Third-party access grants with sponsor and perimeter metadata
+
+        TableSpec(
+            name="PARTNER_ACCESS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # USER_CREDENTIALS - Tracked PATs, key-pairs and passwords
+
+        TableSpec(
+            name="USER_CREDENTIALS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # PROVISIONING_REQUESTS - Staged identity provisioning awaiting approval
+
+        TableSpec(
+            name="PROVISIONING_REQUESTS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # SOD_EXCEPTION_REQUESTS - Dual-approval break-glass exceptions
+
+        TableSpec(
+            name="SOD_EXCEPTION_REQUESTS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # OFFBOARDING_CASES - Staged offboarding lifecycle state
+
+        TableSpec(
+            name="OFFBOARDING_CASES",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # KEY_ROTATIONS - Zero-downtime dual key-pair rotation state
+
+        TableSpec(
+            name="KEY_ROTATIONS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # SERVICE_ACCOUNT_REGISTRY - Application owners for non-human identities
+
+        TableSpec(
+            name="SERVICE_ACCOUNT_REGISTRY",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
         TableSpec(
             name="GUARDRAIL_RULES",
             columns=(
