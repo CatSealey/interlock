@@ -1,6 +1,7 @@
 export * from './database'
 export * from './rbac'
 export * from './user'
+export * from './user-governance'
 export * from './auth-network'
 export * from './auto-revoke'
 export * from './rls'

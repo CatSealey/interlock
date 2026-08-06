@@ -1,6 +1,6 @@
 """User management-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict
+from typing import Any, Protocol, List, Optional, Dict
 from dataclasses import dataclass
 from src.domain.user.models import UserDefinition, AuthenticationPolicy
 
@@ -75,7 +75,9 @@ class PartnerAccessDTO:
     connection_status: str
     expiration_date: Optional[str] = None
     is_active: bool = True
-    details: Optional[Dict] = None
+    # Governance metadata (sponsor, CIDRs, masking, attestation) travels here so
+    # partner records stay in one table with one DTO.
+    details: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)
@@ -164,6 +166,7 @@ class PartnerAccessRepository(Protocol):
 
     def save(self, entity: PartnerAccessDTO) -> PartnerAccessDTO: ...
     def find_all(self) -> List[PartnerAccessDTO]: ...
+    def find_by_id(self, entity_id: str) -> Optional[PartnerAccessDTO]: ...
     def find_by_user(self, user_name: str) -> List[PartnerAccessDTO]: ...
     def delete(self, entity_id: str) -> bool: ...
 
@@ -172,7 +175,9 @@ class UserCredentialRepository(Protocol):
     """Repository for user credentials"""
 
     def save(self, entity: UserCredentialDTO) -> UserCredentialDTO: ...
+    def find_all(self) -> List[UserCredentialDTO]: ...
     def find_by_user(self, user_name: str) -> List[UserCredentialDTO]: ...
+    def find_by_type(self, credential_type: str) -> List[UserCredentialDTO]: ...
     def delete(self, entity_id: str) -> bool: ...
 
 

@@ -1,6 +1,6 @@
 """Setup API endpoints for database and schema initialization"""
 
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, TypeVar
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
@@ -91,7 +91,10 @@ class RefreshResponse(BaseModel):
     cleared_items: int
 
 
-def _as_model(model: type[BaseModel], item: Any) -> BaseModel:
+TModel = TypeVar("TModel", bound=BaseModel)
+
+
+def _as_model(model: type[TModel], item: Any) -> TModel:
     """Build a model from either a metadata dict or a bare name string.
 
     Providers may return simple name lists (e.g. SHOW WAREHOUSES reduced to names)
