@@ -4,15 +4,14 @@ import { useUsers } from '@/hooks/useUser'
 import { useRoles, useGrantRole } from '@/hooks/useRBAC'
 import UserList from './UserList'
 import UserProfile from './UserProfile'
-import RoleOrchard from './RoleOrchard'
 import ComplianceStatus from './ComplianceStatus'
 import JitModal from './JitModal'
-import SoDConflictModal from './SoDConflictModal'
+import { RoleAssignmentWorkbench } from './RoleAssignmentWorkbench'
+import { SoDExceptionWorkbench } from './SoDExceptionWorkbench'
 
 const RoleAndSoDAssignment: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedUserName, setSelectedUserName] = useState<string | null>(null)
-  const [showSoDConflict, setShowSoDConflict] = useState(false)
   const [showJitModal, setShowJitModal] = useState(false)
   const [jitDuration, setJitDuration] = useState('2')
   const [jitReason, setJitReason] = useState('')
@@ -23,29 +22,6 @@ const RoleAndSoDAssignment: React.FC = () => {
   const grantRole = useGrantRole()
 
   const selectedUser = users?.find((u) => u.userName === selectedUserName)
-
-  const handleAssignRole = async (roleName: string) => {
-    if (!selectedUserName) return
-
-    try {
-      const response = await grantRole.mutateAsync({
-        role_name: roleName,
-        grantee_type: 'USER',
-        grantee_name: selectedUserName,
-        binding_reason: 'Manual assignment via Security Studio',
-      })
-
-      if (!response.success && response.errors?.some((e) => e.includes('SoD'))) {
-        setShowSoDConflict(true)
-      }
-    } catch (error: any) {
-      console.error('Grant failed:', error)
-      const detail = error.response?.data?.detail
-      if (typeof detail === 'string' && detail.includes('SoD')) {
-        setShowSoDConflict(true)
-      }
-    }
-  }
 
   const handleJitGrant = async () => {
     if (!selectedUserName || !jitReason) return
@@ -125,13 +101,15 @@ const RoleAndSoDAssignment: React.FC = () => {
             />
 
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-              <RoleOrchard
+              <RoleAssignmentWorkbench
+                userName={selectedUser.userName}
                 roles={roles}
-                isLoading={rolesLoading}
-                onGrantRole={handleAssignRole}
+                rolesLoading={rolesLoading}
               />
               <ComplianceStatus user={selectedUser} />
             </div>
+
+            <SoDExceptionWorkbench userName={selectedUser.userName} />
           </div>
         )}
       </div>
@@ -147,12 +125,6 @@ const RoleAndSoDAssignment: React.FC = () => {
         setReason={setJitReason}
         ticket={jitTicket}
         setTicket={setJitTicket}
-      />
-
-      <SoDConflictModal
-        isOpen={showSoDConflict}
-        onClose={() => setShowSoDConflict(false)}
-        userName={selectedUserName}
       />
     </div>
   )

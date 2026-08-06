@@ -31,18 +31,18 @@ class DatabaseRoleGovernanceTab(RBACComponent):
         # Run setup/diagnostics (hidden sidebar tasks)
         self.diagnostics.render()
 
-        tab_discovery, tab_catalog, tab_deployment, tab_audit = st.tabs([
-            "🔍 Database Discovery",
+        tab_catalog, tab_discovery, tab_deployment, tab_audit = st.tabs([
             "📋 Role Catalog",
+            "🔍 Database Discovery",
             "🚀 Standardized Deployment",
             "📋 Audit Trail"
         ])
 
-        with tab_discovery:
-            self.discovery.render()
-
         with tab_catalog:
             self.catalog.render()
+
+        with tab_discovery:
+            self.discovery.render()
 
         with tab_deployment:
             self.deployment.render()

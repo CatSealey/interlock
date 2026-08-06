@@ -14,7 +14,7 @@ import DeploymentTab from './DeploymentTab'
 import AuditTrailTab from './AuditTrailTab'
 
 export default function DatabaseRoleGovernance() {
-  const [activeTab, setActiveTab] = useState<'discovery' | 'catalog' | 'deployment' | 'audit'>('discovery')
+  const [activeTab, setActiveTab] = useState<'catalog' | 'discovery' | 'deployment' | 'audit'>('catalog')
   const [deployingDb, setDeployingDb] = useState<string | null>(null)
   const [standardizingDb, setStandardizingDb] = useState<string | null>(null)
   const [offboardingDb, setOffboardingDb] = useState<string | null>(null)
@@ -51,8 +51,8 @@ export default function DatabaseRoleGovernance() {
   }
 
   const tabItems = [
-    { id: 'discovery', label: 'Discovery', icon: Search },
     { id: 'catalog', label: 'Role Catalog', icon: DatabaseIcon },
+    { id: 'discovery', label: 'Discovery', icon: Search },
     { id: 'deployment', label: 'Deployment', icon: Rocket },
     { id: 'audit', label: 'Audit Trail', icon: Scroll },
   ]
@@ -72,6 +72,9 @@ export default function DatabaseRoleGovernance() {
         items={tabItems}
       />
 
+      {/* Role Catalog Tab */}
+      {activeTab === 'catalog' && <RoleCatalogTab />}
+
       {/* Discovery Tab */}
       {activeTab === 'discovery' && (
         <DiscoveryTab
@@ -84,9 +87,6 @@ export default function DatabaseRoleGovernance() {
           offboardingDb={offboardingDb}
         />
       )}
-
-      {/* Role Catalog Tab */}
-      {activeTab === 'catalog' && <RoleCatalogTab />}
 
       {/* Deployment Tab */}
       {activeTab === 'deployment' && <DeploymentTab />}

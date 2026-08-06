@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStandardizedRolesCatalog } from '@/hooks/useDatabase'
 import { Loader, Plus, Table as TableIcon, GitBranch } from 'lucide-react'
-// import StandardizedRoleTree from '../StandardizedRoleTree'
+import DatabaseRolesCatalog from '@/components/rbac/DatabaseRolesCatalog'
 import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
 import { StandardRoleForm } from './StandardRoleForm'
@@ -31,8 +31,8 @@ export default function RoleCatalogTab() {
             activeId={viewMode}
             onChange={(id) => setViewMode(id as 'table' | 'tree')}
             items={[
-              { id: 'table', label: 'Table', icon: TableIcon },
               { id: 'tree', label: 'Visual Tree', icon: GitBranch },
+              { id: 'table', label: 'Table', icon: TableIcon },
             ]}
           />
         </div>
@@ -53,11 +53,7 @@ export default function RoleCatalogTab() {
       )}
 
       {viewMode === 'tree' ? (
-        <div className="bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center p-12 text-center text-slate-500">
-          <GitBranch size={40} className="mb-4 text-slate-300" />
-          <p className="font-bold">Hierarchy Tree View Coming Soon</p>
-          <p className="text-sm">We are currently integrating the ReactFlow visualizer for governance trees.</p>
-        </div>
+        <DatabaseRolesCatalog database="All Databases" />
       ) : (
         <RoleCatalogTable roles={roles || []} />
       )}
