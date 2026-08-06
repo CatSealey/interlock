@@ -298,6 +298,11 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
         all_data = self.find_all()
         return [d for d in all_data if d.user_name == user_name]
 
+    def find_by_type(self, credential_type: str) -> List[UserCredentialDTO]:
+        """Credentials of one type (RSA key-pair, PAT, local password)."""
+        wanted = (credential_type or "").upper()
+        return [d for d in self.find_all() if (d.credential_type or "").upper() == wanted]
+
 
 class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
     """SCIM Activity Repository using Snowflake"""

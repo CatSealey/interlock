@@ -97,6 +97,10 @@ class UserProvisioningTab(StreamlitComponent):
         with col1:
             st.markdown("#### Standard User (SSO)")
             
+            # Bound up front so the preview panel renders in both branches
+            email = ""
+            department = ""
+
             if is_scim_enabled:
                 st.warning(f"⚠️ **Managed by SCIM.** Direct provisioning in {PROVIDER_NAME} may cause configuration drift.")
                 action_mode = st.radio(
