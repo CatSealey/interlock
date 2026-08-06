@@ -1,155 +1,242 @@
-import { useState } from 'react'
-import { Plus, Building, Search, Users, ExternalLink, Clock, ShieldCheck, Share2 } from 'lucide-react'
-import { useUsers, useUserPartners } from '@/hooks/useUser'
-import { Card } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { useMemo, useState } from 'react'
+import { Building, CalendarClock, Plus, ShieldCheck, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
 import { Table } from '@/components/ui/Table'
-import type { PartnerAccessResponse } from '@/types/user'
-import { User } from '@/models/User'
+import { useUsers } from '@/hooks/useUser'
+import { useRoles } from '@/hooks/useRBAC'
+import {
+  useAuditPartnerExpirations,
+  usePartnerRoster,
+  usePartnerSummary,
+} from '@/hooks/usePartnerAccess'
+import { PartnerAccountModel } from '@/models/UserGovernance'
+import type { PartnerAccount } from '@/types/user-governance'
+import { PartnerGovernanceWorkbench } from './PartnerGovernanceWorkbench'
+import { PartnerProvisionModal } from './PartnerProvisionModal'
+import { MetricStrip } from './shared/MetricStrip'
+import type { Metric } from './shared/MetricStrip'
+import { SelectionPrompt } from './shared/SelectionPrompt'
+import { describeApiError } from '@/utils/apiError'
 
 export default function PartnerAccess() {
-        const [selectedUserName, setSelectedUserName] = useState<string | null>(null)
-        const [searchQuery, setSearchQuery] = useState('')
-        const { data: users } = useUsers()
-        const { data: partners, isLoading: partnersLoading } = useUserPartners(selectedUserName || '')
+  const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null)
+  const [showProvisionModal, setShowProvisionModal] = useState(false)
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; message: string } | null>(
+    null,
+  )
 
-        const filteredUsers = users?.filter((u: User) =>
-        (u.userName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (u.email || '').toLowerCase().includes(searchQuery.toLowerCase()))
-        ).slice(0, 5)
+  const { data: partners, isLoading } = usePartnerRoster()
+  const { data: summary, isLoading: summaryLoading } = usePartnerSummary()
+  const { data: users } = useUsers()
+  const { data: roles } = useRoles()
+  const auditExpirations = useAuditPartnerExpirations()
 
-        return (
-                <div className="space-y-8">
-                        <Card
-                                title="Partner & Contractor Access"
-                                subtitle="Global sharing and managed account orchestration"
-                                icon={<Building size={20} />}
-                                iconColor="text-indigo-600"
-                        >
-                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                                        <div className="flex-1 max-w-md relative">
-                                                <Input
-                                                        placeholder="Search partner users..."
-                                                        icon={<Search size={18} />}
-                                                        value={searchQuery}
-                                                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                                                />
-                                                {searchQuery && filteredUsers && filteredUsers.length > 0 && (
-                                                        <div className="absolute top-full left-0 right-0 mt-2 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-xl shadow-xl z-20 overflow-hidden">
-                                                                {filteredUsers.map((user: User) => (
-                                                                        <button
-                                                                                key={user.userName}
-                                                                                onClick={() => {
-                                                                                        setSelectedUserName(user.userName)
-                                                                                        setSearchQuery('')
-                                                                                }}
-                                                                                className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-900 flex flex-col border-b border-slate-50 dark:border-slate-800 last:border-0"
-                                                                        >
-                                                                                <span className="font-bold dark:text-white">{user.userName}</span>
-                                                                                <span className="text-[10px] text-slate-500">{user.email}</span>
-                                                                        </button>
-                                                                ))}
-                                                        </div>
-                                                )}
-                                        </div>
-                                        <Button variant="primary" icon={<Plus size={18} />}>
-                                                Invite Partner
-                                        </Button>
-                                </div>
-                        </Card>
+  const selectedPartner = useMemo(
+    () => partners?.find((partner) => partner.partner_id === selectedPartnerId),
+    [partners, selectedPartnerId],
+  )
 
-                        {!selectedUserName ? (
-                                <Card className="flex flex-col items-center justify-center p-12 text-center border-dashed">
-                                        <div className="w-20 h-20 bg-slate-50 dark:bg-slate-900 rounded-2xl flex items-center justify-center border border-slate-200 dark:border-slate-700 mb-6 shadow-sm">
-                                                <Users size={40} className="text-slate-300" />
-                                        </div>
-                                        <h4 className="text-xl font-bold dark:text-white mb-2">Select a user to audit partner access</h4>
-                                        <p className="text-sm text-slate-500 max-w-sm">
-                                                Manage external credentials, data sharing permissions, and account expiration for third-party contractors and partner organizations.
-                                        </p>
-                                </Card>
-                        ) : partnersLoading ? (
-                                <Card className="flex flex-col items-center justify-center p-24">
-                                        <div className="animate-spin text-indigo-500 mb-4">
-                                                <Users size={48} />
-                                        </div>
-                                        <p className="text-sm font-black text-slate-400 uppercase tracking-widest">Loading Partnerships...</p>
-                                </Card>
-                        ) : (
-                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                                        <div className="lg:col-span-2 space-y-6">
-                                                <Card
-                                                        title={`${selectedUserName}'s Partnerships`}
-                                                        icon={<ShieldCheck size={20} />}
-                                                        noPadding
-                                                >
-                                                        <Table<PartnerAccessResponse>
-                                                                data={partners || []}
-                                                                keyExtractor={(p: PartnerAccessResponse) => p.partner_id}
-                                                                emptyMessage="No active partnerships found for this user."
-                                                                columns={[
-                                                                        {
-                                                                                header: 'Partner',
-                                                                                accessorKey: 'partner_name',
-                                                                                render: (val: any) => (
-                                                                                        <div className="flex items-center gap-2">
-                                                                                                <div className="w-6 h-6 bg-indigo-50 dark:bg-indigo-900/20 rounded flex items-center justify-center text-indigo-600">
-                                                                                                        <Building size={12} />
-                                                                                                </div>
-                                                                                                <span className="font-bold">{val}</span>
-                                                                                        </div>
-                                                                                )
-                                                                        },
-                                                                        {
-                                                                                header: 'Type',
-                                                                                accessorKey: 'partner_type',
-                                                                                render: (val: any) => <Badge variant="slate" size="sm">{val}</Badge>
-                                                                        },
-                                                                        {
-                                                                                header: 'Status',
-                                                                                accessorKey: 'connection_status',
-                                                                                render: (val: any) => (
-                                                                                        <Badge variant={val === 'ACTIVE' ? 'success' : 'warning'} size="sm">
-                                                                                                {val}
-                                                                                        </Badge>
-                                                                                )
-                                                                        },
-                                                                        {
-                                                                                header: 'Actions',
-                                                                                accessorKey: 'partner_id',
-                                                                                render: () => (
-                                                                                        <div className="flex gap-2">
-                                                                                                <Button variant="ghost" size="sm" icon={<ExternalLink size={14} />} />
-                                                                                                <Button variant="ghost" size="sm" className="text-rose-500" icon={<Share2 size={14} />} />
-                                                                                        </div>
-                                                                                )
-                                                                        }
-                                                                ]}
-                                                        />
-                                                </Card>
-                                        </div>
+  const metrics: Metric[] = [
+    { label: 'Active Partners', value: summary?.active_partner_users ?? 0 },
+    {
+      label: 'Expiring (<14d)',
+      value: summary?.expiring_within_14_days ?? 0,
+      variant: (summary?.expiring_within_14_days ?? 0) > 0 ? 'warning' : undefined,
+      hint: 'SOON',
+    },
+    {
+      label: 'No Sponsor',
+      value: summary?.unassigned_sponsor ?? 0,
+      variant: (summary?.unassigned_sponsor ?? 0) > 0 ? 'danger' : undefined,
+      hint: 'ACTION',
+    },
+    {
+      label: 'No IP Policy',
+      value: summary?.missing_ip_policy ?? 0,
+      variant: (summary?.missing_ip_policy ?? 0) > 0 ? 'danger' : undefined,
+      hint: 'ACTION',
+    },
+    {
+      label: 'Attestation Overdue',
+      value: summary?.attestation_overdue ?? 0,
+      variant: (summary?.attestation_overdue ?? 0) > 0 ? 'warning' : undefined,
+      hint: 'DUE',
+    },
+    {
+      label: 'Masking Gaps',
+      value: summary?.masking_gaps ?? 0,
+      variant: (summary?.masking_gaps ?? 0) > 0 ? 'danger' : undefined,
+      hint: 'PII',
+    },
+  ]
 
-                                        <div className="space-y-6">
-                                                <Card title="Access Policy" icon={<Clock size={20} />}>
-                                                        <div className="space-y-4">
-                                                                <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
-                                                                        <p className="text-xs text-slate-500 uppercase font-black mb-1">Session Duration</p>
-                                                                        <p className="text-lg font-bold dark:text-white">4 Hours (Rolling)</p>
-                                                                </div>
-                                                                <div className="p-4 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800">
-                                                                        <p className="text-xs text-slate-500 uppercase font-black mb-1">Auth Requirement</p>
-                                                                        <p className="text-lg font-bold dark:text-white">MFA + IP Range</p>
-                                                                </div>
-                                                                <Button variant="ghost" className="w-full text-xs" size="sm">
-                                                                        View Security Policy
-                                                                </Button>
-                                                        </div>
-                                                </Card>
-                                        </div>
-                                </div>
-                        )}
-                </div>
-        )
+  const handleAudit = async () => {
+    setFeedback(null)
+    try {
+      const result = await auditExpirations.mutateAsync()
+      setFeedback({
+        tone: 'ok',
+        message: `Teardown complete: ${result.torn_down.length} revoked, ${result.warnings.length} warning(s).`,
+      })
+    } catch (error) {
+      setFeedback({ tone: 'error', message: describeApiError(error) })
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <Card
+        title="Partner & Third-Party Access Governance"
+        subtitle="Sponsored, time-bound and network-isolated external access"
+        icon={<Building size={20} />}
+        iconColor="text-indigo-600"
+      >
+        <MetricStrip
+          metrics={metrics}
+          isLoading={summaryLoading}
+          actions={
+            <>
+              <Button
+                variant="primary"
+                icon={<Plus size={16} />}
+                onClick={() => setShowProvisionModal(true)}
+              >
+                Provision Partner Account
+              </Button>
+              <Button
+                variant="outline"
+                icon={<CalendarClock size={16} />}
+                isLoading={auditExpirations.isPending}
+                onClick={handleAudit}
+              >
+                Audit Partner Expirations
+              </Button>
+            </>
+          }
+        />
+        {feedback && (
+          <p
+            className={`mt-4 text-xs font-bold ${
+              feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+            }`}
+          >
+            {feedback.message}
+          </p>
+        )}
+      </Card>
+
+      <Card
+        title="Partner User Roster"
+        subtitle="Vendor, sponsor, expiry and perimeter status"
+        icon={<ShieldCheck size={20} />}
+        noPadding
+      >
+        <Table<PartnerAccount>
+          data={partners || []}
+          keyExtractor={(partner) => partner.partner_id}
+          emptyMessage={isLoading ? 'Loading partners...' : 'No partner accounts registered.'}
+          columns={[
+            {
+              header: 'Partner User',
+              accessorKey: 'user_name',
+              render: (_value, partner) => (
+                <button
+                  type="button"
+                  className="text-left font-bold dark:text-white"
+                  onClick={() => setSelectedPartnerId(partner.partner_id)}
+                >
+                  {partner.user_name}
+                </button>
+              ),
+            },
+            { header: 'Vendor Firm', accessorKey: 'partner_name' },
+            {
+              header: 'Internal Sponsor',
+              accessorKey: 'partner_id',
+              render: (_value, partner) => {
+                const model = new PartnerAccountModel(partner)
+                return (
+                  <span
+                    className={`font-mono text-[10px] ${
+                      model.sponsorEmail ? 'text-slate-500' : 'font-bold text-rose-600'
+                    }`}
+                  >
+                    {model.sponsorEmail || 'UNASSIGNED'}
+                  </span>
+                )
+              },
+            },
+            {
+              header: 'Expiration',
+              accessorKey: 'expiration_date',
+              render: (_value, partner) => (
+                <span className="text-xs text-slate-500">
+                  {new PartnerAccountModel(partner).expiryLabel}
+                </span>
+              ),
+            },
+            {
+              header: 'IP Policy',
+              accessorKey: 'is_active',
+              render: (_value, partner) => {
+                const model = new PartnerAccountModel(partner)
+                return model.networkPolicy ? (
+                  <Badge variant="success" size="sm">
+                    {model.networkPolicy}
+                  </Badge>
+                ) : (
+                  <Badge variant="danger" size="sm">
+                    NOT BOUND
+                  </Badge>
+                )
+              },
+            },
+            {
+              header: 'Status',
+              accessorKey: 'connection_status',
+              render: (_value, partner) => {
+                const model = new PartnerAccountModel(partner)
+                return (
+                  <Badge variant={model.statusVariant} size="sm">
+                    {partner.connection_status}
+                  </Badge>
+                )
+              },
+            },
+            {
+              header: 'Risk',
+              accessorKey: 'partner_type',
+              render: (_value, partner) => {
+                const model = new PartnerAccountModel(partner)
+                return (
+                  <Badge variant={model.riskVariant} size="sm">
+                    {model.risk}
+                  </Badge>
+                )
+              },
+            },
+          ]}
+        />
+      </Card>
+
+      {selectedPartner ? (
+        <PartnerGovernanceWorkbench partner={selectedPartner} />
+      ) : (
+        <SelectionPrompt
+          icon={<Users size={40} />}
+          title="Select a partner to govern their access"
+          description="Bind vendor CIDR ranges, verify masked-view coverage, extend or tear down contracts, and record the sponsor's monthly re-attestation."
+        />
+      )}
+
+      <PartnerProvisionModal
+        isOpen={showProvisionModal}
+        onClose={() => setShowProvisionModal(false)}
+        roles={roles}
+        userNames={(users || []).map((user) => user.userName)}
+      />
+    </div>
+  )
 }
