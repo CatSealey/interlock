@@ -280,7 +280,7 @@ class CLSServiceAdapter:
             self.service.audit_logger.log_success(
                 action="grant_column_permission",
                 resource=permission_id,
-                details=reason,
+                details={"reason": reason} if reason else None,
             )
             return {
                 "success": True,
