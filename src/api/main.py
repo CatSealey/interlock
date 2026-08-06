@@ -7,7 +7,9 @@ from contextlib import asynccontextmanager
 from src.api.v1 import (
     setup, rbac, rls, sod, user, integrations, 
     auth_network, monitoring, health_checks, 
-    data_governance, migration, templates, settings
+    data_governance, migration, templates, settings,
+    user_provisioning, user_role_assignment, user_offboarding,
+    user_credentials, user_partners, service_accounts
 )
 from src.api.container import get_container
 
@@ -68,6 +70,12 @@ def create_app() -> FastAPI:
     app.include_router(rls.router)
     app.include_router(sod.router)
     app.include_router(user.router)
+    app.include_router(user_provisioning.router)
+    app.include_router(user_role_assignment.router)
+    app.include_router(user_offboarding.router)
+    app.include_router(user_credentials.router)
+    app.include_router(user_partners.router)
+    app.include_router(service_accounts.router)
     app.include_router(integrations.router)
     app.include_router(auth_network.router)
     app.include_router(monitoring.router)

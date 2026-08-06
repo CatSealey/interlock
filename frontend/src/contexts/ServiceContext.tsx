@@ -9,6 +9,12 @@ import { RLSService } from '@/services/RLSService';
 import { SettingsService } from '@/services/SettingsService';
 import { SetupService } from '@/services/SetupService';
 import { SoDService } from '@/services/SoDService';
+import { ProvisioningService } from '@/services/ProvisioningService';
+import { RoleAssignmentService } from '@/services/RoleAssignmentService';
+import { OffboardingLifecycleService } from '@/services/OffboardingLifecycleService';
+import { CredentialGovernanceService } from '@/services/CredentialGovernanceService';
+import { PartnerAccessService } from '@/services/PartnerAccessService';
+import { ServiceAccountService } from '@/services/ServiceAccountService';
 
 interface ServiceRegistry {
   userService: UserService;
@@ -21,6 +27,12 @@ interface ServiceRegistry {
   settingsService: SettingsService;
   setupService: SetupService;
   sodService: SoDService;
+  provisioningService: ProvisioningService;
+  roleAssignmentService: RoleAssignmentService;
+  offboardingLifecycleService: OffboardingLifecycleService;
+  credentialGovernanceService: CredentialGovernanceService;
+  partnerAccessService: PartnerAccessService;
+  serviceAccountService: ServiceAccountService;
 }
 
 const ServiceContext = createContext<ServiceRegistry | null>(null);
@@ -37,6 +49,12 @@ export const ServiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   settingsService: new SettingsService(),
   setupService: new SetupService(),
   sodService: new SoDService(),
+  provisioningService: new ProvisioningService(),
+  roleAssignmentService: new RoleAssignmentService(),
+  offboardingLifecycleService: new OffboardingLifecycleService(),
+  credentialGovernanceService: new CredentialGovernanceService(),
+  partnerAccessService: new PartnerAccessService(),
+  serviceAccountService: new ServiceAccountService(),
   }), []);
 
   return (

@@ -15,6 +15,13 @@ from src.infrastructure.user_repository import (
     UserCredentialRepositoryImpl,
     SCIMRepositoryImpl
 )
+from src.infrastructure.user_governance_repository import (
+    KeyRotationRepositoryImpl,
+    OffboardingCaseRepositoryImpl,
+    ProvisioningRequestRepositoryImpl,
+    ServiceAccountRegistryRepositoryImpl,
+    SoDExceptionRequestRepositoryImpl,
+)
 from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
 from src.infrastructure.auth_network_repository import PolicyRepositoryImpl as NetworkPolicyRepositoryImpl
 from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
@@ -42,6 +49,12 @@ from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
 from src.domain.user.services import UserService
 from src.domain.user.validators import UserValidator
+from src.domain.user.provisioning_service import ProvisioningService
+from src.domain.user.role_assignment_service import RoleAssignmentService
+from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
+from src.domain.user.credential_governance_service import CredentialGovernanceService
+from src.domain.user.partner_access_service import PartnerAccessService
+from src.domain.user.service_account_service import ServiceAccountService
 from src.domain.integrations.services import IntegrationService
 from src.domain.integrations.validators import IntegrationValidator
 from src.domain.auth_network.services import AuthNetworkSecurityService
@@ -61,6 +74,7 @@ from src.domain.settings.services import SettingsService
 from src.infrastructure.persistence.api_audit_logger import APIAuditLogger
 from src.infrastructure.rbac_executor_factory import RBACExecutionGatewayFactory
 from src.infrastructure.setup_service_factory import SetupServiceFactory
+from src.infrastructure.user_governance_gateway_factory import UserGovernanceGatewayFactory
 
 
 class ServiceContainer:
@@ -96,6 +110,11 @@ class ServiceContainer:
         self.partner_repository = PartnerAccessRepositoryImpl(self.database_client)
         self.credential_repository = UserCredentialRepositoryImpl(self.database_client)
         self.scim_repository = SCIMRepositoryImpl(self.database_client)
+        self.provisioning_request_repository = ProvisioningRequestRepositoryImpl(self.database_client)
+        self.sod_exception_repository = SoDExceptionRequestRepositoryImpl(self.database_client)
+        self.offboarding_case_repository = OffboardingCaseRepositoryImpl(self.database_client)
+        self.key_rotation_repository = KeyRotationRepositoryImpl(self.database_client)
+        self.service_account_registry_repository = ServiceAccountRegistryRepositoryImpl(self.database_client)
         self.integration_repository = IntegrationRepositoryImpl(self.database_client)
         self.integration_log_repository = IntegrationLogRepositoryImpl(self.database_client)
         self.network_policy_repository = NetworkPolicyRepositoryImpl(self.database_client)
@@ -196,6 +215,43 @@ class ServiceContainer:
             validator=self.user_validator,
             audit_logger=self.audit_logger,
             settings_service=self.settings_service,
+        )
+
+        # User Management tab workflows - each owns one tab's behaviour and
+        # depends only on the gateway role it needs.
+        self.provisioning_service = ProvisioningService(
+            gateway=UserGovernanceGatewayFactory.provisioning(self.database_client),
+            request_repository=self.provisioning_request_repository,
+            audit_logger=self.audit_logger,
+        )
+        self.role_assignment_service = RoleAssignmentService(
+            binding_repository=self.binding_repository,
+            constraint_repository=self.sod_constraint_repository,
+            exception_repository=self.sod_exception_repository,
+            executor=self.rbac_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+        self.offboarding_lifecycle_service = OffboardingLifecycleService(
+            gateway=UserGovernanceGatewayFactory.lifecycle(self.database_client),
+            case_repository=self.offboarding_case_repository,
+            audit_logger=self.audit_logger,
+        )
+        self.credential_governance_service = CredentialGovernanceService(
+            gateway=UserGovernanceGatewayFactory.credentials(self.database_client),
+            rotation_repository=self.key_rotation_repository,
+            credential_repository=self.credential_repository,
+            audit_logger=self.audit_logger,
+        )
+        self.partner_access_service = PartnerAccessService(
+            partner_repository=self.partner_repository,
+            user_repository=self.user_repository,
+            gateway=UserGovernanceGatewayFactory.network(self.database_client),
+            audit_logger=self.audit_logger,
+        )
+        self.service_account_service = ServiceAccountService(
+            gateway=UserGovernanceGatewayFactory.service_accounts(self.database_client),
+            registry_repository=self.service_account_registry_repository,
+            audit_logger=self.audit_logger,
         )
 
         self.integration_service = IntegrationService(

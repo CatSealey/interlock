@@ -18,6 +18,12 @@ from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
 from src.domain.user.services import UserService
 from src.domain.user.validators import UserValidator
+from src.domain.user.provisioning_service import ProvisioningService
+from src.domain.user.role_assignment_service import RoleAssignmentService
+from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
+from src.domain.user.credential_governance_service import CredentialGovernanceService
+from src.domain.user.partner_access_service import PartnerAccessService
+from src.domain.user.service_account_service import ServiceAccountService
 from src.domain.integrations.services import IntegrationService
 from src.domain.integrations.validators import IntegrationValidator
 from src.domain.auth_network.services import AuthNetworkSecurityService
@@ -51,6 +57,14 @@ from src.infrastructure.user_repository import (
     UserCredentialRepositoryImpl,
     SCIMRepositoryImpl,
 )
+from src.infrastructure.user_governance_repository import (
+    KeyRotationRepositoryImpl,
+    OffboardingCaseRepositoryImpl,
+    ProvisioningRequestRepositoryImpl,
+    ServiceAccountRegistryRepositoryImpl,
+    SoDExceptionRequestRepositoryImpl,
+)
+from src.infrastructure.user_governance_gateway_factory import UserGovernanceGatewayFactory
 from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
 from src.infrastructure.auth_network_repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
 from src.infrastructure.templates_repository import (
@@ -216,6 +230,21 @@ class ApplicationContainer:
         def create_settings_repo() -> SettingsRepository:
             return SettingsRepository(self.get('database_client'))
 
+        def create_provisioning_request_repo() -> ProvisioningRequestRepositoryImpl:
+            return ProvisioningRequestRepositoryImpl(self.get('database_client'))
+
+        def create_sod_exception_repo() -> SoDExceptionRequestRepositoryImpl:
+            return SoDExceptionRequestRepositoryImpl(self.get('database_client'))
+
+        def create_offboarding_case_repo() -> OffboardingCaseRepositoryImpl:
+            return OffboardingCaseRepositoryImpl(self.get('database_client'))
+
+        def create_key_rotation_repo() -> KeyRotationRepositoryImpl:
+            return KeyRotationRepositoryImpl(self.get('database_client'))
+
+        def create_service_account_registry_repo() -> ServiceAccountRegistryRepositoryImpl:
+            return ServiceAccountRegistryRepositoryImpl(self.get('database_client'))
+
         self.register('role_repository', create_role_repo, singleton=True)
         self.register('binding_repository', create_binding_repo, singleton=True)
         self.register('rls_policy_repository', create_rls_policy_repo, singleton=True)
@@ -246,6 +275,11 @@ class ApplicationContainer:
         self.register('assessment_repository', create_assessment_repo, singleton=True)
         self.register('governance_repository', create_governance_repo, singleton=True)
         self.register('settings_repository', create_settings_repo, singleton=True)
+        self.register('provisioning_request_repository', create_provisioning_request_repo, singleton=True)
+        self.register('sod_exception_repository', create_sod_exception_repo, singleton=True)
+        self.register('offboarding_case_repository', create_offboarding_case_repo, singleton=True)
+        self.register('key_rotation_repository', create_key_rotation_repo, singleton=True)
+        self.register('service_account_registry_repository', create_service_account_registry_repo, singleton=True)
 
         # =====================================================================
         # VALIDATORS SINGLETONS
@@ -423,6 +457,52 @@ class ApplicationContainer:
                 settings_service=self.get('settings_service'),
             )
 
+        def create_provisioning_service() -> ProvisioningService:
+            return ProvisioningService(
+                gateway=UserGovernanceGatewayFactory.provisioning(self.get('database_client')),
+                request_repository=self.get('provisioning_request_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_role_assignment_service() -> RoleAssignmentService:
+            return RoleAssignmentService(
+                binding_repository=self.get('binding_repository'),
+                constraint_repository=self.get('sod_constraint_repository'),
+                exception_repository=self.get('sod_exception_repository'),
+                executor=self.get('rbac_executor'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_offboarding_lifecycle_service() -> OffboardingLifecycleService:
+            return OffboardingLifecycleService(
+                gateway=UserGovernanceGatewayFactory.lifecycle(self.get('database_client')),
+                case_repository=self.get('offboarding_case_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_credential_governance_service() -> CredentialGovernanceService:
+            return CredentialGovernanceService(
+                gateway=UserGovernanceGatewayFactory.credentials(self.get('database_client')),
+                rotation_repository=self.get('key_rotation_repository'),
+                credential_repository=self.get('credential_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_partner_access_service() -> PartnerAccessService:
+            return PartnerAccessService(
+                partner_repository=self.get('partner_repository'),
+                user_repository=self.get('user_repository'),
+                gateway=UserGovernanceGatewayFactory.network(self.get('database_client')),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_service_account_service() -> ServiceAccountService:
+            return ServiceAccountService(
+                gateway=UserGovernanceGatewayFactory.service_accounts(self.get('database_client')),
+                registry_repository=self.get('service_account_registry_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
         def create_integration_service() -> IntegrationService:
             return IntegrationService(
                 integration_repository=self.get('integration_repository'),
@@ -497,6 +577,12 @@ class ApplicationContainer:
         self.register('rls_service', create_rls_service, singleton=True)
         self.register('sod_service', create_sod_service, singleton=True)
         self.register('user_service', create_user_service, singleton=True)
+        self.register('provisioning_service', create_provisioning_service, singleton=True)
+        self.register('role_assignment_service', create_role_assignment_service, singleton=True)
+        self.register('offboarding_lifecycle_service', create_offboarding_lifecycle_service, singleton=True)
+        self.register('credential_governance_service', create_credential_governance_service, singleton=True)
+        self.register('partner_access_service', create_partner_access_service, singleton=True)
+        self.register('service_account_service', create_service_account_service, singleton=True)
         self.register('integration_service', create_integration_service, singleton=True)
         self.register('auth_network_service', create_auth_network_service, singleton=True)
         self.register('template_service_data_governance', create_template_service_data_governance, singleton=True)

@@ -14,6 +14,12 @@ from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationServic
 from src.domain.rls.services import RLSService
 from src.domain.sod.services import SoDService
 from src.domain.user.services import UserService
+from src.domain.user.provisioning_service import ProvisioningService
+from src.domain.user.role_assignment_service import RoleAssignmentService
+from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
+from src.domain.user.credential_governance_service import CredentialGovernanceService
+from src.domain.user.partner_access_service import PartnerAccessService
+from src.domain.user.service_account_service import ServiceAccountService
 from src.domain.integrations.services import IntegrationService
 from src.domain.auth_network.services import AuthNetworkSecurityService
 from src.domain.monitoring.services import MonitoringService
@@ -98,6 +104,36 @@ async def get_sod_service() -> SoDService:
 async def get_user_service() -> UserService:
     """FastAPI dependency for UserService"""
     return get_container().user_service
+
+
+async def get_provisioning_service() -> ProvisioningService:
+    """FastAPI dependency for ProvisioningService"""
+    return get_container().provisioning_service
+
+
+async def get_role_assignment_service() -> RoleAssignmentService:
+    """FastAPI dependency for RoleAssignmentService"""
+    return get_container().role_assignment_service
+
+
+async def get_offboarding_lifecycle_service() -> OffboardingLifecycleService:
+    """FastAPI dependency for OffboardingLifecycleService"""
+    return get_container().offboarding_lifecycle_service
+
+
+async def get_credential_governance_service() -> CredentialGovernanceService:
+    """FastAPI dependency for CredentialGovernanceService"""
+    return get_container().credential_governance_service
+
+
+async def get_partner_access_service() -> PartnerAccessService:
+    """FastAPI dependency for PartnerAccessService"""
+    return get_container().partner_access_service
+
+
+async def get_service_account_service() -> ServiceAccountService:
+    """FastAPI dependency for ServiceAccountService"""
+    return get_container().service_account_service
 
 
 async def get_integration_service() -> IntegrationService:

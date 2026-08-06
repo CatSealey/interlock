@@ -6,6 +6,7 @@ import {
   UserMinus,
   Key,
   Briefcase,
+  Bot,
 } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import UserProvisioning from "@/components/users/UserProvisioning";
@@ -13,6 +14,7 @@ import RoleAndSoDAssignment from "@/components/rbac/RoleAndSoDAssignment";
 import UserOffboarding from "@/components/users/UserOffboarding";
 import CredentialsAndTokens from "@/components/users/CredentialsAndTokens";
 import PartnerAccess from "@/components/users/PartnerAccess";
+import ServiceAccounts from "@/components/users/ServiceAccounts";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 import { Tabs } from "@/components/ui/Tabs";
@@ -60,6 +62,12 @@ const UserManagement: React.FC = () => {
         icon: <Briefcase size={18} className="text-primary-600" />,
         streamlitName: "Partner & Contractor Access",
       },
+      {
+        id: "service-accounts",
+        label: "Service Accounts",
+        icon: <Bot size={18} className="text-primary-600" />,
+        streamlitName: "Service Accounts",
+      },
     ];
 
     if (!settings) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
@@ -97,6 +105,7 @@ const UserManagement: React.FC = () => {
         {activeTab === "offboarding" && <UserOffboarding />}
         {activeTab === "credentials" && <CredentialsAndTokens />}
         {activeTab === "partner" && <PartnerAccess />}
+        {activeTab === "service-accounts" && <ServiceAccounts />}
       </div>
     </div>
   );
