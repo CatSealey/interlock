@@ -947,7 +947,7 @@ async def get_reconciliation_drift(
         control_role_names = {role.role_name for role in control_roles}
 
         # System roles to exclude
-        system_roles = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'}
+        system_roles = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN', 'SNOWFLAKE_LEARNING_ROLE'}
 
         # Calculate drift
         missing_roles = list(control_role_names - live_roles)  # Control has but Snowflake doesn't
@@ -1046,7 +1046,7 @@ async def get_managed_databases(
     try:
         result = database_role_governance_service.get_managed_databases()
 
-        if result.success and result.data:
+        if result.success and result.data is not None:
             databases = [
                 ManagedDatabase(**db) for db in result.data
             ]

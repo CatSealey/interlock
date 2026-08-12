@@ -17,7 +17,7 @@ interface AccountRolesTreeProps {
   onNavigateToTab?: (tabId: string, data?: Record<string, any>) => void
 }
 
-const SYSTEM_ROLES = new Set(['ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN'])
+const SYSTEM_ROLES = new Set(['ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN', 'SNOWFLAKE_LEARNING_ROLE'])
 
 // Define custom node component to include ReactFlow target & source handles
 const CustomRoleNode = ({ data }: { data: any }) => {
