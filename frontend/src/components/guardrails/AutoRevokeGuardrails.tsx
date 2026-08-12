@@ -14,7 +14,7 @@ export default function AutoRevokeGuardrails() {
 
   const config = useAutoRevokeConfig()
   const rules = useGuardrailRules()
-  const expiredGrants = useExpiredGrants()
+  const expiredGrants = useExpiredGrants(activeTab === 'expired')
 
   const getLoadingState = () => {
     if (activeTab === 'config') return config.isLoading
@@ -40,8 +40,8 @@ export default function AutoRevokeGuardrails() {
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-3 font-medium border-b-2 transition-colors ${activeTab === tab
-                ? 'border-primary-600 text-primary-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
+              ? 'border-primary-600 text-primary-600'
+              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
               }`}
           >
             {tab === 'config' && 'Configuration'}

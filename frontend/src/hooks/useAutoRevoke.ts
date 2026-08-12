@@ -7,9 +7,9 @@ import type { AutoRevokeConfig, GuardrailRule } from '@/types/auto-revoke'
 export function useAutoRevokeConfig() {
   const { autoRevokeService } = useServices()
   return useQuery({
-  queryKey: autoRevokeQueryKeys.config(),
-  queryFn: () => autoRevokeService.getConfig(),
-  staleTime: 300000,
+    queryKey: autoRevokeQueryKeys.config(),
+    queryFn: () => autoRevokeService.getConfig(),
+    staleTime: 300000,
   })
 }
 
@@ -18,10 +18,10 @@ export function useUpdateAutoRevokeConfig() {
   const { autoRevokeService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: (config: Partial<AutoRevokeConfig>) => autoRevokeService.updateConfig(config),
-  onSuccess: () => {
+    mutationFn: (config: Partial<AutoRevokeConfig>) => autoRevokeService.updateConfig(config),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: autoRevokeQueryKeys.config() })
-  },
+    },
   })
 }
 
@@ -29,9 +29,9 @@ export function useUpdateAutoRevokeConfig() {
 export function useGuardrailRules() {
   const { autoRevokeService } = useServices()
   return useQuery({
-  queryKey: autoRevokeQueryKeys.rules(),
-  queryFn: () => autoRevokeService.getGuardrailRules(),
-  staleTime: 30000,
+    queryKey: autoRevokeQueryKeys.rules(),
+    queryFn: () => autoRevokeService.getGuardrailRules(),
+    staleTime: 30000,
   })
 }
 
@@ -40,10 +40,10 @@ export function useCreateGuardrailRule() {
   const { autoRevokeService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: (rule: Partial<GuardrailRule>) => autoRevokeService.createGuardrailRule(rule),
-  onSuccess: () => {
+    mutationFn: (rule: Partial<GuardrailRule>) => autoRevokeService.createGuardrailRule(rule),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: autoRevokeQueryKeys.rules() })
-  },
+    },
   })
 }
 
@@ -52,21 +52,23 @@ export function useDeleteGuardrailRule() {
   const { autoRevokeService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: (ruleId: string) => autoRevokeService.deleteGuardrailRule(ruleId),
-  onSuccess: () => {
+    mutationFn: (ruleId: string) => autoRevokeService.deleteGuardrailRule(ruleId),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: autoRevokeQueryKeys.rules() })
-  },
+    },
   })
 }
 
 // Fetch expired grants
-export function useExpiredGrants() {
+export function useExpiredGrants(enabled: boolean = true) {
   const { autoRevokeService } = useServices()
   return useQuery({
-  queryKey: autoRevokeQueryKeys.expired(),
-  queryFn: () => autoRevokeService.getExpiredGrants(),
-  refetchInterval: 60000, // Refresh every minute
-  staleTime: 30000,
+    queryKey: autoRevokeQueryKeys.expired(),
+    queryFn: () => autoRevokeService.getExpiredGrants(),
+    enabled,
+    refetchInterval: enabled ? 5 * 60 * 1000 : false,
+    refetchOnWindowFocus: false,
+    staleTime: 5 * 60 * 1000,
   })
 }
 
@@ -75,9 +77,9 @@ export function useTriggerAutoRevoke() {
   const { autoRevokeService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: (options: { dry_run?: boolean } = {}) => autoRevokeService.triggerAutoRevoke(options),
-  onSuccess: () => {
+    mutationFn: (options: { dry_run?: boolean } = {}) => autoRevokeService.triggerAutoRevoke(options),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: autoRevokeQueryKeys.expired() })
-  },
+    },
   })
 }
