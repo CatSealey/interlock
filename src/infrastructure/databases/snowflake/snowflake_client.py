@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover - exercised in environments without the 
     SNOWFLAKE_AVAILABLE = False
 
 from src.infrastructure.databases.base_client import BaseDatabaseClient
+from src.infrastructure.databases.provider_auth import record_if_auth_expired
 
 try:
     import streamlit as st
@@ -139,6 +140,15 @@ class SnowflakeClient(BaseDatabaseClient):
             self._error = str(e)
             return False
 
+    def _failure(self, error: Optional[str]) -> Optional[str]:
+        """Pass an error message through, noting it if the session itself has died.
+
+        Callers keep degrading to an empty result; the API layer uses what was
+        noted here to answer 401 rather than a misleading empty 200.
+        """
+        record_if_auth_expired(error)
+        return error
+
     def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
         """
         Execute a SQL query and return (cursor, error_message).
@@ -149,10 +159,10 @@ class SnowflakeClient(BaseDatabaseClient):
             use_cache: If True, metadata (SHOW/DESCRIBE) queries will be cached to reduce costs.
         """
         if not self._conn and not self.connect():
-            return None, self._error
+            return None, self._failure(self._error)
 
         if self._conn is None:
-            return None, self._error or "Connection is not initialized."
+            return None, self._failure(self._error or "Connection is not initialized.")
 
         try:
             # OPTIMIZATION: Invalidate cache on mutations (writes)
@@ -196,7 +206,7 @@ class SnowflakeClient(BaseDatabaseClient):
                 # Fallback to Streamlit cache if available, otherwise hit database
                 results, err = self._fetch_cached(sql, cache_params)
                 if err:
-                    return None, err
+                    return None, self._failure(err)
 
                 # Store in backend cache for next time
                 _BACKEND_CACHE[cache_key] = results or []
@@ -212,7 +222,7 @@ class SnowflakeClient(BaseDatabaseClient):
                 cursor.execute(sql)
             return cursor, None
         except Exception as e:
-            return None, str(e)
+            return None, self._failure(str(e))
 
     @staticmethod
     def _cacheable_params(params: Optional[Any]) -> Optional[Tuple[Any, ...]]:
@@ -264,10 +274,10 @@ class SnowflakeClient(BaseDatabaseClient):
     def _fetch_direct(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
         """Direct database fetch without Streamlit caching"""
         if not self._conn and not self.connect():
-            return None, self._error
+            return None, self._failure(self._error)
 
         if self._conn is None:
-            return None, self._error or "Connection is not initialized."
+            return None, self._failure(self._error or "Connection is not initialized.")
 
         try:
             cursor_class = cast(Any, DictCursor)
@@ -285,7 +295,7 @@ class SnowflakeClient(BaseDatabaseClient):
                         typed_results.append(row)
             return typed_results, None
         except Exception as e:
-            return None, str(e)
+            return None, self._failure(str(e))
 
     def is_configured(self) -> bool:
         """Check if required credentials are provided."""

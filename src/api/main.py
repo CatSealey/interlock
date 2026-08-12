@@ -1,8 +1,10 @@
 """FastAPI application factory and configuration"""
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+
+from src.api.middleware import add_cache_headers, surface_expired_session
 
 from src.api.v1 import (
     setup, rbac, rls, sod, user, integrations, 
@@ -40,16 +42,12 @@ def create_app() -> FastAPI:
     )
 
     # ========================================================================
-    # PERFORMANCE MIDDLEWARE
+    # MIDDLEWARE
     # ========================================================================
-    @app.middleware("http")
-    async def add_cache_headers(request: Request, call_next):
-        response = await call_next(request)
-        # Add basic cache-control for GET requests to reduce client-side refetching
-        if request.method == "GET" and response.status_code == 200:
-            if not response.headers.get("Cache-Control"):
-                response.headers["Cache-Control"] = "public, max-age=60"
-        return response
+    # Added innermost-first: the session check wraps the cache headers, so an
+    # expired-session 401 replaces the response without inheriting them.
+    app.middleware("http")(add_cache_headers)
+    app.middleware("http")(surface_expired_session)
 
     # ========================================================================
     # CORS CONFIGURATION
