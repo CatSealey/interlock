@@ -1,10 +1,6 @@
-import SetupWizardModal from "@/components/setup/SetupWizardModal";
 import FeaturesGrid from "@/components/home/FeaturesGrid";
-import { useSetupStatus } from "@/hooks/useSetup";
 
 export default function Home() {
-  const { data: setupStatus, isLoading } = useSetupStatus();
-
   return (
     <div className="space-y-6 pb-12">
       <div className="flex flex-col gap-4">
@@ -21,13 +17,6 @@ export default function Home() {
           />
         </div>
       </div>
-
-      <section className="relative">
-        <div className="absolute -inset-1 bg-gradient-to-r from-primary-600 to-indigo-600 rounded-2xl blur opacity-10"></div>
-        <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-          <SetupWizardModal setupStatus={setupStatus} isLoading={isLoading} />
-        </div>
-      </section>
 
       <section>
         <FeaturesGrid />

@@ -15,89 +15,102 @@ export class DatabaseService extends BaseApiService {
   protected readonly basePath = '/api/v1/rbac' // Note: Backend paths seem grouped under rbac
 
   public async getManagedDatabases() {
-  const response = await this.get<{ databases: Array<{ database_name: string, is_managed: boolean }>, total_count: number }>('/databases')
-  return response.data
+    const response = await this.get<{ databases: Array<{ database_name: string, is_managed: boolean }>, total_count: number }>('/databases')
+    return response.data
+  }
+
+  public async getUnmanagedDatabases() {
+    const response = await this.get<{ databases: string[], total_count: number }>('/databases/unmanaged')
+    return response.data
+  }
+
+  public async manageDatabase(databaseName: string, isManaged: boolean) {
+    const response = await this.post<{ database_name: string, is_managed: boolean, action: string }>('/databases/manage', {
+      database_name: databaseName,
+      is_managed: isManaged,
+    })
+    return response.data
   }
 
   public async getDatabaseRoles() {
-  const response = await this.get<{ roles: DatabaseRole[], total_count: number }>('/database-roles')
-  return response.data
+    const response = await this.get<{ roles: DatabaseRole[], total_count: number }>('/database-roles')
+    return response.data
   }
 
   public async createDatabaseRole(role: Omit<DatabaseRole, 'id' | 'created_at'>) {
-  const response = await this.post<DatabaseRole>('/database-roles', role)
-  return response.data
+    const response = await this.post<DatabaseRole>('/database-roles', role)
+    return response.data
   }
 
   public async updateDatabaseRole(role: DatabaseRole) {
-  const response = await this.put<DatabaseRole>(`/database-roles/${role.id}`, role)
-  return response.data
+    const response = await this.put<DatabaseRole>(`/database-roles/${role.id}`, role)
+    return response.data
   }
 
   public async deleteDatabaseRole(roleId: string) {
-  await this.delete(`/database-roles/${roleId}`)
+    await this.delete(`/database-roles/${roleId}`)
   }
 
   public async getDatabaseRoleStatus(databaseName: string): Promise<DatabaseStatus> {
-  const response = await this.get<DatabaseRoleStatus>(`/database-roles/status/${databaseName}`)
-  return new DatabaseStatus(response.data)
+    const response = await this.get<DatabaseRoleStatus>(`/database-roles/status/${databaseName}`)
+    return new DatabaseStatus(response.data)
   }
 
   public async getPermissionCounts() {
-  const response = await this.get<PermissionCounts>('/database-roles/permission-counts')
-  return response.data
+    const response = await this.get<PermissionCounts>('/database-roles/permission-counts')
+    return response.data
   }
 
   public async deployDatabaseRoles(databaseName: string) {
-  const response = await this.post(`/database-roles/${databaseName}/deploy`)
-  return response.data
+    const response = await this.post(`/database-roles/${databaseName}/deploy`)
+    return response.data
   }
 
   public async standardizeDatabaseRoles(databaseName: string) {
-  const response = await this.post(`/database-roles/${databaseName}/standardize`)
-  return response.data
+    const response = await this.post(`/database-roles/${databaseName}/standardize`)
+    return response.data
   }
 
   public async offboardDatabaseRoles(databaseName: string) {
-  const response = await this.post(`/database-roles/${databaseName}/offboard`)
-  return response.data
+    const response = await this.post(`/database-roles/${databaseName}/offboard`)
+    return response.data
   }
 
   public async getStandardizedRolesCatalog() {
-  const response = await this.get<{ roles: StandardizedRole[], total_count: number }>('/database-roles/standardized/catalog')
-  return response.data
+    const response = await this.get<{ roles: StandardizedRole[], total_count: number }>('/database-roles/standardized/catalog')
+    return response.data
   }
 
   public async getStandardizedGrantsCatalog() {
-  const response = await this.get<{ grants: StandardizedGrant[], total_count: number }>('/database-roles/standardized/grants')
-  return response.data
+    const response = await this.get<{ grants: StandardizedGrant[], total_count: number }>('/database-roles/standardized/grants')
+    return response.data
   }
 
   public async getRolePermissions(roleId: string) {
-  const response = await this.get<RolePermission[]>(`/database-roles/${roleId}/permissions`)
-  return response.data
+    const response = await this.get<RolePermission[]>(`/database-roles/${roleId}/permissions`)
+    return response.data
   }
 
   public async saveStandardizedRole(role: StandardizedRole) {
-  const response = await this.post<StandardizedRole>('/database-roles/standardized/role', role)
-  return response.data
+    const response = await this.post<StandardizedRole>('/database-roles/standardized/role', role)
+    return response.data
   }
 
   public async toggleStandardizedRoleActive(roleId: string, isActive: boolean, reason?: string) {
-  const response = await this.put(`/database-roles/standardized/role/${roleId}/toggle`, null, {
+    const response = await this.put(`/database-roles/standardized/role/${roleId}/toggle`, null, {
       params: { is_active: isActive, reason: reason || null },
-  })
-  return response.data
+    })
+    return response.data
   }
 
   public async getDeploymentPlan(databaseName: string) {
-  const response = await this.get<DeploymentPlan>(`/database-roles/standardized/deployment-plan/${databaseName}`)
-  return response.data
+    const response = await this.get<DeploymentPlan>(`/database-roles/standardized/deployment-plan/${databaseName}`)
+    return response.data
   }
 
   public async getAuditTrail() {
-  const response = await this.get<AuditTrail>('/database-roles/standardized/audit-trail')
-  return response.data
+    const response = await this.get<AuditTrail>('/database-roles/standardized/audit-trail')
+    return response.data
   }
 }
 
