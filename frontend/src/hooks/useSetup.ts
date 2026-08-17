@@ -5,14 +5,10 @@ import { setupQueryKeys } from '@/api/query-keys'
 export function useSetupStatus() {
   const { setupService } = useServices()
   return useQuery({
-  queryKey: setupQueryKeys.status(),
-  queryFn: () => setupService.getStatus(),
-  // Only poll every 30s if not complete, otherwise stay static for 5 mins
-  refetchInterval: (query) => {
-      const data = query.state.data as any
-      return data?.overall_complete ? false : 30000
-  },
-  staleTime: 60000,
+    queryKey: setupQueryKeys.status(),
+    queryFn: () => setupService.getStatus(),
+    // Status is checked on load and explicitly refreshed after setup actions.
+    staleTime: 60000,
   })
 }
 
@@ -20,10 +16,10 @@ export function useCreateDatabase() {
   const { setupService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: () => setupService.createDatabase(),
-  onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: setupQueryKeys.status() })
-  },
+    mutationFn: () => setupService.createDatabase(),
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: setupQueryKeys.status(), type: 'active' })
+    },
   })
 }
 
@@ -31,10 +27,10 @@ export function useCreateControlTables() {
   const { setupService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: () => setupService.createControlTables(),
-  onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: setupQueryKeys.status() })
-  },
+    mutationFn: () => setupService.createControlTables(),
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: setupQueryKeys.status(), type: 'active' })
+    },
   })
 }
 
@@ -42,9 +38,9 @@ export function useVerifyPermissions() {
   const { setupService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-  mutationFn: () => setupService.verifyPermissions(),
-  onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: setupQueryKeys.status() })
-  },
+    mutationFn: () => setupService.verifyPermissions(),
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: setupQueryKeys.status(), type: 'active' })
+    },
   })
 }

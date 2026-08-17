@@ -444,6 +444,19 @@ class SnowflakeSetupService(BaseSetupService):
                 logger.error(f"Auto-initialization failed: {message}")
                 return False, f"Auto-initialization failed: {message}"
 
+            # Evolve additive metadata columns without replacing existing role
+            # definitions. Table replacement remains reserved for explicit
+            # repair of incompatible schemas.
+            role_spec = CONTROL_SCHEMA_SPEC.table("RBAC_ROLE_DEFINITIONS")
+            for column_name in ("BUSINESS_JUSTIFICATION", "REVIEW_FREQUENCY_DAYS"):
+                column = next(column for column in role_spec.columns if column.name == column_name)
+                sql, params = self.dialect.add_column_if_missing(
+                    self.control_schema.table("RBAC_ROLE_DEFINITIONS"), column
+                )
+                _, error = self.client.execute(sql, params)
+                if error:
+                    return False, f"Failed to migrate RBAC role metadata: {error}"
+
             # Post-initialization validation to detect column mismatches
             validator = BootstrapValidator(self.client.get_connection())
             passed, results = validator.validate_all()
