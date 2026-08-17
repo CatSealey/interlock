@@ -42,6 +42,7 @@ class DatabaseRoleGovernanceService:
                 {
                     "database_name": db.database_name,
                     "is_managed": db.is_managed,
+                    "is_imported_share": db.is_imported_share,
                 }
                 for db in managed_dbs
             ])

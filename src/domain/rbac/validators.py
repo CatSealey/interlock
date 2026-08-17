@@ -24,6 +24,8 @@ class RBACValidator(RoleValidator):
             is_bespoke=role.is_bespoke,
             is_enabled=role.is_enabled,
             business_owner=role.business_owner,
+            business_justification=role.business_justification,
+            review_frequency_days=role.review_frequency_days,
         )
         return model.validate()
 
@@ -60,7 +62,7 @@ class RBACValidator(RoleValidator):
         # Case-insensitive names for standard system roles
         p_name = parent_role.upper()
         c_name = child_role.upper()
-        
+
         # Standard system roles are always considered "found"
         is_system_role = p_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN"]
 

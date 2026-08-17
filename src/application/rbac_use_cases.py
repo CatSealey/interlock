@@ -24,6 +24,8 @@ class CreateRoleRequest:
     parent_role_name: Optional[str] = None
     is_bespoke: bool = False
     business_owner: Optional[str] = None
+    business_justification: Optional[str] = None
+    review_frequency_days: int = 90
 
 
 @dataclass
@@ -88,6 +90,8 @@ class CreateRoleUseCase:
                 parent_role_name=request.parent_role_name,
                 is_bespoke=request.is_bespoke,
                 business_owner=request.business_owner,
+                business_justification=request.business_justification,
+                review_frequency_days=request.review_frequency_days,
             )
 
             # Execute business logic
@@ -270,6 +274,10 @@ class OffboardUserUseCase:
 class DeployTemplateRequest:
     """DTO for template deployment request"""
     template_type: str
+    resolution_strategy: str = "MERGE_AND_APPEND"
+    confirmation_text: Optional[str] = None
+    requires_mfa: bool = False
+    approval_ready: bool = False
 
 
 @dataclass
@@ -281,6 +289,9 @@ class DeployTemplateResponse:
     grants_applied: int = 0
     role_names: Optional[List[str]] = None
     actions_taken: Optional[List[str]] = None
+    dry_run: bool = False
+    unmanaged_roles_count: int = 0
+    migration_redirect_recommended: bool = False
     errors: Optional[List[str]] = None
 
     @property
@@ -350,6 +361,52 @@ class DeployTemplateUseCase:
                     errors=[f"Template not found: {request.template_type}"],
                 )
 
+            if request.resolution_strategy == "DRY_RUN_AUDIT":
+                preview = self.template_service.get_deployment_preview(template)
+                actions = [
+                    *(f"CREATE ROLE {role['name']}" for role in preview["roles_to_create"]),
+                    *(f"GRANT ROLE {grant['child']} TO ROLE {grant['parent']}" for grant in preview["grants_to_apply"]),
+                ]
+                return DeployTemplateResponse(
+                    success=True,
+                    template_name=preview["template_name"],
+                    roles_created=preview["total_roles"],
+                    grants_applied=preview["total_grants"],
+                    actions_taken=actions,
+                    dry_run=True,
+                    unmanaged_roles_count=preview["unmanaged_roles_count"],
+                    migration_redirect_recommended=preview["migration_redirect_recommended"],
+                )
+
+            if request.resolution_strategy in {"TAKEOVER_AND_ALIGN", "CLEAN_SLATE"}:
+                if request.resolution_strategy == "CLEAN_SLATE" and (
+                    request.confirmation_text is None or request.confirmation_text.strip() != "CONFIRM DESTRUCTIVE OVERWRITE"
+                ):
+                    return DeployTemplateResponse(
+                        success=False,
+                        errors=[
+                            "Clean Slate requires the exact confirmation text 'CONFIRM DESTRUCTIVE OVERWRITE'."
+                        ],
+                    )
+
+                if not request.approval_ready or not request.requires_mfa:
+                    return DeployTemplateResponse(
+                        success=False,
+                        errors=[
+                            f"Resolution strategy '{request.resolution_strategy}' requires the approval workflow, "
+                            "verified MFA, and a ready approval quorum before execution."
+                        ],
+                    )
+
+            if request.resolution_strategy not in {"MERGE_AND_APPEND", "TAKEOVER_AND_ALIGN", "CLEAN_SLATE", "DRY_RUN_AUDIT"}:
+                return DeployTemplateResponse(
+                    success=False,
+                    errors=[
+                        f"Resolution strategy '{request.resolution_strategy}' requires "
+                        "the approval workflow and is not available for direct deployment."
+                    ],
+                )
+
             # Deploy
             result = self.template_service.deploy_template(template)
 
@@ -368,7 +425,7 @@ class DeployTemplateUseCase:
                 import logging
                 logger = logging.getLogger(__name__)
                 logger.error(f"❌ Deployment failed in Service: {result.errors}")
-                
+
                 return DeployTemplateResponse(
                     success=False,
                     errors=result.errors,

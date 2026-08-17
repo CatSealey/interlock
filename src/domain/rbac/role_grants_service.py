@@ -188,6 +188,45 @@ class RoleGrantsService:
     # GRANT MUTATIONS - SINGLE OPERATIONS
     # ============================================================================
 
+    def preview_privilege_changes(
+        self,
+        role_name: str,
+        object_type: str,
+        object_name: Optional[str],
+        desired_privileges: List[str],
+    ) -> Result[Dict[str, Any]]:
+        """Compare a desired object privilege set with the current provider state."""
+        validation_errors = [
+            error
+            for privilege in desired_privileges
+            for error in self._validate_privilege_grant(privilege, object_type, object_name)
+        ]
+        if validation_errors:
+            return Result.fail(validation_errors)
+
+        grants_result = self.get_role_grants(role_name)
+        if not grants_result.success or grants_result.value is None:
+            return Result.fail(grants_result.errors or ["Failed to inspect role grants"])
+
+        normalized_name = (object_name or "").upper()
+        current_privileges = {
+            grant.privilege.upper()
+            for grant in grants_result.value.grants
+            if grant.object_type.upper() == object_type.upper()
+            and (grant.object_name or "").upper() == normalized_name
+        }
+        desired = {privilege.upper() for privilege in desired_privileges}
+
+        return Result.ok(
+            {
+                "role_name": role_name,
+                "object_type": object_type.upper(),
+                "object_name": object_name,
+                "grants_to_add": sorted(desired - current_privileges),
+                "grants_to_revoke": sorted(current_privileges - desired),
+            }
+        )
+
     def grant_privilege_to_role(
         self,
         role_name: str,

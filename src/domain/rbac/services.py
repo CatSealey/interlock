@@ -39,7 +39,7 @@ class RBACService:
         suffix_clean = suffix.strip()
         if suffix_clean.startswith("_"):
             suffix_clean = suffix_clean[1:]
-        
+
         return f"{prefix_clean}__{suffix_clean}"
 
     def create_role(self, role_def: RoleDefinitionDTO) -> Result[RoleDefinitionDTO]:
@@ -124,6 +124,19 @@ class RBACService:
         self.audit.log_success("UPDATE_ROLE", role_name, {"updates": updates})
 
         return Result.ok(saved)
+
+    def archive_role(self, role_name: str) -> Result[RoleDefinitionDTO]:
+        """Disable a managed role without dropping it from the provider."""
+        current = self.role_repo.find_by_name(role_name)
+        if not current:
+            return Result.fail([f"Role '{role_name}' not found"])
+        if not current.is_enabled:
+            return Result.ok(current)
+
+        archived = self.update_role(role_name, {"is_enabled": False})
+        if archived.is_success():
+            self.audit.log_success("ARCHIVE_ROLE", role_name, {"provider_role_dropped": False})
+        return archived
 
     def get_all_roles(self) -> Result[List[RoleDefinitionDTO]]:
         """Retrieve all roles"""

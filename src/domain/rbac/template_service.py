@@ -8,6 +8,8 @@ from src.domain.rbac.templates import RBACTemplate, TemplateType
 from src.domain.rbac.template_definitions import get_all_templates, get_template_by_type
 
 logger = logging.getLogger(__name__)
+SYSTEM_ROLE_NAMES = {"ACCOUNTADMIN", "SECURITYADMIN", "USERADMIN", "SYSADMIN", "PUBLIC", "ORGADMIN"}
+MIGRATION_ROUTING_THRESHOLD = 50
 
 
 class TemplateDeploymentError(Exception):
@@ -63,7 +65,7 @@ class TemplateService:
             # Step 2: Create all roles in Snowflake (skip if already exist)
             created_roles = []
             actions_taken = []
-            
+
             # Normalize existing roles to uppercase for comparison
             actual_provider_roles = self.executor.get_provider_roles() if self.executor else []
             existing_provider_roles = {r.upper() for r in actual_provider_roles}
@@ -71,7 +73,7 @@ class TemplateService:
             for template_role in template.roles:
                 try:
                     role_name_up = template_role.name.upper()
-                    
+
                     # Ensure it's in the metadata table first so the app knows about it
                     existing_meta = self.role_repo.find_by_name(role_name_up)
                     if not existing_meta:
@@ -130,11 +132,11 @@ class TemplateService:
                     c_name = grant.child_role_name.upper()
 
                     logger.info(f"Checking grant: {c_name} -> '{p_name}'")
-                    
+
                     # SYSTEM ROLE EXCEPTION: If the parent is a standard Snowflake role,
                     # we do NOT check for its existence in our local tracking.
                     is_system_parent = p_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"]
-                    
+
                     # Verify roles exist in Snowflake for validation
                     child_exists = c_name in existing_provider_roles
                     parent_exists = is_system_parent or p_name in existing_provider_roles
@@ -142,7 +144,7 @@ class TemplateService:
                     if not child_exists:
                         logger.error(f"❌ Grant child not found: {c_name}")
                         raise TemplateDeploymentError(f"Grant child not found: {c_name}")
-                    
+
                     if not parent_exists:
                         # Log the debug info to help troubleshoot
                         logger.error(f"❌ Template grant failed: Parent '{p_name}' not found. is_system: {is_system_parent}. Roles count: {len(existing_provider_roles)}")
@@ -162,7 +164,7 @@ class TemplateService:
                                 msg = f"Failed to grant {c_name} to {p_name} in Snowflake"
                                 logger.error(f"❌ {msg}")
                                 raise TemplateDeploymentError(msg)
-                            
+
                             applied_grants_details.append(f"{c_name} -> {p_name}")
                             actions_taken.append(f"Applying grant: {c_name} → {p_name}")
                             # Update local set to avoid duplicates if template has circularity
@@ -183,7 +185,7 @@ class TemplateService:
                         # In the case of multiple parents, the metadata table only stores one 'primary' parent.
                         # We prefer the one that isn't METADATA if it's currently METADATA.
                         is_current_parent_metadata = (child_meta.parent_role_name or "").upper() == "METADATA"
-                        
+
                         if not child_meta.parent_role_name or is_current_parent_metadata or p_name != "METADATA":
                             updated_role = RoleDefinitionDTO(
                                 role_name=child_meta.role_name,
@@ -240,7 +242,9 @@ class TemplateService:
         # Get actual state for comparison
         actual_provider_roles = self.executor.get_provider_roles() if self.executor else []
         existing_roles = {r.upper() for r in actual_provider_roles}
-        
+        managed_roles = {role.role_name.upper() for role in self.role_repo.find_all()}
+        unmanaged_roles = sorted(existing_roles - managed_roles - SYSTEM_ROLE_NAMES)
+
         actual_hierarchy = self.executor.get_actual_role_hierarchy() if self.executor else {}
         existing_grants = set()
         for parent, children in actual_hierarchy.items():
@@ -275,4 +279,6 @@ class TemplateService:
             "total_roles": len(roles_to_create),
             "total_grants": len(grants_to_apply),
             "use_cases": template.use_cases,
+            "unmanaged_roles_count": len(unmanaged_roles),
+            "migration_redirect_recommended": len(unmanaged_roles) > MIGRATION_ROUTING_THRESHOLD,
         }

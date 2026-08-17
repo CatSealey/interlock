@@ -16,6 +16,7 @@ class AutoRevokeConfig:
     auto_revoke_on_expiration: bool = True
     notify_before_hours: int = 48
     require_approval: bool = False
+    max_revocations_per_run: int = 20
     created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
 
@@ -28,6 +29,7 @@ class AutoRevokeConfig:
             "auto_revoke_on_expiration": self.auto_revoke_on_expiration,
             "notify_before_hours": self.notify_before_hours,
             "require_approval": self.require_approval,
+            "max_revocations_per_run": self.max_revocations_per_run,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -42,6 +44,7 @@ class AutoRevokeConfig:
             auto_revoke_on_expiration=data.get("auto_revoke_on_expiration", True),
             notify_before_hours=data.get("notify_before_hours", 48),
             require_approval=data.get("require_approval", False),
+            max_revocations_per_run=data.get("max_revocations_per_run", 20),
             created_at=data.get("created_at", datetime.utcnow().isoformat()),
             updated_at=data.get("updated_at", datetime.utcnow().isoformat()),
         )
@@ -145,6 +148,10 @@ class AutoRevokeService:
         if "require_approval" in updates:
             if not isinstance(updates["require_approval"], bool):
                 errors.append("require_approval must be boolean")
+
+        if "max_revocations_per_run" in updates:
+            if not isinstance(updates["max_revocations_per_run"], int) or updates["max_revocations_per_run"] < 1:
+                errors.append("max_revocations_per_run must be a positive integer")
 
         return errors
 
@@ -262,6 +269,28 @@ class AutoRevokeService:
                     "failed_count": 0,
                     "message": "No expired bindings found",
                     "dry_run": dry_run,
+                })
+
+            if len(expired) > self.config.max_revocations_per_run:
+                self.config = AutoRevokeConfig.from_dict({
+                    **self.config.to_dict(),
+                    "enabled": False,
+                    "updated_at": datetime.utcnow().isoformat(),
+                })
+                message = (
+                    f"Circuit breaker tripped: {len(expired)} expired bindings exceed "
+                    f"the limit of {self.config.max_revocations_per_run}. Auto-revoke has been disabled."
+                )
+                if self.audit:
+                    self.audit.log_failure("AUTO_REVOKE_CIRCUIT_BREAKER", "auto-revoke", [message])
+                return Result.ok({
+                    "revoked_count": 0,
+                    "failed_count": 0,
+                    "total_expired": len(expired),
+                    "errors": [message],
+                    "message": message,
+                    "dry_run": dry_run,
+                    "circuit_breaker_tripped": True,
                 })
 
             # Validate all revocations before execution (transaction-safe)

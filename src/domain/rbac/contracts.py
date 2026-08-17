@@ -21,6 +21,8 @@ class RoleDefinitionDTO:
     is_bespoke: bool = False
     is_enabled: bool = True
     business_owner: Optional[str] = None
+    business_justification: Optional[str] = None
+    review_frequency_days: int = 90
 
 
 @dataclass(frozen=True)

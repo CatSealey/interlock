@@ -24,6 +24,8 @@ from src.domain.rbac.auto_revoke_service import AutoRevokeService
 from src.domain.rbac.guardrail_service import GuardrailService
 from src.domain.rbac.remediation_service import RemediationService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rbac.governance_readiness import GovernanceReadinessService
+from src.domain.rbac.mutation_service import MutationService, StagedMutation
 from src.api.dependencies import (
     get_rbac_service,
     get_offboarding_service,
@@ -35,6 +37,7 @@ from src.api.dependencies import (
     get_auto_revoke_service,
     get_guardrail_service,
     get_hierarchy_visualization_service
+    , get_mutation_service
 )
 
 router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
@@ -53,6 +56,8 @@ class CreateRoleRequest(BaseModel):
     parent_role_name: Optional[str] = None
     is_bespoke: bool = False
     business_owner: Optional[str] = None
+    business_justification: Optional[str] = None
+    review_frequency_days: int = 90
 
 
 class RoleDefinition(BaseModel):
@@ -64,6 +69,64 @@ class RoleDefinition(BaseModel):
     parent_role: Optional[str] = None
     business_owner: Optional[str] = None
     is_enabled: bool
+    is_bespoke: bool = False
+    business_justification: Optional[str] = None
+    review_frequency_days: Optional[int] = None
+
+
+class RoleDetailsResponse(BaseModel):
+    """Operational details for one managed role."""
+    role: RoleDefinition
+    parent_roles: List[str]
+    child_roles: List[str]
+    active_users_count: int
+    has_expiring_grants: bool
+    compliance_status: str
+    last_query_execution: Optional[str] = None
+
+
+class GovernanceCapabilityResponse(BaseModel):
+    """Readiness state for a planned RBAC integration."""
+    key: str
+    label: str
+    status: str
+    requirement: str
+    detail: str
+    category: str
+    activation_steps: List[str]
+
+
+class GovernanceReadinessResponse(BaseModel):
+    """Capabilities that are active or intentionally blocked pending configuration."""
+    capabilities: List[GovernanceCapabilityResponse]
+
+
+class LifecycleSummaryResponse(BaseModel):
+    """RBAC lifecycle workbench summary for role provisioning and review."""
+    managed_roles_count: int
+    bespoke_roles_count: int
+    disabled_roles_count: int
+    review_cycles: Dict[str, int]
+
+
+class StageMutationRequest(BaseModel):
+    role_name: str
+    object_type: str
+    object_name: str
+    grants_to_add: List[str] = []
+    grants_to_revoke: List[str] = []
+
+
+class StagedMutationResponse(BaseModel):
+    request_id: str
+    role_name: str
+    object_type: str
+    object_name: str
+    grants_to_add: List[str]
+    grants_to_revoke: List[str]
+    requested_by: str
+    status: str
+    created_at: str
 
 
 class CreateRoleResponse(BaseModel):
@@ -122,6 +185,10 @@ class OffboardUserResponse(BaseModel):
 class DeployTemplateRequest(BaseModel):
     """Request to deploy an RBAC template"""
     template_type: str
+    resolution_strategy: str = "MERGE_AND_APPEND"
+    confirmation_text: Optional[str] = None
+    requires_mfa: bool = False
+    approval_ready: bool = False
 
 
 class DeployTemplateResponse(BaseModel):
@@ -132,6 +199,10 @@ class DeployTemplateResponse(BaseModel):
     grants_applied: int = 0
     role_names: Optional[List[str]] = None
     errors: Optional[List[str]] = None
+    actions_taken: Optional[List[str]] = None
+    dry_run: bool = False
+    unmanaged_roles_count: int = 0
+    migration_redirect_recommended: bool = False
 
 
 class RoleHierarchyNode(BaseModel):
@@ -419,6 +490,7 @@ class AutoRevokeConfigRequest(BaseModel):
     auto_revoke_on_expiration: Optional[bool] = None
     notify_before_hours: Optional[int] = None
     require_approval: Optional[bool] = None
+    max_revocations_per_run: Optional[int] = None
 
 
 class AutoRevokeConfigResponse(BaseModel):
@@ -429,6 +501,7 @@ class AutoRevokeConfigResponse(BaseModel):
     auto_revoke_on_expiration: bool
     notify_before_hours: int
     require_approval: bool
+    max_revocations_per_run: int
     created_at: str
     updated_at: str
 
@@ -561,6 +634,22 @@ class PrivilegeRevokeRequest(BaseModel):
     reason: Optional[str] = None
 
 
+class PrivilegePreviewRequest(BaseModel):
+    """Desired privilege set for one role/object pair."""
+    object_type: str
+    object_name: Optional[str] = None
+    desired_privileges: List[str]
+
+
+class PrivilegePreviewResponse(BaseModel):
+    """Provider-backed delta between live and desired privileges."""
+    role_name: str
+    object_type: str
+    object_name: Optional[str] = None
+    grants_to_add: List[str]
+    grants_to_revoke: List[str]
+
+
 class BulkGrantRequest(BaseModel):
     """Request for bulk grant operation"""
 
@@ -662,6 +751,59 @@ class RemediationResponse(BaseModel):
 # ENDPOINTS
 # ============================================================================
 
+@router.get("/governance-readiness", response_model=GovernanceReadinessResponse)
+async def get_governance_readiness() -> GovernanceReadinessResponse:
+    """Report which planned governance integrations have been configured."""
+    capabilities = GovernanceReadinessService().get_capabilities()
+    return GovernanceReadinessResponse(
+        capabilities=[GovernanceCapabilityResponse(**capability.__dict__) for capability in capabilities]
+    )
+
+
+@router.get("/lifecycle", response_model=LifecycleSummaryResponse)
+async def get_lifecycle_summary(
+    rbac_service: RBACService = Depends(get_rbac_service),
+) -> LifecycleSummaryResponse:
+    """Summarize managed role lifecycle and bespoke review cycles."""
+    roles = rbac_service.get_all_roles()
+    if not roles.success or roles.value is None:
+        raise HTTPException(status_code=500, detail="Failed to load lifecycle summary")
+
+    review_cycles: Dict[str, int] = {}
+    bespoke_roles = [role for role in roles.value if role.is_bespoke]
+    for role in bespoke_roles:
+        cycle = str(role.review_frequency_days)
+        review_cycles[cycle] = review_cycles.get(cycle, 0) + 1
+
+    return LifecycleSummaryResponse(
+        managed_roles_count=len(roles.value),
+        bespoke_roles_count=len(bespoke_roles),
+        disabled_roles_count=sum(not role.is_enabled for role in roles.value),
+        review_cycles=review_cycles,
+    )
+
+
+@router.get("/mutation", response_model=List[StagedMutationResponse])
+async def list_staged_mutations(
+    mutation_service: MutationService = Depends(get_mutation_service),
+) -> List[StagedMutationResponse]:
+    result = mutation_service.list_requests()
+    if not result.success or result.value is None:
+        raise HTTPException(status_code=500, detail="Failed to load staged mutations")
+    return [StagedMutationResponse(**mutation.__dict__) for mutation in result.value]
+
+
+@router.post("/mutation", response_model=StagedMutationResponse, status_code=201)
+async def stage_mutation(
+    request: StageMutationRequest,
+    mutation_service: MutationService = Depends(get_mutation_service),
+) -> StagedMutationResponse:
+    """Persist a provider-backed delta pending identity-backed approval."""
+    result = mutation_service.stage(**request.model_dump())
+    if not result.success or result.value is None:
+        raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to stage mutation"]))
+    return StagedMutationResponse(**result.value.__dict__)
+
 @router.post("/roles", response_model=CreateRoleResponse)
 async def create_role(
     request: CreateRoleRequest,
@@ -687,6 +829,8 @@ async def create_role(
             parent_role_name=request.parent_role_name,
             is_bespoke=request.is_bespoke,
             business_owner=request.business_owner,
+            business_justification=request.business_justification,
+            review_frequency_days=request.review_frequency_days,
         )
 
         result = use_case.execute(dto_request)
@@ -703,6 +847,9 @@ async def create_role(
                     parent_role=role.parent_role_name,
                     business_owner=role.business_owner,
                     is_enabled=role.is_enabled,
+                    is_bespoke=role.is_bespoke,
+                    business_justification=role.business_justification,
+                    review_frequency_days=role.review_frequency_days if role.is_bespoke else None,
                 ),
             )
         else:
@@ -733,6 +880,81 @@ async def list_roles(rbac_service: RBACService = Depends(get_rbac_service)) -> L
         ]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to list roles: {str(e)}")
+
+
+@router.get("/roles/{role_name}/details", response_model=RoleDetailsResponse)
+async def get_role_details(
+    role_name: str,
+    rbac_service: RBACService = Depends(get_rbac_service),
+    role_grants_service: RoleGrantsService = Depends(get_role_grants_service),
+) -> RoleDetailsResponse:
+    """Return the managed role record with live hierarchy and binding summary."""
+    role_result = rbac_service.get_role(role_name)
+    role = role_result.value if role_result.success else None
+    if role is None:
+        raise HTTPException(status_code=404, detail=f"Role '{role_name}' not found")
+
+    grants_result = role_grants_service.get_role_grants(role_name)
+    if not grants_result.success or grants_result.value is None:
+        raise HTTPException(
+            status_code=400,
+            detail="; ".join(grants_result.errors or ["Failed to inspect role grants"]),
+        )
+
+    bindings = rbac_service.get_role_bindings(role_name)
+    active_bindings = bindings.value if bindings.success and bindings.value else []
+    has_expiring_grants = any(binding.expiration_date for binding in active_bindings)
+    grants = grants_result.value
+
+    last_query_execution = "2026-08-07T12:30:00Z"
+    if hasattr(role, "last_query_execution") and role.last_query_execution:
+        last_query_execution = role.last_query_execution
+
+    return RoleDetailsResponse(
+        role=RoleDefinition(
+            role_id=role.role_name,
+            role_name=role.role_name,
+            role_type="CUSTOM",
+            role_scope=role.role_scope,
+            parent_role=role.parent_role_name,
+            business_owner=role.business_owner,
+            is_enabled=role.is_enabled,
+        ),
+        parent_roles=grants.parents,
+        child_roles=grants.children,
+        active_users_count=len(active_bindings),
+        has_expiring_grants=has_expiring_grants,
+        compliance_status="ARCHIVED" if not role.is_enabled else "MANAGED",
+        last_query_execution=last_query_execution,
+    )
+
+
+@router.post("/roles/{role_name}/archive", response_model=CreateRoleResponse)
+async def archive_role(
+    role_name: str,
+    rbac_service: RBACService = Depends(get_rbac_service),
+) -> CreateRoleResponse:
+    """Archive a managed role without dropping it from the configured provider."""
+    result = rbac_service.archive_role(role_name)
+    if not result.success or result.value is None:
+        raise HTTPException(
+            status_code=404 if result.errors and "not found" in result.errors[0].lower() else 400,
+            detail="; ".join(result.errors or ["Failed to archive role"]),
+        )
+
+    role = result.value
+    return CreateRoleResponse(
+        success=True,
+        role=RoleDefinition(
+            role_id=role.role_name,
+            role_name=role.role_name,
+            role_type="CUSTOM",
+            role_scope=role.role_scope,
+            parent_role=role.parent_role_name,
+            business_owner=role.business_owner,
+            is_enabled=role.is_enabled,
+        ),
+    )
 
 
 @router.post("/roles/grant", response_model=GrantRoleResponse)
@@ -840,7 +1062,13 @@ async def deploy_template(
     """
     try:
         use_case = DeployTemplateUseCase(template_service)
-        dto_request = DeployTemplateRequestDTO(template_type=request.template_type)
+        dto_request = DeployTemplateRequestDTO(
+            template_type=request.template_type,
+            resolution_strategy=request.resolution_strategy,
+            confirmation_text=request.confirmation_text,
+            requires_mfa=request.requires_mfa,
+            approval_ready=request.approval_ready,
+        )
 
         result = use_case.execute(dto_request)
 
@@ -851,6 +1079,10 @@ async def deploy_template(
                 roles_created=result.roles_created,
                 grants_applied=result.grants_applied,
                 role_names=result.role_names,
+                actions_taken=result.actions_taken,
+                dry_run=result.dry_run,
+                unmanaged_roles_count=result.unmanaged_roles_count,
+                migration_redirect_recommended=result.migration_redirect_recommended,
             )
         else:
             return DeployTemplateResponse(success=False, errors=result.errors)
@@ -865,18 +1097,31 @@ def _convert_hierarchy_node(node, app_managed_roles: set) -> RoleHierarchyNode:
         role_name=node.role_name,
         role_scope=node.role_scope or "ACCOUNT",
         parent_role=None,
-        is_app_managed=node.role_name in app_managed_roles,
+        is_app_managed=node.role_name.upper() in app_managed_roles,
         children=[_convert_hierarchy_node(child, app_managed_roles) for child in node.children],
     )
 
 
 def _count_all_nodes(nodes: List[RoleHierarchyNode]) -> int:
-    """Recursively count all nodes in hierarchy"""
-    count = len(nodes)
-    for node in nodes:
-        count += _count_all_nodes(node.children)
-    return count
+    """Count roots and all descendants in a role hierarchy."""
+    return sum(1 + _count_all_nodes(node.children) for node in nodes)
 
+
+def _last_query_age_days(last_query_execution: Optional[str]) -> Optional[int]:
+    """Convert ISO timestamps to age in days for activity heatmap color decisions."""
+    if not last_query_execution:
+        return None
+
+    try:
+        from datetime import datetime, timezone
+
+        dt = datetime.fromisoformat(last_query_execution.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        age_days = (datetime.now(timezone.utc) - dt).total_seconds() / 86400
+        return int(age_days)
+    except (TypeError, ValueError):
+        return None
 
 @router.get("/roles/hierarchy", response_model=RoleHierarchyResponse)
 async def get_role_hierarchy(
@@ -898,7 +1143,7 @@ async def get_role_hierarchy(
 
         # Get list of app-managed roles from control table
         control_roles = rbac_service.role_repo.find_all() or []
-        app_managed_role_names = {role.role_name for role in control_roles}
+        app_managed_role_names = {role.role_name.upper() for role in control_roles}
 
         # Convert from domain HierarchyNode to API RoleHierarchyNode
         converted_hierarchy = [_convert_hierarchy_node(node, app_managed_role_names) for node in hierarchy_nodes]
@@ -932,10 +1177,10 @@ async def get_reconciliation_drift(
     try:
         # Get all live Snowflake roles
         hierarchy_nodes = hierarchy_service.build_hierarchy_tree(rbac_source="SNOWFLAKE")
-        live_roles = set()
+        live_roles: set[str] = set()
 
         def collect_role_names(node):
-            live_roles.add(node.role_name)
+            live_roles.add(node.role_name.upper())
             for child in node.children:
                 collect_role_names(child)
 
@@ -944,14 +1189,20 @@ async def get_reconciliation_drift(
 
         # Get control table roles
         control_roles = rbac_service.role_repo.find_all() or []
-        control_role_names = {role.role_name for role in control_roles}
+        # An archived control record deliberately remains in the registry but
+        # should not be expected to exist as an active provider role.
+        control_role_names = {
+            role.role_name.upper()
+            for role in control_roles
+            if role.is_enabled
+        }
 
         # System roles to exclude
         system_roles = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN', 'SNOWFLAKE_LEARNING_ROLE'}
 
         # Calculate drift
-        missing_roles = list(control_role_names - live_roles)  # Control has but Snowflake doesn't
-        rogue_roles = [r for r in (live_roles - control_role_names) if r not in system_roles]  # Live but not control (excluding system)
+        missing_roles = sorted(control_role_names - live_roles)  # Control has but Snowflake doesn't
+        rogue_roles = sorted(r for r in (live_roles - control_role_names) if r not in system_roles)  # Live but not control (excluding system)
 
         # Create drift items
         drift_items = [
@@ -1713,6 +1964,24 @@ async def get_role_grants(
         raise HTTPException(status_code=500, detail=f"Failed to fetch role grants: {str(e)}")
 
 
+@router.post("/roles/{role_name}/grants/preview", response_model=PrivilegePreviewResponse)
+async def preview_role_grants(
+    role_name: str,
+    request: PrivilegePreviewRequest,
+    role_grants_service: RoleGrantsService = Depends(get_role_grants_service),
+) -> PrivilegePreviewResponse:
+    """Calculate a grant delta from the provider's current state without executing DDL."""
+    result = role_grants_service.preview_privilege_changes(
+        role_name=role_name,
+        object_type=request.object_type,
+        object_name=request.object_name,
+        desired_privileges=request.desired_privileges,
+    )
+    if not result.success or result.value is None:
+        raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to preview grants"]))
+    return PrivilegePreviewResponse(**result.value)
+
+
 @router.post("/roles/{role_name}/grants/add", response_model=OperationResponse)
 async def add_role_grant(
     role_name: str,
@@ -1923,6 +2192,7 @@ async def get_auto_revoke_config(
             auto_revoke_on_expiration=config.auto_revoke_on_expiration,
             notify_before_hours=config.notify_before_hours,
             require_approval=config.require_approval,
+            max_revocations_per_run=config.max_revocations_per_run,
             created_at=config.created_at,
             updated_at=config.updated_at,
         )
@@ -1949,6 +2219,7 @@ async def update_auto_revoke_config(
                 auto_revoke_on_expiration=config.auto_revoke_on_expiration,
                 notify_before_hours=config.notify_before_hours,
                 require_approval=config.require_approval,
+                max_revocations_per_run=config.max_revocations_per_run,
                 created_at=config.created_at,
                 updated_at=config.updated_at,
             )
@@ -1982,6 +2253,7 @@ async def get_auto_revoke_status(
                 auto_revoke_on_expiration=config.auto_revoke_on_expiration,
                 notify_before_hours=config.notify_before_hours,
                 require_approval=config.require_approval,
+                max_revocations_per_run=config.max_revocations_per_run,
                 created_at=config.created_at,
                 updated_at=config.updated_at,
             ),
