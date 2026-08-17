@@ -204,6 +204,24 @@ class TestAutoRevokeService:
         assert result.data["revoked_count"] == 1
         assert result.data["failed_count"] >= 1
 
+    def test_circuit_breaker_disables_auto_revoke_before_large_batch(
+        self, auto_revoke_service, mock_binding_repo, mock_executor
+    ):
+        expired_date = (datetime.utcnow() - timedelta(days=1)).isoformat()
+        auto_revoke_service.config.max_revocations_per_run = 1
+        mock_binding_repo.find_all.return_value = [
+            RoleBindingDTO("ROLE1", "USER", "user1", expiration_date=expired_date),
+            RoleBindingDTO("ROLE2", "USER", "user2", expiration_date=expired_date),
+        ]
+
+        result = auto_revoke_service.revoke_expired_bindings()
+
+        assert result.success
+        assert result.data["circuit_breaker_tripped"]
+        assert not auto_revoke_service.config.enabled
+        mock_executor.revoke_role_from_user.assert_not_called()
+        mock_binding_repo.delete_binding.assert_not_called()
+
     def test_get_expiration_status(self, auto_revoke_service, mock_binding_repo):
         """Test comprehensive expiration status"""
         now = datetime.utcnow()

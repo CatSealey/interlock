@@ -88,6 +88,23 @@ class TestRoleGrantsService:
         assert len(result.data.parents) > 0
         assert len(result.data.children) > 0
 
+    def test_preview_privilege_changes_uses_current_provider_grants(self, service, mock_executor):
+        mock_executor.get_role_object_grants.return_value = [
+            {"PRIVILEGE": "USAGE", "GRANTED_ON": "SCHEMA", "NAME": "ANALYTICS.RAW"},
+            {"PRIVILEGE": "SELECT", "GRANTED_ON": "SCHEMA", "NAME": "ANALYTICS.RAW"},
+        ]
+
+        result = service.preview_privilege_changes(
+            role_name="ANALYTICS__READ",
+            object_type="SCHEMA",
+            object_name="ANALYTICS.RAW",
+            desired_privileges=["SELECT", "INSERT"],
+        )
+
+        assert result.success
+        assert result.data["grants_to_add"] == ["INSERT"]
+        assert result.data["grants_to_revoke"] == ["USAGE"]
+
     # ========================================================================
     # GRANT_PRIVILEGE_TO_ROLE TESTS
     # ========================================================================

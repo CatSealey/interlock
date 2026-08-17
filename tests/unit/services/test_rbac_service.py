@@ -157,6 +157,19 @@ class TestRBACService:
         assert result.is_failure()
         assert any("protected" in e.lower() for e in result.errors or [])
 
+    def test_bespoke_role_requires_justification_and_valid_review_cycle(self, service: RBACService) -> None:
+        result = service.create_role(RoleDefinitionDTO(
+            role_name="DATA__EXCEPTION",
+            role_scope="ACCOUNT",
+            is_bespoke=True,
+            business_owner="owner@example.com",
+            review_frequency_days=60,
+        ))
+
+        assert result.is_failure()
+        assert any("justification" in error.lower() for error in result.errors or [])
+        assert any("30, 90, or 365" in error for error in result.errors or [])
+
     def test_grant_role_success(self, service: RBACService) -> None:
         """Test granting a role"""
         # First create a role
@@ -221,6 +234,16 @@ class TestRBACService:
         assert names_result.is_success()
         assert names_result.value is not None
         assert "DATA__ANALYST" in names_result.value
+
+    def test_archive_role_disables_without_deleting(self, service: RBACService) -> None:
+        service.create_role(RoleDefinitionDTO(role_name="DATA__ANALYST", role_scope="ACCOUNT"))
+
+        result = service.archive_role("DATA__ANALYST")
+
+        assert result.is_success()
+        assert result.value is not None
+        assert not result.value.is_enabled
+        assert service.get_role("DATA__ANALYST").value is not None
 
     def test_audit_logging(self, service: RBACService) -> None:
         """Test that actions are audited"""
