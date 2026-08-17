@@ -6,7 +6,7 @@ import logging
 # Add project root to path
 sys.path.append(os.getcwd())
 
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.utils.ui.page_discovery import discover_pages_config
 
 logging.basicConfig(level=logging.INFO)
@@ -16,9 +16,9 @@ def reseed_settings():
     """Wipe and re-seed APP_FEATURE_SETTINGS based on current code labels."""
     client = SnowflakeClient()
     table = "INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS"
-    
+
     logger.info(f"Connecting to Snowflake to re-seed {table}...")
-    
+
     # 1. Clear existing settings
     logger.info("Truncating table...")
     _, err = client.execute(f"DELETE FROM {table}")
@@ -29,12 +29,12 @@ def reseed_settings():
     # 2. Discover new labels (emojis already stripped)
     logger.info("Discovering pages and tabs from source code...")
     pages_config = discover_pages_config()
-    
+
     # 3. Insert new records
     logger.info("Inserting new settings records...")
     success_count = 0
     total_count = 0
-    
+
     for page_id, config in pages_config.items():
         # Seed Page record
         page_id_safe = page_id.replace("'", "''")
@@ -47,7 +47,7 @@ def reseed_settings():
             "is_active": True
         }
         json_data = json.dumps(record_data).replace("'", "''")
-        
+
         sql = f"""
         INSERT INTO {table} (RECORD_ID, RECORD_DATA)
         SELECT '{record_id}', PARSE_JSON('{json_data}')
@@ -72,7 +72,7 @@ def reseed_settings():
                 "is_active": True
             }
             json_data = json.dumps(record_data).replace("'", "''")
-            
+
             sql = f"""
             INSERT INTO {table} (RECORD_ID, RECORD_DATA)
             VALUES ('{record_id}', PARSE_JSON('{json_data}'))

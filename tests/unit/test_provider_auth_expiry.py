@@ -4,6 +4,7 @@ import asyncio
 
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from starlette.requests import Request
 
 from src.api.middleware import surface_expired_session
 from src.infrastructure.databases.provider_auth import (
@@ -66,7 +67,8 @@ def _handle(provider_error, status_code=200):
         await run_in_threadpool(record_if_auth_expired, provider_error)
         return JSONResponse(status_code=status_code, content=[])
 
-    return asyncio.run(surface_expired_session(None, call_next))
+    request = Request({"type": "http", "method": "GET", "path": "/", "headers": []})
+    return asyncio.run(surface_expired_session(request, call_next))
 
 
 class TestMiddleware:

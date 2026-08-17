@@ -81,7 +81,7 @@ class SqlDialectProtocol(Protocol):
         table: str,
         columns: Sequence[str] | None = None,
         where: Mapping[str, Any] | None = None,
-        order_by: str | None = None,
+        order_by: str | Sequence[str] | None = None,
         descending: bool = False,
         limit: int | None = None,
     ) -> SqlStatement:
