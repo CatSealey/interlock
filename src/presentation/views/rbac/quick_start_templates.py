@@ -16,6 +16,7 @@ class QuickStartTemplatesTab(RBACComponent):
     """Component for deploying pre-built RBAC template structures"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -33,8 +34,8 @@ class QuickStartTemplatesTab(RBACComponent):
 
             self._render_template_selection(available_templates)
         except Exception as e:
-            st.error(f"❌ Error loading templates: {str(e)}")
             logger.exception("Template loading error")
+            st.error(f"❌ Error loading templates: {str(e)}")
 
     def _render_template_selection(self, available_templates: Dict[str, Dict[str, Any]]) -> None:
         """Render template selection and deployment UI"""
@@ -129,8 +130,8 @@ class QuickStartTemplatesTab(RBACComponent):
                             for role_name in response.role_names:
                                 st.write(f"✓ {role_name}")
                 else:
-                    st.error(f"❌ Deployment failed: {response.error_message}")
 
+                    st.error(f"❌ Deployment failed: {response.error_message}")
             except Exception as e:
-                st.error(f"❌ Error deploying template: {str(e)}")
                 logger.exception("Template deployment error")
+                st.error(f"❌ Error deploying template: {str(e)}")

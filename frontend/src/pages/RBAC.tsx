@@ -2,12 +2,12 @@ import { useState, useMemo, useEffect } from "react";
 import {
   Lock,
   TreeDeciduous,
-  Package,
   Database,
   Rocket,
   Wrench,
   Activity,
   ShieldAlert,
+  SlidersHorizontal,
 } from "lucide-react";
 import RoleMutationStudio from "@/components/studio/RoleMutationStudio";
 import AccountRolesTree from "@/components/rbac/AccountRolesTree";
@@ -15,7 +15,7 @@ import ReconciliationGrid from "@/components/drift/ReconciliationGrid";
 import LifecycleProvisioningWizard from "@/components/rbac/LifecycleProvisioningWizard";
 import DatabaseRoleGovernance from "@/components/governance/DatabaseRoleGovernance";
 import AutoRevokeGuardrails from "@/components/guardrails/AutoRevokeGuardrails";
-import QuickStartTemplates from "@/components/rbac/QuickStartTemplates";
+import { GovernanceSetup } from "@/components/rbac/GovernanceSetup";
 import { useSettings } from "@/hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -24,20 +24,28 @@ import type { TabItem } from "@/components/ui/Tabs";
 
 type TabId =
   | "account-roles"
-  | "templates"
   | "database-roles"
   | "provisioning"
   | "studio"
   | "reconciliation"
-  | "auto-revoke";
+  | "auto-revoke"
+  | "governance-setup";
 
 interface RbacTabItem extends TabItem {
   streamlitName: string;
 }
 
+interface RbacNavigationState {
+  selectedRole?: string;
+  parentRole?: string;
+  cloneSource?: string;
+  focusRole?: string;
+}
+
 export default function RBAC() {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<TabId>("account-roles");
+  const [navigationState, setNavigationState] = useState<RbacNavigationState>({});
 
   const tabs = useMemo<TabItem[]>(() => {
     const allTabs: RbacTabItem[] = [
@@ -46,12 +54,6 @@ export default function RBAC() {
         label: "Account Roles",
         icon: <TreeDeciduous size={18} className="text-primary-600" />,
         streamlitName: "Account Roles",
-      },
-      {
-        id: "templates",
-        label: "Quick Start Templates",
-        icon: <Package size={18} className="text-primary-600" />,
-        streamlitName: "Quick Start Templates",
       },
       {
         id: "database-roles",
@@ -83,6 +85,12 @@ export default function RBAC() {
         icon: <ShieldAlert size={18} className="text-primary-600" />,
         streamlitName: "Auto-Revoke",
       },
+      {
+        id: "governance-setup",
+        label: "Governance Setup",
+        icon: <SlidersHorizontal size={18} className="text-primary-600" />,
+        streamlitName: "Governance Setup",
+      },
     ];
 
     if (!settings) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
@@ -102,7 +110,8 @@ export default function RBAC() {
     }
   }, [tabs, activeTab]);
 
-  const handleNavigateToTab = (tabId: string) => {
+  const handleNavigateToTab = (tabId: string, data?: RbacNavigationState) => {
+    setNavigationState(data ?? {});
     setActiveTab(tabId as TabId);
   };
 
@@ -124,12 +133,12 @@ export default function RBAC() {
         {activeTab === "account-roles" && (
           <AccountRolesTree onNavigateToTab={handleNavigateToTab} />
         )}
-        {activeTab === "templates" && <QuickStartTemplates />}
         {activeTab === "database-roles" && <DatabaseRoleGovernance />}
-        {activeTab === "provisioning" && <LifecycleProvisioningWizard />}
-        {activeTab === "studio" && <RoleMutationStudio />}
-        {activeTab === "reconciliation" && <ReconciliationGrid />}
+        {activeTab === "provisioning" && <LifecycleProvisioningWizard parentRole={navigationState.parentRole} cloneSource={navigationState.cloneSource} />}
+        {activeTab === "studio" && <RoleMutationStudio selectedRole={navigationState.selectedRole} />}
+        {activeTab === "reconciliation" && <ReconciliationGrid focusRole={navigationState.focusRole} />}
         {activeTab === "auto-revoke" && <AutoRevokeGuardrails />}
+        {activeTab === "governance-setup" && <GovernanceSetup />}
       </div>
     </div>
   );

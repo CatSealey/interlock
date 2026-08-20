@@ -1,21 +1,128 @@
-import { useState } from 'react'
-import { Info, Loader, Smartphone as Load } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { AlertCircle, CheckCircle, Info, Loader, Smartphone as Load } from 'lucide-react'
+import { toast } from 'react-hot-toast'
 import { Button } from '@/components/ui/Button'
 import PrivilegeMatrix from './PrivilegeMatrix'
 import { Card } from '@/components/ui/Card'
+import { useServices } from '@/contexts/ServiceContext'
+import { rbacQueryKeys } from '@/api/query-keys/rbac'
+import type { PrivilegeGrant, PrivilegeMutation } from '@/types/rbac'
 
-export function PrivilegeManager() {
+const OBJECT_TYPES = ['DATABASE', 'SCHEMA', 'TABLE', 'VIEW', 'WAREHOUSE', 'FUNCTION', 'PROCEDURE', 'STAGE', 'PIPE', 'STREAM', 'TASK']
+
+interface PrivilegeManagerProps {
+  selectedRole?: string
+}
+
+export function PrivilegeManager({ selectedRole }: PrivilegeManagerProps) {
+  const { rbacService } = useServices()
+  const queryClient = useQueryClient()
   const [selectedPrivileges, setSelectedPrivileges] = useState<string[]>([])
   const [privilegesRoleName, setPrivilegesRoleName] = useState('')
+  const [objectType, setObjectType] = useState('SCHEMA')
+  const [objectName, setObjectName] = useState('')
+  const [currentGrants, setCurrentGrants] = useState<PrivilegeGrant[]>([])
   const [loading, setLoading] = useState(false)
+  const [deploying, setDeploying] = useState(false)
+  const [staging, setStaging] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  const handleLoadExisting = () => {
+  useEffect(() => {
+    if (selectedRole) {
+      setPrivilegesRoleName(selectedRole)
+    }
+  }, [selectedRole])
+
+  const scopedGrants = currentGrants.filter((grant) =>
+    grant.object_type.toUpperCase() === objectType &&
+    (grant.object_name || '').toUpperCase() === objectName.trim().toUpperCase(),
+  )
+  const existingPrivileges = scopedGrants.map((grant) => grant.privilege)
+  const additions = selectedPrivileges.filter((privilege) => !existingPrivileges.includes(privilege))
+  const removals = existingPrivileges.filter((privilege) => !selectedPrivileges.includes(privilege))
+
+  const handleLoadExisting = async () => {
     if (!privilegesRoleName) return
     setLoading(true)
-    // Simulated load
-    setTimeout(() => {
+    setError(null)
+    try {
+      const grants = await rbacService.getRoleGrants(privilegesRoleName)
+      setCurrentGrants(grants.grants)
+      const selected = grants.grants
+        .filter((grant) => grant.object_type.toUpperCase() === objectType && (grant.object_name || '').toUpperCase() === objectName.trim().toUpperCase())
+        .map((grant) => grant.privilege)
+      setSelectedPrivileges(selected)
+      toast.success(`Loaded ${grants.grants.length} live grant${grants.grants.length === 1 ? '' : 's'}.`)
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Unable to load role grants.'
+      setError(message)
+      toast.error(message)
+    } finally {
       setLoading(false)
-    }, 1500)
+    }
+  }
+
+  const handleDeployment = async () => {
+    if (!privilegesRoleName || !objectName.trim() || (additions.length === 0 && removals.length === 0)) return
+    setDeploying(true)
+    setError(null)
+    const toMutation = (privilege: string): PrivilegeMutation => ({
+      privilege,
+      object_type: objectType,
+      object_name: objectName.trim(),
+    })
+
+    try {
+      const preview = await rbacService.previewRoleGrants(
+        privilegesRoleName,
+        objectType,
+        objectName.trim(),
+        selectedPrivileges,
+      )
+      const results = await Promise.all([
+        preview.grants_to_add.length > 0 ? rbacService.addRoleGrants(privilegesRoleName, preview.grants_to_add.map(toMutation), 'Role Mutation Studio') : undefined,
+        preview.grants_to_revoke.length > 0 ? rbacService.revokeRoleGrants(privilegesRoleName, preview.grants_to_revoke.map(toMutation), 'Role Mutation Studio') : undefined,
+      ])
+      const failed = results.filter(Boolean).reduce((count, result) => count + (result?.failed || 0), 0)
+      if (failed > 0) {
+        throw new Error(`${failed} privilege change${failed === 1 ? '' : 's'} could not be applied.`)
+      }
+      await handleLoadExisting()
+      toast.success('Privilege changes applied.')
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Unable to apply privilege changes.'
+      setError(message)
+      toast.error(message)
+    } finally {
+      setDeploying(false)
+    }
+  }
+
+  const handleStageMutation = async () => {
+    if (!privilegesRoleName || !objectName.trim() || (additions.length === 0 && removals.length === 0)) return
+    setStaging(true)
+    setError(null)
+    try {
+      const preview = await rbacService.previewRoleGrants(
+        privilegesRoleName, objectType, objectName.trim(), selectedPrivileges,
+      )
+      const staged = await rbacService.stageMutation({
+        role_name: privilegesRoleName,
+        object_type: objectType,
+        object_name: objectName.trim(),
+        grants_to_add: preview.grants_to_add,
+        grants_to_revoke: preview.grants_to_revoke,
+      })
+      queryClient.invalidateQueries({ queryKey: rbacQueryKeys.stagedMutations() })
+      toast.success(`Mutation ${staged.request_id.slice(0, 8)} staged for approval.`)
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : 'Unable to stage mutation.'
+      setError(message)
+      toast.error(message)
+    } finally {
+      setStaging(false)
+    }
   }
 
   return (
@@ -39,6 +146,20 @@ export function PrivilegeManager() {
                 className="pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none uppercase font-mono text-sm w-64 transition-all group-hover:border-slate-300 dark:group-hover:border-slate-700"
               />
             </div>
+            <select
+              value={objectType}
+              onChange={(event) => setObjectType(event.target.value)}
+              className="px-3 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-sm"
+            >
+              {OBJECT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+            </select>
+            <input
+              type="text"
+              value={objectName}
+              onChange={(event) => setObjectName(event.target.value.toUpperCase())}
+              placeholder="OBJECT NAME..."
+              className="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-sm w-64"
+            />
             <Button
               variant="outline"
               size="sm"
@@ -55,7 +176,7 @@ export function PrivilegeManager() {
         <div className="bg-primary-50/50 dark:bg-primary-900/10 border border-primary-100 dark:border-primary-900/20 rounded-xl p-4 mb-8 flex items-start space-x-3">
           <Info size={18} className="text-primary-600 dark:text-primary-400 flex-shrink-0 mt-0.5" />
           <p className="text-sm text-primary-800 dark:text-primary-200 font-medium">
-            Select privileges to stage across your data landscape. We'll generate the DDL and apply it atomically to ensure consistent governance.
+            Load live grants for one Snowflake object, choose the desired privileges, then review the calculated additions and removals before applying them.
           </p>
         </div>
 
@@ -81,13 +202,49 @@ export function PrivilegeManager() {
               Discard Changes
             </Button>
             <Button
-              disabled={!privilegesRoleName || selectedPrivileges.length === 0}
+              variant="outline"
+              onClick={handleStageMutation}
+              isLoading={staging}
+              disabled={!privilegesRoleName || !objectName.trim() || (additions.length === 0 && removals.length === 0) || staging}
+              className="font-bold uppercase text-xs"
+            >
+              {staging ? 'Staging...' : 'Stage for Approval'}
+            </Button>
+            <Button
+              onClick={handleDeployment}
+              isLoading={deploying}
+              disabled={!privilegesRoleName || !objectName.trim() || (additions.length === 0 && removals.length === 0) || deploying}
               className="px-8 shadow-lg shadow-primary-500/20"
             >
-              Execute Deployment
+              {deploying ? 'Applying...' : 'Apply Changes'}
             </Button>
           </div>
         </div>
+
+        {(additions.length > 0 || removals.length > 0) && (
+          <div className="mt-6 grid gap-3 md:grid-cols-2">
+            <div className="border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100 rounded-lg">
+              <strong>Grant</strong>: {additions.length ? additions.join(', ') : 'No additions'}
+            </div>
+            <div className="border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100 rounded-lg">
+              <strong>Revoke</strong>: {removals.length ? removals.join(', ') : 'No removals'}
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-6 flex items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-100">
+            <AlertCircle size={18} />
+            {error}
+          </div>
+        )}
+
+        {!error && currentGrants.length > 0 && additions.length === 0 && removals.length === 0 && (
+          <div className="mt-6 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100">
+            <CheckCircle size={18} />
+            The selected privileges match the live grants for this object.
+          </div>
+        )}
       </Card>
     </div>
   )

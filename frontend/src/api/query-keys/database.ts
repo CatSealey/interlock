@@ -1,6 +1,7 @@
 export const databaseQueryKeys = {
   all: ['databases'] as const,
   lists: () => [...databaseQueryKeys.all, 'list'] as const,
+  unmanaged: () => [...databaseQueryKeys.all, 'unmanaged'] as const,
   roles: () => [...databaseQueryKeys.all, 'roles'] as const,
   status: (databaseName: string) => [...databaseQueryKeys.all, 'status', databaseName] as const,
   deploymentPlan: (databaseName: string) => [...databaseQueryKeys.all, 'deployment-plan', databaseName] as const,

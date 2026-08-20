@@ -4,10 +4,11 @@ import {
   useGuardrailRules,
   useExpiredGrants,
 } from '@/hooks/useAutoRevoke'
-import { Loader } from 'lucide-react'
+import { Loader, ShieldAlert } from 'lucide-react'
 import { ConfigTab } from './ConfigTab'
 import { RulesTab } from './RulesTab'
 import { ExpiredGrantsTab } from './ExpiredGrantsTab'
+import { RbacTabHeader } from '@/components/rbac/RbacTabHeader'
 
 export default function AutoRevokeGuardrails() {
   const [activeTab, setActiveTab] = useState<'config' | 'rules' | 'expired'>('config')
@@ -33,6 +34,11 @@ export default function AutoRevokeGuardrails() {
 
   return (
     <div className="space-y-6">
+      <RbacTabHeader
+        title="Auto-Revoke & Guardrails"
+        description="Configure automated grant expiry, guardrail rules, and review expired access."
+        icon={<ShieldAlert className="text-primary-600" size={24} />}
+      />
       {/* Tabs */}
       <div className="flex space-x-4 border-b border-slate-200 dark:border-slate-700">
         {(['config', 'rules', 'expired'] as const).map((tab) => (

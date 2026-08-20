@@ -1,14 +1,21 @@
 import { useReconciliationDrift } from '@/hooks/useRBAC'
-import { Loader } from 'lucide-react'
+import { Activity, Loader } from 'lucide-react'
 import type { DriftItem } from '@/types/rbac'
 import { ReconciliationStats } from '../rbac/reconciliation/ReconciliationStats'
 import { ReconciliationTable } from '../rbac/reconciliation/ReconciliationTable'
 import { ReconciliationInfo } from '../rbac/reconciliation/ReconciliationInfo'
+import { RbacTabHeader } from '../rbac/RbacTabHeader'
 
-export default function ReconciliationGrid() {
+interface ReconciliationGridProps {
+  focusRole?: string
+}
+
+export default function ReconciliationGrid({ focusRole }: ReconciliationGridProps) {
   const { data: driftData, isLoading } = useReconciliationDrift()
 
-  const rowData: DriftItem[] = driftData?.drift_items || []
+  const rowData: DriftItem[] = (driftData?.drift_items || []).filter(
+    (item) => !focusRole || item.role_name === focusRole,
+  )
 
   if (isLoading) {
     return (
@@ -23,6 +30,12 @@ export default function ReconciliationGrid() {
 
   return (
     <div className="space-y-6">
+      <RbacTabHeader
+        title="Reconciliation & Drift"
+        description="Compare the live role hierarchy with governed expectations and review drift findings."
+        icon={<Activity className="text-primary-600" size={24} />}
+      />
+      {focusRole && <div className="border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/20 dark:text-sky-100 rounded-lg">Focused on drift for <code>{focusRole}</code>.</div>}
       <ReconciliationStats
         driftCount={driftData?.drift_count || 0}
         healthScore={driftData?.health_score || 0}

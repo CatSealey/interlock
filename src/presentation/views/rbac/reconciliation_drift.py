@@ -20,6 +20,7 @@ class ReconciliationDriftTab(RBACComponent):
     """Component for detecting drift between the control layer and live provider state"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.metrics = ReconMetrics(container)
         self.analysis = ReconAnalysis(container)
@@ -49,6 +50,6 @@ class ReconciliationDriftTab(RBACComponent):
             self.analysis.render(result)
 
         except Exception as e:
-            st.error(f"❌ Reconciliation failed: {str(e)}")
             logger.exception("Reconciliation error")
+            st.error(f"❌ Reconciliation failed: {str(e)}")
 

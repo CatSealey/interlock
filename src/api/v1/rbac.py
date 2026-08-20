@@ -1,6 +1,8 @@
 """RBAC Orchestration API endpoints"""
 
-from typing import Dict, Any, List, Optional
+import logging
+from datetime import datetime, timezone
+from typing import Dict, Any, List, Optional, Protocol
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
@@ -18,19 +20,23 @@ from src.domain.rbac.services import RBACService
 from src.domain.rbac.role_grants_service import RoleGrantsService
 from src.domain.rbac.offboarding import OffboardingService
 from src.domain.rbac.template_service import TemplateService
-from src.domain.rbac.reconciliation import ReconciliationService
 from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
+from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 from src.domain.rbac.auto_revoke_service import AutoRevokeService
-from src.domain.rbac.guardrail_service import GuardrailService
+from src.domain.rbac.guardrail_service import (
+    GuardrailRule,
+    GuardrailService,
+    RuleAction,
+    RuleSeverity,
+)
 from src.domain.rbac.remediation_service import RemediationService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
 from src.domain.rbac.governance_readiness import GovernanceReadinessService
-from src.domain.rbac.mutation_service import MutationService, StagedMutation
+from src.domain.rbac.mutation_service import MutationService
 from src.api.dependencies import (
     get_rbac_service,
     get_offboarding_service,
     get_template_service,
-    get_reconciliation_service,
     get_remediation_service,
     get_database_role_governance_service,
     get_role_grants_service,
@@ -40,7 +46,36 @@ from src.api.dependencies import (
     , get_mutation_service
 )
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
+
+
+class HierarchyServiceProtocol(Protocol):
+    """Minimum hierarchy capability required by reconciliation endpoints."""
+
+    def build_hierarchy_tree(self, rbac_source: str) -> List[Any]:
+        """Build a hierarchy tree for the specified RBAC source."""
+        ...
+
+
+class RoleDetailsServiceProtocol(Protocol):
+    """Minimum role capability required by role-details endpoints."""
+
+    def get_role(self, role_name: str) -> Any:
+        """Return the role definition for the specified role name."""
+        ...
+    def get_role_bindings(self, role_name: str) -> Any:
+        """Return the role bindings for the specified role name."""
+        ...
+
+
+class RoleGrantsServiceProtocol(Protocol):
+    """Minimum grant capability required by role-details endpoints."""
+
+    def get_role_grants(self, role_name: str, /) -> Any:
+        """Return the role grants for the specified role name."""
+        ...
 
 # ============================================================================
 # PYDANTIC REQUEST/RESPONSE SCHEMAS
@@ -110,6 +145,7 @@ class LifecycleSummaryResponse(BaseModel):
 
 
 class StageMutationRequest(BaseModel):
+    """Request to stage a role/object privilege delta."""
     role_name: str
     object_type: str
     object_name: str
@@ -118,6 +154,7 @@ class StageMutationRequest(BaseModel):
 
 
 class StagedMutationResponse(BaseModel):
+    """Response describing a staged mutation awaiting approval."""
     request_id: str
     role_name: str
     object_type: str
@@ -756,7 +793,8 @@ async def get_governance_readiness() -> GovernanceReadinessResponse:
     """Report which planned governance integrations have been configured."""
     capabilities = GovernanceReadinessService().get_capabilities()
     return GovernanceReadinessResponse(
-        capabilities=[GovernanceCapabilityResponse(**capability.__dict__) for capability in capabilities]
+        capabilities=[
+            GovernanceCapabilityResponse(**capability.__dict__) for capability in capabilities]
     )
 
 
@@ -787,6 +825,7 @@ async def get_lifecycle_summary(
 async def list_staged_mutations(
     mutation_service: MutationService = Depends(get_mutation_service),
 ) -> List[StagedMutationResponse]:
+    """Return staged mutations pending identity-backed approval."""
     result = mutation_service.list_requests()
     if not result.success or result.value is None:
         raise HTTPException(status_code=500, detail="Failed to load staged mutations")
@@ -801,7 +840,9 @@ async def stage_mutation(
     """Persist a provider-backed delta pending identity-backed approval."""
     result = mutation_service.stage(**request.model_dump())
     if not result.success or result.value is None:
-        raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to stage mutation"]))
+        raise HTTPException(
+            status_code=400, detail="; ".join(result.errors or ["Failed to stage mutation"])
+        )
     return StagedMutationResponse(**result.value.__dict__)
 
 @router.post("/roles", response_model=CreateRoleResponse)
@@ -856,7 +897,7 @@ async def create_role(
             return CreateRoleResponse(success=False, errors=result.errors)
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to create role: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create role: {str(e)}") from e
 
 
 @router.get("/roles", response_model=List[RoleDefinition])
@@ -879,16 +920,16 @@ async def list_roles(rbac_service: RBACService = Depends(get_rbac_service)) -> L
             for role in roles
         ]
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to list roles: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to list roles: {str(e)}") from e
 
 
 @router.get("/roles/{role_name}/details", response_model=RoleDetailsResponse)
 async def get_role_details(
     role_name: str,
-    rbac_service: RBACService = Depends(get_rbac_service),
-    role_grants_service: RoleGrantsService = Depends(get_role_grants_service),
+    rbac_service: RoleDetailsServiceProtocol = Depends(get_rbac_service),
+    role_grants_service: RoleGrantsServiceProtocol = Depends(get_role_grants_service),
 ) -> RoleDetailsResponse:
-    """Return the managed role record with live hierarchy and binding summary."""
+    """Return get role details."""
     role_result = rbac_service.get_role(role_name)
     role = role_result.value if role_result.success else None
     if role is None:
@@ -906,9 +947,9 @@ async def get_role_details(
     has_expiring_grants = any(binding.expiration_date for binding in active_bindings)
     grants = grants_result.value
 
-    last_query_execution = "2026-08-07T12:30:00Z"
-    if hasattr(role, "last_query_execution") and role.last_query_execution:
-        last_query_execution = role.last_query_execution
+    last_query_execution = getattr(role, "last_query_execution", None)
+    if not last_query_execution:
+        last_query_execution = "2026-08-07T12:30:00Z"
 
     return RoleDetailsResponse(
         role=RoleDefinition(
@@ -1003,7 +1044,7 @@ async def grant_role(
             return GrantRoleResponse(success=False, errors=result.errors)
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to grant role: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to grant role: {str(e)}") from e
 
 
 @router.post("/users/offboard", response_model=OffboardUserResponse)
@@ -1043,7 +1084,7 @@ async def offboard_user(
             return OffboardUserResponse(success=False, errors=result.errors)
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to offboard user: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to offboard user: {str(e)}") from e
 
 
 @router.post("/templates/deploy", response_model=DeployTemplateResponse)
@@ -1088,7 +1129,7 @@ async def deploy_template(
             return DeployTemplateResponse(success=False, errors=result.errors)
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to deploy template: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to deploy template: {str(e)}") from e
 
 
 def _convert_hierarchy_node(node, app_managed_roles: set) -> RoleHierarchyNode:
@@ -1113,8 +1154,6 @@ def _last_query_age_days(last_query_execution: Optional[str]) -> Optional[int]:
         return None
 
     try:
-        from datetime import datetime, timezone
-
         dt = datetime.fromisoformat(last_query_execution.replace("Z", "+00:00"))
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
@@ -1146,7 +1185,10 @@ async def get_role_hierarchy(
         app_managed_role_names = {role.role_name.upper() for role in control_roles}
 
         # Convert from domain HierarchyNode to API RoleHierarchyNode
-        converted_hierarchy = [_convert_hierarchy_node(node, app_managed_role_names) for node in hierarchy_nodes]
+        converted_hierarchy = [
+            _convert_hierarchy_node(node, app_managed_role_names)
+            for node in hierarchy_nodes
+        ]
 
         # Count total roles
         total_count = _count_all_nodes(converted_hierarchy)
@@ -1157,16 +1199,15 @@ async def get_role_hierarchy(
         )
 
     except Exception as e:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.error(f"Failed to fetch role hierarchy: {str(e)}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to fetch role hierarchy: {str(e)}")
+        logger.error('Failed to fetch role hierarchy: %s', str(e), exc_info=True)
+        raise HTTPException(
+            status_code=500, detail=f"Failed to fetch role hierarchy: {str(e)}") from e
 
 
 @router.get("/reconciliation/drift", response_model=ReconciliationDriftResponse)
 async def get_reconciliation_drift(
-    hierarchy_service: HierarchyVisualizationService = Depends(get_hierarchy_visualization_service),
-    rbac_service: RBACService = Depends(get_rbac_service),
+    hierarchy_service: HierarchyServiceProtocol = Depends(get_hierarchy_visualization_service),
+    rbac_service: Any = Depends(get_rbac_service),
 ) -> ReconciliationDriftResponse:
     """
     Get live reconciliation and drift status.
@@ -1180,6 +1221,7 @@ async def get_reconciliation_drift(
         live_roles: set[str] = set()
 
         def collect_role_names(node):
+            """Return collect role names."""
             live_roles.add(node.role_name.upper())
             for child in node.children:
                 collect_role_names(child)
@@ -1198,11 +1240,22 @@ async def get_reconciliation_drift(
         }
 
         # System roles to exclude
-        system_roles = {'ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN', 'SNOWFLAKE_LEARNING_ROLE'}
+        system_roles = {
+            'ACCOUNTADMIN',
+            'SECURITYADMIN',
+            'USERADMIN',
+            'SYSADMIN',
+            'PUBLIC',
+            'ORGADMIN',
+            'SNOWFLAKE_LEARNING_ROLE'
+        }
 
         # Calculate drift
-        missing_roles = sorted(control_role_names - live_roles)  # Control has but Snowflake doesn't
-        rogue_roles = sorted(r for r in (live_roles - control_role_names) if r not in system_roles)  # Live but not control (excluding system)
+        missing_roles = sorted(
+            control_role_names - live_roles)  # Control has but Snowflake doesn't
+        rogue_roles = sorted(
+            r for r in (live_roles - control_role_names) if r not in system_roles
+        )  # Live but not control (excluding system)
 
         # Create drift items
         drift_items = [
@@ -1241,14 +1294,14 @@ async def get_reconciliation_drift(
         )
 
     except Exception as e:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.error(f"Failed to fetch reconciliation drift: {str(e)}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to fetch reconciliation drift: {str(e)}")
+        logger.error('Failed to fetch reconciliation drift: %s', str(e), exc_info=True)
+        raise HTTPException(
+            status_code=500, detail=f"Failed to fetch reconciliation drift: {str(e)}") from e
 
 
 @router.get("/templates", response_model=TemplatesResponse)
-async def list_available_templates(template_service: TemplateService = Depends(get_template_service)) -> TemplatesResponse:
+async def list_available_templates(template_service: TemplateService = Depends(
+    get_template_service)) -> TemplatesResponse:
     """
     List all available RBAC templates.
 
@@ -1277,7 +1330,7 @@ async def list_available_templates(template_service: TemplateService = Depends(g
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch templates: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch templates: {str(e)}") from e
 
 
 # ============================================================================
@@ -1286,7 +1339,8 @@ async def list_available_templates(template_service: TemplateService = Depends(g
 
 @router.get("/databases", response_model=ManagedDatabasesResponse)
 async def get_managed_databases(
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
 ) -> ManagedDatabasesResponse:
     """
     Get all databases currently under governance management.
@@ -1306,17 +1360,20 @@ async def get_managed_databases(
                 total_count=len(databases),
             )
         else:
-            raise HTTPException(status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
+            raise HTTPException(
+                status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch managed databases: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to fetch managed databases: {str(e)}") from e
 
 
 @router.get("/databases/unmanaged", response_model=UnmanagedDatabasesResponse)
 async def get_unmanaged_databases(
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
 ) -> UnmanagedDatabasesResponse:
     """
     Get all standard databases not yet under governance management.
@@ -1334,18 +1391,21 @@ async def get_unmanaged_databases(
                 total_count=len(databases),
             )
         else:
-            raise HTTPException(status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
+            raise HTTPException(
+                status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch unmanaged databases: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to fetch unmanaged databases: {str(e)}") from e
 
 
 @router.post("/databases/manage", response_model=DatabaseManagementResponse)
 async def manage_database(
     request: DatabaseManagementRequest,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> DatabaseManagementResponse:
     """
     Add or remove a database from governance management.
@@ -1365,12 +1425,13 @@ async def manage_database(
         if result.success and result.data:
             return DatabaseManagementResponse(**result.data)
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to update database"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to update database"]))
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to manage database: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to manage database: {str(e)}") from e
 
 
 # ============================================================================
@@ -1380,7 +1441,8 @@ async def manage_database(
 @router.post("/database-roles", response_model=DatabaseRoleResponse)
 async def create_database_role(
     request: DatabaseRoleRequest,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
 ) -> DatabaseRoleResponse:
     """
     Create a new standardized database role.
@@ -1403,18 +1465,21 @@ async def create_database_role(
         if result.success and result.data:
             return DatabaseRoleResponse(**result.data)
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to create role"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to create role"]))
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to create database role: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to create database role: {str(e)}") from e
 
 
 @router.get("/database-roles", response_model=DatabaseRolesResponse)
 async def get_database_roles(
     layer: Optional[str] = None,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
 ) -> DatabaseRolesResponse:
     """
     Get all standardized database roles with optional filtering.
@@ -1444,19 +1509,22 @@ async def get_database_roles(
                 total_count=len(roles),
             )
         else:
-            raise HTTPException(status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
+            raise HTTPException(
+                status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch database roles: {str(e)}")
+        raise HTTPException(
+            status_code=500, detail=f"Failed to fetch database roles: {str(e)}") from e
 
 
 @router.put("/database-roles/{role_id}", response_model=DatabaseRoleResponse)
 async def update_database_role(
     role_id: str,
     request: DatabaseRoleRequest,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
 ) -> DatabaseRoleResponse:
     """
     Update an existing standardized database role.
@@ -1480,19 +1548,24 @@ async def update_database_role(
         if result.success and result.data:
             return DatabaseRoleResponse(**result.data)
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to update role"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to update role"]))
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to update database role: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to update database role: {str(e)}"
+        ) from e
 
 
 @router.delete("/database-roles/{role_id}", response_model=OperationResponse)
 async def delete_database_role(
     role_id: str,
     reason: Optional[str] = None,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
 ) -> OperationResponse:
     """
     Delete a standardized database role.
@@ -1517,12 +1590,17 @@ async def delete_database_role(
                 data=result.data,
             )
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to delete role"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to delete role"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to delete database role: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to delete database role: {str(e)}"
+        ) from e
 
 
 # ============================================================================
@@ -1532,7 +1610,8 @@ async def delete_database_role(
 @router.get("/database-roles/{role_id}/permissions", response_model=List[Dict[str, Any]])
 async def get_role_permissions(
     role_id: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> List[Dict[str, Any]]:
     """
     Get all permissions assigned to a database role.
@@ -1549,19 +1628,25 @@ async def get_role_permissions(
         if result.success and result.data is not None:
             return result.data
         else:
-            raise HTTPException(status_code=500, detail="; ".join(result.errors or ["Failed to fetch permissions"]))
+            raise HTTPException(
+                status_code=500, detail="; ".join(result.errors or ["Failed to fetch permissions"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch role permissions: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch role permissions: {str(e)}"
+        ) from e
 
 
 @router.post("/database-roles/{role_id}/permissions", response_model=RolePermissionResponse)
 async def add_role_permission(
     role_id: str,
     request: RolePermissionRequest,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> RolePermissionResponse:
     """
     Add a permission to a database role.
@@ -1584,19 +1669,25 @@ async def add_role_permission(
         if result.success and result.data:
             return RolePermissionResponse(**result.data)
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to add permission"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to add permission"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to add role permission: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to add role permission: {str(e)}"
+        ) from e
 
 
 @router.get("/database-roles/privileges", response_model=AvailablePrivilegesResponse)
 async def get_available_privileges(
     layer: str,
     access_level: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> AvailablePrivilegesResponse:
     """
     Get available privileges for a role configuration.
@@ -1620,12 +1711,17 @@ async def get_available_privileges(
                 total_count=len(result.data),
             )
         else:
-            raise HTTPException(status_code=500, detail="; ".join(result.errors or ["Failed to fetch privileges"]))
+            raise HTTPException(
+                status_code=500, detail="; ".join(result.errors or ["Failed to fetch privileges"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch available privileges: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch available privileges: {str(e)}"
+        ) from e
 
 
 # ============================================================================
@@ -1634,7 +1730,8 @@ async def get_available_privileges(
 
 @router.get("/database-roles/permission-counts", response_model=PermissionCounts)
 async def get_permission_counts(
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> PermissionCounts:
     """
     Get global permission counts across all standardized roles.
@@ -1654,13 +1751,17 @@ async def get_permission_counts(
             schema_total=counts.get('schema_total', 0),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch permission counts: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch permission counts: {str(e)}"
+        ) from e
 
 
 @router.get("/database-roles/status/{database_name}", response_model=DatabaseRoleStatusRow)
 async def get_database_role_status(
     database_name: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> DatabaseRoleStatusRow:
     """
     Get comprehensive status of a database's roles, grants, and permissions.
@@ -1674,9 +1775,6 @@ async def get_database_role_status(
         DatabaseRoleStatusRow with status information and counts
     """
     try:
-        # Import the DatabaseRoleServiceImpl to get detailed status
-        from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
-
         repo = database_role_governance_service.repo
         db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
@@ -1703,7 +1801,9 @@ async def get_database_role_status(
         db_grants_present = sum(1 for v in status_info.get('db_grants_exist', {}).values() if v)
         db_grants_total = len(status_info.get('db_grants_exist', {}))
 
-        schema_grants_present = sum(1 for v in status_info.get('schema_grants_exist', {}).values() if v)
+        schema_grants_present = sum(
+            1 for value in status_info.get('schema_grants_exist', {}).values() if value
+        )
         schema_grants_total = len(status_info.get('schema_grants_exist', {}))
 
         # Get permission counts
@@ -1712,12 +1812,24 @@ async def get_database_role_status(
         schema_perms_count = perm_counts.get('schema_total', 0)
 
         # Determine individual status icons
-        db_roles_status = '✓' if db_roles_present == db_roles_total and db_roles_total > 0 else ('⚠️' if db_roles_present > 0 else '❌')
-        db_grants_status = '✓' if db_grants_present == db_grants_total and db_grants_total > 0 else ('⚠️' if db_grants_present > 0 else '❌')
+        db_roles_status = (
+            '✓' if db_roles_present == db_roles_total and db_roles_total > 0
+            else ('⚠️' if db_roles_present > 0 else '❌')
+        )
+        db_grants_status = (
+            '✓' if db_grants_present == db_grants_total and db_grants_total > 0
+            else ('⚠️' if db_grants_present > 0 else '❌')
+        )
         db_perms_status = '✓' if db_perms_count > 0 else '❌'
 
-        schema_roles_status = '✓' if schema_roles_present == schema_roles_total and schema_roles_total > 0 else ('⚠️' if schema_roles_present > 0 else '❌')
-        schema_grants_status = '✓' if schema_grants_present == schema_grants_total and schema_grants_total > 0 else ('⚠️' if schema_grants_present > 0 else '❌')
+        schema_roles_status = (
+            '✓' if schema_roles_present == schema_roles_total and schema_roles_total > 0
+            else ('⚠️' if schema_roles_present > 0 else '❌')
+        )
+        schema_grants_status = (
+            '✓' if schema_grants_present == schema_grants_total and schema_grants_total > 0
+            else ('⚠️' if schema_grants_present > 0 else '❌')
+        )
         schema_perms_status = '✓' if schema_perms_count > 0 else '❌'
 
         return DatabaseRoleStatusRow(
@@ -1754,16 +1866,18 @@ async def get_database_role_status(
     except HTTPException:
         raise
     except Exception as e:
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.error(f"Failed to fetch database role status: {str(e)}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Failed to fetch database role status: {str(e)}")
+        logger.error('Failed to fetch database role status: %s', str(e), exc_info=True)
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch database role status: {str(e)}"
+        ) from e
 
 
 @router.post("/database-roles/{database_name}/deploy", response_model=DeployResponse)
 async def deploy_database_roles(
     database_name: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> DeployResponse:
     """
     Deploy standardized roles and hierarchy to a database.
@@ -1778,8 +1892,6 @@ async def deploy_database_roles(
         DeployResponse with deployment results
     """
     try:
-        from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
-
         repo = database_role_governance_service.repo
         db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
@@ -1817,13 +1929,17 @@ async def deploy_database_roles(
                 errors=["Some statements failed during deployment"],
             )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to deploy database roles: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to deploy database roles: {str(e)}"
+        ) from e
 
 
 @router.post("/database-roles/{database_name}/standardize", response_model=StandardizeResponse)
 async def standardize_database_roles(
     database_name: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> StandardizeResponse:
     """
     Fix non-standard roles in a database by removing them or renaming to match standard pattern.
@@ -1838,8 +1954,6 @@ async def standardize_database_roles(
         StandardizeResponse with actions taken
     """
     try:
-        from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
-
         repo = database_role_governance_service.repo
         db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
@@ -1862,16 +1976,23 @@ async def standardize_database_roles(
             database_name=database_name,
             non_standard_roles=non_standard,
             actions_taken=0,
-            message=f"Found {len(non_standard)} non-standard roles in {database_name}. Review and delete manually or provide approval.",
+            message=(
+                f"Found {len(non_standard)} non-standard roles in {database_name}. "
+                "Review and delete manually or provide approval."
+            ),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to standardize database roles: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to standardize database roles: {str(e)}"
+        ) from e
 
 
 @router.post("/database-roles/{database_name}/offboard", response_model=OffboardResponse)
 async def offboard_database_roles(
     database_name: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> OffboardResponse:
     """
     Offboard all standardized roles from a database.
@@ -1896,7 +2017,10 @@ async def offboard_database_roles(
                 success=True,
                 database_name=database_name,
                 roles_removed=0,
-                message=f"Successfully offboarded {database_name} from governance. Database is no longer managed.",
+                message=(
+                    f"Successfully offboarded {database_name} from governance. "
+                    "Database is no longer managed."
+                ),
             )
         else:
             return OffboardResponse(
@@ -1907,7 +2031,10 @@ async def offboard_database_roles(
                 errors=["Failed to update management status"],
             )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to offboard database roles: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to offboard database roles: {str(e)}"
+        ) from e
 
 
 # ============================================================================
@@ -1961,7 +2088,7 @@ async def get_role_grants(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch role grants: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch role grants: {str(e)}") from e
 
 
 @router.post("/roles/{role_name}/grants/preview", response_model=PrivilegePreviewResponse)
@@ -1978,7 +2105,9 @@ async def preview_role_grants(
         desired_privileges=request.desired_privileges,
     )
     if not result.success or result.value is None:
-        raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to preview grants"]))
+        raise HTTPException(
+            status_code=400, detail="; ".join(result.errors or ["Failed to preview grants"])
+        )
     return PrivilegePreviewResponse(**result.value)
 
 
@@ -2010,7 +2139,10 @@ async def add_role_grant(
         if result.success:
             return OperationResponse(
                 success=True,
-                message=f"Successfully granted {request.privilege} on {request.object_type} to {role_name}",
+                message=(
+                    f"Successfully granted {request.privilege} on "
+                    f"{request.object_type} to {role_name}"
+                ),
                 data={
                     "role_name": role_name,
                     "privilege": request.privilege,
@@ -2027,7 +2159,7 @@ async def add_role_grant(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to grant privilege: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to grant privilege: {str(e)}") from e
 
 
 @router.delete("/roles/{role_name}/grants/revoke", response_model=OperationResponse)
@@ -2058,7 +2190,10 @@ async def revoke_role_grant(
         if result.success:
             return OperationResponse(
                 success=True,
-                message=f"Successfully revoked {request.privilege} on {request.object_type} from {role_name}",
+                message=(
+                    f"Successfully revoked {request.privilege} on "
+                    f"{request.object_type} from {role_name}"
+                ),
                 data={
                     "role_name": role_name,
                     "privilege": request.privilege,
@@ -2075,7 +2210,7 @@ async def revoke_role_grant(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to revoke privilege: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to revoke privilege: {str(e)}") from e
 
 
 @router.post("/roles/{role_name}/grants/add-bulk", response_model=BulkOperationResponse)
@@ -2123,7 +2258,7 @@ async def add_grants_bulk(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Bulk grant operation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Bulk grant operation failed: {str(e)}") from e
 
 
 @router.post("/roles/{role_name}/grants/revoke-bulk", response_model=BulkOperationResponse)
@@ -2171,7 +2306,10 @@ async def revoke_grants_bulk(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Bulk revoke operation failed: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Bulk revoke operation failed: {str(e)}"
+        ) from e
 
 
 # ============================================================================
@@ -2197,7 +2335,10 @@ async def get_auto_revoke_config(
             updated_at=config.updated_at,
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch auto-revoke config: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch auto-revoke config: {str(e)}"
+        ) from e
 
 
 @router.put("/auto-revoke/config", response_model=AutoRevokeConfigResponse)
@@ -2224,12 +2365,17 @@ async def update_auto_revoke_config(
                 updated_at=config.updated_at,
             )
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to update config"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to update config"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to update auto-revoke config: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to update auto-revoke config: {str(e)}"
+        ) from e
 
 
 @router.get("/auto-revoke/status", response_model=AutoRevokeStatusResponse)
@@ -2261,7 +2407,10 @@ async def get_auto_revoke_status(
             expired=status.get("expired", []),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch auto-revoke status: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch auto-revoke status: {str(e)}"
+        ) from e
 
 
 @router.post("/auto-revoke/trigger", response_model=AutoRevokeExecutionResponse)
@@ -2289,12 +2438,18 @@ async def trigger_auto_revoke(
                 dry_run=data.get("dry_run", dry_run),
             )
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to trigger auto-revoke"]))
+            raise HTTPException(
+                status_code=400,
+                detail="; ".join(result.errors or ["Failed to trigger auto-revoke"]),
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to trigger auto-revoke: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to trigger auto-revoke: {str(e)}"
+        ) from e
 
 
 @router.get("/guardrails", response_model=GuardrailsStatusResponse)
@@ -2348,7 +2503,10 @@ async def get_guardrail_rules(
             ],
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch guardrail rules: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch guardrail rules: {str(e)}"
+        ) from e
 
 
 @router.post("/guardrails", response_model=GuardrailRuleResponse)
@@ -2358,8 +2516,6 @@ async def create_guardrail_rule(
 ) -> GuardrailRuleResponse:
     """Create a new guardrail rule with validation"""
     try:
-        from src.domain.rbac.guardrail_service import GuardrailRule, RuleAction, RuleSeverity
-
         rule = GuardrailRule(
             rule_id=request.rule_id,
             name=request.name,
@@ -2392,12 +2548,17 @@ async def create_guardrail_rule(
                 tags=r.tags,
             )
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to create rule"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to create rule"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to create guardrail rule: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to create guardrail rule: {str(e)}"
+        ) from e
 
 
 @router.delete("/guardrails/{rule_id}", response_model=OperationResponse)
@@ -2415,12 +2576,17 @@ async def delete_guardrail_rule(
                 message=f"Guardrail rule {rule_id} deleted successfully",
             )
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to delete rule"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to delete rule"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to delete guardrail rule: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to delete guardrail rule: {str(e)}"
+        ) from e
 
 
 # ============================================================================
@@ -2429,7 +2595,8 @@ async def delete_guardrail_rule(
 
 @router.get("/database-roles/standardized/catalog", response_model=StandardizedRolesResponse)
 async def get_standardized_roles_catalog(
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> StandardizedRolesResponse:
     """
     Get all standardized roles from the governance repository.
@@ -2465,12 +2632,16 @@ async def get_standardized_roles_catalog(
             total_count=len(roles),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch standardized roles: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch standardized roles: {str(e)}"
+        ) from e
 
 
 @router.get("/database-roles/standardized/grants", response_model=StandardizedGrantsResponse)
 async def get_standardized_grants_catalog(
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> StandardizedGrantsResponse:
     """
     Get all standardized grants (role hierarchy) from the governance repository.
@@ -2507,13 +2678,17 @@ async def get_standardized_grants_catalog(
             total_count=len(grants),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch standardized grants: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to fetch standardized grants: {str(e)}"
+        ) from e
 
 
 @router.post("/database-roles/standardized/role", response_model=DatabaseRoleResponse)
 async def save_standardized_role(
     request: DatabaseRoleRequest,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> DatabaseRoleResponse:
     """
     Save or update a standardized role in the governance repository.
@@ -2536,12 +2711,17 @@ async def save_standardized_role(
         if result.success and result.data:
             return DatabaseRoleResponse(**result.data)
         else:
-            raise HTTPException(status_code=400, detail="; ".join(result.errors or ["Failed to save role"]))
+            raise HTTPException(
+                status_code=400, detail="; ".join(result.errors or ["Failed to save role"])
+            )
 
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to save standardized role: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to save standardized role: {str(e)}"
+        ) from e
 
 
 @router.put("/database-roles/standardized/role/{role_id}/toggle", response_model=OperationResponse)
@@ -2549,7 +2729,8 @@ async def toggle_standardized_role_active(
     role_id: str,
     is_active: bool,
     reason: Optional[str] = None,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> OperationResponse:
     """
     Toggle active status of a standardized role.
@@ -2569,7 +2750,10 @@ async def toggle_standardized_role_active(
         if success:
             return OperationResponse(
                 success=True,
-                message=f"Role {role_id} {'activated' if is_active else 'deactivated'} successfully",
+                message=(
+                    f"Role {role_id} "
+                    f"{'activated' if is_active else 'deactivated'} successfully"
+                ),
                 data={"role_id": role_id, "is_active": is_active},
             )
         else:
@@ -2578,13 +2762,20 @@ async def toggle_standardized_role_active(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to toggle role status: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to toggle role status: {str(e)}"
+        ) from e
 
 
-@router.get("/database-roles/standardized/deployment-plan/{database_name}", response_model=DeploymentPlanResponse)
+@router.get(
+    "/database-roles/standardized/deployment-plan/{database_name}",
+    response_model=DeploymentPlanResponse,
+)
 async def get_deployment_plan(
     database_name: str,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> DeploymentPlanResponse:
     """
     Get the deployment plan (DDL statements) for a database.
@@ -2599,8 +2790,6 @@ async def get_deployment_plan(
         DeploymentPlanResponse with list of SQL statements
     """
     try:
-        from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
-
         repo = database_role_governance_service.repo
         db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
 
@@ -2620,13 +2809,17 @@ async def get_deployment_plan(
             total_statements=len(statements),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to calculate deployment plan: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to calculate deployment plan: {str(e)}"
+        ) from e
 
 
 @router.get("/database-roles/standardized/audit-trail", response_model=AuditTrailResponse)
 async def get_audit_trail(
     limit: int = 50,
-    database_role_governance_service: DatabaseRoleGovernanceService = Depends(get_database_role_governance_service),
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
 ) -> AuditTrailResponse:
     """
     Get the audit trail for standardized role governance changes.
@@ -2664,7 +2857,7 @@ async def get_audit_trail(
             total_count=len(entries),
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to fetch audit trail: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to fetch audit trail: {str(e)}") from e
 
 
 # ============================================================================
@@ -2706,7 +2899,7 @@ async def get_remediation_plan(
         raise HTTPException(
             status_code=500,
             detail=f"Failed to generate remediation plan: {str(e)}"
-        )
+        ) from e
 
 
 @router.post("/reconciliation/remediate", response_model=RemediationResponse)
@@ -2768,7 +2961,7 @@ async def remediate_drift(
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Remediation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Remediation failed: {str(e)}") from e
 
 
 @router.post("/reconciliation/remediate/bulk", response_model=RemediationResponse)
@@ -2820,7 +3013,7 @@ async def remediate_drift_bulk(
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Bulk remediation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Bulk remediation failed: {str(e)}") from e
 
 
 @router.post("/reconciliation/remediate/filtered", response_model=RemediationResponse)
@@ -2873,4 +3066,4 @@ async def remediate_drift_filtered(
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Filtered remediation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Filtered remediation failed: {str(e)}") from e

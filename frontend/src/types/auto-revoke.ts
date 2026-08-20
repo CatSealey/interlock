@@ -5,6 +5,7 @@ export interface AutoRevokeConfig {
   auto_revoke_on_expiration: boolean
   notify_before_hours: number
   require_approval: boolean
+  max_revocations_per_run: number
 }
 
 export interface GuardrailRule {

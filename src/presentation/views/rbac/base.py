@@ -17,6 +17,7 @@ class RBACComponent(StreamlitComponent):
     """
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self._rbac_service = None
 
@@ -46,7 +47,7 @@ class RBACComponent(StreamlitComponent):
             
             return sorted(names) if sorted_names else names
         except Exception as e:
-            logger.error(f"Failed to fetch role names: {str(e)}")
+            logger.error('Failed to fetch role names: %s', str(e))
             return []
 
     def get_role_details(self, role_name: str) -> Optional[Any]:
@@ -55,7 +56,7 @@ class RBACComponent(StreamlitComponent):
             result = self.rbac_service.get_role(role_name)
             return result.value if result.is_success() else None
         except Exception as e:
-            logger.error(f"Failed to fetch role details for {role_name}: {str(e)}")
+            logger.error('Failed to fetch role details for %s: %s', role_name, str(e))
             return None
 
     def handle_result(self, result: Any, success_msg: str, error_prefix: str = "Error") -> bool:
@@ -65,13 +66,13 @@ class RBACComponent(StreamlitComponent):
             return True
         else:
             errors = ", ".join(result.errors) if hasattr(result, "errors") else str(result)
-            st.error(f"❌ {error_prefix}: {errors}")
             return False
+            st.error(f"❌ {error_prefix}: {errors}")
 
     def check_protected_role(self, role_name: str) -> bool:
         """Check if a role is protected and show error if so"""
         from src.presentation.views.rbac.shared import PROTECTED_ROLES
         if role_name in PROTECTED_ROLES:
-            st.error(f"🛑 Cannot modify system-protected role: `{role_name}`")
             return True
+            st.error(f"🛑 Cannot modify system-protected role: `{role_name}`")
         return False

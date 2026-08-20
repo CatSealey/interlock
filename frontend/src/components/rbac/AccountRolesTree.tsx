@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
 import ReactFlow, { Node, Edge, Background, Controls, MiniMap, Handle, Position } from 'reactflow'
 import 'reactflow/dist/style.css'
-import { useRoleHierarchy, useReconciliationDrift } from '@/hooks/useRBAC'
-import { Loader, Settings, Users, GitBranch, Eye, Copy, X, Shield, Search, Zap, Lightbulb } from 'lucide-react'
+import { useArchiveRole, useAutoRevokeStatus, useRoleDetails, useRoleHierarchy, useReconciliationDrift } from '@/hooks/useRBAC'
+import { Loader, Settings, Users, GitBranch, Eye, Copy, X, Shield, Search, Zap, Lightbulb, Package, ChevronDown, ChevronUp } from 'lucide-react'
 import { getLayoutedElements } from '@/utils/layout'
+import RoleDetailsModal from './RoleDetailsModal'
+import { RbacTabHeader } from './RbacTabHeader'
+import QuickStartTemplates from './QuickStartTemplates'
 
 interface RoleNode {
   role_name: string
@@ -18,6 +21,8 @@ interface AccountRolesTreeProps {
 }
 
 const SYSTEM_ROLES = new Set(['ACCOUNTADMIN', 'SECURITYADMIN', 'USERADMIN', 'SYSADMIN', 'PUBLIC', 'ORGADMIN', 'SNOWFLAKE_LEARNING_ROLE'])
+const LARGE_HIERARCHY_THRESHOLD = 500
+const COLLAPSE_DEPTH = 2
 
 // Define custom node component to include ReactFlow target & source handles
 const CustomRoleNode = ({ data }: { data: any }) => {
@@ -39,13 +44,21 @@ const nodeTypes = { roleNode: CustomRoleNode }
 export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreeProps) {
   // State
   const [selectedRole, setSelectedRole] = useState<string | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [roleSearch, setRoleSearch] = useState('')
   const [userSearch, setUserSearch] = useState('')
   const [objectSearch, setObjectSearch] = useState('')
+  const [lineageOnly, setLineageOnly] = useState(false)
+  const [temporaryGrantOverlay, setTemporaryGrantOverlay] = useState(false)
+  const [showAllBranches, setShowAllBranches] = useState(false)
+  const [driftOverlay, setDriftOverlay] = useState(false)
+  const [showQuickStartTemplates, setShowQuickStartTemplates] = useState(false)
 
   // Data fetching
   const { data: hierarchyData, isLoading } = useRoleHierarchy()
   const { data: driftData } = useReconciliationDrift()
+  const { data: autoRevokeStatus } = useAutoRevokeStatus()
+  const archiveRole = useArchiveRole()
 
   const allRoles = useMemo(() => {
     if (!hierarchyData?.roles || !Array.isArray(hierarchyData.roles)) return []
@@ -64,11 +77,49 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
     return roles
   }, [hierarchyData])
 
+  const selectedRoleNode = allRoles.find((role) => role.role_name === selectedRole)
+  const isLargeHierarchy = allRoles.length > LARGE_HIERARCHY_THRESHOLD
+  const { data: roleDetails, isLoading: isLoadingRoleDetails } = useRoleDetails(
+    selectedRoleNode?.is_app_managed ? selectedRole : null,
+  )
+
+  const lineageRoleNames = useMemo(() => {
+    if (!lineageOnly || !selectedRole) return null
+
+    const included = new Set<string>()
+    const includeDescendants = (role: RoleNode) => {
+      included.add(role.role_name)
+      role.children?.forEach(includeDescendants)
+    }
+    const visit = (role: RoleNode, ancestors: string[]) => {
+      if (role.role_name === selectedRole) {
+        ancestors.forEach((ancestor) => included.add(ancestor))
+        includeDescendants(role)
+        return
+      }
+      role.children?.forEach((child) => visit(child, [...ancestors, role.role_name]))
+    }
+
+    hierarchyData?.roles?.forEach((role) => visit(role, []))
+    return included
+  }, [hierarchyData, lineageOnly, selectedRole])
+
   // Calculate colors based on role type and overlay mode
+  const temporaryGrantRoles = useMemo(() => new Set([
+    ...(autoRevokeStatus?.expiring_soon || []),
+    ...(autoRevokeStatus?.expired || []),
+  ].map((binding) => binding.role_name.toUpperCase())), [autoRevokeStatus])
+
+  const driftedRoles = useMemo(() => new Set(
+    (driftData?.drift_items || []).map((item) => item.role_name.toUpperCase()),
+  ), [driftData])
+
   const getRoleColor = (roleName: string, isAppManaged: boolean): string => {
     const isSystemRole = SYSTEM_ROLES.has(roleName.toUpperCase())
 
     if (isSystemRole) return '#8b5cf6'
+    if (driftOverlay && driftedRoles.has(roleName.toUpperCase())) return '#ef4444'
+    if (temporaryGrantOverlay && temporaryGrantRoles.has(roleName.toUpperCase())) return '#f59e0b'
 
     return isAppManaged ? '#3b82f6' : '#ef4444'
   }
@@ -86,8 +137,9 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
       return true
     }
 
-    const processNode = (role: RoleNode, parentId: string | null) => {
+    const processNode = (role: RoleNode, parentId: string | null, depth: number) => {
       if (!role || !role.role_name) return
+      if (lineageRoleNames && !lineageRoleNames.has(role.role_name)) return
 
       const highlighted = isHighlighted(role.role_name)
       const nodeId = `role-${role.role_name}`
@@ -129,22 +181,22 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
         })
       }
 
-      if (role.children && Array.isArray(role.children)) {
+      if (role.children && Array.isArray(role.children) && (!isLargeHierarchy || showAllBranches || depth < COLLAPSE_DEPTH || lineageOnly)) {
         role.children.forEach((child) => {
-          processNode(child, nodeId)
+          processNode(child, nodeId, depth + 1)
         })
       }
     }
 
     if (hierarchyData?.roles) {
       hierarchyData.roles.forEach((role) => {
-        processNode(role, null)
+        processNode(role, null, 0)
       })
     }
 
     // Apply vertical hierarchy layout (TB = Top to Bottom)
     return getLayoutedElements(rawNodes, rawEdges, 'TB')
-  }, [hierarchyData, roleSearch, objectSearch, userSearch, driftData, selectedRole])
+  }, [hierarchyData, roleSearch, objectSearch, userSearch, selectedRole, lineageRoleNames, temporaryGrantOverlay, temporaryGrantRoles, driftOverlay, driftedRoles, isLargeHierarchy, showAllBranches, lineageOnly])
 
   if (isLoading) {
     return (
@@ -159,14 +211,24 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <GitBranch className="text-primary-600" size={24} />
-          Role Explorer & Control Hub
-        </h2>
-        <p className="text-slate-600 dark:text-slate-400 mt-1">Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.</p>
-      </div>
+      <RbacTabHeader
+        title="Role Explorer & Control Hub"
+        description="Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users."
+        icon={<GitBranch className="text-primary-600" size={24} />}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowQuickStartTemplates((visible) => !visible)}
+            aria-expanded={showQuickStartTemplates}
+            className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-primary-700 dark:hover:text-primary-400"
+          >
+            {showQuickStartTemplates ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            <Package size={16} />
+            {showQuickStartTemplates && <QuickStartTemplates embedded />}
+            <span>Quick Start Templates</span>
+          </button>
+        }
+      />
 
       {/* Filters */}
       <div className="card">
@@ -215,8 +277,54 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
             />
           </div>
+
+          <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={lineageOnly}
+              onChange={(event) => setLineageOnly(event.target.checked)}
+              disabled={!selectedRole}
+              className="h-4 w-4"
+            />
+            Lineage only
+          </label>
+          <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={temporaryGrantOverlay}
+              onChange={(event) => setTemporaryGrantOverlay(event.target.checked)}
+              className="h-4 w-4"
+            />
+            Temporary grants
+          </label>
+          <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={driftOverlay}
+              onChange={(event) => setDriftOverlay(event.target.checked)}
+              className="h-4 w-4"
+            />
+            Drift findings
+          </label>
+          {isLargeHierarchy && (
+            <label className="flex items-center gap-2 self-end pb-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={showAllBranches}
+                onChange={(event) => setShowAllBranches(event.target.checked)}
+                className="h-4 w-4"
+              />
+              Show all branches
+            </label>
+          )}
         </div>
       </div>
+
+      {isLargeHierarchy && !showAllBranches && !lineageOnly && (
+        <div className="border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/20 dark:text-sky-100 rounded-lg">
+          Showing hierarchy through level {COLLAPSE_DEPTH + 1} of {allRoles.length} roles. Use a role search, lineage isolation, or “Show all branches” to inspect deeper paths.
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
@@ -264,8 +372,27 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 </p>
               </div>
 
+              {selectedRoleNode?.is_app_managed && (
+                <div className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+                  {isLoadingRoleDetails ? (
+                    <div className="flex items-center gap-2 text-slate-500"><Loader size={16} className="animate-spin" />Loading role summary...</div>
+                  ) : roleDetails ? (
+                    <div className="space-y-2 text-slate-700 dark:text-slate-300">
+                      <div className="flex justify-between gap-3"><span>Direct users</span><strong>{roleDetails.active_users_count}</strong></div>
+                      <div className="flex justify-between gap-3"><span>Status</span><strong>{roleDetails.compliance_status}</strong></div>
+                      <div><span className="text-slate-500">Parents:</span> {roleDetails.parent_roles.join(', ') || 'None'}</div>
+                      <div><span className="text-slate-500">Children:</span> {roleDetails.child_roles.join(', ') || 'None'}</div>
+                      {roleDetails.has_expiring_grants && <div className="text-amber-600 dark:text-amber-300">Contains expiring grants</div>}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
               <div className="space-y-2">
                 <button
+                  onClick={() => {
+                    onNavigateToTab?.('studio', { selectedRole })
+                  }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
                   <Settings size={16} className="text-primary-600" />
@@ -303,6 +430,14 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 </button>
 
                 <button
+                  onClick={() => setDetailsOpen(true)}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
+                >
+                  <Eye size={16} className="text-primary-600" />
+                  Inspect Grants
+                </button>
+
+                <button
                   onClick={() => {
                     onNavigateToTab?.('provisioning', { cloneSource: selectedRole })
                   }}
@@ -319,6 +454,21 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                   <X size={16} className="text-primary-600" />
                   Deselect Node
                 </button>
+
+                {selectedRoleNode?.is_app_managed && (
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Archive ${selectedRole}? The Snowflake role will not be dropped.`)) {
+                        archiveRole.mutate(selectedRole)
+                      }
+                    }}
+                    disabled={archiveRole.isPending}
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-amber-100 dark:bg-amber-900/30 hover:bg-amber-200 dark:hover:bg-amber-900/50 rounded-lg text-sm font-medium text-amber-900 dark:text-amber-200 transition-colors disabled:opacity-60"
+                  >
+                    <Shield size={16} />
+                    {archiveRole.isPending ? 'Archiving...' : 'Archive Managed Role'}
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -340,6 +490,12 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
           </div>
         </div>
       </div>
+
+      <RoleDetailsModal
+        isOpen={detailsOpen}
+        roleName={selectedRole}
+        onClose={() => setDetailsOpen(false)}
+      />
 
       {/* Statistics */}
       <div className="grid grid-cols-4 gap-4">

@@ -16,6 +16,7 @@ class DatabaseRoleGovernanceTab(RBACComponent):
     """Component for managing automated database roles and standardized governance"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.discovery = GovernanceDiscovery(container)
         self.catalog = GovernanceCatalog(container)

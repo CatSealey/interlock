@@ -17,6 +17,7 @@ class LifecycleProvisioningTab(RBACComponent):
     """Component for unified lifecycle provisioning of roles with enforced naming rules"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.wizard = LifecycleWizard(container)
         self.preview = LifecyclePreview(container)

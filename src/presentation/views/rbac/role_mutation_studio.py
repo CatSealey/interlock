@@ -17,6 +17,7 @@ class RoleMutationStudioTab(RBACComponent):
     """Component for modifying existing role permissions and properties"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.details = MutationDetails(container)
         self.modifier = MutationModifier(container)

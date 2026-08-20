@@ -2,7 +2,7 @@
 
 import logging
 import re
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Set
 
 import streamlit as st
 
@@ -22,14 +22,18 @@ class HierarchyDiagramTab(RBACComponent):
     """Component for role hierarchy visualization and control plane"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.canvas = HierarchyCanvas(container)
         self.controls = HierarchyControls(container)
         self.actions = HierarchyActions(container)
 
-    def render(self) -> None:
+    def render(self, *args: Any, **kwargs: Any) -> None:
         """Render the Hierarchy Diagram explorer"""
-        # 0. Critical State Management: Clear filters before widget instantiation if a node was clicked
+        del args, kwargs
+
+        # 0. Critical State Management: Clear filters
+        # before widget instantiation if a node was clicked
         if st.session_state.get("pending_filter_reset"):
             st.session_state["role_search_select"] = ""
             st.session_state["user_search_select"] = ""
@@ -37,19 +41,22 @@ class HierarchyDiagramTab(RBACComponent):
             st.session_state["pending_filter_reset"] = False
 
         st.markdown("#### 🌳 Role Explorer & Control Hub")
-        st.caption("Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users.")
+        st.caption(
+            "Click on any node in the tree to manage its hierarchy, " \
+            "mutate permissions, or assign users.")
 
         self.controls.initialize_state()
-        
+
         # 1. Sidebar Configuration
         rbac_source = self._render_sidebar_controls()
-        
+
         # 2. Services
         hierarchy_service = self.container.get("hierarchy_visualization_service")
         reconciliation_service = self.container.get("reconciliation_service")
-        
+
         # 3. Data Fetching
-        tree_nodes, all_roles, role_names = self._fetch_hierarchy_data(hierarchy_service, rbac_source)
+        tree_nodes, all_roles, role_names = self._fetch_hierarchy_data(
+            hierarchy_service, rbac_source)
         if not tree_nodes:
             return
 
@@ -62,17 +69,17 @@ class HierarchyDiagramTab(RBACComponent):
         # 5. Render Canvas & Action Panel
         canvas_col, action_col = st.columns([3, 1.2])
         drift_data = reconciliation_service.check_drift()
-        
+
         with canvas_col:
-            clicked_node = self.canvas.render(
-                display_tree, 
+            clicked_node = self.canvas.render_canvas(
+                display_tree,
                 highlight_roles=highlight_set,
                 drift_data=drift_data,
                 active_overlay=filters["overlay"],
                 rbac_source=rbac_source,
                 all_roles=all_roles
             )
-            
+
             if clicked_node:
                 self._handle_node_click(clicked_node)
 
@@ -91,13 +98,14 @@ class HierarchyDiagramTab(RBACComponent):
                 "Role Source",
                 options=["InterLock Control Table", f"Live {PROVIDER_NAME} Environment"],
                 index=0,
-                help=f"Choose whether to view roles managed by InterLock or every role currently in {PROVIDER_NAME}."
+                help=f"Choose whether to view roles managed by "
+                     f"InterLock or every role currently in {PROVIDER_NAME}."
             )
-            
+
             if st.button("🔄 Force Refresh Visual Explorer", width="stretch"):
                 st.session_state["refresh_container"] = True
                 st.rerun()
-                
+
             return "CONTROL" if discovery_mode == "InterLock Control Table" else "SNOWFLAKE"
 
     def _fetch_hierarchy_data(self, hierarchy_service: Any, source: str) -> tuple:
@@ -113,13 +121,16 @@ class HierarchyDiagramTab(RBACComponent):
 
         if source == "SNOWFLAKE":
             def collect_names(node, names):
+                """Return collect names."""
                 names.add(node.role_name)
-                for c in node.children: collect_names(c, names)
-            
+                for child in node.children:
+                    collect_names(child, names)
+
             names_set = set()
-            for n in tree_nodes: collect_names(n, names_set)
+            for node in tree_nodes:
+                collect_names(node, names_set)
             role_names = sorted(list(names_set))
-            
+
             managed_result = self.rbac_service.get_all_roles()
             if managed_result.is_success():
                 all_roles = managed_result.value or []
@@ -134,7 +145,8 @@ class HierarchyDiagramTab(RBACComponent):
 
         return tree_nodes, all_roles, role_names
 
-    def _calculate_visual_state(self, filters: Dict, tree_nodes: List, service: Any, all_roles: List) -> tuple:
+    def _calculate_visual_state(
+            self, filters: Dict, tree_nodes: List, service: Any, all_roles: List) -> tuple:
         """Determine what roles to highlight and what tree to display"""
         highlight_set: Set[str] = set()
         display_tree = tree_nodes
@@ -145,10 +157,13 @@ class HierarchyDiagramTab(RBACComponent):
         elif filters["user"]:
             try:
                 bindings = self.rbac_service.get_all_role_bindings().value or []
-                user_roles = {b.role_name for b in bindings if b.grantee_type == "USER" and b.grantee_name == filters["user"]}
+                user_roles = {
+                    b.role_name for b in bindings if b.grantee_type == "USER" and
+                    b.grantee_name == filters["user"]}
                 for role_name in user_roles:
                     highlight_set.update(service.get_role_lineage(role_name))
-            except Exception: pass
+            except Exception:
+                pass
         elif filters["object"]:
             highlight_set = service.find_roles_by_object_access(filters["object"], all_roles)
 
@@ -157,11 +172,11 @@ class HierarchyDiagramTab(RBACComponent):
     def _handle_node_click(self, clicked_node_raw: str) -> None:
         """Process click event from ECharts canvas"""
         clean_clicked = re.sub(r'[\s]?[👤🗄️📁]$', '', clicked_node_raw).strip()
-        
+
         if clean_clicked != "roles" and clean_clicked != st.session_state.get("active_node_id"):
             # Set the new active role
             st.session_state["active_node_id"] = clean_clicked
-            
+
             # Queue filter reset for the START of the next run (to avoid StreamlitAPIException)
             st.session_state["pending_filter_reset"] = True
             st.rerun()
@@ -171,8 +186,12 @@ class HierarchyDiagramTab(RBACComponent):
         st.markdown("---")
         col1, col2, col3, col4 = st.columns(4)
         stats = hierarchy_service.get_hierarchy_stats()
-        
-        with col1: st.metric("Total Roles", stats.get("total_roles", 0))
-        with col2: st.metric("Root Roles", stats.get("root_roles", 0))
-        with col3: st.metric("Max Depth", stats.get("max_depth", 0))
-        with col4: st.metric("Avg Depth", f"{stats.get('avg_depth', 0):.1f}")
+
+        with col1:
+            st.metric("Total Roles", stats.get("total_roles", 0))
+        with col2:
+            st.metric("Root Roles", stats.get("root_roles", 0))
+        with col3:
+            st.metric("Max Depth", stats.get("max_depth", 0))
+        with col4:
+            st.metric("Avg Depth", f"{stats.get('avg_depth', 0):.1f}")
