@@ -32,6 +32,7 @@ class CreatePolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -55,6 +56,7 @@ class AssignPolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -66,6 +68,7 @@ class CreatePolicyUseCase:
     """Use case for creating RLS policy"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, request: CreatePolicyRequest) -> CreatePolicyResponse:
@@ -115,6 +118,7 @@ class AssignPolicyUseCase:
     """Use case for assigning RLS policy"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, request: AssignPolicyRequest) -> AssignPolicyResponse:
@@ -163,6 +167,7 @@ class RevokeAssignmentUseCase:
     """Use case for revoking RLS assignment"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, assignment_id: str) -> AssignPolicyResponse:

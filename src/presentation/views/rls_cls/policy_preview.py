@@ -13,6 +13,7 @@ class PolicyPreviewTab(StreamlitComponent):
     """Component for previewing policies before deployment"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -50,5 +51,5 @@ class PolicyPreviewTab(StreamlitComponent):
                 st.info("No policies to generate SQL for")
 
         except Exception as e:
-            st.error(f"❌ Error generating SQL: {str(e)}")
             logger.exception("SQL generation error")
+            st.error(f"❌ Error generating SQL: {str(e)}")

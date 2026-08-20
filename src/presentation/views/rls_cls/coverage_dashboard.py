@@ -13,6 +13,7 @@ class CoverageDashboardTab(StreamlitComponent):
     """Component for policy coverage dashboard"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:

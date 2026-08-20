@@ -14,6 +14,7 @@ class MaskingPoliciesTab(StreamlitComponent):
     """Component for Column-Level Security (CLS) masking policies"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -72,8 +73,8 @@ class MaskingPoliciesTab(StreamlitComponent):
                 st.success(f"✅ Masking policy '{policy_name}' created successfully")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
+                st.error(f"❌ Error: {result.error_message}")
         except Exception as e:
-            st.error(f"❌ Error creating masking policy: {str(e)}")
             logger.exception("Masking policy creation error")
+            st.error(f"❌ Error creating masking policy: {str(e)}")

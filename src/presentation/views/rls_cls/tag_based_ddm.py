@@ -14,6 +14,7 @@ class TagBasedDDMTab(StreamlitComponent):
     """Component for tag-based dynamic data masking"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -66,8 +67,8 @@ class TagBasedDDMTab(StreamlitComponent):
                 st.success(f"✅ Tag rule for '{tag_name}' created successfully")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
+                st.error(f"❌ Error: {result.error_message}")
         except Exception as e:
-            st.error(f"❌ Error creating tag rule: {str(e)}")
             logger.exception("Tag DDM rule creation error")
+            st.error(f"❌ Error creating tag rule: {str(e)}")

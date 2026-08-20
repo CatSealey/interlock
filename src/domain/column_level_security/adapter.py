@@ -8,19 +8,25 @@ from src.domain.column_level_security.models import CLSPolicy, CLSMaskingRule
 class CLSServiceAdapter:
     """Adapter providing API-friendly interface to CLS domain service."""
 
-    def __init__(self, db_session: Optional[Any], workspace_id: int, connector_id: int) -> None:
+    def __init__(
+        self,
+        db_session: Optional[Any],
+        workspace_id: int,
+        connector_id: int,
+        service: CLSService,
+    ) -> None:
         """Initialize CLS adapter.
 
         Args:
             db_session: Database session (optional, for future persistence)
             workspace_id: Workspace identifier
             connector_id: Connector identifier
+            service: Fully configured CLS domain service
         """
         self.db_session = db_session
         self.workspace_id = workspace_id
         self.connector_id = connector_id
-        # Initialize service with mock dependencies for now
-        self.service = CLSService(audit_logger=None, validator=None)  # type: ignore
+        self.service = service
 
     # =========================================================================
     # POLICY ENDPOINTS

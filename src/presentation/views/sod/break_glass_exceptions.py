@@ -13,6 +13,7 @@ class BreakGlassExceptionsTab(StreamlitComponent):
     """Component for managing break-glass SoD exceptions"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -76,8 +77,8 @@ class BreakGlassExceptionsTab(StreamlitComponent):
                 st.success(f"✅ Exception request submitted for approval")
                 st.info(f"Will expire in {duration_hours} hours")
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
+                st.error(f"❌ Error: {result.error_message}")
         except Exception as e:
-            st.error(f"❌ Error requesting exception: {str(e)}")
             logger.exception("Exception request error")
+            st.error(f"❌ Error requesting exception: {str(e)}")

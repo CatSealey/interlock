@@ -13,6 +13,7 @@ class RowAccessPoliciesTab(StreamlitComponent):
     """Component for Row-Level Security (RLS) configuration"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -63,8 +64,8 @@ class RowAccessPoliciesTab(StreamlitComponent):
                 st.success(f"✅ RLS policy '{policy_name}' created successfully")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
+                st.error(f"❌ Error: {result.error_message}")
         except Exception as e:
-            st.error(f"❌ Error creating RLS policy: {str(e)}")
             logger.exception("RLS policy creation error")
+            st.error(f"❌ Error creating RLS policy: {str(e)}")

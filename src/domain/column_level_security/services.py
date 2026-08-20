@@ -15,6 +15,7 @@ from src.domain.column_level_security.models import (
     MaskingStrategy,
 )
 from src.domain.core.contracts import Result, AuditLogger
+from src.domain.column_level_security.contracts import CLSPolicyRepository
 
 #: Distinguishes "argument omitted" from "explicitly set to None", so callers
 #: can clear an optional value rather than only replace it.
@@ -24,7 +25,12 @@ _UNSET: Any = object()
 class CLSService:
     """Service orchestrating Column-Level Security workflows."""
 
-    def __init__(self, audit_logger: AuditLogger, validator: Any) -> None:
+    def __init__(
+            self,
+            audit_logger: AuditLogger,
+            validator: Any,
+            policy_repository: Optional[CLSPolicyRepository] = None
+        ) -> None:
         """Initialize CLS service.
 
         Args:
@@ -33,9 +39,18 @@ class CLSService:
         """
         self.audit_logger = audit_logger
         self.validator = validator
+        self.policy_repository = policy_repository
         self.policies: Dict[str, CLSPolicy] = {}
         self.masking_rules: Dict[str, CLSMaskingRule] = {}
         self.permissions: Dict[str, CLSColumnPermission] = {}
+        if self.policy_repository:
+            self.policies = {
+                policy.policy_id: policy for policy in self.policy_repository.find_all()}
+
+    def _persist(self, policy: CLSPolicy) -> None:
+        """Execute the persist operation."""
+        if self.policy_repository:
+            self.policy_repository.save(policy)
 
     # =========================================================================
     # POLICY MANAGEMENT
@@ -70,6 +85,8 @@ class CLSService:
                 created_at=datetime.utcnow().isoformat(),
             )
             self.policies[policy_id] = policy
+            if self.policy_repository:
+                self.policy_repository.save(policy)
 
             self.audit_logger.log_success(
                 action="create_policy",
@@ -111,6 +128,8 @@ class CLSService:
         """
         try:
             if policy_id in self.policies:
+                if self.policy_repository:
+                    self.policy_repository.delete(policy_id)
                 del self.policies[policy_id]
                 self.audit_logger.log_success(
                     action="delete_policy",
@@ -125,6 +144,21 @@ class CLSService:
                 reason=str(e),
             )
             return Result.fail([f"Error deleting policy: {str(e)}"])
+
+    def transition_policy(self, policy_id: str, target_state: str) -> Result[CLSPolicy]:
+        """Execute the transition policy operation."""
+        policy = self.policies.get(policy_id)
+        if not policy:
+            return Result.fail([f"Policy {policy_id} not found"])
+        try:
+            policy.transition(target_state)
+        except ValueError as error:
+            return Result.fail([str(error)])
+        self.audit_logger.log_success(
+            action="transition_policy", resource=policy_id, details={"state": target_state})
+        if self.policy_repository:
+            self.policy_repository.save(policy)
+        return Result.ok(policy)
 
     # =========================================================================
     # COLUMN MANAGEMENT
@@ -149,6 +183,7 @@ class CLSService:
             return Result.fail([f"Policy {policy_id} not found"])
 
         policy.columns.append(column)
+        self._persist(policy)
         return Result.ok(policy)
 
     def classify_column(
@@ -185,6 +220,7 @@ class CLSService:
                 )
                 idx = policy.columns.index(col)
                 policy.columns[idx] = updated_col
+                self._persist(policy)
                 return Result.ok(policy)
 
         return Result.fail([f"Column {column_name} not found"])
@@ -219,6 +255,10 @@ class CLSService:
         policy = self.policies.get(policy_id)
         if not policy:
             return Result.fail([f"Policy {policy_id} not found"])
+        if policy.columns and not any(column.column_name == column_id for column in policy.columns):
+            return Result.fail([f"Column {column_id} not found in policy {policy_id}"])
+        if strategy not in {item.value for item in MaskingStrategy}:
+            return Result.fail([f"Unsupported masking strategy: {strategy}"])
 
         rule_id = f"rule_{uuid4().hex[:8]}"
         rule = CLSMaskingRule(
@@ -232,6 +272,7 @@ class CLSService:
 
         self.masking_rules[rule_id] = rule
         policy.masking_rules.append(rule)
+        self._persist(policy)
 
         return Result.ok(rule)
 
@@ -286,12 +327,18 @@ class CLSService:
         rule = self.masking_rules.get(rule_id)
         if not rule:
             return Result.fail([f"Rule {rule_id} not found"])
+        if not any(existing.rule_id == rule_id for existing in policy.masking_rules):
+            return Result.fail([f"Rule {rule_id} does not belong to policy {policy_id}"])
+        updated_strategy = strategy or rule.strategy
+        updated_parameters = parameters if parameters is not None else rule.parameters
+        if updated_strategy not in {item.value for item in MaskingStrategy}:
+            return Result.fail([f"Unsupported masking strategy: {updated_strategy}"])
 
         updated_rule = CLSMaskingRule(
             rule_id=rule.rule_id,
             column_id=rule.column_id,
-            strategy=strategy or rule.strategy,
-            parameters=parameters or rule.parameters,
+            strategy=updated_strategy,
+            parameters=updated_parameters,
             created_at=rule.created_at,
             updated_at=datetime.utcnow().isoformat(),
         )
@@ -303,6 +350,7 @@ class CLSService:
             if r.rule_id == rule_id:
                 policy.masking_rules[i] = updated_rule
                 break
+        self._persist(policy)
 
         self.audit_logger.log_success(
             action="update_masking_rule",
@@ -334,6 +382,7 @@ class CLSService:
 
         del self.masking_rules[rule_id]
         policy.masking_rules = [r for r in policy.masking_rules if r.rule_id != rule_id]
+        self._persist(policy)
 
         self.audit_logger.log_success(
             action="delete_masking_rule",
@@ -389,6 +438,7 @@ class CLSService:
 
         self.permissions[permission_id] = permission
         policy.permissions.append(permission)
+        self._persist(policy)
 
         self.audit_logger.log_success(
             action="grant_column_permission",
@@ -421,6 +471,7 @@ class CLSService:
 
         del self.permissions[permission_id]
         policy.permissions = [p for p in policy.permissions if p.permission_id != permission_id]
+        self._persist(policy)
 
         self.audit_logger.log_success(
             action="revoke_column_permission",
@@ -478,6 +529,7 @@ class CLSService:
             if p.permission_id == permission_id:
                 policy.permissions[i] = updated_permission
                 break
+            self._persist(policy)
 
         self.audit_logger.log_success(
             action="update_column_permission",
@@ -509,7 +561,8 @@ class CLSService:
         analysis = {
             "total_columns": total_columns,
             "classified_columns": classified_columns,
-            "coverage_percent": (classified_columns / total_columns * 100) if total_columns > 0 else 0,
+            "coverage_percent": (
+                classified_columns / total_columns * 100) if total_columns > 0 else 0,
         }
 
         return Result.ok(analysis)

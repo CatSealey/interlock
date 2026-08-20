@@ -24,6 +24,7 @@ class RLSService:
         validator: RLSValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.policy_repo = policy_repository
         self.assignment_repo = assignment_repository
         self.validator = validator

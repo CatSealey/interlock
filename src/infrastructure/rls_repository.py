@@ -10,6 +10,7 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
     """RLS Policy Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "RLS_POLICY_DEFINITIONS")
 
     def _to_dict(self, entity: RLSPolicyDTO) -> Dict[str, Any]:
@@ -54,6 +55,7 @@ class RLSAssignmentRepositoryImpl(GenericJsonRepository[RLSAssignmentDTO]):
     """RLS Assignment Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "RLS_ASSIGNMENTS")
 
     def _to_dict(self, entity: RLSAssignmentDTO) -> Dict[str, Any]:

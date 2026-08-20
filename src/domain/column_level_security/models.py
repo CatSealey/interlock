@@ -84,8 +84,10 @@ class CLSMaskingRule:
 
         # PARTIAL_MASK requires specific parameters
         if self.strategy == MaskingStrategy.PARTIAL_MASK.value:
-            if not self.parameters or not ("show_first" in self.parameters or "show_last" in self.parameters):
-                errors.append("PARTIAL_MASK strategy requires 'show_first' or 'show_last' in parameters")
+            if not self.parameters or not (
+                "show_first" in self.parameters or "show_last" in self.parameters):
+                errors.append(
+                    "PARTIAL_MASK strategy requires 'show_first' or 'show_last' in parameters")
 
         return errors
 
@@ -210,6 +212,21 @@ class CLSPolicy:
 
         return errors
 
+    def transition(self, target_state: str) -> None:
+        """Execute the transition operation."""
+        allowed = {
+            WorkflowState.DRAFT.value: {WorkflowState.PENDING_APPROVAL.value},
+            WorkflowState.PENDING_APPROVAL.value: {
+                WorkflowState.APPROVED.value, WorkflowState.DISABLED.value},
+            WorkflowState.APPROVED.value: {WorkflowState.ACTIVE.value},
+            WorkflowState.ACTIVE.value: {WorkflowState.DEPRECATED.value},
+            WorkflowState.DEPRECATED.value: {WorkflowState.DISABLED.value},
+        }
+        if target_state not in allowed.get(self.workflow_state, set()):
+            raise ValueError(
+                f"Cannot transition CLS policy from {self.workflow_state} to {target_state}")
+        self.workflow_state = target_state
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert CLS policy to dictionary.
 
@@ -241,3 +258,27 @@ class CLSPolicy:
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "CLSPolicy":
+        """Create a CLS policy from a dictionary."""
+        columns = [CLSColumnDefinition(**column) for column in data.get("columns", [])]
+        rules = [CLSMaskingRule(**rule) for rule in data.get("masking_rules", [])]
+        permissions = [
+            CLSColumnPermission(**permission) for permission in data.get("permissions", [])]
+        return cls(
+            policy_id=data["policy_id"],
+            policy_name=data["policy_name"],
+            table_name=data["table_name"],
+            description=data.get("description", ""),
+            is_enabled=data.get("is_enabled", True),
+            workflow_state=data.get("workflow_state", WorkflowState.DRAFT.value),
+            approved_by=data.get("approved_by"),
+            approval_comment=data.get("approval_comment"),
+            columns=columns,
+            masking_rules=rules,
+            permissions=permissions,
+            created_by=data.get("created_by", ""),
+            created_at=data.get("created_at"),
+            updated_at=data.get("updated_at"),
+        )
