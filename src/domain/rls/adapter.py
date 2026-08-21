@@ -6,10 +6,9 @@ Architecture:
 - Follows SOLID principles: Single Responsibility (API translation only)
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from src.domain.rls.services import RLSService
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.domain.core.contracts import Result
 
 
 class RLSServiceAdapter:
@@ -246,4 +245,3 @@ class RLSServiceAdapter:
             return {"success": True}
 
         return {"success": False, "error": result.errors or ["Failed to revoke assignment"]}
-

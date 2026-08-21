@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,6 @@ class PolicyPreviewTab(StreamlitComponent):
             else:
                 st.info("No policies to generate SQL for")
 
-        except Exception as e:
+        except AppError as e:
             logger.exception("SQL generation error")
             st.error(f"❌ Error generating SQL: {str(e)}")

@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,6 @@ class CoverageDashboardTab(StreamlitComponent):
             else:
                 st.success("✅ All tables are protected!")
 
-        except Exception as e:
+        except AppError as e:
             st.warning(f"Error loading coverage: {str(e)}")
             logger.exception("Coverage dashboard error")

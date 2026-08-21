@@ -1,6 +1,6 @@
 """RLS Service - Orchestrates all RLS workflows"""
 
-from typing import Any, List, Optional
+from typing import List, Optional
 from uuid import uuid4
 from src.domain.core.contracts import Result
 from src.domain.rls.contracts import (
@@ -12,6 +12,7 @@ from src.domain.rls.contracts import (
     CoverageStatsDTO,
 )
 from src.domain.core.contracts import AuditLogger
+from src.domain.core.exceptions import AppError
 
 
 class RLSService:
@@ -59,7 +60,7 @@ class RLSService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="create_policy",
                 resource=policy_dto.policy_name,
@@ -89,7 +90,7 @@ class RLSService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="update_policy",
                 resource=policy_dto.policy_name,
@@ -102,7 +103,7 @@ class RLSService:
         try:
             policies = self.policy_repo.find_all()
             return Result.ok(policies)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving policies: {str(e)}"])
 
     def get_policy(self, policy_name: str) -> Result[Optional[RLSPolicyDTO]]:
@@ -110,7 +111,7 @@ class RLSService:
         try:
             policy = self.policy_repo.find_by_id(policy_name)
             return Result.ok(policy)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving policy: {str(e)}"])
 
     def get_policies_by_table(self, table_name: str) -> Result[List[RLSPolicyDTO]]:
@@ -118,7 +119,7 @@ class RLSService:
         try:
             policies = self.policy_repo.find_by_table(table_name)
             return Result.ok(policies)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving policies: {str(e)}"])
 
     def delete_policy(self, policy_name: str) -> Result[None]:
@@ -134,7 +135,7 @@ class RLSService:
                 return Result.ok(None)
             else:
                 return Result.fail([f"Policy '{policy_name}' not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="delete_policy",
                 resource=policy_name,
@@ -196,7 +197,7 @@ class RLSService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="assign_policy",
                 resource=f"{assignment_dto.policy_name}→{assignment_dto.grantee_name}",
@@ -209,7 +210,7 @@ class RLSService:
         try:
             assignments = self.assignment_repo.find_all()
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving assignments: {str(e)}"])
 
     def get_assignments_by_policy(
@@ -219,7 +220,7 @@ class RLSService:
         try:
             assignments = self.assignment_repo.find_by_policy(policy_name)
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving assignments: {str(e)}"])
 
     def get_assignments_by_grantee(
@@ -229,7 +230,7 @@ class RLSService:
         try:
             assignments = self.assignment_repo.find_by_grantee(grantee_name)
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving assignments: {str(e)}"])
 
     def revoke_assignment(self, assignment_id: str) -> Result[None]:
@@ -245,7 +246,7 @@ class RLSService:
                 return Result.ok(None)
             else:
                 return Result.fail([f"Assignment '{assignment_id}' not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="revoke_assignment",
                 resource=assignment_id,
@@ -295,7 +296,7 @@ class RLSService:
 
             return Result.ok(stats)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="get_coverage_stats",
                 resource="RLS Coverage",

@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,6 @@ class RowAccessPoliciesTab(StreamlitComponent):
             else:
 
                 st.error(f"❌ Error: {result.error_message}")
-        except Exception as e:
+        except AppError as e:
             logger.exception("RLS policy creation error")
             st.error(f"❌ Error creating RLS policy: {str(e)}")
