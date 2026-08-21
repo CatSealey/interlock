@@ -2,9 +2,10 @@
 
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Dict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway
+from src.domain.core.exceptions import AppError
 
 
 @dataclass
@@ -17,8 +18,8 @@ class AutoRevokeConfig:
     notify_before_hours: int = 48
     require_approval: bool = False
     max_revocations_per_run: int = 20
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary"""
@@ -45,8 +46,8 @@ class AutoRevokeConfig:
             notify_before_hours=data.get("notify_before_hours", 48),
             require_approval=data.get("require_approval", False),
             max_revocations_per_run=data.get("max_revocations_per_run", 20),
-            created_at=data.get("created_at", datetime.utcnow().isoformat()),
-            updated_at=data.get("updated_at", datetime.utcnow().isoformat()),
+            created_at=data.get("created_at", datetime.now(timezone.utc).isoformat()),
+            updated_at=data.get("updated_at", datetime.now(timezone.utc).isoformat()),
         )
 
 
@@ -73,6 +74,7 @@ class AutoRevokeService:
         executor: Optional[RBACExecutionGateway] = None,
         audit_logger: Optional[AuditLogger] = None,
     ):
+        """Initialize the component."""
         self.binding_repo = binding_repository
         self.executor = executor
         self.audit = audit_logger
@@ -100,7 +102,7 @@ class AutoRevokeService:
             new_config = AutoRevokeConfig.from_dict({
                 **self.config.to_dict(),
                 **updates,
-                "updated_at": datetime.utcnow().isoformat(),
+                "updated_at": datetime.now(timezone.utc).isoformat(),
             })
 
             # Apply configuration
@@ -115,7 +117,7 @@ class AutoRevokeService:
 
             return Result.ok(self.config)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to update auto-revoke config: {str(e)}"
             if self.audit:
                 self.audit.log_failure("UPDATE_AUTO_REVOKE_CONFIG", "config", [msg])
@@ -123,18 +125,21 @@ class AutoRevokeService:
 
     def _validate_config(self, updates: Dict[str, Any]) -> List[str]:
         """Validate configuration parameters"""
-        errors = []
+        errors: List[str] = []
 
         if "grace_period_days" in updates:
-            if not isinstance(updates["grace_period_days"], int) or updates["grace_period_days"] < 0:
+            if not isinstance(
+                updates["grace_period_days"], int) or updates["grace_period_days"] < 0:
                 errors.append("grace_period_days must be non-negative integer")
 
         if "check_frequency_hours" in updates:
-            if not isinstance(updates["check_frequency_hours"], int) or updates["check_frequency_hours"] < 1:
+            if not isinstance(
+                updates["check_frequency_hours"], int) or updates["check_frequency_hours"] < 1:
                 errors.append("check_frequency_hours must be positive integer")
 
         if "notify_before_hours" in updates:
-            if not isinstance(updates["notify_before_hours"], int) or updates["notify_before_hours"] < 0:
+            if not isinstance(
+                updates["notify_before_hours"], int) or updates["notify_before_hours"] < 0:
                 errors.append("notify_before_hours must be non-negative integer")
 
         if "enabled" in updates:
@@ -150,7 +155,8 @@ class AutoRevokeService:
                 errors.append("require_approval must be boolean")
 
         if "max_revocations_per_run" in updates:
-            if not isinstance(updates["max_revocations_per_run"], int) or updates["max_revocations_per_run"] < 1:
+            if not isinstance(
+                updates["max_revocations_per_run"], int) or updates["max_revocations_per_run"] < 1:
                 errors.append("max_revocations_per_run must be a positive integer")
 
         return errors
@@ -166,19 +172,22 @@ class AutoRevokeService:
                 return []
 
             all_bindings = self.binding_repo.find_all()
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             # Use notify_before_hours if not specified
             check_hours = hours or self.config.notify_before_hours
             notification_window = now + timedelta(hours=check_hours)
 
-            expiring = []
+            expiring: List[ExpirationStatus] = []
             for binding in all_bindings:
                 if not hasattr(binding, 'expiration_date') or not binding.expiration_date:
                     continue
 
                 try:
-                    exp_date = datetime.fromisoformat(binding.expiration_date.replace('Z', '+00:00'))
+                    exp_date = datetime.fromisoformat(
+                        binding.expiration_date.replace('Z', '+00:00'))
+                    if exp_date.tzinfo is None:
+                        exp_date = exp_date.replace(tzinfo=timezone.utc)
                     days_until = (exp_date - now).days
                     hours_until = int((exp_date - now).total_seconds() / 3600)
 
@@ -200,7 +209,7 @@ class AutoRevokeService:
 
             return sorted(expiring, key=lambda x: x.days_until_expiry)
 
-        except Exception as e:
+        except AppError as e:
             print(f"Error detecting expiring bindings: {str(e)}")
             return []
 
@@ -215,15 +224,18 @@ class AutoRevokeService:
                 return []
 
             all_bindings = self.binding_repo.find_all()
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
-            expired = []
+            expired: List[ExpirationStatus] = []
             for binding in all_bindings:
                 if not hasattr(binding, 'expiration_date') or not binding.expiration_date:
                     continue
 
                 try:
-                    exp_date = datetime.fromisoformat(binding.expiration_date.replace('Z', '+00:00'))
+                    exp_date = datetime.fromisoformat(
+                        binding.expiration_date.replace('Z', '+00:00'))
+                    if exp_date.tzinfo is None:
+                        exp_date = exp_date.replace(tzinfo=timezone.utc)
                     if exp_date < now:
                         binding_id = f"{binding.role_name}:{binding.grantee_name}"
                         expired.append(ExpirationStatus(
@@ -238,9 +250,11 @@ class AutoRevokeService:
                 except (ValueError, AttributeError):
                     continue
 
-            return sorted(expired, key=lambda x: datetime.fromisoformat(x.expiration_date.replace('Z', '+00:00')))
+            return sorted(
+                expired, key=lambda x: datetime.fromisoformat(
+                    x.expiration_date.replace('Z', '+00:00')))
 
-        except Exception as e:
+        except AppError as e:
             print(f"Error detecting expired bindings: {str(e)}")
             return []
 
@@ -275,11 +289,12 @@ class AutoRevokeService:
                 self.config = AutoRevokeConfig.from_dict({
                     **self.config.to_dict(),
                     "enabled": False,
-                    "updated_at": datetime.utcnow().isoformat(),
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
                 })
                 message = (
                     f"Circuit breaker tripped: {len(expired)} expired bindings exceed "
-                    f"the limit of {self.config.max_revocations_per_run}. Auto-revoke has been disabled."
+                    f"the limit of {self.config.max_revocations_per_run}.\n"
+                    f"Auto-revoke has been disabled."
                 )
                 if self.audit:
                     self.audit.log_failure("AUTO_REVOKE_CIRCUIT_BREAKER", "auto-revoke", [message])
@@ -294,7 +309,7 @@ class AutoRevokeService:
                 })
 
             # Validate all revocations before execution (transaction-safe)
-            revocation_plan = []
+            revocation_plan: List[Dict[str, str]] = []
             for status in expired:
                 revocation_plan.append({
                     "role_name": status.role_name,
@@ -305,7 +320,7 @@ class AutoRevokeService:
 
             revoked_count = 0
             failed_count = 0
-            errors = []
+            errors: List[str] = []
 
             # Execute revocations if not in dry-run mode
             if not dry_run:
@@ -329,7 +344,9 @@ class AutoRevokeService:
 
                             if not success:
                                 failed_count += 1
-                                errors.append(f"Failed to revoke {revocation['role_name']} from {revocation['grantee_name']}")
+                                errors.append(
+                                    f"Failed to revoke {revocation['role_name']} "
+                                    f"from {revocation['grantee_name']}")
                                 continue
 
                         # Delete from control layer
@@ -351,7 +368,7 @@ class AutoRevokeService:
                         else:
                             failed_count += 1
 
-                    except Exception as e:
+                    except AppError as e:
                         failed_count += 1
                         errors.append(str(e))
 
@@ -376,7 +393,7 @@ class AutoRevokeService:
                 "dry_run": dry_run,
             })
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to revoke expired bindings: {str(e)}"
             if self.audit:
                 self.audit.log_failure("REVOKE_EXPIRED_BINDINGS", "auto-revoke", [msg])
@@ -417,7 +434,7 @@ class AutoRevokeService:
                 ],
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"Error getting expiration status: {str(e)}")
             return {
                 "error": str(e),

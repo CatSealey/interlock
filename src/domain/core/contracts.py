@@ -35,13 +35,16 @@ class Result(Generic[T]):
         return Result.fail(errors)
 
     def is_success(self) -> bool:
+        """Return whether is success."""
         return self.success
 
     def is_failure(self) -> bool:
+        """Return whether is failure."""
         return not self.success
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
     @property

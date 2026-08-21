@@ -9,6 +9,7 @@ from src.domain.core.contracts import Result, AuditLogger
 from src.domain.monitoring.contracts import (
     MonitoringRepository, MetricDTO, AlertDTO
 )
+from src.domain.core.exceptions import AppError
 
 
 class MonitoringService:
@@ -25,6 +26,7 @@ class MonitoringService:
         anomaly_repository: MonitoringRepository,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.metric_repo = metric_repository
         self.alert_repo = alert_repository
         self.anomaly_repo = anomaly_repository
@@ -61,7 +63,7 @@ class MonitoringService:
             if errors:
                 self.audit.log_failure("RECORD_METRIC", metric.metric_id, errors)
                 return Result.fail(errors)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Invalid metric: {str(e)}"
             self.audit.log_failure("RECORD_METRIC", metric.metric_id, [error_msg])
             return Result.fail([error_msg])
@@ -69,7 +71,7 @@ class MonitoringService:
         # Step 2: Persist
         try:
             saved = self.metric_repo.save(metric)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to save metric: {str(e)}"
             self.audit.log_failure("RECORD_METRIC", metric.metric_id, [error_msg])
             return Result.fail([error_msg])
@@ -108,7 +110,7 @@ class MonitoringService:
                 )
                 if not model.is_within_threshold():
                     unhealthy.append(metric_dto)
-            except Exception:
+            except AppError:
                 pass
 
         return unhealthy
@@ -141,7 +143,7 @@ class MonitoringService:
             if errors:
                 self.audit.log_failure("CREATE_ALERT", alert.alert_id, errors)
                 return Result.fail(errors)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Invalid alert: {str(e)}"
             self.audit.log_failure("CREATE_ALERT", alert.alert_id, [error_msg])
             return Result.fail([error_msg])
@@ -149,7 +151,7 @@ class MonitoringService:
         # Step 2: Persist
         try:
             saved = self.alert_repo.save(alert)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to save alert: {str(e)}"
             self.audit.log_failure("CREATE_ALERT", alert.alert_id, [error_msg])
             return Result.fail([error_msg])
@@ -231,7 +233,7 @@ class MonitoringService:
                 'anomaly_score': anomaly.anomaly_score,
             }
             self.anomaly_repo.save(anomaly_dto)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to save anomaly: {str(e)}"
             self.audit.log_failure("RECORD_ANOMALY", anomaly.anomaly_id, [error_msg])
             return Result.fail([error_msg])
@@ -278,7 +280,7 @@ class MonitoringService:
                 )
                 if model.is_within_threshold():
                     healthy_count += 1
-            except Exception:
+            except AppError:
                 pass
 
         return (healthy_count / len(metrics)) * 100.0 if metrics else 100.0

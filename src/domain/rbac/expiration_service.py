@@ -5,6 +5,7 @@ from typing import Any, List, Optional, Dict
 from datetime import datetime, timedelta
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from src.domain.core.exceptions import AppError
 
 
 @dataclass
@@ -31,6 +32,7 @@ class ExpirationService:
         executor: Optional[RBACExecutionGateway] = None,
         audit_logger: Optional[AuditLogger] = None,
     ):
+        """Initialize the component."""
         self.binding_repo = binding_repository
         self.executor = executor
         self.audit = audit_logger
@@ -46,7 +48,8 @@ class ExpirationService:
             for binding in all_bindings:
                 if hasattr(binding, 'expiration_date') and binding.expiration_date:
                     try:
-                        exp_date = datetime.fromisoformat(binding.expiration_date.replace('Z', '+00:00'))
+                        exp_date = datetime.fromisoformat(
+                            binding.expiration_date.replace('Z', '+00:00'))
                         if now <= exp_date <= warning_date:
                             days_until = (exp_date - now).days
                             expiring.append(ExpiringBinding(
@@ -63,7 +66,7 @@ class ExpirationService:
 
             return sorted(expiring, key=lambda x: x.days_until_expiry)
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error checking expiring bindings: {str(e)}")
             return []
 
@@ -77,7 +80,8 @@ class ExpirationService:
             for binding in all_bindings:
                 if hasattr(binding, 'expiration_date') and binding.expiration_date:
                     try:
-                        exp_date = datetime.fromisoformat(binding.expiration_date.replace('Z', '+00:00'))
+                        exp_date = datetime.fromisoformat(
+                            binding.expiration_date.replace('Z', '+00:00'))
                         if exp_date < now:
                             expired.append(ExpiringBinding(
                                 role_name=binding.role_name,
@@ -91,9 +95,11 @@ class ExpirationService:
                     except (ValueError, AttributeError):
                         pass
 
-            return sorted(expired, key=lambda x: datetime.fromisoformat(x.expiration_date.replace('Z', '+00:00')))
+            return sorted(
+                expired, key=lambda x: datetime.fromisoformat(
+                    x.expiration_date.replace('Z', '+00:00')))
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error checking expired bindings: {str(e)}")
             return []
 
@@ -132,11 +138,13 @@ class ExpirationService:
 
                         if not success:
                             failed_count += 1
-                            errors.append(f"Failed to revoke {binding.role_name} from {binding.grantee_name}")
+                            errors.append(
+                                f"Failed to revoke {binding.role_name} from {binding.grantee_name}")
                             continue
 
                     # Delete from control layer
-                    deleted = self.binding_repo.delete_binding(binding.role_name, binding.grantee_name)
+                    deleted = self.binding_repo.delete_binding(
+                        binding.role_name, binding.grantee_name)
                     if deleted:
                         revoked_count += 1
                         if self.audit:
@@ -151,7 +159,7 @@ class ExpirationService:
                     else:
                         failed_count += 1
 
-                except Exception as e:
+                except AppError as e:
                     failed_count += 1
                     errors.append(str(e))
 
@@ -172,13 +180,14 @@ class ExpirationService:
                 "message": f"Revoked {revoked_count} expired bindings, {failed_count} failed",
             })
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to process expired bindings: {str(e)}"
             if self.audit:
                 self.audit.log_failure("PROCESS_EXPIRED_BINDINGS", "scheduler", [msg])
             return Result.fail([msg])
 
-    def extend_binding(self, role_name: str, grantee_name: str, new_expiration_date: str) -> Result[bool]:
+    def extend_binding(
+            self, role_name: str, grantee_name: str, new_expiration_date: str) -> Result[bool]:
         """Extend a binding's expiration date"""
         try:
             # Get current binding
@@ -192,16 +201,18 @@ class ExpirationService:
             if not binding:
                 return Result.fail([f"Binding not found: {role_name} → {grantee_name}"])
 
-            # Update with new expiration date
-            updated = RoleBindingDTO(
+            # Persist the updated binding while retaining its existing metadata.
+            self.binding_repo.save(RoleBindingDTO(
                 role_name=binding.role_name,
                 grantee_type=binding.grantee_type,
                 grantee_name=binding.grantee_name,
                 binding_reason=getattr(binding, 'binding_reason', None),
-            )
-            # Note: This would need to be enhanced to persist expiration_date
-            # For now, we create the DTO without it
-            # TODO: Add expiration_date field to RoleBindingDTO and repository
+                is_exception=getattr(binding, 'is_exception', False),
+                approved_by=getattr(binding, 'approved_by', None),
+                expiration_date=new_expiration_date,
+                revocation_scheduled_for=getattr(
+                    binding, 'revocation_scheduled_for', None),
+            ))
 
             if self.audit:
                 self.audit.log_success(
@@ -216,7 +227,7 @@ class ExpirationService:
 
             return Result.ok(True)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to extend binding: {str(e)}"
             if self.audit:
                 self.audit.log_failure("EXTEND_BINDING", role_name, [msg])
@@ -229,7 +240,8 @@ class ExpirationService:
             expired = self.get_expired_bindings()
 
             return {
-                "total_bindings": len(self.binding_repo.find_all()) if hasattr(self.binding_repo, 'find_all') else 0,
+                "total_bindings": len(
+                    self.binding_repo.find_all()) if hasattr(self.binding_repo, 'find_all') else 0,
                 "expiring_soon_count": len(expiring_soon),
                 "expired_count": len(expired),
                 "expiring_soon": [
@@ -251,7 +263,7 @@ class ExpirationService:
                 ],
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error getting expiration status: {str(e)}")
             return {
                 "error": str(e),

@@ -24,6 +24,7 @@ class GovernanceReadinessService:
     """Report configuration readiness without treating placeholders as security controls."""
 
     def get_capabilities(self) -> List[GovernanceCapability]:
+        """Return get capabilities."""
         oidc_configured = bool(os.getenv("OIDC_ISSUER") and os.getenv("OIDC_AUDIENCE"))
         scheduler_configured = bool(os.getenv("RBAC_SCHEDULER_ENABLED"))
         databricks_configured = bool(os.getenv("DATABRICKS_HOST") and os.getenv("DATABRICKS_TOKEN"))
@@ -39,7 +40,8 @@ class GovernanceReadinessService:
                 detail=(
                     "JWT identity and MFA claims can be enforced."
                     if oidc_configured
-                    else "Approval and destructive workflows remain blocked until validated OIDC claims are available."
+                    else "Approval and destructive workflows remain blocked until "
+                    "validated OIDC claims are available."
                 ),
                 category="Identity and approvals",
                 activation_steps=[
@@ -56,7 +58,8 @@ class GovernanceReadinessService:
                 detail=(
                     "Ready for an identity-backed approval workflow."
                     if oidc_configured
-                    else "Request staging is represented in the UI, but no approval can be considered valid without an authenticated actor."
+                    else "Request staging is represented in the UI, but no approval "
+                    "can be considered valid without an authenticated actor."
                 ),
                 category="Identity and approvals",
                 activation_steps=[
@@ -69,11 +72,13 @@ class GovernanceReadinessService:
                 key="destructive_migration",
                 label="Takeover and Clean Slate migration",
                 status="READY" if oidc_configured else "PLACEHOLDER",
-                requirement="OIDC identity, MFA amr claim, approval persistence, and confirmation policy",
+                requirement="OIDC identity, MFA amr claim, approval " \
+                "persistence, and confirmation policy",
                 detail=(
                     "Identity-backed destructive migration safeguards can be enforced."
                     if oidc_configured
-                    else "Takeover and Clean Slate remain unavailable so no unmanaged roles can be silently overwritten or dropped."
+                    else "Takeover and Clean Slate remain unavailable so no unmanaged "
+                    "roles can be silently overwritten or dropped."
                 ),
                 category="Identity and approvals",
                 activation_steps=[
@@ -90,7 +95,8 @@ class GovernanceReadinessService:
                 detail=(
                     "A scheduler deployment has been declared."
                     if scheduler_configured
-                    else "Manual trigger and circuit-breaker controls are available; no resident worker is running."
+                    else "Manual trigger and circuit-breaker controls are "
+                    "available; no resident worker is running."
                 ),
                 category="Automation",
                 activation_steps=[
@@ -107,7 +113,8 @@ class GovernanceReadinessService:
                 detail=(
                     "Scheduled role-review reminders can be processed."
                     if scheduler_configured
-                    else "Bespoke owner and rationale fields are available, but review cycles are not yet automatically enforced."
+                    else "Bespoke owner and rationale fields are available, "
+                    "but review cycles are not yet automatically enforced."
                 ),
                 category="Automation",
                 activation_steps=[
@@ -121,7 +128,8 @@ class GovernanceReadinessService:
                 label="Atomic offboarding and session termination",
                 status="PLACEHOLDER",
                 requirement="Provider transaction/session-abort support and lifecycle persistence",
-                detail="Immediate RBAC binding revocation is available; cross-provider session termination and transactional rollback are not yet guaranteed.",
+                detail="Immediate RBAC binding revocation is available; cross-provider " \
+                "session termination and transactional rollback are not yet guaranteed.",
                 category="Lifecycle",
                 activation_steps=[
                     "Implement provider transaction semantics.",
@@ -137,7 +145,8 @@ class GovernanceReadinessService:
                 detail=(
                     "Query-history telemetry is enabled for activity analysis."
                     if telemetry_configured
-                    else "Activity heatmaps and unused-grant recommendations remain unavailable until query-history access is granted."
+                    else "Activity heatmaps and unused-grant recommendations "
+                    "remain unavailable until query-history access is granted."
                 ),
                 category="Snowflake telemetry",
                 activation_steps=[
@@ -151,7 +160,8 @@ class GovernanceReadinessService:
                 label="Imported data-share guardrail",
                 status="PLACEHOLDER",
                 requirement="Provider catalog metadata exposing imported-share state",
-                detail="Database-role deployment is blocked from claiming read-only share enforcement until imported-share metadata is available.",
+                detail="Database-role deployment is blocked from claiming read-only " \
+                "share enforcement until imported-share metadata is available.",
                 category="Snowflake telemetry",
                 activation_steps=[
                     "Add provider catalog metadata for imported shares.",
@@ -164,7 +174,8 @@ class GovernanceReadinessService:
                 label="Large hierarchy scaling",
                 status="PLACEHOLDER",
                 requirement="Role-count threshold policy and branch-collapse UX",
-                detail="The graph renders current roles; automatic collapse for environments over 500 roles is not enabled yet.",
+                detail="The graph renders current roles; automatic collapse for " \
+                "environments over 500 roles is not enabled yet.",
                 category="User experience",
                 activation_steps=[
                     "Define the production role-count threshold.",
@@ -177,7 +188,8 @@ class GovernanceReadinessService:
                 label="Unsaved-state navigation guard",
                 status="PLACEHOLDER",
                 requirement="Form-dirty state registry and route transition handling",
-                detail="Cross-tab shortcuts are available, but navigation does not yet block unsaved edits globally.",
+                detail="Cross-tab shortcuts are available, but navigation " \
+                "does not yet block unsaved edits globally.",
                 category="User experience",
                 activation_steps=[
                     "Register dirty state for editable RBAC forms.",
@@ -191,13 +203,16 @@ class GovernanceReadinessService:
                 status="READY" if databricks_configured else "PLACEHOLDER",
                 requirement="DATABRICKS_HOST and DATABRICKS_TOKEN",
                 detail=(
-                    "Databricks credentials are present; provider-specific workflows still require deployment validation."
+                    "Databricks credentials are present; provider-specific "
+                    "workflows still require deployment validation."
                     if databricks_configured
-                    else "Databricks mutations remain disabled until Unity Catalog and SCIM credentials are configured."
+                    else "Databricks mutations remain disabled until Unity "
+                    "Catalog and SCIM credentials are configured."
                 ),
                 category="Provider adapters",
                 activation_steps=[
-                    "Configure Databricks workspace and account credentials in the backend environment.",
+                    "Configure Databricks workspace and account "
+                    "credentials in the backend environment.",
                     "Implement Unity Catalog grant and SCIM group operations.",
                     "Run adapter contract tests against a non-production workspace.",
                 ],
@@ -208,7 +223,8 @@ class GovernanceReadinessService:
                 status="READY" if postgres_configured else "PLACEHOLDER",
                 requirement="POSTGRES_DSN and a provider adapter deployment",
                 detail=(
-                    "A PostgreSQL connection has been declared; adapter implementation is pending validation."
+                    "A PostgreSQL connection has been declared; "
+                    "adapter implementation is pending validation."
                     if postgres_configured
                     else "PostgreSQL and Redshift role operations are not configured."
                 ),

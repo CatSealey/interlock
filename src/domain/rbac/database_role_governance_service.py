@@ -4,6 +4,7 @@ import logging
 from typing import List, Optional, Dict, Any
 from src.domain.rbac.contracts import GovernanceRepository
 from src.domain.core.contracts import Result
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ class DatabaseRoleGovernanceService:
                 }
                 for db in managed_dbs
             ])
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch managed databases: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -61,7 +62,7 @@ class DatabaseRoleGovernanceService:
         try:
             unmanaged_dbs = self.repo.get_unmanaged_databases()
             return Result.ok(unmanaged_dbs)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch unmanaged databases: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -94,14 +95,14 @@ class DatabaseRoleGovernanceService:
                 return Result.fail([error_msg])
 
             action = "added to" if is_managed else "removed from"
-            logger.info(f"Database {database_name} {action} governance management")
+            logger.info('Database %s %s governance management', database_name, action)
 
             return Result.ok({
                 "database_name": database_name,
                 "is_managed": is_managed,
                 "action": "ADD" if is_managed else "REMOVE",
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to update database management: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -149,7 +150,7 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to create role {role_id}"])
 
-            logger.info(f"Created database role: {role_id} ({layer}/{role_level})")
+            logger.info('Created database role: %s (%s/%s)', role_id, layer, role_level)
 
             return Result.ok({
                 "role_id": role_id,
@@ -158,7 +159,7 @@ class DatabaseRoleGovernanceService:
                 "description": description,
                 "is_active": True,
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to create database role: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -186,7 +187,7 @@ class DatabaseRoleGovernanceService:
                 filtered_roles = all_roles
 
             return Result.ok(filtered_roles)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch database roles: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -230,7 +231,7 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to update role {role_id}"])
 
-            logger.info(f"Updated database role: {role_id}")
+            logger.info('Updated database role: %s', role_id)
 
             return Result.ok({
                 "role_id": role_id,
@@ -239,7 +240,7 @@ class DatabaseRoleGovernanceService:
                 "description": description,
                 "is_active": True,
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to update database role: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -268,10 +269,10 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to delete role {role_id}"])
 
-            logger.info(f"Deleted database role: {role_id}")
+            logger.info('Deleted database role: %s', role_id)
 
             return Result.ok({"role_id": role_id, "status": "DELETED"})
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to delete database role: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -296,7 +297,7 @@ class DatabaseRoleGovernanceService:
 
             perms = self.repo.get_role_permissions(role_id)
             return Result.ok(perms)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch role permissions: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -335,7 +336,7 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to add permission to role {role_id}"])
 
-            logger.info(f"Added permission {privilege} to role {role_id}")
+            logger.info('Added permission %s to role %s', privilege, role_id)
 
             return Result.ok({
                 "role_id": role_id,
@@ -344,7 +345,7 @@ class DatabaseRoleGovernanceService:
                 "privilege_type": privilege_type,
                 "status": "ADDED",
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to add role permission: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -370,7 +371,7 @@ class DatabaseRoleGovernanceService:
 
             privileges = self.repo.get_privileges_for_level(layer, access_level)
             return Result.ok(privileges)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch available privileges: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
