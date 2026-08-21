@@ -8,13 +8,17 @@ This module identifies, tracks, and mitigates toxic combinations of permissions:
 4. Pre-Flight Provisioning Interceptor - Block violation assignments at role grant time
 """
 
+from __future__ import annotations
+
+from typing import Dict
+
 import logging
 import streamlit as st
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "SoD Workspace",
     "tabs": [
         "Conflict Matrix",
@@ -32,6 +36,7 @@ from src.presentation.views.sod import (
     ViolationScannerTab,
 )
 from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
@@ -68,7 +73,7 @@ with main_col:
     tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
 # Component dictionary mapping
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Conflict Matrix": ConflictMatrixTab(container),
     "Violation Scanner": ViolationScannerTab(container),
     "Break-Glass Exceptions": BreakGlassExceptionsTab(container),
@@ -76,10 +81,7 @@ tab_components = {
 }
 
 # Fixed: Map dynamically rendered tabs without index out-of-range errors
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # GUIDE SIDEBAR

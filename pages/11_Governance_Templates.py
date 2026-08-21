@@ -6,13 +6,17 @@ change request workflows, compliance documentation, best practices library, trai
 and comprehensive audit trail management.
 """
 
+from __future__ import annotations
+
+from typing import Dict
+
 import logging
 import streamlit as st
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "Governance Templates",
     "tabs": [
         "Template Library",
@@ -41,7 +45,7 @@ from src.presentation.views.governance_templates import (
     TemplateLibraryTab,
     TrainingTab,
 )
-from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
@@ -54,7 +58,9 @@ PAGE_ID = "11_Governance_Templates"
 container = get_application_container()
 
 st.markdown("### 📚 Governance Templates & Compliance Documentation")
-st.caption("Comprehensive template library, sector-specific guidance, compliance documentation, and audit trails")
+st.caption(
+    "Comprehensive template library, sector-specific guidance, " \
+    "compliance documentation, and audit trails")
 
 # ============================================================================
 # LAYOUT & DYNAMIC TAB VISIBILITY
@@ -66,7 +72,7 @@ with main_col:
     tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
 # Map metadata tab names to component instances
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Template Library": TemplateLibraryTab(container),
     "Sector Guidance": SectorGuidanceTab(container),
     "Access Review": AccessReviewTab(container),
@@ -80,10 +86,7 @@ tab_components = {
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # FOOTER

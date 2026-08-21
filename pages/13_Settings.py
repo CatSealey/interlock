@@ -4,20 +4,23 @@ InterLock Settings Page
 Manage app configuration including page and tab visibility.
 """
 
+from __future__ import annotations
+
 import logging
 import streamlit as st
+
+from src.utils.ui.page_types import PageMetadata
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "Settings",
     "tabs": [],
 }
 
 from src.application.container import get_application_container
 from src.presentation.views.settings import SettingsComponent
-from src.utils.platform.guide_renderer import render_guide_sidebar
 from src.utils.ui.visibility_settings import initialize_visibility_settings
 
 logger = logging.getLogger(__name__)

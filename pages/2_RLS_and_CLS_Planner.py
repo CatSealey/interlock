@@ -9,13 +9,19 @@ Implement comprehensive data protection through:
 5. Coverage Dashboard - Monitor protection across data assets
 """
 
+from __future__ import annotations
+
+from typing import Dict
+
 import logging
 import streamlit as st
+
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "RLS & CLS Planner",
     "tabs": [
         "Row Access Policies (RLS)",
@@ -70,7 +76,7 @@ with main_col:
     tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
 # Map tab names to component instances
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Row Access Policies (RLS)": RowAccessPoliciesTab(container),
     "Masking Policies (CLS)": MaskingPoliciesTab(container),
     "Tag-Based DDM": TagBasedDDMTab(container),
@@ -79,10 +85,7 @@ tab_components = {
 }
 
 # Dynamic rendering loop preventing index-out-of-range errors when tabs are hidden
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # GUIDE SIDEBAR

@@ -9,14 +9,31 @@ This module handles the complete lifecycle of Role-Based Access Control (RBAC):
 5. Autonomous Auto-Revoke & Guardrails - Auto-fix drift with safety guardrails
 """
 
+from __future__ import annotations
+
 import logging
 
+from typing import Dict
+
 import streamlit as st
+from src.application.container import get_application_container
+from src.presentation.views.rbac import (
+    AutoRevokeGuardrailsTab,
+    HierarchyDiagramTab,
+    LifecycleProvisioningTab,
+    QuickStartTemplatesTab,
+    ReconciliationDriftTab,
+    RoleMutationStudioTab,
+    DatabaseRoleGovernanceTab,
+)
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "RBAC Orchestration",
     "tabs": [
         "Account Roles",
@@ -29,19 +46,6 @@ PAGE_METADATA = {
     ],
 }
 
-from src.application.container import get_application_container
-from src.presentation.views.rbac import (
-    AutoRevokeGuardrailsTab,
-    HierarchyDiagramTab,
-    LifecycleProvisioningTab,
-    QuickStartTemplatesTab,
-    ReconciliationDriftTab,
-    RoleMutationStudioTab,
-    DatabaseRoleGovernanceTab,
-)
-from src.utils.ui.tab_visibility_helper import create_visible_tabs
-from src.utils.platform.guide_renderer import render_guide_sidebar
-
 logger = logging.getLogger(__name__)
 
 # ============================================================================
@@ -49,8 +53,8 @@ logger = logging.getLogger(__name__)
 # ============================================================================
 
 # Use force_refresh if requested via query param (helps resolve stale container issues)
-force_refresh = (st.query_params.get("refresh_container") == "true" or 
-                 st.session_state.get("refresh_container") == True)
+force_refresh = (st.query_params.get("refresh_container") == "true" or
+                 st.session_state.get("refresh_container") is True)
 container = get_application_container(force_refresh=force_refresh)
 
 if force_refresh:
@@ -95,7 +99,7 @@ with main_col:
 # ============================================================================
 
 # Map tab names to components
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Account Roles": HierarchyDiagramTab(container),
     "Quick Start Templates": QuickStartTemplatesTab(container),
     "Database Roles": DatabaseRoleGovernanceTab(container),
@@ -106,10 +110,7 @@ tab_components = {
 }
 
 # Render visible tabs only
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # GUIDE SIDEBAR
