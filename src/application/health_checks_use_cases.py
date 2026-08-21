@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.health_checks.contracts import HealthScanDefinitionDTO
 from src.domain.health_checks.services import HealthCheckService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -27,6 +28,7 @@ class StartScanResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         if self.errors is None:
             return ""
         return " | ".join(self.errors)
@@ -48,6 +50,7 @@ class ReviewViolationResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         if self.errors is None:
             return ""
         return " | ".join(self.errors)
@@ -71,6 +74,7 @@ class HealthScoreResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         if self.errors is None:
             return ""
         return " | ".join(self.errors)
@@ -84,6 +88,7 @@ class ScanHealthUseCase:
     """Use case for starting a health scan"""
 
     def __init__(self, health_check_service: HealthCheckService) -> None:
+        """Initialize the component."""
         self.health_check_service = health_check_service
 
     def execute(self, request: StartScanRequest) -> StartScanResponse:
@@ -121,7 +126,7 @@ class ScanHealthUseCase:
                     errors=error_list,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return StartScanResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -132,6 +137,7 @@ class ReviewViolationUseCase:
     """Use case for reviewing and acknowledging violations"""
 
     def __init__(self, health_check_service: HealthCheckService) -> None:
+        """Initialize the component."""
         self.health_check_service = health_check_service
 
     def execute(self, request: ReviewViolationRequest) -> ReviewViolationResponse:
@@ -158,7 +164,7 @@ class ReviewViolationUseCase:
                     errors=error_list,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ReviewViolationResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -169,6 +175,7 @@ class GetHealthScoreUseCase:
     """Use case for retrieving health score"""
 
     def __init__(self, health_check_service: HealthCheckService) -> None:
+        """Initialize the component."""
         self.health_check_service = health_check_service
 
     def execute(self, request: HealthScoreRequest) -> HealthScoreResponse:
@@ -199,7 +206,7 @@ class GetHealthScoreUseCase:
                     errors=error_list,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return HealthScoreResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

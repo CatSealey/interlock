@@ -1,6 +1,5 @@
 """Column-Level Security (CLS) Service - Orchestrates CLS workflows."""
 
-from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
 from datetime import datetime
@@ -11,11 +10,11 @@ from src.domain.column_level_security.models import (
     CLSPolicy,
     CLSColumnPermission,
     SensitivityLevel,
-    ColumnPermissionType,
     MaskingStrategy,
 )
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.column_level_security.contracts import CLSPolicyRepository
+from src.domain.core.exceptions import AppError
 
 #: Distinguishes "argument omitted" from "explicitly set to None", so callers
 #: can clear an optional value rather than only replace it.
@@ -95,7 +94,7 @@ class CLSService:
             )
 
             return Result.ok(policy)
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="create_policy",
                 resource=policy_name,
@@ -137,7 +136,7 @@ class CLSService:
                 )
                 return Result.ok(None)
             return Result.fail([f"Policy {policy_id} not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="delete_policy",
                 resource=policy_id,

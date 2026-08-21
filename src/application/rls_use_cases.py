@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 from src.domain.rls.services import RLSService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -107,7 +108,7 @@ class CreatePolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreatePolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -156,7 +157,7 @@ class AssignPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -189,7 +190,7 @@ class RevokeAssignmentUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

@@ -7,6 +7,7 @@ from datetime import datetime  # noqa: F401 - used in execute methods
 
 from src.domain.monitoring.contracts import MetricDTO, AlertDTO
 from src.domain.monitoring.services import MonitoringService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -32,6 +33,7 @@ class CollectMetricsResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -55,6 +57,7 @@ class CreateAlertResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -112,6 +115,7 @@ class CollectMetricsUseCase:
     """Use case for collecting monitoring metrics"""
 
     def __init__(self, monitoring_service: MonitoringService) -> None:
+        """Initialize the component."""
         self.monitoring_service = monitoring_service
 
     def execute(self, request: CollectMetricsRequest) -> CollectMetricsResponse:
@@ -146,7 +150,7 @@ class CollectMetricsUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CollectMetricsResponse(
                 success=False,
                 errors=[f"Failed to collect metric: {str(e)}"],
@@ -157,6 +161,7 @@ class CreateAlertUseCase:
     """Use case for creating alerts"""
 
     def __init__(self, monitoring_service: MonitoringService) -> None:
+        """Initialize the component."""
         self.monitoring_service = monitoring_service
 
     def execute(self, request: CreateAlertRequest) -> CreateAlertResponse:
@@ -192,7 +197,7 @@ class CreateAlertUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateAlertResponse(
                 success=False,
                 errors=[f"Failed to create alert: {str(e)}"],
@@ -203,6 +208,7 @@ class AcknowledgeAlertUseCase:
     """Use case for acknowledging alerts"""
 
     def __init__(self, monitoring_service: MonitoringService) -> None:
+        """Initialize the component."""
         self.monitoring_service = monitoring_service
 
     def execute(self, request: AcknowledgeAlertRequest) -> AcknowledgeAlertResponse:
@@ -224,7 +230,7 @@ class AcknowledgeAlertUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AcknowledgeAlertResponse(
                 success=False,
                 errors=[f"Failed to acknowledge alert: {str(e)}"],
@@ -235,6 +241,7 @@ class ResolveAlertUseCase:
     """Use case for resolving alerts"""
 
     def __init__(self, monitoring_service: MonitoringService) -> None:
+        """Initialize the component."""
         self.monitoring_service = monitoring_service
 
     def execute(self, request: ResolveAlertRequest) -> ResolveAlertResponse:
@@ -256,7 +263,7 @@ class ResolveAlertUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ResolveAlertResponse(
                 success=False,
                 errors=[f"Failed to resolve alert: {str(e)}"],
@@ -267,6 +274,7 @@ class GetHealthScoreUseCase:
     """Use case for getting governance health score"""
 
     def __init__(self, monitoring_service: MonitoringService) -> None:
+        """Initialize the component."""
         self.monitoring_service = monitoring_service
 
     def execute(self, request: GetHealthScoreRequest) -> GetHealthScoreResponse:
@@ -295,7 +303,7 @@ class GetHealthScoreUseCase:
                 critical_issues=critical_issues,
             )
 
-        except Exception as e:
+        except AppError as e:
             return GetHealthScoreResponse(
                 success=False,
                 errors=[f"Failed to calculate health score: {str(e)}"],

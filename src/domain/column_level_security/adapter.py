@@ -1,8 +1,13 @@
 """CLS Adapter - Bridges CLSService to API/UI layer (Adapter pattern)."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from src.domain.column_level_security.services import CLSService
-from src.domain.column_level_security.models import CLSPolicy, CLSMaskingRule
+from src.domain.column_level_security.models import (
+    CLSColumnPermission,
+    CLSMaskingRule,
+    CLSPolicy,
+)
+from src.domain.core.exceptions import AppError
 
 
 class CLSServiceAdapter:
@@ -69,7 +74,7 @@ class CLSServiceAdapter:
                     "description": policy.description,
                 },
             }
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def list_column_security_policies(self) -> Dict[str, Any]:
@@ -89,7 +94,7 @@ class CLSServiceAdapter:
                 for p in self.service.policies.values()
             ]
             return {"success": True, "policies": policies, "count": len(policies)}
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def get_policy(self, policy_id: str) -> Dict[str, Any]:
@@ -114,7 +119,7 @@ class CLSServiceAdapter:
                     "description": policy.description,
                 },
             }
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def delete_policy(self, policy_id: str) -> Dict[str, Any]:
@@ -131,7 +136,7 @@ class CLSServiceAdapter:
                 del self.service.policies[policy_id]
                 return {"success": True, "message": f"Policy {policy_id} deleted"}
             return {"success": False, "error": f"Policy {policy_id} not found"}
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     # =========================================================================
@@ -173,11 +178,11 @@ class CLSServiceAdapter:
                     "strategy": rule.strategy,
                 },
             }
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def list_masking_rules(self, policy_id: Optional[str] = None) -> Dict[str, Any]:
-        """List masking rules.
+        """List masking rules, optionally only those belonging to one policy.
 
         Args:
             policy_id: Optional policy ID to filter rules
@@ -186,16 +191,30 @@ class CLSServiceAdapter:
             Dictionary with success status and rules list
         """
         try:
+            if policy_id is None:
+                selected = list(self.service.masking_rules.values())
+            else:
+                policy = self.service.policies.get(policy_id)
+                if policy is None:
+                    return {"success": False, "error": f"Policy {policy_id} not found"}
+                # A policy owns its masking rules; resolve through the service's
+                # registry so the shape matches the unfiltered branch.
+                owned = {rule.rule_id for rule in policy.masking_rules}
+                selected = [
+                    rule for rule_id, rule in self.service.masking_rules.items()
+                    if rule_id in owned
+                ]
+
             rules = [
                 {
                     "rule_id": r.rule_id,
                     "column_id": r.column_id,
                     "strategy": r.strategy,
                 }
-                for r in self.service.masking_rules.values()
+                for r in selected
             ]
             return {"success": True, "rules": rules, "count": len(rules)}
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def update_masking_rule(
@@ -225,7 +244,7 @@ class CLSServiceAdapter:
                 rule.parameters = parameters
 
             return {"success": True, "rule": {"rule_id": rule.rule_id}}
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def delete_masking_rule(self, rule_id: str) -> Dict[str, Any]:
@@ -242,7 +261,7 @@ class CLSServiceAdapter:
                 del self.service.masking_rules[rule_id]
                 return {"success": True, "message": f"Rule {rule_id} deleted"}
             return {"success": False, "error": f"Rule {rule_id} not found"}
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     # =========================================================================
@@ -271,7 +290,6 @@ class CLSServiceAdapter:
         """
         try:
             permission_id = f"perm_{column_id}_{grantee_name}".lower()
-            from src.domain.column_level_security.models import CLSColumnPermission
 
             permission = CLSColumnPermission(
                 permission_id=permission_id,
@@ -296,7 +314,7 @@ class CLSServiceAdapter:
                     "grantee_name": grantee_name,
                 },
             }
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def revoke_column_permission(self, permission_id: str) -> Dict[str, Any]:
@@ -317,7 +335,7 @@ class CLSServiceAdapter:
                 )
                 return {"success": True, "message": f"Permission {permission_id} revoked"}
             return {"success": False, "error": f"Permission {permission_id} not found"}
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}
 
     def list_permissions(self, column_id: Optional[str] = None) -> Dict[str, Any]:
@@ -345,5 +363,5 @@ class CLSServiceAdapter:
                     for p in permissions
                 ],
             }
-        except Exception as e:
+        except AppError as e:
             return {"success": False, "error": str(e)}

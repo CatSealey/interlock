@@ -8,6 +8,7 @@ class AuditService:
     """Service for managing audit logs and compliance tracking."""
 
     def __init__(self, audit_logger: Any) -> None:
+        """Initialize the component."""
         self.audit_logger = audit_logger
 
     def log_action(

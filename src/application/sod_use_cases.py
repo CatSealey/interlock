@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 from src.domain.sod.services import SoDService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -31,6 +32,7 @@ class CreateConstraintResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -54,6 +56,7 @@ class ReportViolationResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -65,6 +68,7 @@ class ResolveViolationResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -76,6 +80,7 @@ class CreateConstraintUseCase:
     """Use case for creating SoD constraint"""
 
     def __init__(self, sod_service: SoDService) -> None:
+        """Initialize the component."""
         self.sod_service = sod_service
 
     def execute(self, request: CreateConstraintRequest) -> CreateConstraintResponse:
@@ -116,7 +121,7 @@ class CreateConstraintUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateConstraintResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -127,6 +132,7 @@ class ReportViolationUseCase:
     """Use case for reporting SoD violation"""
 
     def __init__(self, sod_service: SoDService) -> None:
+        """Initialize the component."""
         self.sod_service = sod_service
 
     def execute(self, request: ReportViolationRequest) -> ReportViolationResponse:
@@ -164,7 +170,7 @@ class ReportViolationUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ReportViolationResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -175,6 +181,7 @@ class ResolveViolationUseCase:
     """Use case for resolving SoD violation"""
 
     def __init__(self, sod_service: SoDService) -> None:
+        """Initialize the component."""
         self.sod_service = sod_service
 
     def execute(self, violation_id: str, notes: str = "") -> ResolveViolationResponse:
@@ -196,7 +203,7 @@ class ResolveViolationUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ResolveViolationResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

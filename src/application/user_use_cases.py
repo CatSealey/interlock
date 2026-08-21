@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.user.contracts import UserDTO, AuthPolicyDTO
 from src.domain.user.services import UserService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -39,6 +40,7 @@ class CreateUserResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -63,6 +65,7 @@ class AssignAuthPolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -74,6 +77,7 @@ class CreateUserUseCase:
     """Use case for creating user"""
 
     def __init__(self, user_service: UserService) -> None:
+        """Initialize the component."""
         self.user_service = user_service
 
     def execute(self, request: CreateUserRequest) -> CreateUserResponse:
@@ -118,7 +122,7 @@ class CreateUserUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateUserResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -129,6 +133,7 @@ class AssignAuthPolicyUseCase:
     """Use case for assigning authentication policy"""
 
     def __init__(self, user_service: UserService) -> None:
+        """Initialize the component."""
         self.user_service = user_service
 
     def execute(self, request: AssignAuthPolicyRequest) -> AssignAuthPolicyResponse:
@@ -167,7 +172,7 @@ class AssignAuthPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignAuthPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -178,6 +183,7 @@ class DisableUserUseCase:
     """Use case for disabling user"""
 
     def __init__(self, user_service: UserService) -> None:
+        """Initialize the component."""
         self.user_service = user_service
 
     def execute(self, user_name: str) -> CreateUserResponse:
@@ -199,7 +205,7 @@ class DisableUserUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateUserResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

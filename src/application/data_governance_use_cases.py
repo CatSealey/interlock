@@ -5,6 +5,7 @@ from typing import Optional, List
 from uuid import uuid4
 from src.domain.data_governance.contracts import AssetDTO, QualityMetricDTO
 from src.domain.data_governance.services import DataGovernanceService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -33,6 +34,7 @@ class RegisterAssetResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -54,6 +56,7 @@ class TrackLineageResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -76,6 +79,7 @@ class RecordQualityMetricResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -87,6 +91,7 @@ class RegisterAssetUseCase:
     """Use case for registering data assets"""
 
     def __init__(self, service: DataGovernanceService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(self, request: RegisterAssetRequest) -> RegisterAssetResponse:
@@ -139,7 +144,7 @@ class RegisterAssetUseCase:
                 error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
                 return RegisterAssetResponse(success=False, errors=error_list)
 
-        except Exception:
+        except AppError:
             return RegisterAssetResponse(success=False, errors=[f"Unexpected error occurred"])
 
 
@@ -147,6 +152,7 @@ class TrackLineageUseCase:
     """Use case for tracking data lineage"""
 
     def __init__(self, service: DataGovernanceService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(self, request: TrackLineageRequest) -> TrackLineageResponse:
@@ -183,7 +189,7 @@ class TrackLineageUseCase:
                 error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
                 return TrackLineageResponse(success=False, errors=error_list)
 
-        except Exception:
+        except AppError:
             return TrackLineageResponse(success=False, errors=[f"Unexpected error occurred"])
 
 
@@ -191,6 +197,7 @@ class RecordQualityMetricUseCase:
     """Use case for recording quality metrics"""
 
     def __init__(self, service: DataGovernanceService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(self, request: RecordQualityMetricRequest) -> RecordQualityMetricResponse:
@@ -228,7 +235,7 @@ class RecordQualityMetricUseCase:
                 error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
                 return RecordQualityMetricResponse(success=False, errors=error_list)
 
-        except Exception:
+        except AppError:
             return RecordQualityMetricResponse(success=False, errors=[f"Unexpected error occurred"])
 
 
@@ -236,6 +243,7 @@ class ListAssetsUseCase:
     """Use case for listing all data assets"""
 
     def __init__(self, service: DataGovernanceService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(self) -> List[AssetDTO]:
@@ -257,7 +265,7 @@ class ListAssetsUseCase:
                 )
                 for a in assets
             ]
-        except Exception:
+        except AppError:
             return []
 
 
@@ -265,6 +273,7 @@ class GetAssetQualityUseCase:
     """Use case for retrieving asset quality metrics"""
 
     def __init__(self, service: DataGovernanceService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(self, asset_id: str) -> List[QualityMetricDTO]:
@@ -284,5 +293,5 @@ class GetAssetQualityUseCase:
                 )
                 for m in metrics
             ]
-        except Exception:
+        except AppError:
             return []

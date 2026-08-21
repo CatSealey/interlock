@@ -9,6 +9,7 @@ from src.domain.auth_network.contracts import (
     ComplianceRuleDTO,
 )
 from src.domain.auth_network.services import AuthNetworkSecurityService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -35,6 +36,7 @@ class CreateNetworkPolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -59,6 +61,7 @@ class CreateAuthenticationPolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -78,6 +81,7 @@ class ValidateComplianceResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -96,6 +100,7 @@ class GetComplianceRulesResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -107,6 +112,7 @@ class CreateNetworkPolicyUseCase:
     """Use case for creating a network security policy"""
 
     def __init__(self, service: AuthNetworkSecurityService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(
@@ -152,7 +158,7 @@ class CreateNetworkPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateNetworkPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"]
@@ -163,6 +169,7 @@ class CreateAuthenticationPolicyUseCase:
     """Use case for creating an authentication policy"""
 
     def __init__(self, service: AuthNetworkSecurityService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(
@@ -209,7 +216,7 @@ class CreateAuthenticationPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateAuthenticationPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"]
@@ -220,6 +227,7 @@ class ValidateComplianceUseCase:
     """Use case for validating compliance against a framework"""
 
     def __init__(self, service: AuthNetworkSecurityService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(
@@ -254,7 +262,7 @@ class ValidateComplianceUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ValidateComplianceResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"]
@@ -265,6 +273,7 @@ class GetComplianceRulesUseCase:
     """Use case for retrieving compliance rules for a framework"""
 
     def __init__(self, service: AuthNetworkSecurityService) -> None:
+        """Initialize the component."""
         self.service = service
 
     def execute(
@@ -287,7 +296,7 @@ class GetComplianceRulesUseCase:
                 rules=rules,
             )
 
-        except Exception as e:
+        except AppError as e:
             return GetComplianceRulesResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"]
