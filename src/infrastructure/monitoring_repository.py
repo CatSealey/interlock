@@ -12,6 +12,7 @@ class MetricRepositoryImpl(GenericJsonRepository[MetricDTO], MonitoringRepositor
     """Repository for storing and retrieving monitoring metrics"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "MONITORING_METRICS")
 
     def _to_dict(self, entity: MetricDTO) -> Dict[str, Any]:
@@ -67,6 +68,7 @@ class AlertRepositoryImpl(GenericJsonRepository[AlertDTO], MonitoringRepository)
     """Repository for storing and retrieving monitoring alerts"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "MONITORING_ALERTS")
 
     def _to_dict(self, entity: AlertDTO) -> Dict[str, Any]:
@@ -138,6 +140,7 @@ class AnomalyRepositoryImpl(GenericJsonRepository[AnomalyDTO], MonitoringReposit
     """Repository for storing and retrieving anomalies"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "MONITORING_ANOMALIES")
 
     def _to_dict(self, entity: AnomalyDTO) -> Dict[str, Any]:

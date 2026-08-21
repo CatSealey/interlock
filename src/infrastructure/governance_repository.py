@@ -13,6 +13,13 @@ from src.domain.rbac.governance_models import (
 )
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
+from src.infrastructure.databases.errors import DRIVER_ERRORS
+from src.domain.rbac.standard_model import (
+    STANDARD_PERMISSIONS,
+    seed_standard_grants_config,
+    seed_standard_permissions_config,
+    seed_standard_roles_config,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +44,13 @@ DEFAULT_ACCESS_HIERARCHY = (
 )
 
 DEFAULT_SOD_RULES = (
-    ('SYSADMIN', 'SECURITYADMIN', 'CRITICAL', 'Cannot hold both System Admin and Security Admin roles'),
-    ('ACCOUNTADMIN', 'SECURITYADMIN', 'CRITICAL', 'Account Admin and Security Admin should be separate'),
+    ('SYSADMIN', 'SECURITYADMIN', 'CRITICAL',
+     'Cannot hold both System Admin and Security Admin roles'),
+    ('ACCOUNTADMIN', 'SECURITYADMIN', 'CRITICAL',
+     'Account Admin and Security Admin should be separate'),
     ('DB_OWNER', 'SEC_AUDIT', 'HIGH', 'Database Owner cannot also be the Security Auditor'),
-    ('DATA_ENG', 'DATA_ANALYST', 'MEDIUM', 'Data Engineer and Data Analyst separation for production data'),
+    ('DATA_ENG', 'DATA_ANALYST', 'MEDIUM',
+     'Data Engineer and Data Analyst separation for production data'),
 )
 
 class GovernanceRepositoryImpl(GovernanceRepository):
@@ -53,6 +63,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
     """
 
     def __init__(self, client, control_schema=None, dialect=None, gateway=None):
+        """Initialize the component."""
         self.client = client
         self.schema_config = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -79,7 +90,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 return 0
             row = rows[0]
             return int(row.get('CNT') or row.get('cnt') or 0)
-        except Exception:
+        except DRIVER_ERRORS:
             return 0
 
     def _rows(self, suffix: str, prefixed: bool = True, **kwargs) -> list:
@@ -90,11 +101,13 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             if err or not cursor:
                 return []
             return [dict(r) for r in cursor.fetchall()]
-        except Exception as e:
-            logger.error(f"Error reading {suffix}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error reading %s: %s', suffix, str(e))
             return []
 
-    def _insert(self, suffix: str, values: dict, key_columns: tuple, prefixed: bool = True) -> Optional[str]:
+    def _insert(
+            self, suffix: str, values: dict, key_columns: tuple,
+            prefixed: bool = True) -> Optional[str]:
         """Insert or update one row. Returns an error message, or None on success."""
         sql, params = self.dialect.upsert_row(
             self._table(suffix, prefixed), key_columns=key_columns, values=values
@@ -123,25 +136,25 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             count_r = self._count("STANDARDIZED_ROLES")
 
             if count_r == 0:
-                from src.domain.rbac.standard_model import seed_standard_roles_config
                 roles = seed_standard_roles_config()
                 for r in roles:
-                    self.save_standardized_role(r['ROLE_ID'], r['LAYER'], r['ROLE_LEVEL'], r.get('DESCRIPTION'))
+                    self.save_standardized_role(
+                        r['ROLE_ID'], r['LAYER'], r['ROLE_LEVEL'], r.get('DESCRIPTION'))
 
             # 3. Seed STANDARDIZED_GRANTS if empty
             count_g = self._count("STANDARDIZED_GRANTS")
 
             if count_g == 0:
-                from src.domain.rbac.standard_model import seed_standard_grants_config
                 grants = seed_standard_grants_config()
                 for g in grants:
-                    self.save_standardized_grant(g['GRANT_ID'], g['LAYER'], g['CHILD_LEVEL'], g['PARENT_LEVEL'], g.get('DESCRIPTION'))
+                    self.save_standardized_grant(
+                        g['GRANT_ID'], g['LAYER'], g['CHILD_LEVEL'], g['PARENT_LEVEL'], g.get(
+                            'DESCRIPTION'))
 
             # 4. Seed ROLE_PERMISSIONS if empty
             count_p = self._count("ROLE_PERMISSIONS")
 
             if count_p == 0:
-                from src.domain.rbac.standard_model import seed_standard_permissions_config
                 for p in seed_standard_permissions_config():
                     self._insert(
                         "ROLE_PERMISSIONS",
@@ -178,7 +191,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             count_m = self._count("MANAGED_DATABASES")
 
             if count_m == 0:
-                logger.info(f"Seeding {self.control_db} into MANAGED_DATABASES...")
+                logger.info('Seeding %s into MANAGED_DATABASES...', self.control_db)
                 seed_sql, seed_params = self.dialect.upsert_row(
                     self.schema_config.table(f"{self.prefix}MANAGED_DATABASES"),
                     key_columns=("DATABASE_NAME",),
@@ -187,8 +200,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 self.client.execute(seed_sql, seed_params)
 
             return True
-        except Exception as e:
-            logger.error(f"Failed to seed governance tables: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to seed governance tables: %s', str(e))
             return False
 
     def get_managed_databases(self) -> List[GovManagedDatabase]:
@@ -200,7 +213,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 if name and name not in names:
                     names.append(name)
             return [GovManagedDatabase(database_name=n, is_managed=True) for n in names]
-        except Exception:
+        except DRIVER_ERRORS:
             return []
 
     def get_unmanaged_databases(self) -> List[str]:
@@ -214,13 +227,13 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             standard_dbs = self.gateway.list_databases()
 
             managed = {d.database_name for d in self.get_managed_databases()}
-            
+
             # Exclude system DBs and Interlock's own metadata DB
             excluded = {"SNOWFLAKE", self.control_db}
-            
+
             return [db for db in standard_dbs if db not in managed and db not in excluded]
-        except Exception as e:
-            logger.error(f"Error fetching unmanaged databases: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching unmanaged databases: %s', str(e))
             return []
 
     def _active_permissions_with_layer(self) -> List[Dict]:
@@ -257,20 +270,18 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 privilege=r['PRIVILEGE'],
                 child_object_type=r['CHILD_OBJECT_TYPE'],
             ) for r in self._active_permissions_with_layer()]
-        except Exception:
+        except DRIVER_ERRORS:
             return []
 
     def get_privileges_for_level(self, layer: str, access_level: str) -> list:
         """Fetch all possible available privileges for a specific layer to show in the UI"""
         try:
-            from src.domain.rbac.standard_model import STANDARD_PERMISSIONS
-            
             # 1. Get standard privileges for this layer from the domain model
             # This serves as our "Catalog" since we removed the DB table
             available = []
             seen = set()
-            
-            for p_layer, p_level, p_type, priv, obj in STANDARD_PERMISSIONS:
+
+            for p_layer, _, p_type, priv, obj in STANDARD_PERMISSIONS:
                 if p_layer == layer:
                     key = (priv, obj, p_type)
                     if key not in seen:
@@ -280,7 +291,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                             'PRIVILEGE_TYPE': p_type
                         })
                         seen.add(key)
-            
+
             # 2. Mix in any bespoke ones currently in the DB for this layer
             for r in self._active_permissions_with_layer():
                 if r['LAYER'] != layer:
@@ -295,8 +306,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                     seen.add(key)
 
             return sorted(available, key=lambda x: x['PRIVILEGE'])
-        except Exception as e:
-            logger.error(f"Error fetching privileges for {layer}/{access_level}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching privileges for %s/%s: %s', layer, access_level, str(e))
             return []
 
     def get_role_permissions(self, role_id: str) -> list:
@@ -304,18 +315,22 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         try:
             return self._rows(
                 "ROLE_PERMISSIONS",
-                columns=("ROLE_PERMISSION_ID", "PRIVILEGE", "CHILD_OBJECT_TYPE", "PRIVILEGE_TYPE", "IS_ACTIVE"),
+                columns=(
+                    "ROLE_PERMISSION_ID", "PRIVILEGE", "CHILD_OBJECT_TYPE",
+                    "PRIVILEGE_TYPE", "IS_ACTIVE"),
                 where={"ROLE_ID": role_id, "IS_ACTIVE": True},
                 order_by=("PRIVILEGE_TYPE", "PRIVILEGE", "CHILD_OBJECT_TYPE"),
             )
-        except Exception as e:
-            logger.error(f"Error fetching role permissions for {role_id}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching role permissions for %s: %s', role_id, str(e))
             return []
 
-    def save_role_permission(self, role_id: str, privilege: str, child_object_type: Optional[str] = None, privilege_type: Optional[str] = None) -> bool:
+    def save_role_permission(
+        self, role_id: str, privilege: str, child_object_type: Optional[str] = None,
+        privilege_type: Optional[str] = None
+    ) -> bool:
         """Add a permission to a role"""
         try:
-            import uuid
             perm_id = f"ROLEPERM_{uuid.uuid4().hex[:12].upper()}"
 
             err = self._insert(
@@ -331,13 +346,15 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 key_columns=("ROLE_PERMISSION_ID",),
             )
             if err:
-                logger.error(f"Error saving role permission: {err}")
+                logger.error('Error saving role permission: %s', err)
                 return False
 
-            self._audit_change("ROLE_PERMISSION", perm_id, "ADD", f"Added permission {privilege} to role {role_id}")
+            self._audit_change(
+                "ROLE_PERMISSION", perm_id,
+                "ADD", f"Added permission {privilege} to role {role_id}")
             return True
-        except Exception as e:
-            logger.error(f"Failed to save role permission: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to save role permission: %s', str(e))
             return False
 
     def delete_role_permissions(self, role_id: str) -> bool:
@@ -348,13 +365,13 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             )
             _, err = self.client.execute(sql, params)
             if err:
-                logger.error(f"Error deleting role permissions: {err}")
+                logger.error('Error deleting role permissions: %s', err)
                 return False
 
             self._audit_change("ROLE_PERMISSION", role_id, "DELETE_ALL", "Removed all permissions")
             return True
-        except Exception as e:
-            logger.error(f"Failed to delete role permissions: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to delete role permissions: %s', str(e))
             return False
 
     def has_permission_config(self) -> bool:
@@ -371,8 +388,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             if row:
                 return int(row.get('CNT') or row.get('cnt') or 0) > 0
             return False
-        except Exception as e:
-            logger.error(f"Error checking permission config: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error checking permission config: %s', str(e))
             return False
 
     def get_permission_counts(self) -> Dict:
@@ -382,16 +399,19 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             db_configured = sum(1 for r in joined if r['LAYER'] == 'DATABASE')
             schema_configured = sum(1 for r in joined if r['LAYER'] == 'SCHEMA')
 
-            # Total is now the same as configured (DB_ROLE_PERMISSIONS is the single source of truth)
+            # Total is now the same as configured
+            # (DB_ROLE_PERMISSIONS is the single source of truth)
             return {
                 'db_roles_with_perms': db_configured,
                 'schema_roles_with_perms': schema_configured,
                 'db_total': db_configured,
                 'schema_total': schema_configured
             }
-        except Exception as e:
-            logger.error(f"Error getting permission counts: {str(e)}")
-            return {'db_roles_with_perms': 0, 'schema_roles_with_perms': 0, 'db_total': 0, 'schema_total': 0}
+        except DRIVER_ERRORS as e:
+            logger.error('Error getting permission counts: %s', str(e))
+            return {
+                'db_roles_with_perms': 0, 'schema_roles_with_perms': 0,
+                'db_total': 0, 'schema_total': 0}
 
     def get_access_hierarchy(self) -> List[GovAccessHierarchyNode]:
         """Fetch standardized hierarchy mappings"""
@@ -406,7 +426,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 parent_layer=r.get('PARENT_LAYER') or r.get('parent_layer'),
                 parent_access_level=r.get('PARENT_ACCESS_LEVEL') or r.get('parent_access_level')
             ) for r in rows]
-        except Exception:
+        except DRIVER_ERRORS:
             return []
 
     def update_managed_database(self, db_name: str, is_managed: bool) -> bool:
@@ -426,11 +446,11 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             _, err = self.client.execute(sql, params)
 
             if err:
-                logger.error(f"Error updating managed database {db_name}: {err}")
+                logger.error('Error updating managed database %s: %s', db_name, err)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Failed to update managed database {db_name}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to update managed database %s: %s', db_name, str(e))
             return False
 
     def get_standardized_roles_config(self) -> list:
@@ -438,11 +458,13 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         try:
             return self._rows(
                 "STANDARDIZED_ROLES",
-                columns=("ROLE_ID", "LAYER", "ROLE_LEVEL", "DESCRIPTION", "IS_ACTIVE", "CREATED_AT", "UPDATED_AT"),
+                columns=(
+                    "ROLE_ID", "LAYER", "ROLE_LEVEL", "DESCRIPTION",
+                    "IS_ACTIVE", "CREATED_AT", "UPDATED_AT"),
                 order_by=("LAYER", "ROLE_LEVEL"),
             )
-        except Exception as e:
-            logger.error(f"Error fetching standardized roles: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching standardized roles: %s', str(e))
             return []
 
     def get_standardized_grants_config(self) -> list:
@@ -450,14 +472,19 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         try:
             return self._rows(
                 "STANDARDIZED_GRANTS",
-                columns=("GRANT_ID", "LAYER", "CHILD_LEVEL", "PARENT_LEVEL", "DESCRIPTION", "IS_ACTIVE", "CREATED_AT", "UPDATED_AT"),
+                columns=(
+                    "GRANT_ID", "LAYER", "CHILD_LEVEL", "PARENT_LEVEL",
+                    "DESCRIPTION", "IS_ACTIVE", "CREATED_AT", "UPDATED_AT"),
                 order_by=("LAYER", "CHILD_LEVEL", "PARENT_LEVEL"),
             )
-        except Exception as e:
-            logger.error(f"Error fetching standardized grants: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching standardized grants: %s', str(e))
             return []
 
-    def save_standardized_role(self, role_id: str, layer: str, role_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+    def save_standardized_role(
+            self, role_id: str, layer: str, role_level: str,
+            description: Optional[str] = None, is_active: bool = True,
+            reason: Optional[str] = None) -> bool:
         """Save or update a standardized role with audit trail"""
         try:
             existing = self._rows(
@@ -477,17 +504,20 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 key_columns=("ROLE_ID",),
             )
             if err:
-                logger.error(f"Error saving role {role_id}: {err}")
+                logger.error('Error saving role %s: %s', role_id, err)
                 return False
 
             # Audit trail
             self._audit_change("ROLE", role_id, action, reason)
             return True
-        except Exception as e:
-            logger.error(f"Failed to save standardized role: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to save standardized role: %s', str(e))
             return False
 
-    def save_standardized_grant(self, grant_id: str, layer: str, child_level: str, parent_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+    def save_standardized_grant(
+            self, grant_id: str, layer: str, child_level: str, parent_level: str,
+            description: Optional[str] = None, is_active: bool = True,
+            reason: Optional[str] = None) -> bool:
         """Save or update a standardized grant with audit trail"""
         try:
             existing = self._rows(
@@ -508,17 +538,18 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 key_columns=("GRANT_ID",),
             )
             if err:
-                logger.error(f"Error saving grant {grant_id}: {err}")
+                logger.error('Error saving grant %s: %s', grant_id, err)
                 return False
 
             # Audit trail
             self._audit_change("GRANT", grant_id, action, reason)
             return True
-        except Exception as e:
-            logger.error(f"Failed to save standardized grant: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to save standardized grant: %s', str(e))
             return False
 
-    def toggle_standardized_role_active(self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
+    def toggle_standardized_role_active(
+            self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
         """Toggle a standardized role's active status with audit trail"""
         try:
             sql, params = self.dialect.update_rows(
@@ -529,14 +560,14 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             )
             _, err = self.client.execute(sql, params)
             if err:
-                logger.error(f"Error toggling role {role_id}: {err}")
+                logger.error('Error toggling role %s: %s', role_id, err)
                 return False
 
             action = "ACTIVATE" if is_active else "DEACTIVATE"
             self._audit_change("ROLE", role_id, action, reason)
             return True
-        except Exception as e:
-            logger.error(f"Failed to toggle standardized role: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to toggle standardized role: %s', str(e))
             return False
 
     def delete_standardized_role(self, role_id: str, reason: Optional[str] = None) -> bool:
@@ -547,13 +578,13 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             )
             _, err = self.client.execute(sql, params)
             if err:
-                logger.error(f"Error deleting role {role_id}: {err}")
+                logger.error('Error deleting role %s: %s', role_id, err)
                 return False
 
             self._audit_change("ROLE", role_id, "DELETE", reason)
             return True
-        except Exception as e:
-            logger.error(f"Failed to delete standardized role: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to delete standardized role: %s', str(e))
             return False
 
     def delete_standardized_grant(self, grant_id: str, reason: Optional[str] = None) -> bool:
@@ -564,13 +595,13 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             )
             _, err = self.client.execute(sql, params)
             if err:
-                logger.error(f"Error deleting grant {grant_id}: {err}")
+                logger.error('Error deleting grant %s: %s', grant_id, err)
                 return False
 
             self._audit_change("GRANT", grant_id, "DELETE", reason)
             return True
-        except Exception as e:
-            logger.error(f"Failed to delete standardized grant: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to delete standardized grant: %s', str(e))
             return False
 
     def get_standardized_audit_trail(self, limit: int = 100) -> list:
@@ -578,19 +609,22 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         try:
             return self._rows(
                 "STANDARDIZED_AUDIT",
-                columns=("AUDIT_ID", "OBJECT_TYPE", "OBJECT_ID", "ACTION", "CHANGED_BY", "CHANGED_AT", "REASON"),
+                columns=(
+                    "AUDIT_ID", "OBJECT_TYPE", "OBJECT_ID", "ACTION",
+                    "CHANGED_BY", "CHANGED_AT", "REASON"),
                 order_by="CHANGED_AT",
                 descending=True,
                 limit=limit,
             )
-        except Exception as e:
-            logger.error(f"Error fetching audit trail: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching audit trail: %s', str(e))
             return []
 
-    def _audit_change(self, object_type: str, object_id: str, action: str, reason: Optional[str] = None) -> bool:
+    def _audit_change(
+            self, object_type: str, object_id: str, action: str,
+            reason: Optional[str] = None) -> bool:
         """Record a change to the standardized model"""
         try:
-            import uuid
             audit_id = f"AUDIT_{uuid.uuid4().hex[:12].upper()}"
             current_user = "SYSTEM"  # Would be passed from context in real implementation
 
@@ -607,9 +641,9 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 key_columns=("AUDIT_ID",),
             )
             if err:
-                logger.warning(f"Failed to record audit entry: {err}")
+                logger.warning('Failed to record audit entry: %s', err)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Error recording audit change: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error recording audit change: %s', str(e))
             return False

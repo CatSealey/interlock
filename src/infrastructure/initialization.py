@@ -33,6 +33,7 @@ class AutoInitializer:
         dialect: Optional[SqlDialectProtocol] = None,
         schema_spec: Optional[SchemaSpec] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -88,8 +89,8 @@ class AutoInitializer:
                 # Rebuilding is destructive, so it is left to the setup wizard's
                 # explicit repair path rather than done silently here.
                 logger.warning(
-                    f"Detected mismatched schema in tables: {mismatched_tables}. "
-                    "Run the setup wizard's repair step to rebuild them."
+                    "Detected mismatched schema in tables: %s. Run the " \
+                    "setup wizard's repair step to rebuild them.", mismatched_tables
                 )
 
         logger.info("🔄 Auto-initializing InterLock database objects...")
@@ -98,16 +99,15 @@ class AutoInitializer:
             for sql, params in self.build_statements():
                 _, error = self.client.execute(sql, params)
                 if error:
-                    logger.error(f"Failed to execute: {sql[:60]}... Error: {error}")
+                    logger.error('Failed to execute: %s... Error: %s', sql[:60], error)
                     return False, f"Initialization failed: {error}"
 
             logger.info("✅ InterLock initialization complete")
             return True, "Initialized successfully"
 
-        except Exception as e:
-            logger.error(f"❌ Initialization error: {str(e)}")
-            return False, f"Initialization failed: {str(e)}"
-
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('❌ Initialization error: %s', error)
+            return False, f"Initialization failed: {error}"
     def get_status(self) -> dict:
         """Get detailed initialization status."""
         if not self.client.is_configured():
@@ -140,9 +140,9 @@ class AutoInitializer:
                     for r in results
                 ],
             }
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return {
                 "status": "ERROR",
-                "message": f"Error checking status: {str(e)}",
-                "details": str(e),
+                "message": f"Error checking status: {error}",
+                "details": str(error),
             }

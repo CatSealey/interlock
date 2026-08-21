@@ -1,12 +1,13 @@
 """Auto-Revoke Configuration Repository - Persist auto-revoke settings"""
 
-from typing import Optional, Dict, Any
+from typing import Optional
 import logging
 from src.domain.rbac.auto_revoke_service import AutoRevokeConfig
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
+from src.infrastructure.databases.errors import DRIVER_ERRORS, raise_for_execute_error
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,7 @@ class AutoRevokeConfigRepository:
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -32,7 +34,7 @@ class AutoRevokeConfigRepository:
             cursor, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Query error: {error}")
+                logger.error('Query error: %s', error)
                 return None
 
             if cursor:
@@ -51,8 +53,8 @@ class AutoRevokeConfigRepository:
                     )
             return None
 
-        except Exception as e:
-            logger.error(f"Failed to fetch auto-revoke config: {str(e)}", exc_info=True)
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to fetch auto-revoke config: %s', str(e), exc_info=True)
             return None
 
     def save_config(self, config: AutoRevokeConfig) -> AutoRevokeConfig:
@@ -74,17 +76,18 @@ class AutoRevokeConfigRepository:
                 },
                 immutable_columns=("CREATED_AT",),
             )
-            cursor, error = self.client.execute(sql, params)
+            _, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Failed to save auto-revoke config: {error}")
-                raise Exception(f"Database error: {error}")
+                # Classifies the driver text and logs it; a write must never
+                # degrade quietly, so this raises rather than returning falsy.
+                raise_for_execute_error(error, "save the auto-revoke configuration")
 
             logger.info("Successfully saved auto-revoke configuration")
             return config
 
-        except Exception as e:
-            logger.error(f"Failed to save auto-revoke config: {str(e)}", exc_info=True)
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to save auto-revoke config: %s', str(e), exc_info=True)
             raise
 
     def reset_to_defaults(self) -> AutoRevokeConfig:

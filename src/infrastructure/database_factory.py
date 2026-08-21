@@ -11,6 +11,7 @@ class DatabaseClientFactory:
 
     @staticmethod
     def create(provider: str | None = None) -> DatabaseClientProtocol:
+        """Execute the create operation."""
         provider_name = resolve_provider(provider)
 
         if provider_name == "snowflake":

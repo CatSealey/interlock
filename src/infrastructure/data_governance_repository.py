@@ -21,6 +21,7 @@ class AssetRepositoryImpl(GenericJsonRepository, AssetRepository):
     """Repository for storing and retrieving data assets"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "DATA_ASSETS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
@@ -40,6 +41,7 @@ class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
     """Repository for storing and retrieving data lineage flows"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "DATA_LINEAGE")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
@@ -73,6 +75,7 @@ class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationReposito
     """Repository for storing and retrieving classifications"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "DATA_CLASSIFICATIONS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:
@@ -92,6 +95,7 @@ class QualityMetricRepositoryImpl(GenericJsonRepository, QualityMetricRepository
     """Repository for storing and retrieving quality metrics"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "DATA_QUALITY_METRICS")
 
     def _to_dict(self, entity: Any) -> Dict[str, Any]:

@@ -1,6 +1,5 @@
 """Auth/Network Security Repository - Policy persistence via Snowflake"""
 
-import json
 import logging
 from typing import Any, Dict, List, Optional, Union
 from src.domain.auth_network.contracts import (
@@ -17,11 +16,14 @@ from src.infrastructure.ports.database_client import DatabaseClientProtocol
 logger = logging.getLogger(__name__)
 
 
-class PolicyRepositoryImpl(GenericJsonRepository[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]], AuthNetworkSecurityRepository):
+class PolicyRepositoryImpl(
+    GenericJsonRepository[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]],
+    AuthNetworkSecurityRepository):
     """Repository for storing and retrieving security policies using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
         # Use a central table for auth/network policies
+        """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_POLICIES")
 
     def _to_dict(self, entity: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> Dict[str, Any]:
@@ -121,6 +123,7 @@ class IPWhitelistRepositoryImpl(GenericJsonRepository[IPWhitelistEntryDTO], IPWh
     """Repository for storing and retrieving IP whitelist entries using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "IP_WHITELIST_ENTRIES")
 
     def _to_dict(self, entity: IPWhitelistEntryDTO) -> Dict[str, Any]:

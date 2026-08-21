@@ -11,10 +11,12 @@ from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
-class HealthScanRepositoryImpl(GenericJsonRepository[HealthScanDefinitionDTO], HealthScanRepository):
+class HealthScanRepositoryImpl(
+    GenericJsonRepository[HealthScanDefinitionDTO], HealthScanRepository):
     """Repository for storing and retrieving health scan definitions"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "HEALTH_SCAN_DEFINITIONS")
 
     def _to_dict(self, entity: HealthScanDefinitionDTO) -> Dict[str, Any]:
@@ -48,6 +50,7 @@ class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepo
     """Repository for storing and retrieving violations"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "HEALTH_CHECK_VIOLATIONS")
 
     def _to_dict(self, entity: ViolationDTO) -> Dict[str, Any]:

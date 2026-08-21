@@ -2,11 +2,19 @@
 
 from typing import Any, List, Mapping, Optional
 import logging
-from src.domain.rbac.contracts import RoleRepository, RoleBindingRepository, RoleDefinitionDTO, RoleBindingDTO
+from src.domain.rbac.contracts import (
+    RoleRepository,
+    RoleBindingRepository,
+    RoleDefinitionDTO,
+    RoleBindingDTO,
+)
+from src.domain.rbac.mutation_service import StagedMutation
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
+from src.infrastructure.databases.errors import raise_for_execute_error
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +22,15 @@ logger = logging.getLogger(__name__)
 class RoleRepositoryImpl(RoleRepository):
     """Repository for storing and retrieving role definitions"""
 
-    COLUMNS = ("ROLE_NAME", "ROLE_SCOPE", "PARENT_ROLE", "BUSINESS_OWNER", "IS_ENABLED")
+    COLUMNS = (
+        "ROLE_NAME",
+        "ROLE_SCOPE",
+        "PARENT_ROLE",
+        "BUSINESS_OWNER",
+        "BUSINESS_JUSTIFICATION",
+        "REVIEW_FREQUENCY_DAYS",
+        "IS_ENABLED"
+    )
 
     def __init__(
         self,
@@ -22,6 +38,7 @@ class RoleRepositoryImpl(RoleRepository):
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -35,10 +52,14 @@ class RoleRepositoryImpl(RoleRepository):
             role_scope=str(row.get('ROLE_SCOPE') or ''),
             parent_role_name=str(row['PARENT_ROLE']) if row.get('PARENT_ROLE') else None,
             business_owner=str(row['BUSINESS_OWNER']) if row.get('BUSINESS_OWNER') else None,
+            business_justification=str(row['BUSINESS_JUSTIFICATION'])
+                if row.get('BUSINESS_JUSTIFICATION') else None,
+            review_frequency_days=int(row.get('REVIEW_FREQUENCY_DAYS') or 90),
             is_enabled=bool(row.get('IS_ENABLED', True)),
         )
 
-    def _query_roles(self, where: Optional[Mapping[str, Any]], context: str) -> List[RoleDefinitionDTO]:
+    def _query_roles(
+            self, where: Optional[Mapping[str, Any]], context: str) -> List[RoleDefinitionDTO]:
         """Run a filtered read and convert every row, skipping unparseable ones."""
         try:
             sql, params = self.dialect.select_rows(
@@ -48,7 +69,24 @@ class RoleRepositoryImpl(RoleRepository):
             cursor, error = self.client.execute(sql, params, use_cache=True)
 
             if error:
-                logger.error(f"Query error ({context}): {error}")
+                # Existing deployments may not yet have optional bespoke-review
+                # columns. Keep role reads available until setup applies the
+                # non-destructive schema migration.
+                if "invalid identifier" in str(error).lower():
+                    legacy_columns = (
+                        "ROLE_NAME",
+                        "ROLE_SCOPE",
+                        "PARENT_ROLE",
+                        "BUSINESS_OWNER",
+                        "IS_ENABLED")
+                    sql, params = self.dialect.select_rows(
+                        self.table, columns=legacy_columns, where=where, order_by="ROLE_NAME"
+                    )
+                    cursor, error = self.client.execute(sql, params, use_cache=True)
+                    if not error:
+                        return [self._role_from_row(row)
+                            for row in cursor.fetchall()] if cursor else []
+                logger.error('Query error (%s): %s', context, error)
                 return []
 
             roles: List[RoleDefinitionDTO] = []
@@ -56,18 +94,18 @@ class RoleRepositoryImpl(RoleRepository):
                 for row in cursor.fetchall():
                     try:
                         roles.append(self._role_from_row(row))
-                    except Exception as row_error:
-                        logger.error(f"Error parsing role row: {row_error}")
-            logger.debug(f"[{context}] returned {len(roles)} roles")
+                    except (KeyError, TypeError, ValueError) as row_error:
+                        logger.error('Error parsing role row: %s', row_error)
+            logger.debug('[%s] returned %s roles', context, len(roles))
             return roles
-        except Exception as e:
-            logger.error(f"Failed to fetch roles ({context}): {str(e)}", exc_info=True)
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('Failed to fetch roles (%s): %s', context, error, exc_info=True)
             return []
 
     def save(self, entity: RoleDefinitionDTO) -> RoleDefinitionDTO:
         """Persist role"""
         try:
-            logger.info(f"Saving role {entity.role_name} to {self.table}")
+            logger.info('Saving role %s to %s', entity.role_name, self.table)
             sql, params = self.dialect.upsert_row(
                 self.table,
                 key_columns=("ROLE_ID",),
@@ -78,6 +116,8 @@ class RoleRepositoryImpl(RoleRepository):
                     "ROLE_SCOPE": entity.role_scope,
                     "PARENT_ROLE": entity.parent_role_name,
                     "BUSINESS_OWNER": entity.business_owner,
+                    "BUSINESS_JUSTIFICATION": entity.business_justification,
+                    "REVIEW_FREQUENCY_DAYS": entity.review_frequency_days,
                     "IS_ENABLED": entity.is_enabled,
                 },
                 # ROLE_NAME and ROLE_TYPE are set at creation and never rewritten
@@ -87,13 +127,13 @@ class RoleRepositoryImpl(RoleRepository):
             _, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Failed to save role {entity.role_name}: {error}")
-                raise Exception(f"Database error: {error}")
+                # raise_for_execute_error logs and classifies; no pre-log needed.
+                raise_for_execute_error(error, f"save role '{entity.role_name}'")
 
-            logger.info(f"Successfully saved role {entity.role_name}")
+            logger.info('Successfully saved role %s', entity.role_name)
             return entity
-        except Exception as e:
-            logger.error(f"Failed to save role {entity.role_name}: {str(e)}", exc_info=True)
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('Failed to save role %s: %s', entity.role_name, error, exc_info=True)
             raise
 
     def find_all(self) -> List[RoleDefinitionDTO]:
@@ -111,11 +151,11 @@ class RoleRepositoryImpl(RoleRepository):
             sql, params = self.dialect.delete_rows(self.table, {"ROLE_NAME": entity_id})
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Failed to delete role {entity_id}: {error}")
+                logger.error('Failed to delete role %s: %s', entity_id, error)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Failed to delete role {entity_id}: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('Failed to delete role %s: %s', entity_id, error)
             return False
 
     def find_all_names(self) -> List[str]:
@@ -134,6 +174,7 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -141,6 +182,7 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
 
     @staticmethod
     def _binding_id(role_name: str, grantee_name: str) -> str:
+        """Execute the binding id operation."""
         return f"{role_name}:{grantee_name}"
 
     @staticmethod
@@ -161,7 +203,7 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
             cursor, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Query error ({context}): {error}")
+                logger.error('Query error (%s): %s', context, error)
                 return []
 
             bindings: List[RoleBindingDTO] = []
@@ -169,11 +211,11 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
                 for row in cursor.fetchall():
                     try:
                         bindings.append(self._binding_from_row(row))
-                    except Exception as row_error:
-                        logger.error(f"Error parsing binding row: {row_error}")
+                    except (KeyError, TypeError, ValueError) as row_error:
+                        logger.error('Error parsing binding row: %s', row_error)
             return bindings
-        except Exception as e:
-            logger.error(f"Failed to fetch bindings ({context}): {str(e)}", exc_info=True)
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('Failed to fetch bindings (%s): %s', context, error, exc_info=True)
             return []
 
     def save(self, entity: RoleBindingDTO) -> RoleBindingDTO:
@@ -195,11 +237,15 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
             )
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Failed to save binding {entity.role_name}:{entity.grantee_name}: {error}")
-                raise Exception(f"Database error: {error}")
+                raise_for_execute_error(
+                    error,
+                    f"save binding '{entity.role_name}:{entity.grantee_name}'",
+                )
             return entity
-        except Exception as e:
-            logger.error(f"Failed to save binding {entity.role_name}:{entity.grantee_name}: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error(
+                'Failed to save binding %s:%s: %s',
+                entity.role_name, entity.grantee_name, error)
             raise
 
     def find_all(self) -> List[RoleBindingDTO]:
@@ -224,13 +270,40 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
             sql, params = self.dialect.delete_rows(self.table, {"BINDING_ID": entity_id})
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Failed to delete binding {entity_id}: {error}")
+                logger.error('Failed to delete binding %s: %s', entity_id, error)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Failed to delete binding {entity_id}: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('Failed to delete binding %s: %s', entity_id, error)
             return False
 
     def delete_binding(self, role_name: str, grantee_name: str) -> bool:
         """Delete specific binding by role and grantee name"""
         return self.delete(self._binding_id(role_name, grantee_name))
+
+
+class MutationRequestRepositoryImpl(GenericJsonRepository[StagedMutation]):
+    """Durable store for staged RBAC privilege deltas."""
+
+    def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
+        super().__init__(client, "RBAC_MUTATION_REQUESTS")
+
+    def _to_dict(self, entity: StagedMutation) -> dict[str, Any]:
+        """Execute the to dict operation."""
+        return entity.__dict__.copy()
+
+    def _from_dict(self, data: dict[str, Any]) -> StagedMutation:
+        """Execute the from dict operation."""
+        return StagedMutation(
+            request_id=data["request_id"], role_name=data["role_name"],
+            object_type=data["object_type"], object_name=data["object_name"],
+            grants_to_add=list(data.get("grants_to_add") or []),
+            grants_to_revoke=list(data.get("grants_to_revoke") or []),
+            requested_by=data.get("requested_by", "UNCONFIGURED_IDENTITY"),
+            status=data.get("status", "PENDING_APPROVAL"), created_at=data["created_at"],
+        )
+
+    def _get_id(self, entity: StagedMutation) -> str:
+        """Execute the get id operation."""
+        return entity.request_id

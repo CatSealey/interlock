@@ -10,6 +10,7 @@ class IntegrationRepositoryImpl(GenericJsonRepository[IntegrationDTO]):
     """Integration Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "INTEGRATIONS")
 
     def _to_dict(self, entity: IntegrationDTO) -> Dict[str, Any]:
@@ -50,6 +51,7 @@ class IntegrationLogRepositoryImpl(GenericJsonRepository[IntegrationLogDTO]):
     """Integration Log Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "INTEGRATION_LOGS")
 
     def _to_dict(self, entity: IntegrationLogDTO) -> Dict[str, Any]:

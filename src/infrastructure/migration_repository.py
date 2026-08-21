@@ -11,6 +11,7 @@ class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationReposito
     """Repository for storing and retrieving migration plans"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "MIGRATION_PLANS")
 
     def _to_dict(self, entity: MigrationPlan) -> Dict[str, Any]:
@@ -65,6 +66,7 @@ class AssessmentRepositoryImpl(GenericJsonRepository[AssessmentResult], Migratio
     """Repository for storing and retrieving assessments"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "MIGRATION_ASSESSMENTS")
 
     def _to_dict(self, entity: AssessmentResult) -> Dict[str, Any]:
