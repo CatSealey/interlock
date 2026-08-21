@@ -1,13 +1,26 @@
 """API Service Container - Dependency injection for the API"""
 
-from typing import Optional
+from functools import lru_cache
 
 from src.infrastructure.database_factory import DatabaseClientFactory
 # Repositories
-from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.rbac_repository import (
+    RoleRepositoryImpl,
+    RoleBindingRepositoryImpl,
+    MutationRequestRepositoryImpl,
+)
 from src.infrastructure.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
-from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
+from src.infrastructure.security_governance_repository import (
+    TagBindingRepositoryImpl,
+    PolicyReviewRepositoryImpl,
+)
+from src.infrastructure.cls_repository import CLSPolicyRepositoryImpl
+from src.infrastructure.security_audit_repository import SecurityAuditRepositoryImpl
+from src.infrastructure.sod_repository import (
+    SoDConstraintRepositoryImpl,
+    SoDViolationRepositoryImpl,
+)
 from src.infrastructure.user_repository import (
     UserRepositoryImpl,
     AuthPolicyRepositoryImpl,
@@ -22,13 +35,32 @@ from src.infrastructure.user_governance_repository import (
     ServiceAccountRegistryRepositoryImpl,
     SoDExceptionRequestRepositoryImpl,
 )
-from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
-from src.infrastructure.auth_network_repository import PolicyRepositoryImpl as NetworkPolicyRepositoryImpl
+from src.infrastructure.integrations_repository import (
+    IntegrationRepositoryImpl,
+    IntegrationLogRepositoryImpl,
+)
+from src.infrastructure.auth_network_repository import (
+    PolicyRepositoryImpl as NetworkPolicyRepositoryImpl,
+)
 from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
-from src.infrastructure.health_checks_repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
-from src.infrastructure.data_governance_repository import AssetRepositoryImpl, LineageRepositoryImpl, ClassificationRepositoryImpl, QualityMetricRepositoryImpl
-from src.infrastructure.migration_repository import PlanRepositoryImpl as MigrationPlanRepositoryImpl
-from src.infrastructure.templates_repository import TemplateRepositoryImpl, ComplianceDocumentRepositoryImpl, AuditRepositoryImpl as TemplateAuditRepositoryImpl
+from src.infrastructure.health_checks_repository import (
+    HealthScanRepositoryImpl,
+    ViolationRepositoryImpl,
+)
+from src.infrastructure.data_governance_repository import (
+    AssetRepositoryImpl,
+    LineageRepositoryImpl,
+    ClassificationRepositoryImpl,
+    QualityMetricRepositoryImpl,
+)
+from src.infrastructure.migration_repository import (
+    PlanRepositoryImpl as MigrationPlanRepositoryImpl,
+)
+from src.infrastructure.templates_repository import (
+    TemplateRepositoryImpl,
+    ComplianceDocumentRepositoryImpl,
+    AuditRepositoryImpl as TemplateAuditRepositoryImpl,
+)
 from src.infrastructure.settings_repository import SettingsRepository
 
 # Services
@@ -43,7 +75,10 @@ from src.domain.rbac.database_role_governance_service import DatabaseRoleGoverna
 from src.domain.rbac.auto_revoke_service import AutoRevokeService
 from src.domain.rbac.guardrail_service import GuardrailService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rbac.mutation_service import MutationService
 from src.domain.rls.services import RLSService
+from src.domain.column_level_security.services import CLSService
+from src.domain.security_governance.services import SecurityGovernanceService
 from src.domain.rls.validators import RLSValidator
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
@@ -82,6 +117,7 @@ class ServiceContainer:
 
     def __init__(self):
         # 1. First, set up basic infrastructure and settings (needed by other services)
+        """Initialize the component."""
         self.database_client = DatabaseClientFactory.create()
         self.audit_logger = APIAuditLogger()
         self.setup_service = SetupServiceFactory.create(client=self.database_client)
@@ -91,6 +127,7 @@ class ServiceContainer:
         # 2. Then, set up other repositories
         self.role_repository = RoleRepositoryImpl(self.database_client)
         self.binding_repository = RoleBindingRepositoryImpl(self.database_client)
+        self.mutation_request_repository = MutationRequestRepositoryImpl(self.database_client)
 
         # Gateway: needed by the governance repository for catalog inspection
         self.rbac_execution_gateway = RBACExecutionGatewayFactory.create(
@@ -103,6 +140,10 @@ class ServiceContainer:
         )
         self.rls_policy_repository = RLSPolicyRepositoryImpl(self.database_client)
         self.rls_assignment_repository = RLSAssignmentRepositoryImpl(self.database_client)
+        self.tag_binding_repository = TagBindingRepositoryImpl(self.database_client)
+        self.policy_review_repository = PolicyReviewRepositoryImpl(self.database_client)
+        self.cls_policy_repository = CLSPolicyRepositoryImpl(self.database_client)
+        self.security_audit_repository = SecurityAuditRepositoryImpl(self.database_client)
         self.sod_constraint_repository = SoDConstraintRepositoryImpl(self.database_client)
         self.sod_violation_repository = SoDViolationRepositoryImpl(self.database_client)
         self.user_repository = UserRepositoryImpl(self.database_client)
@@ -110,11 +151,13 @@ class ServiceContainer:
         self.partner_repository = PartnerAccessRepositoryImpl(self.database_client)
         self.credential_repository = UserCredentialRepositoryImpl(self.database_client)
         self.scim_repository = SCIMRepositoryImpl(self.database_client)
-        self.provisioning_request_repository = ProvisioningRequestRepositoryImpl(self.database_client)
+        self.provisioning_request_repository = ProvisioningRequestRepositoryImpl(
+            self.database_client)
         self.sod_exception_repository = SoDExceptionRequestRepositoryImpl(self.database_client)
         self.offboarding_case_repository = OffboardingCaseRepositoryImpl(self.database_client)
         self.key_rotation_repository = KeyRotationRepositoryImpl(self.database_client)
-        self.service_account_registry_repository = ServiceAccountRegistryRepositoryImpl(self.database_client)
+        self.service_account_registry_repository = ServiceAccountRegistryRepositoryImpl(
+            self.database_client)
         self.integration_repository = IntegrationRepositoryImpl(self.database_client)
         self.integration_log_repository = IntegrationLogRepositoryImpl(self.database_client)
         self.network_policy_repository = NetworkPolicyRepositoryImpl(self.database_client)
@@ -175,6 +218,7 @@ class ServiceContainer:
             audit_logger=self.audit_logger,
             executor=self.rbac_execution_gateway,
         )
+        self.mutation_service = MutationService(self.mutation_request_repository)
         self.database_role_governance_service = DatabaseRoleGovernanceService(
             governance_repository=self.governance_repository,
         )
@@ -196,6 +240,16 @@ class ServiceContainer:
             policy_repository=self.rls_policy_repository,
             assignment_repository=self.rls_assignment_repository,
             validator=self.rls_validator,
+            audit_logger=self.audit_logger,
+        )
+        self.cls_service = CLSService(
+            audit_logger=self.audit_logger,
+            validator=None,
+            policy_repository=self.cls_policy_repository,
+        )
+        self.security_governance_service = SecurityGovernanceService(
+            tag_repository=self.tag_binding_repository,
+            review_repository=self.policy_review_repository,
             audit_logger=self.audit_logger,
         )
 
@@ -270,7 +324,7 @@ class ServiceContainer:
         self.monitoring_service = MonitoringService(
             metric_repository=self.metric_repository,
             alert_repository=self.alert_repository,
-            anomaly_repository=self.alert_repository, # Assuming same repo for now as in container.py
+            anomaly_repository=self.alert_repository,
             audit_logger=self.audit_logger,
         )
 
@@ -305,13 +359,13 @@ class ServiceContainer:
         )
 
 
-# Global container instance
-_container: Optional[ServiceContainer] = None
-
-
+@lru_cache(maxsize=1)
 def get_container() -> ServiceContainer:
-    """Get the global service container"""
-    global _container
-    if _container is None:
-        _container = ServiceContainer()
-    return _container
+    """Get the global service container.
+
+    ``lru_cache`` provides single-instance behaviour without mutable module
+    state: the first call constructs the container, and every later call
+    returns it. Call ``get_container.cache_clear()`` to drop it for tests or a
+    configuration reload.
+    """
+    return ServiceContainer()

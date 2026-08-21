@@ -11,7 +11,10 @@ from src.domain.rbac.database_role_governance_service import DatabaseRoleGoverna
 from src.domain.rbac.auto_revoke_service import AutoRevokeService
 from src.domain.rbac.guardrail_service import GuardrailService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rbac.mutation_service import MutationService
 from src.domain.rls.services import RLSService
+from src.domain.column_level_security.services import CLSService
+from src.domain.security_governance.services import SecurityGovernanceService
 from src.domain.sod.services import SoDService
 from src.domain.user.services import UserService
 from src.domain.user.provisioning_service import ProvisioningService
@@ -91,9 +94,24 @@ async def get_hierarchy_visualization_service() -> HierarchyVisualizationService
     return get_container().hierarchy_visualization_service
 
 
+async def get_mutation_service() -> MutationService:
+    """FastAPI dependency for durable RBAC mutation staging."""
+    return get_container().mutation_service
+
+
 async def get_rls_service() -> RLSService:
     """FastAPI dependency for RLSService"""
     return get_container().rls_service
+
+
+async def get_cls_service() -> CLSService:
+    """FastAPI dependency for CLSService."""
+    return get_container().cls_service
+
+
+async def get_security_governance_service() -> SecurityGovernanceService:
+    """FastAPI dependency for tag and review governance."""
+    return get_container().security_governance_service
 
 
 async def get_sod_service() -> SoDService:
