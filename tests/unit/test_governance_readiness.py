@@ -4,6 +4,8 @@ from src.domain.rbac.governance_readiness import GovernanceReadinessService
 
 
 def test_unconfigured_integrations_are_reported_as_placeholders(monkeypatch):
+    """When no integrations are configured, the readiness
+    service should report placeholder capabilities."""
     for variable in (
         "OIDC_ISSUER",
         "OIDC_AUDIENCE",

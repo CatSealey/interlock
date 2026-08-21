@@ -1,20 +1,19 @@
 """Unit tests for CLS adapter - API endpoint integration."""
 
-import pytest
 from typing import Any, Dict, Optional
+import pytest
 
 
 @pytest.fixture
 def cls_adapter(cls_validator: Any, audit_logger: Any) -> Any:
     """Create CLS adapter with mocked dependencies."""
     from src.domain.column_level_security.adapter import CLSServiceAdapter
+    from src.domain.column_level_security.services import CLSService
 
     # Mock database session
     mock_db: Optional[Any] = None
-    adapter: Any = CLSServiceAdapter(mock_db, workspace_id=1, connector_id=1)
-    adapter.service.validator = cls_validator
-    adapter.service.audit_logger = audit_logger
-    return adapter
+    service = CLSService(audit_logger=audit_logger, validator=cls_validator)
+    return CLSServiceAdapter(mock_db, workspace_id=1, connector_id=1, service=service)
 
 
 class TestCLSAdapterBasic:

@@ -83,6 +83,7 @@ class PortImplementationTests(unittest.TestCase):
     """Every provider must implement every declared port member."""
 
     def assert_implements(self, protocol, obj, provider):
+        """Assert that an object implements a protocol."""
         for name in protocol_methods(protocol):
             with self.subTest(provider=provider, protocol=protocol.__name__, member=name):
                 self.assertTrue(
@@ -91,30 +92,35 @@ class PortImplementationTests(unittest.TestCase):
                 )
 
     def test_gateways_implement_both_rbac_protocols(self):
+        """Every provider gateway must implement both RBAC protocols."""
         for provider, cls in GATEWAY_CLASSES.items():
             obj = cls.__new__(cls)
             self.assert_implements(RBACExecutionGateway, obj, provider)
             self.assert_implements(DatabaseRoleGateway, obj, provider)
 
     def test_clients_implement_the_client_port(self):
+        """Every provider client must implement the DatabaseClientProtocol."""
         for provider in PROVIDERS:
             self.assert_implements(
                 DatabaseClientProtocol, DatabaseClientFactory.create(provider), provider
             )
 
     def test_dialects_implement_the_dialect_port(self):
+        """Every provider dialect must implement the SqlDialectProtocol."""
         for provider in PROVIDERS:
             self.assert_implements(
                 SqlDialectProtocol, SqlDialectFactory.create(provider), provider
             )
 
     def test_setup_services_implement_the_setup_port(self):
+        """Every provider setup service must implement the SetupServiceProtocol."""
         for provider in PROVIDERS:
             self.assert_implements(
                 SetupServiceProtocol, SetupServiceFactory.create(provider, None), provider
             )
 
     def test_every_provider_declares_its_name(self):
+        """Every provider must declare its name in the .provider attribute."""
         for provider in PROVIDERS:
             self.assertEqual(DatabaseClientFactory.create(provider).provider, provider)
             self.assertEqual(SqlDialectFactory.create(provider).provider, provider)
@@ -126,12 +132,15 @@ class GatewayHonestyTests(unittest.TestCase):
     """A provider may refuse an operation, but must not fake success."""
 
     def gateway(self, provider):
+        """Return a gateway instance for a provider, without a connection."""
         cls = GATEWAY_CLASSES[provider]
         # No session: Snowflake should refuse at the session boundary rather
         # than silently succeed.
-        return RBACExecutionGatewayFactory.create(provider, None, None) if provider == "databricks" else cls(None, None)  # type: ignore[arg-type]
+        return RBACExecutionGatewayFactory.create(
+            provider, None, None) if provider == "databricks" else cls(None, None)
 
     def test_mutations_never_report_success_without_a_connection(self):
+        """A provider may refuse an operation, but must not fake success."""
         for provider in PROVIDERS:
             g = self.gateway(provider)
             for name, args in MUTATIONS:
@@ -140,7 +149,10 @@ class GatewayHonestyTests(unittest.TestCase):
                         result = getattr(g, name)(*args)
                     except NotImplementedError:
                         continue  # explicit refusal is acceptable
-                    except Exception:
+                    # Deliberately broad: this test asserts only that a mutation
+                    # never *claims success* without a connection. Any failure
+                    # mode is an acceptable outcome, so the type is irrelevant.
+                    except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
                         continue  # a connection error is acceptable
                     self.assertNotEqual(
                         result, True,
@@ -148,6 +160,7 @@ class GatewayHonestyTests(unittest.TestCase):
                     )
 
     def test_statement_builders_return_text_or_refuse(self):
+        """A provider may refuse an operation, but must not fake success."""
         for provider in PROVIDERS:
             g = self.gateway(provider)
             for name, args in BUILDERS:
@@ -160,13 +173,16 @@ class GatewayHonestyTests(unittest.TestCase):
                     self.assertTrue(sql.strip())
 
     def test_reads_degrade_rather_than_raise(self):
+        """A provider may refuse an operation, but must not fake success."""
         for provider in PROVIDERS:
             g = self.gateway(provider)
             for name, args, expected in READS:
                 with self.subTest(provider=provider, op=name):
                     try:
                         value = getattr(g, name)(*args)
-                    except Exception as e:  # noqa: BLE001
+                    # Deliberately broad: the assertion *is* "nothing escapes",
+                    # so narrowing the catch would defeat the test.
+                    except Exception as e:  # noqa: BLE001  # pylint: disable=broad-exception-caught
                         self.fail(f"{provider}.{name} raised {type(e).__name__}: {e}")
                     self.assertIsInstance(value, expected)
 
@@ -187,6 +203,7 @@ class UnimplementedProviderHonestyTests(unittest.TestCase):
     """The Databricks provider must not present itself as working."""
 
     def test_client_reports_unavailable(self):
+        """The Databricks client must not report success when unconfigured."""
         client = DatabaseClientFactory.create("databricks")
         self.assertFalse(client.is_configured())
         self.assertFalse(client.connect())
@@ -196,6 +213,7 @@ class UnimplementedProviderHonestyTests(unittest.TestCase):
         self.assertFalse(ok)
 
     def test_setup_service_reports_incomplete(self):
+        """The Databricks setup service must not report success when unconfigured."""
         svc = SetupServiceFactory.create("databricks", None)
         stages = svc.check_all_stages()
         self.assertFalse(stages["overall_complete"])
@@ -205,6 +223,7 @@ class UnimplementedProviderHonestyTests(unittest.TestCase):
         self.assertFalse(svc.check_permissions()["complete"])
 
     def test_rbac_mutations_refuse_explicitly(self):
+        """The Databricks RBAC gateway must not report success when unconfigured."""
         g = RBACExecutionGatewayFactory.create("databricks", None, None)
         for name, args in MUTATIONS:
             with self.subTest(op=name):
@@ -216,6 +235,7 @@ class DialectParityTests(unittest.TestCase):
     """Both dialects must expose the same capability surface."""
 
     def test_capability_surfaces_match(self):
+        """Both dialects must expose the same capability surface."""
         surfaces = {
             p: {
                 n for n, v in inspect.getmembers(SqlDialectFactory.create(p), callable)
@@ -226,6 +246,7 @@ class DialectParityTests(unittest.TestCase):
         self.assertEqual(surfaces["snowflake"], surfaces["databricks"])
 
     def test_every_port_capability_is_implemented_by_both(self):
+        """Every port capability must be implemented by both dialects."""
         declared = set(protocol_methods(SqlDialectProtocol))
         for p in PROVIDERS:
             implemented = {

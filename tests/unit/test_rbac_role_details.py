@@ -8,7 +8,9 @@ from src.domain.rbac.contracts import RoleBindingDTO, RoleDefinitionDTO
 
 
 class RoleServiceStub:
+    """Stub role service for testing role details aggregation."""
     def __init__(self) -> None:
+        """Initialize a mock role definition for testing."""
         self.role = RoleDefinitionDTO(
             role_name="DATA_ENGINEER",
             role_scope="ACCOUNT",
@@ -16,9 +18,11 @@ class RoleServiceStub:
         )
 
     def get_role(self, role_name: str):
+        """Return a mock role definition for the specified role name."""
         return Result.ok(self.role if role_name == self.role.role_name else None)
 
     def get_role_bindings(self, role_name: str):
+        """Return a mock list of role bindings for the specified role."""
         return Result.ok([
             RoleBindingDTO(
                 role_name=role_name,
@@ -30,7 +34,10 @@ class RoleServiceStub:
 
 
 class RoleGrantsStub:
-    def get_role_grants(self, _role_name: str):
+    """Stub role grants service for testing role details aggregation."""
+    def get_role_grants(self, role_name: str):
+        """Return a mock grant summary for the specified role."""
+        del role_name
         grant_summary = type(
             "GrantSummary",
             (),
@@ -40,6 +47,7 @@ class RoleGrantsStub:
 
 
 def test_role_details_aggregates_role_relationships_and_bindings():
+    """Test that the role details endpoint aggregates role relationships and bindings correctly."""
     response = asyncio.run(get_role_details("DATA_ENGINEER", RoleServiceStub(), RoleGrantsStub()))
 
     assert response.role.role_name == "DATA_ENGINEER"

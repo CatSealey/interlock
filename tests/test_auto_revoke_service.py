@@ -1,12 +1,11 @@
 """Tests for AutoRevokeService with expiration detection and transaction safety"""
 
-import pytest
 from datetime import datetime, timedelta
-from unittest.mock import Mock, MagicMock
+from unittest.mock import Mock
+import pytest
 from src.domain.rbac.auto_revoke_service import (
     AutoRevokeService,
     AutoRevokeConfig,
-    ExpirationStatus,
 )
 from src.domain.rbac.contracts import RoleBindingDTO
 
@@ -75,7 +74,7 @@ class TestAutoRevokeService:
         assert "grace_period_days must be non-negative integer" in result.errors
         mock_audit_logger.log_failure.assert_called_once()
 
-    def test_update_config_invalid_frequency(self, auto_revoke_service, mock_audit_logger):
+    def test_update_config_invalid_frequency(self, auto_revoke_service):
         """Test updating config with invalid check frequency"""
         updates = {"check_frequency_hours": 0}
 
@@ -128,7 +127,8 @@ class TestAutoRevokeService:
         assert expired[0].is_expired is True
         assert expired[0].days_until_expiry < 0
 
-    def test_revoke_expired_bindings_dry_run(self, auto_revoke_service, mock_binding_repo, mock_executor):
+    def test_revoke_expired_bindings_dry_run(
+            self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test dry-run revocation of expired bindings (no changes applied)"""
         now = datetime.utcnow()
         expired_date = now - timedelta(days=1)
@@ -150,7 +150,8 @@ class TestAutoRevokeService:
         mock_executor.revoke_role_from_user.assert_not_called()
         mock_binding_repo.delete_binding.assert_not_called()
 
-    def test_revoke_expired_bindings_apply(self, auto_revoke_service, mock_binding_repo, mock_executor, mock_audit_logger):
+    def test_revoke_expired_bindings_apply(
+            self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test actual revocation of expired bindings (transaction-safe)"""
         now = datetime.utcnow()
         expired_date = now - timedelta(days=1)
@@ -174,7 +175,8 @@ class TestAutoRevokeService:
         mock_executor.revoke_role_from_user.assert_called_once()
         mock_binding_repo.delete_binding.assert_called_once()
 
-    def test_revoke_expired_bindings_partial_failure(self, auto_revoke_service, mock_binding_repo, mock_executor):
+    def test_revoke_expired_bindings_partial_failure(
+            self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test revocation with partial failures (transaction-safe rollback)"""
         now = datetime.utcnow()
         expired_date = now - timedelta(days=1)
@@ -205,8 +207,9 @@ class TestAutoRevokeService:
         assert result.data["failed_count"] >= 1
 
     def test_circuit_breaker_disables_auto_revoke_before_large_batch(
-        self, auto_revoke_service, mock_binding_repo, mock_executor
-    ):
+        self, auto_revoke_service, mock_binding_repo, mock_executor):
+        """Test that circuit breaker disables auto-revoke if
+        too many expired bindings are detected"""
         expired_date = (datetime.utcnow() - timedelta(days=1)).isoformat()
         auto_revoke_service.config.max_revocations_per_run = 1
         mock_binding_repo.find_all.return_value = [
@@ -247,7 +250,8 @@ class TestAutoRevokeService:
             expiration_date=(now + timedelta(days=30)).isoformat(),
         )
 
-        mock_binding_repo.find_all.return_value = [expiring_binding, expired_binding, normal_binding]
+        mock_binding_repo.find_all.return_value = [
+            expiring_binding, expired_binding, normal_binding]
 
         status = auto_revoke_service.get_expiration_status()
 
@@ -259,7 +263,7 @@ class TestAutoRevokeService:
         assert "expiring_soon" in status
         assert "expired" in status
 
-    def test_auto_revoke_disabled(self, auto_revoke_service, mock_binding_repo):
+    def test_auto_revoke_disabled(self, auto_revoke_service):
         """Test that operations respect disabled state"""
         # Disable auto-revoke
         auto_revoke_service.config.enabled = False

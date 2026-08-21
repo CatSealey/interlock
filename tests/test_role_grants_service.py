@@ -1,10 +1,9 @@
 """Tests for RoleGrantsService - Grant inspection and mutation operations"""
 
+from unittest.mock import Mock
 import pytest
-from unittest.mock import Mock, MagicMock, patch
-from src.domain.rbac.role_grants_service import RoleGrantsService, GrantInfo, RoleGrants
+from src.domain.rbac.role_grants_service import RoleGrantsService, RoleGrants
 from src.domain.rbac.contracts import RoleDefinitionDTO
-from src.domain.core.contracts import Result
 
 
 class TestRoleGrantsService:
@@ -89,6 +88,7 @@ class TestRoleGrantsService:
         assert len(result.data.children) > 0
 
     def test_preview_privilege_changes_uses_current_provider_grants(self, service, mock_executor):
+        """Test preview_privilege_changes uses current provider grants"""
         mock_executor.get_role_object_grants.return_value = [
             {"PRIVILEGE": "USAGE", "GRANTED_ON": "SCHEMA", "NAME": "ANALYTICS.RAW"},
             {"PRIVILEGE": "SELECT", "GRANTED_ON": "SCHEMA", "NAME": "ANALYTICS.RAW"},
@@ -258,6 +258,7 @@ class TestRoleGrantsService:
         call_count = 0
 
         def mock_execute(sql):
+            del sql
             nonlocal call_count
             call_count += 1
             if call_count == 2:
