@@ -27,6 +27,7 @@ from src.domain.user.governance_contracts import (
     ServiceAccountRegistryRepository,
     ServiceAccountSummaryDTO,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ class ServiceAccountService:
         registry_repository: ServiceAccountRegistryRepository,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.gateway = gateway
         self.registry_repo = registry_repository
         self.audit_logger = audit_logger
@@ -63,15 +65,15 @@ class ServiceAccountService:
                 login.user_name.upper(): login
                 for login in self._interactive_logins(lookback_days)
             }
-            credits = self._credit_consumption(lookback_days)
+            credit_usage = self._credit_consumption(lookback_days)
 
             accounts = [
-                self._merge(facts, registrations, logins, credits)
+                self._merge(facts, registrations, logins, credit_usage)
                 for facts in self.gateway.list_non_human_identities()
             ]
             accounts.sort(key=lambda a: (-self._risk_rank(a.risk), a.account_name))
             return Result.ok(accounts)
-        except Exception as e:
+        except AppError as e:
             logger.error("Failed to build service account inventory: %s", e)
             return Result.fail([f"Error building service account inventory: {e}"])
 
@@ -85,7 +87,7 @@ class ServiceAccountService:
                 if account.account_name.upper() == account_name.upper():
                     return Result.ok(account)
             return Result.ok(None)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving service account: {e}"])
 
     def get_summary(self, lookback_days: int = 30) -> Result[ServiceAccountSummaryDTO]:
@@ -116,14 +118,14 @@ class ServiceAccountService:
                     ),
                 )
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building service account summary: {e}"])
 
     def get_cost_attribution(self, lookback_days: int = 30) -> Result[Dict[str, float]]:
         """Warehouse credit consumption per service account."""
         try:
             return Result.ok(self._credit_consumption(lookback_days))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving cost attribution: {e}"])
 
     # ------------------------------------------------------------------
@@ -165,7 +167,7 @@ class ServiceAccountService:
                 },
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error registering service account: {e}"])
 
     def reassign_owner(
@@ -194,7 +196,7 @@ class ServiceAccountService:
                 details={"owner": application_owner},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error reassigning application owner: {e}"])
 
     # ------------------------------------------------------------------
@@ -247,7 +249,7 @@ class ServiceAccountService:
             return Result.ok(
                 DdlPlanDTO(statements=statements, warnings=warnings, blockers=blockers)
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building remediation plan: {e}"])
 
     def enforce_policies(
@@ -278,7 +280,7 @@ class ServiceAccountService:
                 details={"statements": len(outcome.executed)},
             )
             return Result.ok(outcome)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error enforcing non-human policies: {e}"])
 
     def block_browser_logins(self, account_name: str) -> Result[ExecutionOutcomeDTO]:
@@ -295,7 +297,7 @@ class ServiceAccountService:
                 action="block_browser_logins", target=account_name
             )
             return Result.ok(outcome)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error blocking browser logins: {e}"])
 
     def is_protected_from_inactivity_sweep(self, account_name: str) -> Result[bool]:
@@ -306,7 +308,7 @@ class ServiceAccountService:
                 registration and registration.batch_cadence in INACTIVITY_SAFEGUARD_CADENCES
             )
             return Result.ok(protected)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error checking inactivity safeguard: {e}"])
 
     # ------------------------------------------------------------------
@@ -318,7 +320,7 @@ class ServiceAccountService:
         facts: NativeCredentialFactsDTO,
         registrations: Dict[str, ServiceAccountRegistrationDTO],
         logins: Dict[str, InteractiveLoginDTO],
-        credits: Dict[str, float],
+        credit_usage: Dict[str, float],
     ) -> ServiceAccountDTO:
         """Combine catalog facts, registry metadata and usage into one row."""
         key = facts.user_name.upper()
@@ -354,7 +356,7 @@ class ServiceAccountService:
             ),
             interactive_login_blocked=login is None and auth_mode != AUTH_MODE_PASSWORD,
             last_interactive_login=login.last_login_at if login else None,
-            monthly_credit_burn=round(credits.get(key, 0.0), 2),
+            monthly_credit_burn=round(credit_usage.get(key, 0.0), 2),
             granted_roles=roles,
             over_privileged_roles=over_privileged,
             risk=self._risk(auth_mode, login, over_privileged, registration),
@@ -390,6 +392,7 @@ class ServiceAccountService:
 
     @staticmethod
     def _risk_rank(severity: str) -> int:
+        """Execute the risk rank operation."""
         order = (RISK_LOW, RISK_MEDIUM, RISK_HIGH, RISK_CRITICAL)
         return order.index(severity) if severity in order else 0
 
@@ -397,7 +400,7 @@ class ServiceAccountService:
         """Roles held by an account; a permission error is not fatal."""
         try:
             return self.gateway.list_granted_roles(user_name)
-        except Exception as e:
+        except AppError as e:
             logger.warning("Role lookup failed for %s: %s", user_name, e)
             return []
 
@@ -405,7 +408,7 @@ class ServiceAccountService:
         """Browser logins by non-human identities."""
         try:
             return self.gateway.list_interactive_logins(days)
-        except Exception as e:
+        except AppError as e:
             logger.warning("Interactive login lookup failed: %s", e)
             return []
 
@@ -413,10 +416,11 @@ class ServiceAccountService:
         """Credits burned per identity over the lookback window."""
         try:
             return {k.upper(): v for k, v in self.gateway.get_credit_consumption(days).items()}
-        except Exception as e:
+        except AppError as e:
             logger.warning("Credit attribution lookup failed: %s", e)
             return {}
 
     @staticmethod
     def _now() -> str:
+        """Execute the now operation."""
         return datetime.now(timezone.utc).isoformat()

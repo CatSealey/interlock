@@ -34,10 +34,12 @@ class DdlPlanDTO:
 
     @property
     def is_executable(self) -> bool:
+        """Return whether is executable."""
         return not self.blockers and bool(self.statements)
 
     @property
     def script(self) -> str:
+        """Execute the script operation."""
         return "\n".join(f"{s.statement};" for s in self.statements)
 
 
@@ -50,6 +52,7 @@ class ExecutionOutcomeDTO:
 
     @property
     def is_complete(self) -> bool:
+        """Return whether is complete."""
         return not self.failed and not self.errors
 
 
@@ -187,6 +190,7 @@ class SoDScreeningResultDTO:
 
     @property
     def requires_exception(self) -> bool:
+        """Return whether requires exception."""
         return bool(self.conflicts)
 
 
@@ -224,6 +228,7 @@ class SoDExceptionRequestDTO:
 
     @property
     def is_fully_approved(self) -> bool:
+        """Return whether is fully approved."""
         return bool(self.department_head_approver and self.compliance_approver)
 
 
@@ -279,6 +284,7 @@ class OffboardingStepDTO:
 
     @property
     def is_complete(self) -> bool:
+        """Return whether is complete."""
         return self.status == STEP_STATUS_COMPLETED
 
 
@@ -542,49 +548,95 @@ class InteractiveLoginDTO:
 class ProvisioningRequestRepository(Protocol):
     """Persistence for provisioning requests."""
 
-    def save(self, entity: ProvisioningRequestDTO) -> ProvisioningRequestDTO: ...
-    def find_all(self) -> List[ProvisioningRequestDTO]: ...
-    def find_by_id(self, entity_id: str) -> Optional[ProvisioningRequestDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: ProvisioningRequestDTO) -> ProvisioningRequestDTO:
+        """Execute the save operation."""
+        raise NotImplementedError
+    def find_all(self) -> List[ProvisioningRequestDTO]:
+        """Execute the find all operation."""
+        raise NotImplementedError
+    def find_by_id(self, entity_id: str) -> Optional[ProvisioningRequestDTO]:
+        """Execute the find by id operation."""
+        raise NotImplementedError
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        raise NotImplementedError
 
 
 class SoDExceptionRequestRepository(Protocol):
     """Persistence for SoD exception requests."""
 
-    def save(self, entity: SoDExceptionRequestDTO) -> SoDExceptionRequestDTO: ...
-    def find_all(self) -> List[SoDExceptionRequestDTO]: ...
-    def find_by_id(self, entity_id: str) -> Optional[SoDExceptionRequestDTO]: ...
-    def find_by_user(self, user_name: str) -> List[SoDExceptionRequestDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: SoDExceptionRequestDTO) -> SoDExceptionRequestDTO:
+        """Execute the save operation."""
+        raise NotImplementedError
+    def find_all(self) -> List[SoDExceptionRequestDTO]:
+        """Execute the find all operation."""
+        raise NotImplementedError
+    def find_by_id(self, entity_id: str) -> Optional[SoDExceptionRequestDTO]:
+        """Execute the find by id operation."""
+        raise NotImplementedError
+    def find_by_user(self, user_name: str) -> List[SoDExceptionRequestDTO]:
+        """Execute the find by user operation."""
+        raise NotImplementedError
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        raise NotImplementedError
 
 
 class OffboardingCaseRepository(Protocol):
     """Persistence for offboarding lifecycle cases."""
 
-    def save(self, entity: OffboardingCaseDTO) -> OffboardingCaseDTO: ...
-    def find_all(self) -> List[OffboardingCaseDTO]: ...
-    def find_by_id(self, entity_id: str) -> Optional[OffboardingCaseDTO]: ...
-    def find_by_user(self, user_name: str) -> Optional[OffboardingCaseDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: OffboardingCaseDTO) -> OffboardingCaseDTO:
+        """Execute the save operation."""
+        raise NotImplementedError
+    def find_all(self) -> List[OffboardingCaseDTO]:
+        """Execute the find all operation."""
+        raise NotImplementedError
+    def find_by_id(self, entity_id: str) -> Optional[OffboardingCaseDTO]:
+        """Execute the find by id operation."""
+        raise NotImplementedError
+    def find_by_user(self, user_name: str) -> Optional[OffboardingCaseDTO]:
+        """Execute the find by user operation."""
+        raise NotImplementedError
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        raise NotImplementedError
 
 
 class KeyRotationRepository(Protocol):
     """Persistence for dual key-pair rotations."""
 
-    def save(self, entity: KeyRotationDTO) -> KeyRotationDTO: ...
-    def find_all(self) -> List[KeyRotationDTO]: ...
-    def find_by_id(self, entity_id: str) -> Optional[KeyRotationDTO]: ...
-    def find_active_by_user(self, user_name: str) -> Optional[KeyRotationDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: KeyRotationDTO) -> KeyRotationDTO:
+        """Execute the save operation."""
+        raise NotImplementedError
+    def find_all(self) -> List[KeyRotationDTO]:
+        """Execute the find all operation."""
+        raise NotImplementedError
+    def find_by_id(self, entity_id: str) -> Optional[KeyRotationDTO]:
+        """Execute the find by id operation."""
+        raise NotImplementedError
+    def find_active_by_user(self, user_name: str) -> Optional[KeyRotationDTO]:
+        """Execute the find active by user operation."""
+        raise NotImplementedError
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        raise NotImplementedError
 
 
 class ServiceAccountRegistryRepository(Protocol):
     """Persistence for service-account governance metadata."""
 
-    def save(self, entity: ServiceAccountRegistrationDTO) -> ServiceAccountRegistrationDTO: ...
-    def find_all(self) -> List[ServiceAccountRegistrationDTO]: ...
-    def find_by_id(self, entity_id: str) -> Optional[ServiceAccountRegistrationDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: ServiceAccountRegistrationDTO) -> ServiceAccountRegistrationDTO:
+        """Execute the save operation."""
+        raise NotImplementedError
+    def find_all(self) -> List[ServiceAccountRegistrationDTO]:
+        """Execute the find all operation."""
+        raise NotImplementedError
+    def find_by_id(self, entity_id: str) -> Optional[ServiceAccountRegistrationDTO]:
+        """Execute the find by id operation."""
+        raise NotImplementedError
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        raise NotImplementedError
 
 
 # ============================================================================
@@ -601,23 +653,23 @@ class UserProvisioningGateway(Protocol):
         self, request: ProvisioningRequestDTO, archetype: ProvisioningArchetypeDTO
     ) -> List[DdlStatementDTO]:
         """Statements creating the identity with archetype defaults applied."""
-        ...
+        raise NotImplementedError
 
     def render_attribute_tags(
         self, user_name: str, tags: Mapping[str, str]
     ) -> List[DdlStatementDTO]:
         """Statements synchronising IdP attributes into engine metadata."""
-        ...
+        raise NotImplementedError
 
     def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
         """Run statements in order, stopping at the first failure."""
-        ...
+        raise NotImplementedError
 
     def find_identity_collisions(
         self, user_name: str, email: str
     ) -> List[IdentityCollisionDTO]:
         """Existing identities that look like the same person."""
-        ...
+        raise NotImplementedError
 
 
 class UserLifecycleGateway(Protocol):
@@ -625,21 +677,39 @@ class UserLifecycleGateway(Protocol):
 
     provider: str
 
-    def list_owned_objects(self, user_name: str) -> List[OwnedObjectDTO]: ...
-    def list_granted_roles(self, user_name: str) -> List[str]: ...
-    def list_active_sessions(self, user_name: str) -> List[ActiveSessionDTO]: ...
-    def render_soft_lock(self, user_name: str) -> List[DdlStatementDTO]: ...
+    def list_owned_objects(self, user_name: str) -> List[OwnedObjectDTO]:
+        """Execute the list owned objects operation."""
+        raise NotImplementedError
+    def list_granted_roles(self, user_name: str) -> List[str]:
+        """Execute the list granted roles operation."""
+        raise NotImplementedError
+    def list_active_sessions(self, user_name: str) -> List[ActiveSessionDTO]:
+        """Execute the list active sessions operation."""
+        raise NotImplementedError
+    def render_soft_lock(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render soft lock operation."""
+        raise NotImplementedError
     def render_abort_sessions(
         self, sessions: Sequence[ActiveSessionDTO]
-    ) -> List[DdlStatementDTO]: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that abort the supplied active sessions."""
+        raise NotImplementedError
     def render_revoke_roles(
         self, user_name: str, roles: Sequence[str]
-    ) -> List[DdlStatementDTO]: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that revoke roles from a user."""
+        raise NotImplementedError
     def render_transfer_ownership(
         self, objects: Sequence[OwnedObjectDTO]
-    ) -> List[DdlStatementDTO]: ...
-    def render_drop_user(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that transfer ownership of objects."""
+        raise NotImplementedError
+    def render_drop_user(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render drop user operation."""
+        raise NotImplementedError
+    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
+        """Execute the execute operation."""
+        raise NotImplementedError
 
 
 class UserCredentialGateway(Protocol):
@@ -647,17 +717,35 @@ class UserCredentialGateway(Protocol):
 
     provider: str
 
-    def describe_credentials(self, user_name: str) -> Optional[NativeCredentialFactsDTO]: ...
-    def describe_all_credentials(self) -> List[NativeCredentialFactsDTO]: ...
+    def describe_credentials(self, user_name: str) -> Optional[NativeCredentialFactsDTO]:
+        """Execute the describe credentials operation."""
+        raise NotImplementedError
+    def describe_all_credentials(self) -> List[NativeCredentialFactsDTO]:
+        """Execute the describe all credentials operation."""
+        raise NotImplementedError
     def render_stage_secondary_key(
         self, user_name: str, public_key: str
-    ) -> List[DdlStatementDTO]: ...
-    def render_promote_secondary_key(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def render_revoke_secondary_key(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def render_force_password_change(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def render_revoke_pat(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def verify_secondary_key(self, user_name: str) -> bool: ...
-    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that stage a secondary credential key."""
+        raise NotImplementedError
+    def render_promote_secondary_key(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render promote secondary key operation."""
+        raise NotImplementedError
+    def render_revoke_secondary_key(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render revoke secondary key operation."""
+        raise NotImplementedError
+    def render_force_password_change(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render force password change operation."""
+        raise NotImplementedError
+    def render_revoke_pat(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render revoke pat operation."""
+        raise NotImplementedError
+    def verify_secondary_key(self, user_name: str) -> bool:
+        """Execute the verify secondary key operation."""
+        raise NotImplementedError
+    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
+        """Execute the execute operation."""
+        raise NotImplementedError
 
 
 class UserNetworkPolicyGateway(Protocol):
@@ -667,13 +755,23 @@ class UserNetworkPolicyGateway(Protocol):
 
     def render_network_policy(
         self, policy_name: str, allowed_cidrs: Sequence[str]
-    ) -> List[DdlStatementDTO]: ...
+    ) -> List[DdlStatementDTO]:
+        """Render a network policy for the supplied CIDR ranges."""
+        raise NotImplementedError
     def render_bind_network_policy(
         self, user_name: str, policy_name: str
-    ) -> List[DdlStatementDTO]: ...
-    def render_disable_user(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def list_masked_roles(self) -> List[str]: ...
-    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that bind a network policy to a user."""
+        raise NotImplementedError
+    def render_disable_user(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render disable user operation."""
+        raise NotImplementedError
+    def list_masked_roles(self) -> List[str]:
+        """Execute the list masked roles operation."""
+        raise NotImplementedError
+    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
+        """Execute the execute operation."""
+        raise NotImplementedError
 
 
 class ServiceAccountGateway(Protocol):
@@ -681,15 +779,31 @@ class ServiceAccountGateway(Protocol):
 
     provider: str
 
-    def list_non_human_identities(self) -> List[NativeCredentialFactsDTO]: ...
-    def list_interactive_logins(self, days: int = 30) -> List[InteractiveLoginDTO]: ...
-    def get_credit_consumption(self, days: int = 30) -> Dict[str, float]: ...
-    def list_granted_roles(self, user_name: str) -> List[str]: ...
+    def list_non_human_identities(self) -> List[NativeCredentialFactsDTO]:
+        """Execute the list non human identities operation."""
+        raise NotImplementedError
+    def list_interactive_logins(self, days: int = 30) -> List[InteractiveLoginDTO]:
+        """Execute the list interactive logins operation."""
+        raise NotImplementedError
+    def get_credit_consumption(self, days: int = 30) -> Dict[str, float]:
+        """Execute the get credit consumption operation."""
+        raise NotImplementedError
+    def list_granted_roles(self, user_name: str) -> List[str]:
+        """Execute the list granted roles operation."""
+        raise NotImplementedError
     def render_convert_to_key_pair(
         self, user_name: str, public_key: str
-    ) -> List[DdlStatementDTO]: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that convert an identity to key-pair access."""
+        raise NotImplementedError
     def render_block_browser_logins(
         self, user_name: str, policy_name: str
-    ) -> List[DdlStatementDTO]: ...
-    def render_classify_as_service(self, user_name: str) -> List[DdlStatementDTO]: ...
-    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO: ...
+    ) -> List[DdlStatementDTO]:
+        """Render statements that block browser logins for a user."""
+        raise NotImplementedError
+    def render_classify_as_service(self, user_name: str) -> List[DdlStatementDTO]:
+        """Execute the render classify as service operation."""
+        raise NotImplementedError
+    def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
+        """Execute the execute operation."""
+        raise NotImplementedError

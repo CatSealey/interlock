@@ -24,6 +24,7 @@ from src.domain.user.governance_contracts import (
     ProvisioningRequestRepository,
     UserProvisioningGateway,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ class ProvisioningService:
         audit_logger: AuditLogger,
         registry: Optional[ArchetypeRegistry] = None,
     ) -> None:
+        """Initialize the component."""
         self.gateway = gateway
         self.request_repo = request_repository
         self.audit_logger = audit_logger
@@ -90,7 +92,7 @@ class ProvisioningService:
             return Result.ok(
                 DdlPlanDTO(statements=statements, warnings=warnings, blockers=blockers)
             )
-        except Exception as e:
+        except AppError as e:
             logger.error("Failed to build provisioning plan: %s", e)
             return Result.fail([f"Error building provisioning plan: {e}"])
 
@@ -100,7 +102,7 @@ class ProvisioningService:
         """Existing identities that may already represent this person."""
         try:
             return Result.ok(self.gateway.find_identity_collisions(user_name, email))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error checking identity collisions: {e}"])
 
     # ------------------------------------------------------------------
@@ -131,7 +133,7 @@ class ProvisioningService:
                 details={"identity_type": saved.identity_type, "request_id": saved.request_id},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error staging provisioning request: {e}"])
 
     def get_requests(self) -> Result[List[ProvisioningRequestDTO]]:
@@ -140,7 +142,7 @@ class ProvisioningService:
             requests = self.request_repo.find_all()
             requests.sort(key=lambda r: r.created_at or "", reverse=True)
             return Result.ok(requests)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving provisioning requests: {e}"])
 
     def approve_request(
@@ -172,7 +174,7 @@ class ProvisioningService:
                 details={"approver": approver, "status": status},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error approving provisioning request: {e}"])
 
     # ------------------------------------------------------------------
@@ -208,7 +210,7 @@ class ProvisioningService:
             if not outcome.is_complete:
                 return Result.fail(outcome.errors or ["Provisioning failed"])
             return Result.ok(outcome)
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="provision_user", target=request.user_name, errors=[str(e)]
             )
@@ -265,7 +267,10 @@ class ProvisioningService:
                     executed_at=self._now(),
                 )
             )
-        except Exception as e:  # persistence must not mask the DDL outcome
+        except AppError as e:  # persistence must not mask the DDL outcome
+            # The DDL has already run against the account; failing to record
+            # that is a bookkeeping problem, so it is logged and swallowed
+            # rather than reported as a failed provisioning.
             logger.warning("Failed to persist provisioning request state: %s", e)
 
         if outcome.is_complete:
@@ -286,6 +291,7 @@ class ProvisioningService:
 
     @staticmethod
     def _now() -> str:
+        """Execute the now operation."""
         return datetime.now(timezone.utc).isoformat()
 
 

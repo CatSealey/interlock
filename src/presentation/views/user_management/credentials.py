@@ -1,11 +1,11 @@
 """Credentials Management tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +14,7 @@ class CredentialsTab(StreamlitComponent):
     """Component for managing user credentials"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -59,7 +60,7 @@ class CredentialsTab(StreamlitComponent):
             else:
                 st.info("No users available.")
 
-        except Exception:
+        except AppError:
             st.warning("Error loading users")
             logger.exception("User loading error")
 
@@ -95,7 +96,7 @@ class CredentialsTab(StreamlitComponent):
             else:
                 st.info("No users available.")
 
-        except Exception:
+        except AppError:
             st.warning("Error loading users")
             logger.exception("User loading error")
 

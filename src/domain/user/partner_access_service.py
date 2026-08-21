@@ -29,6 +29,7 @@ from src.domain.user.governance_contracts import (
     PartnerSummaryDTO,
     UserNetworkPolicyGateway,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,7 @@ class PartnerAccessService:
         gateway: UserNetworkPolicyGateway,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.partner_repo = partner_repository
         self.user_repo = user_repository
         self.gateway = gateway
@@ -61,7 +63,7 @@ class PartnerAccessService:
             partners = [self._decorate(p) for p in self.partner_repo.find_all()]
             partners.sort(key=lambda p: p.expiration_date or "9999")
             return Result.ok(partners)
-        except Exception as e:
+        except AppError as e:
             logger.error("Failed to build partner roster: %s", e)
             return Result.fail([f"Error building partner roster: {e}"])
 
@@ -92,7 +94,7 @@ class PartnerAccessService:
                     masking_gaps=len([p for p in active if not self._masking_enforced(p)]),
                 )
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building partner summary: {e}"])
 
     # ------------------------------------------------------------------
@@ -158,7 +160,7 @@ class PartnerAccessService:
                 },
             )
             return Result.ok(self._decorate(saved))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error registering partner: {e}"])
 
     # ------------------------------------------------------------------
@@ -187,7 +189,7 @@ class PartnerAccessService:
                     self.gateway.render_bind_network_policy(partner.user_name, policy_name)
                 )
             return Result.ok(DdlPlanDTO(statements=statements, blockers=blockers))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building isolation plan: {e}"])
 
     def apply_network_isolation(
@@ -224,7 +226,7 @@ class PartnerAccessService:
                 details={"policy": policy_name},
             )
             return Result.ok(self._decorate(saved))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error applying network isolation: {e}"])
 
     def verify_masking(self, partner_id: str) -> Result[Dict[str, Any]]:
@@ -249,7 +251,7 @@ class PartnerAccessService:
                     "masked_roles": sorted(masked_roles),
                 }
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error verifying masking: {e}"])
 
     # ------------------------------------------------------------------
@@ -283,7 +285,7 @@ class PartnerAccessService:
                 details={"days": days, "new_expiry": extended},
             )
             return Result.ok(self._decorate(saved))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error extending partner access: {e}"])
 
     def revoke_access(self, partner_id: str) -> Result[ExecutionOutcomeDTO]:
@@ -308,7 +310,7 @@ class PartnerAccessService:
                 action="revoke_partner_access", target=partner.user_name
             )
             return Result.ok(outcome)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error revoking partner access: {e}"])
 
     def audit_expirations(self) -> Result[Dict[str, Any]]:
@@ -342,7 +344,7 @@ class PartnerAccessService:
             return Result.ok(
                 {"torn_down": torn_down, "warnings": warnings, "errors": errors}
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error auditing partner expirations: {e}"])
 
     # ------------------------------------------------------------------
@@ -379,7 +381,7 @@ class PartnerAccessService:
                 details={"sponsor": attested_by},
             )
             return Result.ok(self._decorate(saved))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error recording attestation: {e}"])
 
     def reassign_sponsor(
@@ -411,7 +413,7 @@ class PartnerAccessService:
                 details={"sponsor": new_sponsor_email},
             )
             return Result.ok(self._decorate(saved))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error reassigning sponsor: {e}"])
 
     def find_orphaned_sponsorships(self) -> Result[List[PartnerAccessDTO]]:
@@ -424,7 +426,7 @@ class PartnerAccessService:
                 and not self._sponsor_exists(self._sponsor_email(p))
             ]
             return Result.ok(orphaned)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error finding orphaned sponsorships: {e}"])
 
     # ------------------------------------------------------------------
@@ -471,7 +473,7 @@ class PartnerAccessService:
             for user in self.user_repo.find_all():
                 if (user.email or "").lower() == sponsor_email.lower():
                     return user.is_enabled
-        except Exception as e:
+        except AppError as e:
             logger.warning("Sponsor lookup failed: %s", e)
         return False
 
@@ -485,24 +487,29 @@ class PartnerAccessService:
 
     @staticmethod
     def _detail(partner: PartnerAccessDTO, key: str) -> Optional[object]:
+        """Execute the detail operation."""
         return (partner.details or {}).get(key)
 
     @classmethod
     def _sponsor_email(cls, partner: PartnerAccessDTO) -> Optional[str]:
+        """Execute the sponsor email operation."""
         value = cls._detail(partner, "internal_sponsor_email")
         return str(value) if value else None
 
     @classmethod
     def _network_policy(cls, partner: PartnerAccessDTO) -> Optional[str]:
+        """Execute the network policy operation."""
         value = cls._detail(partner, "network_policy_name")
         return str(value) if value else None
 
     @classmethod
     def _masking_enforced(cls, partner: PartnerAccessDTO) -> bool:
+        """Execute the masking enforced operation."""
         return bool(cls._detail(partner, "data_masking_enforced"))
 
     @classmethod
     def _cidrs(cls, partner: PartnerAccessDTO) -> List[str]:
+        """Execute the cidrs operation."""
         value = cls._detail(partner, "allowed_cidr_blocks")
         if isinstance(value, list):
             return [str(v) for v in value if v]
@@ -510,6 +517,7 @@ class PartnerAccessService:
 
     @classmethod
     def _attestation_overdue(cls, partner: PartnerAccessDTO) -> bool:
+        """Execute the attestation overdue operation."""
         due = cls._detail(partner, "attestation_due_at")
         if not due:
             return True
@@ -517,6 +525,7 @@ class PartnerAccessService:
         return days is not None and days < 0
 
     def _is_expiring(self, partner: PartnerAccessDTO) -> bool:
+        """Execute the is expiring operation."""
         days = self._days_until(partner.expiration_date)
         return days is not None and 0 <= days <= EXPIRY_WARNING_DAYS
 
@@ -530,6 +539,7 @@ class PartnerAccessService:
 
     @staticmethod
     def _parse(value: Optional[str]) -> Optional[datetime]:
+        """Execute the parse operation."""
         if not value:
             return None
         try:
@@ -540,6 +550,7 @@ class PartnerAccessService:
 
     @classmethod
     def _days_until(cls, value: Optional[str]) -> Optional[int]:
+        """Execute the days until operation."""
         parsed = cls._parse(value)
         if parsed is None:
             return None
@@ -547,4 +558,5 @@ class PartnerAccessService:
 
     @staticmethod
     def _now() -> str:
+        """Execute the now operation."""
         return datetime.now(timezone.utc).isoformat()

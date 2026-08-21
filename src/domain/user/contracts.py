@@ -117,11 +117,19 @@ class UserRepository(Protocol):
         ...
 
     def find_native_users(self) -> List[UserDTO]:
-        """Find users in the native Snowflake catalog"""
+        """Find users in the native Snowflake catalog.
+
+        Raises a ``DatabaseError`` subclass if the catalog cannot be read, so
+        an unreadable account is never mistaken for an empty one.
+        """
         ...
 
-    def provision_native_user(self, user_dto: UserDTO) -> bool:
-        """Create a native Snowflake user account"""
+    def provision_native_user(self, user_dto: UserDTO) -> None:
+        """Create a native Snowflake user account.
+
+        Raises a ``DatabaseError`` subclass if provisioning fails, letting the
+        caller decide whether that is fatal.
+        """
         ...
 
 
@@ -157,28 +165,53 @@ class SCIMRepository(Protocol):
         ...
 
     def is_scim_enabled(self) -> bool:
-        """Check if SCIM is enabled in the environment"""
+        """Check if SCIM is enabled in the environment.
+
+        Raises a ``DatabaseError`` subclass if the account cannot be inspected.
+        This answer gates manual provisioning, so it must fail closed rather
+        than degrade to ``False``.
+        """
         ...
 
 
 class PartnerAccessRepository(Protocol):
     """Repository for partner access™"""
 
-    def save(self, entity: PartnerAccessDTO) -> PartnerAccessDTO: ...
-    def find_all(self) -> List[PartnerAccessDTO]: ...
-    def find_by_id(self, entity_id: str) -> Optional[PartnerAccessDTO]: ...
-    def find_by_user(self, user_name: str) -> List[PartnerAccessDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: PartnerAccessDTO) -> PartnerAccessDTO:
+        """Execute the save operation."""
+        ...
+    def find_all(self) -> List[PartnerAccessDTO]:
+        """Execute the find all operation."""
+        ...
+    def find_by_id(self, entity_id: str) -> Optional[PartnerAccessDTO]:
+        """Execute the find by id operation."""
+        ...
+    def find_by_user(self, user_name: str) -> List[PartnerAccessDTO]:
+        """Execute the find by user operation."""
+        ...
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        ...
 
 
 class UserCredentialRepository(Protocol):
     """Repository for user credentials"""
 
-    def save(self, entity: UserCredentialDTO) -> UserCredentialDTO: ...
-    def find_all(self) -> List[UserCredentialDTO]: ...
-    def find_by_user(self, user_name: str) -> List[UserCredentialDTO]: ...
-    def find_by_type(self, credential_type: str) -> List[UserCredentialDTO]: ...
-    def delete(self, entity_id: str) -> bool: ...
+    def save(self, entity: UserCredentialDTO) -> UserCredentialDTO:
+        """Execute the save operation."""
+        ...
+    def find_all(self) -> List[UserCredentialDTO]:
+        """Execute the find all operation."""
+        ...
+    def find_by_user(self, user_name: str) -> List[UserCredentialDTO]:
+        """Execute the find by user operation."""
+        ...
+    def find_by_type(self, credential_type: str) -> List[UserCredentialDTO]:
+        """Execute the find by type operation."""
+        ...
+    def delete(self, entity_id: str) -> bool:
+        """Execute the delete operation."""
+        ...
 
 
 class UserValidator(Protocol):

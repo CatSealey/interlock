@@ -78,6 +78,7 @@ class ArchetypeRegistry:
     """Lookup for the supported provisioning archetypes."""
 
     def __init__(self, archetypes: Optional[List[ProvisioningArchetypeDTO]] = None) -> None:
+        """Initialize the component."""
         defaults = [HUMAN_SSO, SERVICE_PRINCIPAL, BREAK_GLASS_ADMIN]
         self._by_type: Dict[str, ProvisioningArchetypeDTO] = {
             a.identity_type: a for a in (archetypes or defaults)

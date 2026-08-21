@@ -85,7 +85,8 @@ class UserDefinition:
         if self.email and "@" not in self.email:
             errors.append("Invalid email format")
 
-        if self.compliance_profile and self.compliance_profile not in ["STANDARD_USER", "PRIVILEGED_USER", "SYSTEM_ACCOUNT", "PARTNER_ACCESS"]:
+        if self.compliance_profile and self.compliance_profile not in [
+            "STANDARD_USER", "PRIVILEGED_USER", "SYSTEM_ACCOUNT", "PARTNER_ACCESS"]:
             errors.append("Invalid compliance profile")
 
         return errors
@@ -104,7 +105,8 @@ class UserDefinition:
             'created_by': self.created_by,
             'last_login': self.last_login.isoformat() if self.last_login else None,
             'must_change_password': self.must_change_password,
-            'locked_until_time': self.locked_until_time.isoformat() if self.locked_until_time else None,
+            'locked_until_time': self.locked_until_time.isoformat(
+            ) if self.locked_until_time else None,
             'default_warehouse': self.default_warehouse,
             'default_role': self.default_role,
         }
@@ -239,6 +241,7 @@ class PartnerAccess:
     details: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             'partner_id': self.partner_id,
             'partner_name': self.partner_name,
@@ -265,6 +268,7 @@ class UserCredential:
     status: str = "ACTIVE"
 
     def to_dict(self) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             'credential_id': self.credential_id,
             'user_name': self.user_name,

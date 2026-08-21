@@ -7,6 +7,7 @@ from typing import Any
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,7 @@ class PartnerAccessTab(StreamlitComponent):
     """Component for managing partner and contractor access"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -69,7 +71,7 @@ class PartnerAccessTab(StreamlitComponent):
             else:
                 st.info("No active partnerships")
 
-        except Exception as e:
+        except AppError as e:
             st.warning(f"Error loading partnerships: {str(e)}")
             logger.exception("Partnership loading error")
 
@@ -124,14 +126,13 @@ class PartnerAccessTab(StreamlitComponent):
         )
 
         if st.button("✅ Create Partnership", key="create_partnership_btn"):
-            from datetime import datetime as dt
             self._create_partnership(
                 company_name,
                 contact_email,
                 contact_name,
                 access_level,
-                dt.combine(start_date, dt.min.time()),
-                dt.combine(end_date, dt.min.time())
+                datetime.combine(start_date, datetime.min.time()),
+                datetime.combine(end_date, datetime.min.time())
             )
 
     def _render_access_review(self) -> None:
@@ -177,8 +178,8 @@ class PartnerAccessTab(StreamlitComponent):
                 st.success(f"✅ Partnership with {company_name} created successfully")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
-        except Exception as e:
-            st.error(f"❌ Error creating partnership: {str(e)}")
+                st.error(f"❌ Error: {result.error_message}")
+        except AppError as e:
             logger.exception("Partnership creation error")
+            st.error(f"❌ Error creating partnership: {str(e)}")

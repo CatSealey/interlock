@@ -31,6 +31,7 @@ from src.domain.user.governance_contracts import (
     SoDScreeningResultDTO,
     TimeBoundAssignmentDTO,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,7 @@ class RoleAssignmentService:
         executor: RBACExecutionGateway,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.binding_repo = binding_repository
         self.constraint_repo = constraint_repository
         self.exception_repo = exception_repository
@@ -97,7 +99,7 @@ class RoleAssignmentService:
                     ),
                 )
             )
-        except Exception as e:
+        except AppError as e:
             logger.error("SoD screening failed: %s", e)
             return Result.fail([f"Error screening role assignment: {e}"])
 
@@ -184,7 +186,7 @@ class RoleAssignmentService:
                     "expiration_date": expiration,
                 }
             )
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="assign_role", target=request.user_name, errors=[str(e)]
             )
@@ -219,7 +221,7 @@ class RoleAssignmentService:
                 )
             assignments.sort(key=lambda a: a.days_remaining)
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving time-bound assignments: {e}"])
 
     def revoke_expired_assignments(self) -> Result[Dict[str, Any]]:
@@ -249,7 +251,7 @@ class RoleAssignmentService:
                 details={"revoked": len(revoked), "failed": len(failed)},
             )
             return Result.ok({"revoked": revoked, "failed": failed})
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error revoking expired assignments: {e}"])
 
     # ------------------------------------------------------------------
@@ -304,7 +306,7 @@ class RoleAssignmentService:
                 details={"role": role_name, "rule": conflict.rule_id},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error requesting SoD exception: {e}"])
 
     def approve_exception(
@@ -359,7 +361,7 @@ class RoleAssignmentService:
                 details={"approver": approver, "role": role, "status": saved.status},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error approving SoD exception: {e}"])
 
     def reject_exception(
@@ -384,7 +386,7 @@ class RoleAssignmentService:
                 details={"approver": approver, "reason": reason},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error rejecting SoD exception: {e}"])
 
     def get_exceptions(
@@ -399,7 +401,7 @@ class RoleAssignmentService:
             )
             requests.sort(key=lambda r: r.created_at or "", reverse=True)
             return Result.ok(requests)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving SoD exceptions: {e}"])
 
     # ------------------------------------------------------------------
@@ -414,7 +416,7 @@ class RoleAssignmentService:
         """parent role -> roles it inherits, as reported by the engine."""
         try:
             return self.executor.get_actual_role_hierarchy() or {}
-        except Exception as e:
+        except AppError as e:
             logger.warning("Could not read role hierarchy: %s", e)
             return {}
 
@@ -466,7 +468,7 @@ class RoleAssignmentService:
         direct_roles: List[str],
         hierarchy: Dict[str, List[str]],
     ) -> Optional[SoDConflictDTO]:
-        """Return a conflict when the proposed grant closes an incompatible pair."""
+        """Execute the evaluate operation."""
         role_a = constraint.role_or_function_a
         role_b = constraint.role_or_function_b
 
@@ -573,4 +575,5 @@ class RoleAssignmentService:
 
     @staticmethod
     def _now() -> str:
+        """Execute the now operation."""
         return datetime.now(timezone.utc).isoformat()

@@ -14,6 +14,7 @@ from src.domain.user.governance_contracts import (
     ServiceAccountRegistrationDTO,
 )
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class ServiceAccountsTab(StreamlitComponent):
     """Registry, login guard and compute attribution for non-human identities"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -193,7 +195,7 @@ class ServiceAccountsTab(StreamlitComponent):
         """The service-account service from the container, if wired"""
         try:
             return self.container.get("service_account_service")
-        except Exception:
+        except AppError:
             logger.exception("Service account service unavailable")
             return None
 

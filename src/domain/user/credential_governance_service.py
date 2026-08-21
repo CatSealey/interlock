@@ -36,6 +36,7 @@ from src.domain.user.governance_contracts import (
     NativeCredentialFactsDTO,
     UserCredentialGateway,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,7 @@ class CredentialGovernanceService:
         audit_logger: AuditLogger,
         policy: Optional[CredentialPolicyDTO] = None,
     ) -> None:
+        """Initialize the component."""
         self.gateway = gateway
         self.rotation_repo = rotation_repository
         self.credential_repo = credential_repository
@@ -74,7 +76,7 @@ class CredentialGovernanceService:
             entries.extend(self._registered_pat_entries())
             entries.sort(key=lambda e: self._risk_rank(e.risk_severity), reverse=True)
             return Result.ok(entries)
-        except Exception as e:
+        except AppError as e:
             logger.error("Failed to build credential roster: %s", e)
             return Result.fail([f"Error building credential roster: {e}"])
 
@@ -107,7 +109,7 @@ class CredentialGovernanceService:
                     ),
                 )
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building credential health summary: {e}"])
 
     def audit_password_and_mfa(self) -> Result[List[CredentialRosterEntryDTO]]:
@@ -123,7 +125,7 @@ class CredentialGovernanceService:
                     if e.credential_type == CREDENTIAL_TYPE_PASSWORD
                 ]
             )
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error auditing passwords: {e}"])
 
     # ------------------------------------------------------------------
@@ -134,7 +136,7 @@ class CredentialGovernanceService:
         """The in-flight rotation for a user, if any."""
         try:
             return Result.ok(self.rotation_repo.find_active_by_user(user_name))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving key rotation: {e}"])
 
     def stage_secondary_key(
@@ -176,7 +178,7 @@ class CredentialGovernanceService:
                 details={"client_application": client_application},
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="stage_secondary_key", target=user_name, errors=[str(e)]
             )
@@ -204,7 +206,7 @@ class CredentialGovernanceService:
             )
             self.audit_logger.log_success(action="verify_secondary_key", target=user_name)
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error verifying secondary key: {e}"])
 
     def complete_rotation(self, user_name: str) -> Result[KeyRotationDTO]:
@@ -235,7 +237,7 @@ class CredentialGovernanceService:
             )
             self.audit_logger.log_success(action="complete_key_rotation", target=user_name)
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error completing key rotation: {e}"])
 
     def build_rotation_plan(self, user_name: str, public_key: str) -> Result[DdlPlanDTO]:
@@ -244,7 +246,7 @@ class CredentialGovernanceService:
             statements = list(self.gateway.render_stage_secondary_key(user_name, public_key))
             statements.extend(self.gateway.render_promote_secondary_key(user_name))
             return Result.ok(DdlPlanDTO(statements=statements))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building rotation plan: {e}"])
 
     # ------------------------------------------------------------------
@@ -284,7 +286,7 @@ class CredentialGovernanceService:
                 details={"flagged": len(flagged)},
             )
             return Result.ok({"flagged_users": flagged, "count": len(flagged)})
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error enforcing key rotation schedule: {e}"])
 
     def revoke_expired_pats(self) -> Result[Dict[str, Any]]:
@@ -310,7 +312,7 @@ class CredentialGovernanceService:
                 details={"revoked": len(revoked)},
             )
             return Result.ok({"revoked": revoked, "errors": errors})
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error revoking expired PATs: {e}"])
 
     def force_password_change(self, user_name: str) -> Result[ExecutionOutcomeDTO]:
@@ -323,7 +325,7 @@ class CredentialGovernanceService:
                 return Result.fail(outcome.errors or ["Failed to force password change"])
             self.audit_logger.log_success(action="force_password_change", target=user_name)
             return Result.ok(outcome)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error forcing password change: {e}"])
 
     # ------------------------------------------------------------------
@@ -411,7 +413,7 @@ class CredentialGovernanceService:
         entries: List[CredentialRosterEntryDTO] = []
         try:
             credentials = self.credential_repo.find_by_type(CREDENTIAL_TYPE_PAT)
-        except Exception as e:
+        except AppError as e:
             logger.warning("Could not read registered credentials: %s", e)
             return entries
 
@@ -484,11 +486,13 @@ class CredentialGovernanceService:
 
     @staticmethod
     def _risk_rank(severity: str) -> int:
+        """Execute the risk rank operation."""
         order = (RISK_LOW, RISK_MEDIUM, RISK_HIGH, RISK_CRITICAL)
         return order.index(severity) if severity in order else 0
 
     @staticmethod
     def _parse(value: Optional[str]) -> Optional[datetime]:
+        """Execute the parse operation."""
         if not value:
             return None
         try:
@@ -499,6 +503,7 @@ class CredentialGovernanceService:
 
     @classmethod
     def _age_days(cls, value: Optional[str]) -> Optional[int]:
+        """Execute the age days operation."""
         parsed = cls._parse(value)
         if parsed is None:
             return None
@@ -506,6 +511,7 @@ class CredentialGovernanceService:
 
     @classmethod
     def _days_until(cls, value: Optional[str]) -> Optional[int]:
+        """Execute the days until operation."""
         parsed = cls._parse(value)
         if parsed is None:
             return None
@@ -513,4 +519,5 @@ class CredentialGovernanceService:
 
     @staticmethod
     def _now() -> str:
+        """Execute the now operation."""
         return datetime.now(timezone.utc).isoformat()

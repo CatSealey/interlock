@@ -34,6 +34,7 @@ from src.domain.user.governance_contracts import (
     OwnedObjectDTO,
     UserLifecycleGateway,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,7 @@ class OffboardingLifecycleService:
         audit_logger: AuditLogger,
         grace_period_days: int = DEFAULT_GRACE_PERIOD_DAYS,
     ) -> None:
+        """Initialize the component."""
         self.gateway = gateway
         self.case_repo = case_repository
         self.audit_logger = audit_logger
@@ -102,7 +104,7 @@ class OffboardingLifecycleService:
             )
             saved = self.case_repo.save(case)
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             logger.error("Failed to open offboarding case: %s", e)
             return Result.fail([f"Error opening offboarding case: {e}"])
 
@@ -110,7 +112,7 @@ class OffboardingLifecycleService:
         """The current case for a user, if one exists."""
         try:
             return Result.ok(self.case_repo.find_by_user(user_name))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving offboarding case: {e}"])
 
     def get_queue(self) -> Result[List[OffboardingCaseDTO]]:
@@ -119,14 +121,14 @@ class OffboardingLifecycleService:
             cases = [c for c in self.case_repo.find_all() if c.stage != OFFBOARDING_STAGE_PURGED]
             cases.sort(key=lambda c: c.created_at or "", reverse=True)
             return Result.ok(cases)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving offboarding queue: {e}"])
 
     def get_owned_objects(self, user_name: str) -> Result[List[OwnedObjectDTO]]:
         """Objects owned by the user that block a clean drop."""
         try:
             return Result.ok(self.gateway.list_owned_objects(user_name))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error scanning owned objects: {e}"])
 
     # ------------------------------------------------------------------
@@ -140,7 +142,7 @@ class OffboardingLifecycleService:
             if case is None:
                 return Result.fail([f"No offboarding case open for '{user_name}'"])
             return Result.ok(self._plan_for_step(case, step_id))
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error building offboarding plan: {e}"])
 
     # ------------------------------------------------------------------
@@ -184,7 +186,7 @@ class OffboardingLifecycleService:
                 errors=outcome.errors or ["Step failed"],
             )
             return Result.fail(outcome.errors or [f"Step '{step_id}' failed"])
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error executing offboarding step: {e}"])
 
     def execute_pipeline(self, user_name: str) -> Result[OffboardingCaseDTO]:
@@ -208,7 +210,7 @@ class OffboardingLifecycleService:
             if errors:
                 return Result.fail(errors)
             return Result.ok(case)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error executing offboarding pipeline: {e}"])
 
     def set_reassignment_target(
@@ -232,7 +234,7 @@ class OffboardingLifecycleService:
                 )
             )
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error setting reassignment target: {e}"])
 
     # ------------------------------------------------------------------
@@ -268,7 +270,7 @@ class OffboardingLifecycleService:
                 details={"stage": case.stage},
             )
             return Result.ok(certificate)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error generating offboarding certificate: {e}"])
 
     # ------------------------------------------------------------------
@@ -296,7 +298,7 @@ class OffboardingLifecycleService:
         """Owned objects, pre-populated with the nominated target role."""
         try:
             objects = self.gateway.list_owned_objects(user_name)
-        except Exception as e:
+        except AppError as e:
             logger.warning("Owned-object scan failed for %s: %s", user_name, e)
             return []
         if not target_role:
@@ -460,7 +462,7 @@ class OffboardingLifecycleService:
         """Open sessions for the user; an unavailable view is not fatal."""
         try:
             return self.gateway.list_active_sessions(user_name)
-        except Exception as e:
+        except AppError as e:
             logger.warning("Session lookup failed for %s: %s", user_name, e)
             return []
 
@@ -480,4 +482,5 @@ class OffboardingLifecycleService:
 
     @staticmethod
     def _now() -> str:
+        """Execute the now operation."""
         return datetime.now(timezone.utc).isoformat()
