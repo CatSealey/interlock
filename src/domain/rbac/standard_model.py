@@ -37,13 +37,13 @@ STANDARD_PERMISSIONS = [
     ('DATABASE', 'VIEW_WRITER', 'DIRECT', 'USAGE', None),
     ('DATABASE', 'READER', 'DIRECT', 'USAGE', None),
     ('DATABASE', 'METADATA', 'DIRECT', 'USAGE', None),
-    
+
     # Schema Layer
     ('SCHEMA', 'OWNER', 'DIRECT', 'OWNERSHIP', None),
     ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'TABLE'),
     ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'SEQUENCE'),
     ('SCHEMA', 'OWNER', 'CHILD', 'OWNERSHIP', 'FILE FORMAT'),
-    
+
     ('SCHEMA', 'WRITER', 'CHILD', 'INSERT', 'TABLE'),
     ('SCHEMA', 'WRITER', 'CHILD', 'UPDATE', 'TABLE'),
     ('SCHEMA', 'WRITER', 'CHILD', 'TRUNCATE', 'TABLE'),
@@ -51,15 +51,15 @@ STANDARD_PERMISSIONS = [
     ('SCHEMA', 'WRITER', 'CHILD', 'USAGE', 'PROCEDURE'),
     ('SCHEMA', 'WRITER', 'CHILD', 'USAGE', 'STAGE'),
     ('SCHEMA', 'WRITER', 'CHILD', 'USAGE', 'FILE FORMAT'),
-    
+
     ('SCHEMA', 'VIEW_WRITER', 'DIRECT', 'CREATE VIEW', None),
-    
+
     ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'TABLE'),
     ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'VIEW'),
     ('SCHEMA', 'READER', 'CHILD', 'SELECT', 'MATERIALIZED VIEW'),
     ('SCHEMA', 'READER', 'CHILD', 'USAGE', 'SEQUENCE'),
     ('SCHEMA', 'READER', 'CHILD', 'USAGE', 'FUNCTION'),
-    
+
     ('SCHEMA', 'METADATA', 'DIRECT', 'USAGE', None),
     ('SCHEMA', 'METADATA', 'DIRECT', 'MONITOR', None),
     ('SCHEMA', 'METADATA', 'CHILD', 'REFERENCES', 'TABLE'),
@@ -68,7 +68,7 @@ STANDARD_PERMISSIONS = [
 
 
 def get_standard_model() -> dict:
-    """Return the standard RBAC model definition"""
+    """Return get standard model."""
     return {
         'database_roles': STANDARD_DATABASE_ROLES,
         'schema_roles': STANDARD_SCHEMA_ROLES,
@@ -86,7 +86,8 @@ def seed_standard_roles_config() -> list:
             'ROLE_ID': f'DB_{role_level}',
             'LAYER': 'DATABASE',
             'ROLE_LEVEL': role_level,
-            'DESCRIPTION': f'Database {role_level.lower()} with {get_role_description(role_level, "DATABASE")}',
+            'DESCRIPTION': f'Database {role_level.lower()} with {
+                get_role_description(role_level, "DATABASE")}',
         })
 
     for role_level in STANDARD_SCHEMA_ROLES:
@@ -94,7 +95,8 @@ def seed_standard_roles_config() -> list:
             'ROLE_ID': f'SCH_{role_level}',
             'LAYER': 'SCHEMA',
             'ROLE_LEVEL': role_level,
-            'DESCRIPTION': f'Schema {role_level.lower()} with {get_role_description(role_level, "SCHEMA")}',
+            'DESCRIPTION': f'Schema {role_level.lower()} with {
+                get_role_description(role_level, "SCHEMA")}',
         })
 
     return roles
@@ -128,20 +130,20 @@ def seed_standard_grants_config() -> list:
 def seed_standard_permissions_config() -> list:
     """Generate permission records for seeding"""
     permissions = []
-    
+
     # Map the canonical permissions to specific Role IDs
     for layer, level, p_type, privilege, obj in STANDARD_PERMISSIONS:
         # Determine Role ID Based on Layer and Level
         prefix = 'DB_' if layer == 'DATABASE' else 'SCH_'
         role_id = f"{prefix}{level}"
-        
+
         permissions.append({
             'ROLE_ID': role_id,
             'PRIVILEGE': privilege,
             'CHILD_OBJECT_TYPE': obj,
             'PRIVILEGE_TYPE': p_type
         })
-        
+
     return permissions
 
 
@@ -171,7 +173,8 @@ def seed_standard_role_permissions() -> list:
     permissions = []
     permission_id_counter = 1
 
-    # Standard privilege matrix: maps (LAYER, ACCESS_LEVEL) -> list of (PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE)
+    # Standard privilege matrix: maps (LAYER, ACCESS_LEVEL) -> list of (
+    # PRIVILEGE_TYPE, PRIVILEGE, CHILD_OBJECT_TYPE)
     standard_privileges = {
         ('DATABASE', 'OWNER'): [
             ('DIRECT', 'CREATE SCHEMA', None),
@@ -236,7 +239,8 @@ def seed_standard_role_permissions() -> list:
     # Generate permissions for each standardized role
     for role_level in STANDARD_DATABASE_ROLES:
         role_id = f'DB_{role_level}'
-        for priv_type, privilege, child_obj_type in standard_privileges.get(('DATABASE', role_level), []):
+        for priv_type, privilege, child_obj_type in standard_privileges.get(
+            ('DATABASE', role_level), []):
             perm_id = f'ROLEPERM_{permission_id_counter:05d}'
             permission_id_counter += 1
             permissions.append({
@@ -249,7 +253,8 @@ def seed_standard_role_permissions() -> list:
 
     for role_level in STANDARD_SCHEMA_ROLES:
         role_id = f'SCH_{role_level}'
-        for priv_type, privilege, child_obj_type in standard_privileges.get(('SCHEMA', role_level), []):
+        for priv_type, privilege, child_obj_type in standard_privileges.get(
+            ('SCHEMA', role_level), []):
             perm_id = f'ROLEPERM_{permission_id_counter:05d}'
             permission_id_counter += 1
             permissions.append({

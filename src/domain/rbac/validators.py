@@ -1,8 +1,13 @@
 """RBAC Validators - Encapsulate validation logic"""
 
-from typing import Any, List, Optional, Set
+from typing import List, Optional, Set
 from src.domain.rbac.models import RoleDefinition, PROTECTED_ROLES, RoleScope
-from src.domain.rbac.contracts import RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RoleRepository
+from src.domain.rbac.contracts import (
+    RoleValidator,
+    RoleDefinitionDTO,
+    RoleBindingDTO,
+    RoleRepository
+)
 
 
 class RBACValidator(RoleValidator):
@@ -64,7 +69,8 @@ class RBACValidator(RoleValidator):
         c_name = child_role.upper()
 
         # Standard system roles are always considered "found"
-        is_system_role = p_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN"]
+        is_system_role = p_name in [
+            "SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN"]
 
         # Check if parent role exists
         if not is_system_role:
@@ -79,7 +85,8 @@ class RBACValidator(RoleValidator):
 
         # Check for circular dependency
         if not is_system_role and self._would_create_cycle(p_name, c_name):
-            errors.append(f"Circular dependency detected: {parent_role} → {child_role} creates a cycle")
+            errors.append(
+                f"Circular dependency detected: {parent_role} → {child_role} creates a cycle")
 
         return errors
 
@@ -98,7 +105,8 @@ class RBACValidator(RoleValidator):
 
         while current:
             if current == parent_role:
-                # If child_role → ... → parent_role, then parent_role → child_role would create cycle
+                # If child_role → ... → parent_role, then
+                # parent_role → child_role would create cycle
                 return True
 
             if current in visited:

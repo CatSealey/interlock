@@ -1,6 +1,7 @@
 """RBAC Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional, List, Dict, Any
 from enum import Enum
 
@@ -110,7 +111,9 @@ class RoleDefinition:
 
         # Rule 2: Naming convention validation
         if not self._validate_naming():
-            errors.append(f"Role name '{self.role_name}' does not follow naming convention (must contain '__')")
+            errors.append(
+                f"Role name '{self.role_name}' does not follow naming "
+                f"convention (must contain '__')")
 
         # Rule 3: Database scope requires database name
         if self.is_database_scope() and not self.database_name:
@@ -212,7 +215,6 @@ class RoleBinding:
         """Check if binding has expired"""
         if not self.expires_at:
             return False
-        from datetime import datetime
         try:
             expiry = datetime.fromisoformat(self.expires_at)
             return datetime.now() > expiry

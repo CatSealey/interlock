@@ -119,7 +119,8 @@ def create_data_platform_template() -> RBACTemplate:
     return RBACTemplate(
         template_type=TemplateType.DATA_PLATFORM,
         name="Data Platform",
-        description="Standard data platform with base engineering hierarchy + platform administration",
+        description="Standard data platform with base engineering " \
+        "hierarchy + platform administration",
         documentation="""
         This template provides a standard data platform hierarchy:
 
@@ -518,7 +519,7 @@ def get_all_templates() -> dict[str, RBACTemplate]:
         TemplateType.HEALTHCARE_COMPLIANT.value: create_healthcare_compliant_template(),
         TemplateType.GOVERNMENT_FED.value: create_government_fed_template(),
     }
-    logger.info(f"Loaded {len(templates)} templates: {list(templates.keys())}")
+    logger.info('Loaded %s templates: %s', len(templates), list(templates.keys()))
     return templates
 
 
@@ -527,5 +528,5 @@ def get_template_by_type(template_type: TemplateType) -> Optional[RBACTemplate]:
     templates = get_all_templates()
     template = templates.get(template_type.value)
     if not template:
-        logger.error(f"❌ Template lookup failed for type: {template_type.value}")
+        logger.error('❌ Template lookup failed for type: %s', template_type.value)
     return template

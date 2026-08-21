@@ -3,6 +3,7 @@
 from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
 from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from src.domain.core.exceptions import AppError
 
 
 @dataclass
@@ -35,6 +36,7 @@ class ReconciliationService:
         role_repository: RoleRepository,
         executor: Optional[RBACExecutionGateway] = None,
     ):
+        """Initialize the component."""
         self.role_repo = role_repository
         self.executor = executor
 
@@ -59,13 +61,16 @@ class ReconciliationService:
                     actual_role_names = set(actual_provider_roles) - self.SYSTEM_ROLES
 
             # Calculate drift
-            missing_roles = list(control_role_names - actual_role_names)  # Control has but SF doesn't
-            rogue_roles = list(actual_role_names - control_role_names)    # SF has but control doesn't
+            missing_roles = list(
+                control_role_names - actual_role_names)  # Control has but SF doesn't
+            rogue_roles = list(
+                actual_role_names - control_role_names)    # SF has but control doesn't
             aligned_roles = list(control_role_names & actual_role_names)  # Both have
 
             # Calculate compliance score: penalize for both missing and rogue roles
             # Score = aligned roles / (control roles + rogue roles)
-            # This accounts for: roles you defined but didn't deploy, AND roles deployed but not approved
+            # This accounts for: roles you defined but didn't deploy,
+            # AND roles deployed but not approved
             total_expected = len(control_role_names) + len(rogue_roles)
             if total_expected > 0:
                 compliance_score = (len(aligned_roles) / total_expected) * 100
@@ -81,7 +86,7 @@ class ReconciliationService:
                 compliance_score=compliance_score,
             )
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error checking drift: {str(e)}")
             # Return zero results on error
             return DriftResult(
@@ -134,7 +139,7 @@ class ReconciliationService:
                 "aligned": len(hierarchy_issues) == 0,
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error checking hierarchy drift: {str(e)}")
             return {
                 "expected_hierarchy": {},

@@ -4,12 +4,13 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Set
 from datetime import datetime
-from src.domain.core.contracts import Result, AuditLogger
+from src.domain.core.contracts import AuditLogger
 from src.domain.rbac.contracts import (
     RoleRepository,
     RBACExecutionGateway,
     RoleBindingRepository,
 )
+from src.domain.core.exceptions import AppError
 
 
 class RemediationType(str, Enum):
@@ -104,6 +105,7 @@ class RemediationService:
         executor: Optional[RBACExecutionGateway] = None,
         audit_logger: Optional[AuditLogger] = None,
     ):
+        """Initialize the component."""
         self.role_repo = role_repository
         self.binding_repo = binding_repository
         self.executor = executor
@@ -177,7 +179,7 @@ class RemediationService:
                 },
             }
 
-        except Exception as e:
+        except AppError as e:
             if self.audit:
                 self.audit.log_failure("GENERATE_REMEDIATION_PLAN", "reconciliation", [str(e)])
             return {
@@ -247,7 +249,7 @@ class RemediationService:
 
             return result
 
-        except Exception as e:
+        except AppError as e:
             if self.audit:
                 self.audit.log_failure(
                     "REMEDIATE_DRIFT",
@@ -292,7 +294,9 @@ class RemediationService:
                 try:
                     action_type = RemediationType(action_type_str)
                     action = RemediationAction(
-                        action_id=item.get("action_id", f"ACTION_{idx}_{datetime.utcnow().timestamp()}"),
+                        action_id=item.get(
+                            "action_id", f"ACTION_{idx}_{datetime.utcnow().timestamp()}"
+                        ),
                         action_type=action_type,
                         target=item.get("target", item.get("role_name", "")),
                         details=item.get("details", {}),
@@ -321,7 +325,7 @@ class RemediationService:
 
             return result
 
-        except Exception as e:
+        except AppError as e:
             if self.audit:
                 self.audit.log_failure(
                     "REMEDIATE_SELECTIVE",
@@ -378,7 +382,7 @@ class RemediationService:
 
             return result
 
-        except ValueError as e:
+        except ValueError:
             error_msg = f"Invalid action type: {action_type}"
             if self.audit:
                 self.audit.log_failure(
@@ -394,7 +398,7 @@ class RemediationService:
                 dry_run=dry_run,
                 message=error_msg,
             )
-        except Exception as e:
+        except AppError as e:
             if self.audit:
                 self.audit.log_failure(
                     "REMEDIATE_BULK",
@@ -482,7 +486,7 @@ class RemediationService:
                                 reason=reason,
                             )
 
-            except Exception as e:
+            except AppError as e:
                 action.status = RemediationStatus.FAILED
                 action.error = str(e)
                 result.failed_count += 1
@@ -562,7 +566,7 @@ class RemediationService:
 
             return True
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error validating action {action.action_id}: {str(e)}")
             return False
 
@@ -573,9 +577,10 @@ class RemediationService:
                 return False
 
             if action.action_type == RemediationType.CREATE_ROLE:
+                comment = action.details.get("description") or reason or "Created by remediation"
                 return self.executor.create_account_role(
                     role_name=action.target,
-                    comment=action.details.get("description", "Created by remediation")
+                    comment=comment,
                 )
 
             elif action.action_type == RemediationType.DELETE_ROLE:
@@ -621,6 +626,6 @@ class RemediationService:
 
             return False
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error executing action {action.action_id}: {str(e)}")
             return False

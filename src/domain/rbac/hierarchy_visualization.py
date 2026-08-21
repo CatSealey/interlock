@@ -3,6 +3,7 @@
 from typing import Any, List, Dict, Optional, Set
 from dataclasses import dataclass, field
 from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository, RoleDefinitionDTO
+from src.domain.core.exceptions import AppError
 
 
 @dataclass
@@ -54,6 +55,7 @@ class HierarchyVisualizationService:
         role_repository: RoleRepository,
         executor: Optional[RBACExecutionGateway] = None,
     ):
+        """Initialize the component."""
         self.role_repo = role_repository
         self.executor = executor
 
@@ -99,8 +101,14 @@ class HierarchyVisualizationService:
                     # SYSTEM ROLE ANCHORING: If the parent is a system role (like SYSADMIN)
                     # and NOT in our node map (e.g. from InterLock source),
                     # create a virtual node for it so it appears in the tree.
-                    if parent_name not in nodes_map and parent_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"]:
-                         nodes_map[parent_name] = HierarchyNode(
+                    if parent_name not in nodes_map and parent_name in [
+                        "SYSADMIN",
+                        "SECURITYADMIN",
+                        "ACCOUNTADMIN",
+                        "USERADMIN",
+                        "ORGADMIN",
+                        "PUBLIC"]:
+                        nodes_map[parent_name] = HierarchyNode(
                             role_name=parent_name,
                             role_scope="SYSTEM",
                             description="Snowflake System Role",
@@ -123,7 +131,10 @@ class HierarchyVisualizationService:
                     node.is_root = False
 
             # Calculate depths
-            def set_depths(node: HierarchyNode, current_depth: int = 0, current_visited: Optional[Set[str]] = None):
+            def set_depths(
+                    node: HierarchyNode, current_depth: int = 0,
+                    current_visited: Optional[Set[str]] = None):
+                """Apply the set depths operation."""
                 if current_visited is None:
                     current_visited = set()
 
@@ -142,7 +153,7 @@ class HierarchyVisualizationService:
 
             return sorted(root_nodes, key=lambda n: n.role_name)
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error building hierarchy tree: {str(e)}")
             return []
 
@@ -176,7 +187,7 @@ class HierarchyVisualizationService:
                     is_enabled=True
                 ))
             return roles_dto
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error fetching live provider roles: {str(e)}")
             return self.role_repo.find_all()
 
@@ -221,6 +232,7 @@ class HierarchyVisualizationService:
 
             # Get all descendants
             def get_descendants(parent_name: str) -> List[str]:
+                """Return get descendants."""
                 descendants: List[str] = []
                 all_roles = self.role_repo.find_all()
                 for r in all_roles:
@@ -241,7 +253,7 @@ class HierarchyVisualizationService:
                 "hierarchy_level": len(ancestors),  # depth from root
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error getting role family: {str(e)}")
             return None
 
@@ -254,7 +266,8 @@ class HierarchyVisualizationService:
             lineage.update(family.get("all_descendants", []))
         return lineage
 
-    def filter_tree_by_lineage(self, nodes: List[HierarchyNode], lineage: Set[str]) -> List[HierarchyNode]:
+    def filter_tree_by_lineage(
+            self, nodes: List[HierarchyNode], lineage: Set[str]) -> List[HierarchyNode]:
         """Recursive filter to keep only lineage nodes in the display tree"""
         filtered = []
         for node in nodes:
@@ -286,7 +299,8 @@ class HierarchyVisualizationService:
                     filtered.append(new_node)
         return filtered
 
-    def find_roles_by_object_access(self, object_path: str, roles: List[RoleDefinitionDTO]) -> Set[str]:
+    def find_roles_by_object_access(
+            self, object_path: str, roles: List[RoleDefinitionDTO]) -> Set[str]:
         """Heuristic search for roles that might have access to an object based on name/scope"""
         if not object_path:
             return set()
@@ -319,7 +333,8 @@ class HierarchyVisualizationService:
 
             # Find leaf roles (no children)
             all_role_names: Set[str] = {r.role_name for r in all_roles}
-            roles_with_children: Set[str] = {r.parent_role_name for r in all_roles if r.parent_role_name}
+            roles_with_children: Set[str] = {
+                r.parent_role_name for r in all_roles if r.parent_role_name}
             leaf_count = len(all_role_names - roles_with_children)
 
             # Calculate depth
@@ -336,7 +351,7 @@ class HierarchyVisualizationService:
                 "by_scope": self._get_roles_by_scope(all_roles),
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error calculating hierarchy stats: {str(e)}")
             return {}
 
@@ -354,9 +369,11 @@ class HierarchyVisualizationService:
             lines: List[str] = ["graph TD"]
 
             def add_node(node: HierarchyNode, parent_id: Optional[str] = None) -> None:
+                """Apply the add node operation."""
                 node_id = f"N_{node.role_name.replace('_', '')}"
                 # Add node with scope indicator
-                scope_icon = {"ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
+                scope_icon = {
+                    "ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
                 lines.append(f'{node_id}["{scope_icon} {node.role_name}"]')
 
                 # Add edge from parent
@@ -372,7 +389,7 @@ class HierarchyVisualizationService:
 
             return "\n".join(lines)
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error generating Mermaid graph: {str(e)}")
             return ""
 
@@ -404,7 +421,7 @@ class HierarchyVisualizationService:
 
             return issues
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error finding circular dependencies: {str(e)}")
             return []
 
@@ -429,7 +446,7 @@ class HierarchyVisualizationService:
 
             return sorted(results, key=lambda r: r["name"])
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error searching hierarchy: {str(e)}")
             return []
 
