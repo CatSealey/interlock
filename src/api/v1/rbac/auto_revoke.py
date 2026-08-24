@@ -30,7 +30,7 @@ from src.api.v1.rbac.schemas import (
     RuleViolation,
 )
 
-router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
+router = APIRouter(tags=["rbac"])
 
 
 # ============================================================================

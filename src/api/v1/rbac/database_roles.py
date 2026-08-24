@@ -27,7 +27,7 @@ from src.api.v1.rbac.schemas import (
     UnmanagedDatabasesResponse,
 )
 
-router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
+router = APIRouter(tags=["rbac"])
 
 
 # ============================================================================

@@ -136,10 +136,21 @@ class RoleGrantsService:
                 privilege = row.get("PRIVILEGE") or row.get("privilege", "")
                 object_type = row.get("GRANTED_ON") or row.get("granted_on", "")
                 object_name = row.get("NAME") or row.get("name")
+
                 with_grant_option = (
                     row.get("WITH_GRANT_OPTION")
-                    or row.get("with_grant_option", False)
+                    or row.get("with_grant_option")
+                    or row.get("GRANT_OPTION")
+                    or row.get("grant_option")
+                    or row.get("IS_GRANT_OPTION")
+                    or row.get("is_grant_option")
+                    or False
                 )
+
+                if isinstance(with_grant_option, str):
+                    with_grant_option = with_grant_option.strip().lower() in {
+                        "true", "1", "yes", "y"
+                    }
 
                 grants.append(
                     GrantInfo(

@@ -442,7 +442,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
         """Object grants for an account role, from the account usage catalog."""
         sql = """
-        SELECT PRIVILEGE, GRANTED_ON, NAME, WITH_GRANT_OPTION
+        SELECT PRIVILEGE, GRANTED_ON, NAME, GRANT_OPTION AS WITH_GRANT_OPTION
         FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES
         WHERE GRANTEE_NAME = %s AND DELETED_ON IS NULL
         ORDER BY GRANTED_ON, NAME, PRIVILEGE
