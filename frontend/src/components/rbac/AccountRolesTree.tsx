@@ -224,11 +224,16 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
           >
             {showQuickStartTemplates ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             <Package size={16} />
-            {showQuickStartTemplates && <QuickStartTemplates embedded />}
             <span>Quick Start Templates</span>
           </button>
         }
       />
+
+      {showQuickStartTemplates && (
+        <div className="card p-0">
+          <QuickStartTemplates embedded />
+        </div>
+      )}
 
       {/* Filters */}
       <div className="card">
