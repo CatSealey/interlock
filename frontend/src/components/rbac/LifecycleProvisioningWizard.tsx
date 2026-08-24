@@ -235,7 +235,7 @@ export default function LifecycleProvisioningWizard({ parentRole, cloneSource }:
                   : ['template-selection', 'review'].includes(step) && ['template-selection', 'review'].includes(s)
                     ? 'bg-green-600 text-white'
                     : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                  }`}
+                }`}
               >
                 {idx + 1}
               </div>

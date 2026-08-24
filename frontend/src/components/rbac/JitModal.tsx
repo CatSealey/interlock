@@ -26,75 +26,75 @@ export default function JitModal({
   setTicket,
 }: JitModalProps) {
   return (
-  <Modal
+    <Modal
       isOpen={isOpen}
       onClose={onClose}
       title="Grant JIT Escalation"
       icon={<Clock size={28} className="text-indigo-600" />}
       headerColor="bg-indigo-50 dark:bg-indigo-900/20"
       footer={
-    <>
+        <>
           <Button onClick={onClose} variant="ghost">
       Cancel
           </Button>
           <Button
-      onClick={onConfirm}
-      variant="primary"
-      className="bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20"
+            onClick={onConfirm}
+            variant="primary"
+            className="bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/20"
           >
       Grant Temporary Access
           </Button>
-    </>
+        </>
       }
-  >
+    >
       <div className="space-y-4">
-    <div>
+        <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
       Target Role
           </label>
           <select className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 dark:text-white transition-all">
-      <option>SECURITYADMIN</option>
-      <option>USERADMIN</option>
-      <option>SYSADMIN</option>
+            <option>SECURITYADMIN</option>
+            <option>USERADMIN</option>
+            <option>SYSADMIN</option>
           </select>
-    </div>
-    <div className="grid grid-cols-2 gap-4">
+        </div>
+        <div className="grid grid-cols-2 gap-4">
           <div>
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
               Duration (Hours)
-      </label>
-      <input
+            </label>
+            <input
               type="number"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 dark:text-white transition-all"
-      />
+            />
           </div>
           <div>
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
               Ticket ID
-      </label>
-      <input
+            </label>
+            <input
               type="text"
               value={ticket}
               onChange={(e) => setTicket(e.target.value)}
               placeholder="SEC-1234"
               className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 dark:text-white transition-all"
-      />
+            />
           </div>
-    </div>
-    <div>
+        </div>
+        <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
       Justification
           </label>
           <textarea
-      value={reason}
-      onChange={(e) => setReason(e.target.value)}
-      className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 dark:text-white h-24 resize-none transition-all"
-      placeholder="Emergency break-glass for prod investigation..."
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 dark:text-white h-24 resize-none transition-all"
+            placeholder="Emergency break-glass for prod investigation..."
           />
-    </div>
+        </div>
       </div>
-  </Modal>
+    </Modal>
   )
 }

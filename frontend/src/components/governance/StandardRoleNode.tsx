@@ -21,7 +21,7 @@ export function CustomStandardNode({ data }: StandardRoleNodeProps) {
   return (
     <div
       className={`relative px-4 py-2 rounded-lg border-2 shadow-xl transition-all duration-300 ${getTheme()} ${is_highlighted ? 'opacity-100' : 'opacity-20'
-        } ${is_selected ? 'ring-4 ring-amber-400 ring-offset-2 dark:ring-offset-slate-900 border-white' : 'border-white/20'}`}
+      } ${is_selected ? 'ring-4 ring-amber-400 ring-offset-2 dark:ring-offset-slate-900 border-white' : 'border-white/20'}`}
     >
       <Handle
         type="target"

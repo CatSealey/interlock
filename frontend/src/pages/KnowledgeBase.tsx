@@ -73,7 +73,7 @@ const KnowledgeBase: React.FC = () => {
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
               ? "border-primary-600 text-primary-600"
               : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
-              }`}
+            }`}
           >
             {tab.icon}
             {tab.label}

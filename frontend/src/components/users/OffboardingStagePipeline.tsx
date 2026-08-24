@@ -14,8 +14,8 @@ interface OffboardingStagePipelineProps {
 }
 
 const STATUS_META: Record<
-  string,
-  { variant: 'success' | 'warning' | 'danger' | 'slate'; label: string }
+string,
+{ variant: 'success' | 'warning' | 'danger' | 'slate'; label: string }
 > = {
   COMPLETED: { variant: 'success', label: 'COMPLETED' },
   FAILED: { variant: 'danger', label: 'FAILED' },

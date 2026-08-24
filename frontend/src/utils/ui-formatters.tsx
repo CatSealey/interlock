@@ -6,10 +6,10 @@ import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
 */
 export const getStatusIcon = (status: string, size = 18): ReactNode => {
   switch (status) {
-  case '✓': return <CheckCircle size={size} className="text-emerald-500" />
-  case '❌': return <XCircle size={size} className="text-rose-500" />
-  case '⚠️': return <AlertTriangle size={size} className="text-amber-500" />
-  default: return <span>{status}</span>
+    case '✓': return <CheckCircle size={size} className="text-emerald-500" />
+    case '❌': return <XCircle size={size} className="text-rose-500" />
+    case '⚠️': return <AlertTriangle size={size} className="text-amber-500" />
+    default: return <span>{status}</span>
   }
 }
 

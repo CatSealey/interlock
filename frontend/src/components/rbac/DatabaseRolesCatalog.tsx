@@ -276,42 +276,42 @@ export default function DatabaseRolesCatalog({
             key={layer.id}
             className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
           >
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-3 w-3 rounded"
-                    style={{ backgroundColor: layer.color }}
-                    aria-hidden
-                  />
-                  <h4 className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
-                    {layer.label}
-                  </h4>
-                </div>
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                  {layer.roleCount} role{layer.roleCount === 1 ? '' : 's'}
-                </span>
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <span
+                  className="h-3 w-3 rounded"
+                  style={{ backgroundColor: layer.color }}
+                  aria-hidden
+                />
+                <h4 className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                  {layer.label}
+                </h4>
               </div>
-              <div style={{ height: 320 }}>
-                {layer.nodes.length > 0 ? (
-                  <ReactFlow
-                    nodes={layer.nodes}
-                    edges={layer.edges}
-                    nodeTypes={nodeTypes}
-                    fitView
-                    proOptions={{ hideAttribution: true }}
-                  >
-                    <Background />
-                    <Controls showInteractive={false} />
-                  </ReactFlow>
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-slate-500">
-                    No {layer.label.toLowerCase()} roles match the current filters.
-                  </div>
-                )}
-              </div>
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                {layer.roleCount} role{layer.roleCount === 1 ? '' : 's'}
+              </span>
             </div>
-          ))}
-        </div>
+            <div style={{ height: 320 }}>
+              {layer.nodes.length > 0 ? (
+                <ReactFlow
+                  nodes={layer.nodes}
+                  edges={layer.edges}
+                  nodeTypes={nodeTypes}
+                  fitView
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <Background />
+                  <Controls showInteractive={false} />
+                </ReactFlow>
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                    No {layer.label.toLowerCase()} roles match the current filters.
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Detail panel */}

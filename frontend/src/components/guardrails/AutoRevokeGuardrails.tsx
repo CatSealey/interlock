@@ -48,7 +48,7 @@ export default function AutoRevokeGuardrails() {
             className={`px-4 py-3 font-medium border-b-2 transition-colors ${activeTab === tab
               ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300'
-              }`}
+            }`}
           >
             {tab === 'config' && 'Configuration'}
             {tab === 'rules' && 'Guardrail Rules'}

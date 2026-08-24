@@ -9,7 +9,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions, icon }: PageHeaderProps) {
   return (
-  <div className="mb-8">
+    <div className="mb-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {icon && (
@@ -28,8 +28,8 @@ export function PageHeader({ title, description, actions, icon }: PageHeaderProp
             )}
           </div>
         </div>
-      {actions && <div className="flex items-center gap-3">{actions}</div>}
+        {actions && <div className="flex items-center gap-3">{actions}</div>}
+      </div>
     </div>
-  </div>
   )
 }
