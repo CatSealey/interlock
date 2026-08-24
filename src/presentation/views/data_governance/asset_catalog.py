@@ -14,9 +14,11 @@ class AssetCatalogTab(StreamlitComponent):
     """Component for asset catalog management"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📚 Asset Catalog Management")
 
         st.markdown("Register and manage data assets across the organization")

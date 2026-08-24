@@ -10,9 +10,11 @@ class AccessReviewTab(StreamlitComponent):
     """Component for quarterly access review program"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 🔍 Quarterly Access Review Program")
 
         col1, col2 = st.columns([2, 1])
@@ -83,7 +85,8 @@ class AccessReviewTab(StreamlitComponent):
         review_data: pd.DataFrame = pd.DataFrame({
             "User": ["john.smith", "jane.doe", "bob.johnson", "alice.williams", "charlie.brown"],
             "Department": ["Governance", "Data", "Analytics", "Finance", "IT"],
-            "Manager": ["sarah.davis", "david.wilson", "emily.martin", "michael.chen", "laura.johnson"],
+            "Manager": [
+                "sarah.davis", "david.wilson", "emily.martin", "michael.chen", "laura.johnson"],
             "Roles": ["ADMIN__BESPOKE__001", "DATA__ENGINEER__PROD", "ANALYST__BESPOKE__001",
                      "READER__BASE__001, APP__PROD__001", "DATA__ENGINEER__DEV"],
             "Last Review": ["2026-03-20", "2026-03-15", "2026-03-10", "2026-02-28", "2026-02-15"],

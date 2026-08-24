@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Callable, Mapping, Protocol, Sequence, Tuple
 
 if TYPE_CHECKING:  # avoid a runtime import cycle with the schema model
-    from src.infrastructure.persistence.schema_model import TableSpec
+    from src.infrastructure.persistence.schema_model import ColumnSpec, TableSpec
 
 SqlStatement = Tuple[str, Sequence[Any]]
 
@@ -130,16 +130,16 @@ class SqlDialectProtocol(Protocol):
 
     def delete_all_rows(self, table: str) -> SqlStatement:
         """Remove every row from a table."""
-        ...
+        raise NotImplementedError
 
     def select_json_records(self, table: str) -> SqlStatement:
         """Read every record from a control table."""
-        ...
+        raise NotImplementedError
 
     def select_json_record(self, table: str, record_id: str) -> SqlStatement:
         """Read a single record by RECORD_ID."""
-        ...
+        raise NotImplementedError
 
     def delete_json_record(self, table: str, record_id: str) -> SqlStatement:
         """Delete a single record by RECORD_ID."""
-        ...
+        raise NotImplementedError

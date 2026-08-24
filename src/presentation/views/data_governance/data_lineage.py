@@ -13,9 +13,11 @@ class DataLineageTab(StreamlitComponent):
     """Component for data lineage tracking"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 🔀 Data Lineage & Tracking")
 
         st.markdown("Visualize data flow and dependencies across the organization")

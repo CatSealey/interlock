@@ -3,6 +3,7 @@
 import logging
 import streamlit as st
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -11,10 +12,12 @@ class HomeComponent(StreamlitComponent):
     """Component for home page"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.repo = self.container.get("governance_repository")
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("## 🏠 Welcome")
 
         # Governance Tables Status Section
@@ -27,7 +30,9 @@ class HomeComponent(StreamlitComponent):
                 self._show_governance_status()
 
         with col2:
-            if st.button("🛠️ Initialize Governance Tables", width="stretch", use_container_width=True):
+            if st.button(
+                "🛠️ Initialize Governance Tables",
+                width="stretch", use_container_width=True):
                 self._initialize_governance()
 
         with col3:
@@ -80,11 +85,16 @@ class HomeComponent(StreamlitComponent):
                 if ah_count >= 15 and rp_count > 0:
                     st.success("✅ Governance tables are properly initialized!")
                 elif ah_count > 0 and rp_count > 0:
-                    st.warning(f"⚠️ Tables exist but may be incomplete:\n- ACCESS_HIERARCHY: {ah_count} (expected 15)\n- ROLE_PERMISSIONS: {rp_count} configured")
+                    st.warning(
+                        f"⚠️ Tables exist but may be incomplete:\n"
+                        f"ACCESS_HIERARCHY: {ah_count} (expected 15)\n"
+                        f"ROLE_PERMISSIONS: {rp_count} configured")
                 else:
-                    st.error("❌ Governance tables not properly initialized. Click 'Initialize Governance Tables' button below.")
+                    st.error(
+                        "❌ Governance tables not properly initialized. " \
+                        "Click 'Initialize Governance Tables' button below.")
 
-        except Exception as e:
+        except AppError as e:
             st.error(f"Error checking governance status: {str(e)}")
 
     def _initialize_governance(self) -> None:
@@ -96,7 +106,7 @@ class HomeComponent(StreamlitComponent):
                     st.balloons()
                 else:
                     st.error("❌ Failed to initialize governance tables")
-        except Exception as e:
+        except AppError as e:
             st.error(f"Error initializing governance tables: {str(e)}")
 
     def _show_control_tables(self) -> None:
@@ -113,7 +123,8 @@ class HomeComponent(StreamlitComponent):
 
             with tab1:
                 st.subheader("ACCESS_HIERARCHY")
-                sql, params = dialect.select_rows(schema.table("DB_ACCESS_HIERARCHY"), order_by=("LAYER", "ACCESS_LEVEL"))
+                sql, params = dialect.select_rows(
+                    schema.table("DB_ACCESS_HIERARCHY"), order_by=("LAYER", "ACCESS_LEVEL"))
                 cursor, err = client.execute(sql, params)
                 if not err and cursor:
                     rows = cursor.fetchall()
@@ -126,7 +137,9 @@ class HomeComponent(StreamlitComponent):
 
             with tab2:
                 st.subheader("ROLE_PERMISSIONS (User-Configured)")
-                sql, params = dialect.select_rows(schema.table("DB_ROLE_PERMISSIONS"), where={"IS_ACTIVE": True}, order_by="ROLE_ID")
+                sql, params = dialect.select_rows(
+                    schema.table("DB_ROLE_PERMISSIONS"),
+                    where={"IS_ACTIVE": True}, order_by="ROLE_ID")
                 cursor, err = client.execute(sql, params)
                 if not err and cursor:
                     rows = cursor.fetchall()
@@ -137,5 +150,5 @@ class HomeComponent(StreamlitComponent):
                 else:
                     st.error(f"Error fetching data: {err}")
 
-        except Exception as e:
+        except AppError as e:
             st.error(f"Error displaying control tables: {str(e)}")

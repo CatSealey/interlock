@@ -23,9 +23,11 @@ class NetworkPoliciesTab(StreamlitComponent):
     """Component for network policy builder and orchestration"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Network Policy Builder")
 
         network_type = st.selectbox(
@@ -48,7 +50,8 @@ class NetworkPoliciesTab(StreamlitComponent):
                 key="network_policy_name_input"
             )
 
-            if network_type in ["Corporate Network", "Admin-only", "Partner Network", "Custom Network"]:
+            if network_type in [
+                "Corporate Network", "Admin-only", "Partner Network", "Custom Network"]:
                 st.text_area(
                     "CIDR Blocks (one per line)",
                     placeholder="10.0.0.0/8\n172.16.0.0/12\n203.0.113.0/24",
@@ -128,4 +131,4 @@ class NetworkPoliciesTab(StreamlitComponent):
             "STATUS": ["✅ Active", "✅ Active", "✅ Active"]
         })
 
-        st.dataframe(network_df, width="stretch", hide_index=True)  
+        st.dataframe(network_df, width="stretch", hide_index=True)

@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class ResourceAuditorTab(StreamlitComponent):
     """Component for auditing compute resources and wastage"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -47,6 +49,6 @@ class ResourceAuditorTab(StreamlitComponent):
                 else:
                     st.success("✅ Resources are optimized")
 
-        except Exception:
+        except AppError:
             st.error("❌ Error auditing resources")
             logger.exception("Resource audit error")

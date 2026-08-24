@@ -10,9 +10,11 @@ class TrainingTab(StreamlitComponent):
     """Component for training & onboarding materials"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 🎓 Training & Onboarding Materials")
 
         st.markdown("#### Governance Administrator Onboarding Checklist")
@@ -48,8 +50,12 @@ class TrainingTab(StreamlitComponent):
                 "Alert_Handling_Runbook.md",
                 "Certification_Exam.pdf (30 questions)"
             ],
-            "Duration": ["4 hours", "2 hours", "3 hours", "2 hours", "4 hours", "3 hours", "2 hours", "1 hour"],
-            "Status": ["Scheduled", "Scheduled", "Scheduled", "Scheduled", "Scheduled", "Scheduled", "Scheduled", "Scheduled"]
+            "Duration": [
+                "4 hours", "2 hours", "3 hours", "2 hours",
+                "4 hours", "3 hours", "2 hours", "1 hour"],
+            "Status": [
+                "Scheduled", "Scheduled", "Scheduled", "Scheduled",
+                "Scheduled", "Scheduled", "Scheduled", "Scheduled"]
         })
 
         st.dataframe(onboarding_checklist, width="stretch")

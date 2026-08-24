@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class FutureGrantsTab(StreamlitComponent):
     """Component for verifying future grants alignment"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -47,6 +49,6 @@ class FutureGrantsTab(StreamlitComponent):
                 else:
                     st.success("✅ Future grants are properly configured")
 
-        except Exception:
+        except AppError:
             st.error("❌ Error verifying future grants")
             logger.exception("Future grants verification error")

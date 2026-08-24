@@ -28,9 +28,13 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("ROLE_SCOPE", ColumnType.STRING, nullable=False),
                 ColumnSpec("PARENT_ROLE", ColumnType.STRING),
                 ColumnSpec("BUSINESS_OWNER", ColumnType.STRING),
+                ColumnSpec("BUSINESS_JUSTIFICATION", ColumnType.STRING),
+                ColumnSpec("REVIEW_FREQUENCY_DAYS", ColumnType.INTEGER),
                 ColumnSpec("IS_ENABLED", ColumnType.BOOLEAN, default=True),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("ROLE_ID", "ROLE_NAME", "ROLE_TYPE", "ROLE_SCOPE",),
         ),
@@ -41,7 +45,8 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("ROLE_ID", ColumnType.STRING, nullable=False),
                 ColumnSpec("USER_NAME", ColumnType.STRING, nullable=False),
                 ColumnSpec("BINDING_REASON", ColumnType.STRING),
-                ColumnSpec("BINDING_DATE", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "BINDING_DATE", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
                 ColumnSpec("EXPIRATION_DATE", ColumnType.TIMESTAMP),
                 ColumnSpec("IS_ACTIVE", ColumnType.BOOLEAN, default=True),
             ),
@@ -53,8 +58,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -63,8 +70,58 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="CLS_POLICIES",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="TAG_BINDINGS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="POLICY_REVIEWS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="SECURITY_AUDIT_LOG",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -73,8 +130,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -83,8 +142,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -108,8 +169,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -118,8 +181,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -128,8 +193,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -151,8 +218,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("ROLE_LEVEL", ColumnType.STRING, nullable=False),
                 ColumnSpec("DESCRIPTION", ColumnType.STRING),
                 ColumnSpec("IS_ACTIVE", ColumnType.BOOLEAN, default=True),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("ROLE_ID", "LAYER", "ROLE_LEVEL",),
         ),
@@ -165,8 +234,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("PARENT_LEVEL", ColumnType.STRING, nullable=False),
                 ColumnSpec("DESCRIPTION", ColumnType.STRING),
                 ColumnSpec("IS_ACTIVE", ColumnType.BOOLEAN, default=True),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("GRANT_ID", "LAYER", "CHILD_LEVEL",),
         ),
@@ -179,7 +250,8 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("CHILD_OBJECT_TYPE", ColumnType.STRING),
                 ColumnSpec("PRIVILEGE_TYPE", ColumnType.STRING, default="GRANT"),
                 ColumnSpec("IS_ACTIVE", ColumnType.BOOLEAN, default=True),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("ROLE_PERMISSION_ID", "ROLE_ID", "PRIVILEGE",),
         ),
@@ -191,7 +263,8 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("OBJECT_ID", ColumnType.STRING, nullable=False),
                 ColumnSpec("ACTION", ColumnType.STRING, nullable=False),
                 ColumnSpec("CHANGED_BY", ColumnType.STRING),
-                ColumnSpec("CHANGED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CHANGED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
                 ColumnSpec("REASON", ColumnType.STRING),
             ),
             required_columns=("AUDIT_ID", "OBJECT_TYPE", "ACTION",),
@@ -201,8 +274,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -211,8 +286,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -221,8 +298,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -231,8 +310,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -241,8 +322,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -251,8 +334,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -261,8 +346,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -271,8 +358,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -281,8 +370,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -291,8 +382,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -301,8 +394,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -311,8 +406,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -321,8 +418,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -331,8 +430,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -341,8 +442,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -351,8 +454,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -361,8 +466,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -371,8 +478,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -381,8 +490,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -400,8 +511,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -412,8 +525,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -424,8 +539,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -436,8 +553,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -448,8 +567,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -460,8 +581,23 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        # RBAC_MUTATION_REQUESTS - Staged privilege changes awaiting approval
+        TableSpec(
+            name="RBAC_MUTATION_REQUESTS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -472,8 +608,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -484,8 +622,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -496,8 +636,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
@@ -514,8 +656,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("SEVERITY", ColumnType.STRING, nullable=False),
                 ColumnSpec("TAGS", ColumnType.STRING),
                 ColumnSpec("CREATED_BY", ColumnType.STRING),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("RULE_ID", "NAME", "RULE_TYPE", "ACTION", "SEVERITY"),
         ),
@@ -528,8 +672,10 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
                 ColumnSpec("AUTO_REVOKE_ON_EXPIRATION", ColumnType.BOOLEAN, default=True),
                 ColumnSpec("NOTIFY_BEFORE_HOURS", ColumnType.STRING),
                 ColumnSpec("REQUIRE_APPROVAL", ColumnType.BOOLEAN, default=False),
-                ColumnSpec("CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
-                ColumnSpec("UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
             ),
             required_columns=("ENABLED",),
         ),

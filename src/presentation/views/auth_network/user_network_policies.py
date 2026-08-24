@@ -1,12 +1,13 @@
 """User Network Policies tab component"""
 
 import logging
-from typing import Any, Optional
+from typing import Optional
 
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.presentation.views.user_management.shared import NETWORK_POLICIES
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,7 @@ class UserNetworkPoliciesTab(StreamlitComponent):
     """Component for managing user network policies"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -66,11 +68,12 @@ class UserNetworkPoliciesTab(StreamlitComponent):
                 else:
                     st.info("No users available.")
 
-            except Exception:
+            except AppError:
                 st.warning("Error loading users")
                 logger.exception("User loading error")
 
-    def _apply_network_policy(self, user_name: str, policy: str, cidr_blocks: Optional[str]) -> None:
+    def _apply_network_policy(
+            self, user_name: str, policy: str, cidr_blocks: Optional[str]) -> None:
         """Apply network policy to user"""
         try:
             user_service = self.container.get("user_service")
@@ -80,8 +83,8 @@ class UserNetworkPoliciesTab(StreamlitComponent):
                 st.success(f"✅ Network policy {policy} assigned to {user_name}")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
-        except Exception as e:
-            st.error(f"❌ Error applying network policy: {str(e)}")
+                st.error(f"❌ Error: {result.error_message}")
+        except AppError as e:
             logger.exception("Network policy assignment error")
+            st.error(f"❌ Error applying network policy: {str(e)}")

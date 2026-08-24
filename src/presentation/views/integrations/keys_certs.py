@@ -1,9 +1,7 @@
 """Private key and certificate management tab component"""
 
 import logging
-from typing import Any, Dict
 
-import pandas as pd
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
@@ -15,9 +13,11 @@ class KeysCertsTab(StreamlitComponent):
     """Component for private key and certificate management"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Private Key & Certificate Management")
 
         col1, col2 = st.columns(2)

@@ -1,13 +1,18 @@
 """Custom navigation sidebar respecting visibility settings"""
 
 import streamlit as st
-from src.utils.ui.visibility_settings import get_all_pages_config, get_page_visibility, get_page_label
+from src.utils.ui.visibility_settings import (
+    get_all_pages_config,
+    get_page_visibility,
+    get_page_label,
+)
 
 
 class CustomNavigation:
     """Custom navigation respecting page/tab visibility"""
 
     def __init__(self) -> None:
+        """Initialize the component."""
         self.pages_config = get_all_pages_config()
 
     def render_sidebar(self) -> None:
@@ -30,7 +35,7 @@ class CustomNavigation:
 
             # Render visible pages as buttons
             for page_id in visible_pages:
-                config = self.pages_config[page_id]
+                # config = self.pages_config[page_id]
                 page_label = get_page_label(page_id)
 
                 # Map page ID to file path

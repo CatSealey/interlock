@@ -1,10 +1,29 @@
-"""User Management Service - Orchestrates user and policy workflows"""
+"""User Management Service - Orchestrates user and policy workflows
+
+Error handling contract for this layer:
+
+* ``Result.fail`` reports *expected* business outcomes - validation failures,
+  guardrail refusals, a missing record. Callers are meant to branch on these.
+* Infrastructure failures are not caught. Repositories raise typed
+  ``AppError`` subclasses that carry their own status code, and those propagate
+  to the API's central handler. Wrapping them in ``Result.fail([str(e)])`` used
+  to flatten a 503 outage and a 403 privilege error into an indistinguishable
+  500 with the driver's text pasted into the message.
+* Where an audit trail must record the failure, the error is caught by its
+  specific type, logged, and re-raised - never swallowed.
+"""
 
 from typing import Any, List, Optional, Dict
 from uuid import uuid4
 from datetime import datetime
+import streamlit as st
 from src.domain.user.models import UserDefinition, AuthenticationPolicy
 from src.domain.core.contracts import Result
+from src.domain.core.exceptions import (
+    AppError,
+    GovernanceViolationError,
+    ResourceNotFoundError,
+)
 from src.domain.user.contracts import (
     UserRepository,
     AuthPolicyRepository,
@@ -35,6 +54,7 @@ class UserService:
         audit_logger: AuditLogger,
         settings_service: Optional[Any] = None,
     ) -> None:
+        """Initialize the component."""
         self.user_repo = user_repository
         self.auth_policy_repo = auth_policy_repository
         self.partner_repo = partner_repository
@@ -53,7 +73,15 @@ class UserService:
         try:
             # Check if SCIM is enabled
             if self.is_scim_enabled() and not break_glass:
-                return Result.fail(["Manual provisioning is restricted when SCIM is enabled. Use Identity Provider or Break-Glass mode."])
+                raise GovernanceViolationError(
+                    "Manual provisioning is restricted when SCIM is enabled.",
+                    guardrail="SCIM_MANAGED_IDENTITY",
+                    remediation=(
+                        "Provision through the identity provider, or retry in "
+                        "break-glass mode."
+                    ),
+                    details={"user_name": user_dto.user_name},
+                )
 
             user = UserDefinition(
                 user_name=user_dto.user_name,
@@ -86,14 +114,32 @@ class UserService:
             saved = self.user_repo.save(user_dto)
 
             # --- PARITY FIX: Actually provision in Snowflake ---
-            native_success = self.user_repo.provision_native_user(saved)
+            # A failure here is deliberately tolerated: the governance record is
+            # already written, and the operator is told native provisioning
+            # needs a manual follow-up. Catching AppError specifically means an
+            # unexpected bug still surfaces rather than being recorded as
+            # "Manual Action Required".
+            native_error: Optional[AppError] = None
+            try:
+                self.user_repo.provision_native_user(saved)
+            except AppError as err:
+                native_error = err
             # ----------------------------------------------------
 
             # Determine if this was a SCIM override
             is_scim = self.is_scim_enabled()
             source = "INTERLOCK_INTERNAL"
-            details = f"User created via Interlock Governance - Native Provisioning: {'Success' if native_success else 'Manual Action Required'}"
-            
+            if native_error is None:
+                details = (
+                    "User created via Interlock Governance - "
+                    "Native Provisioning: Success"
+                )
+            else:
+                details = (
+                    "User created via Interlock Governance - Native "
+                    f"Provisioning: Manual Action Required ({native_error.error_code})"
+                )
+
             if is_scim:
                 source = "MANUAL_OVERRIDE"
                 details = f"[BREAKGLASS] {details}"
@@ -103,7 +149,7 @@ class UserService:
                 id=str(uuid4()),
                 event_type="USER_CREATED",
                 user_name=saved.user_name,
-                status="SUCCESS" if native_success else "WARNING",
+                status="SUCCESS" if native_error is None else "WARNING",
                 timestamp=datetime.now().isoformat(),
                 details=details,
                 source=source
@@ -117,13 +163,15 @@ class UserService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as err:
+            # Record the attempt in the audit trail, then let the typed error
+            # reach the API boundary with its status code intact.
             self.audit_logger.log_failure(
                 action="create_user",
                 target=user_dto.user_name,
-                errors=[str(e)],
+                errors=[err.message],
             )
-            return Result.fail([f"Error creating user: {str(e)}"])
+            raise
 
     def update_user(self, user_dto: UserDTO) -> Result[UserDTO]:
         """Update existing user"""
@@ -152,7 +200,7 @@ class UserService:
             is_scim = self.is_scim_enabled()
             source = "INTERLOCK_INTERNAL"
             details = "User attributes updated via Interlock Governance"
-            
+
             if is_scim:
                 source = "MANUAL_OVERRIDE"
                 details = f"[BREAKGLASS] {details}"
@@ -175,70 +223,59 @@ class UserService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as err:
             self.audit_logger.log_failure(
                 action="update_user",
                 resource=user_dto.user_name,
-                reason=str(e),
+                reason=err.message,
             )
-            return Result.fail([f"Error updating user: {str(e)}"])
+            raise
 
     def get_all_users(self) -> Result[List[UserDTO]]:
         """Get all users (Merges Defined Profiles with Native Snowflake Users)"""
-        try:
-            # 1. Get governance definitions (from our control table)
-            defined_users = {u.user_name.upper(): u for u in self.user_repo.find_all()}
-            
-            # 2. Get native Snowflake users (from the catalog)
-            native_users = self.user_repo.find_native_users()
-            
-            # 3. Merge them
-            final_users = []
-            seen_names = set()
+        # 1. Get governance definitions (from our control table)
+        defined_users = {u.user_name.upper(): u for u in self.user_repo.find_all()}
 
-            for native in native_users:
-                name_key = native.user_name.upper()
-                if name_key in defined_users:
-                    # Enrich native user with our governance metadata
-                    defined = defined_users[name_key]
-                    native.compliance_profile = defined.compliance_profile
-                    native.description = defined.description
-                    native.user_type = defined.user_type
-                
-                final_users.append(native)
-                seen_names.add(name_key)
+        # 2. Get native Snowflake users (from the catalog)
+        native_users = self.user_repo.find_native_users()
 
-            # Add defined users that don't exist in Snowflake yet (Orphaned/Pending)
-            for name, defined in defined_users.items():
-                if name not in seen_names:
-                    final_users.append(defined)
+        # 3. Merge them
+        final_users = []
+        seen_names = set()
 
-            return Result.ok(final_users)
-        except Exception as e:
-            return Result.fail([f"Error retrieving users: {str(e)}"])
+        for native in native_users:
+            name_key = native.user_name.upper()
+            if name_key in defined_users:
+                # Enrich native user with our governance metadata
+                defined = defined_users[name_key]
+                native.compliance_profile = defined.compliance_profile
+                native.description = defined.description
+                native.user_type = defined.user_type
+
+            final_users.append(native)
+            seen_names.add(name_key)
+
+        # Add defined users that don't exist in Snowflake yet (Orphaned/Pending)
+        for name, defined in defined_users.items():
+            if name not in seen_names:
+                final_users.append(defined)
+
+        return Result.ok(final_users)
 
     def get_user(self, user_name: str) -> Result[Optional[UserDTO]]:
         """Get user by name"""
-        try:
-            user = self.user_repo.find_by_id(user_name)
-            return Result.ok(user)
-        except Exception as e:
-            return Result.fail([f"Error retrieving user: {str(e)}"])
+        return Result.ok(self.user_repo.find_by_id(user_name))
 
     def get_users_by_type(self, user_type: str) -> Result[List[UserDTO]]:
         """Get users by type"""
-        try:
-            users = self.user_repo.find_by_type(user_type)
-            return Result.ok(users)
-        except Exception as e:
-            return Result.fail([f"Error retrieving users: {str(e)}"])
+        return Result.ok(self.user_repo.find_by_type(user_type))
 
     def disable_user(self, user_name: str) -> Result[None]:
         """Disable user"""
         try:
             user = self.user_repo.find_by_id(user_name)
             if not user:
-                return Result.fail([f"User '{user_name}' not found"])
+                raise ResourceNotFoundError("User", user_name)
 
             # Update user to disabled status
             disabled_user = UserDTO(
@@ -256,7 +293,7 @@ class UserService:
             is_scim = self.is_scim_enabled()
             source = "INTERLOCK_INTERNAL"
             details = "User disabled/offboarded via Interlock Governance"
-            
+
             if is_scim:
                 source = "MANUAL_OVERRIDE"
                 details = f"[BREAKGLASS] {details}"
@@ -279,13 +316,13 @@ class UserService:
 
             return Result.ok(None)
 
-        except Exception as e:
+        except AppError as err:
             self.audit_logger.log_failure(
                 action="disable_user",
                 resource=user_name,
-                reason=str(e),
+                reason=err.message,
             )
-            return Result.fail([f"Error disabling user: {str(e)}"])
+            raise
 
     # =========================================================================
     # AUTHENTICATION POLICY MANAGEMENT
@@ -338,79 +375,59 @@ class UserService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as err:
             self.audit_logger.log_failure(
                 action="assign_policy",
                 resource=f"{policy_dto.user_name}:{policy_dto.policy_id}",
-                reason=str(e),
+                reason=err.message,
             )
-            return Result.fail([f"Error assigning policy: {str(e)}"])
+            raise
 
     def get_user_policies(self, user_name: str) -> Result[List[AuthPolicyDTO]]:
         """Get all policies for a user"""
-        try:
-            policies = self.auth_policy_repo.find_by_user(user_name)
-            return Result.ok(policies)
-        except Exception as e:
-            return Result.fail([f"Error retrieving policies: {str(e)}"])
+        return Result.ok(self.auth_policy_repo.find_by_user(user_name))
 
     def get_all_policies(self) -> Result[List[AuthPolicyDTO]]:
         """Get all authentication policies"""
-        try:
-            policies = self.auth_policy_repo.find_all()
-            return Result.ok(policies)
-        except Exception as e:
-            return Result.fail([f"Error retrieving policies: {str(e)}"])
+        return Result.ok(self.auth_policy_repo.find_all())
 
     def remove_policy(self, policy_id: str) -> Result[None]:
         """Remove authentication policy"""
         try:
-            deleted = self.auth_policy_repo.delete(policy_id)
-            if deleted:
-                self.audit_logger.log_success(
-                    action="remove_policy",
-                    resource=policy_id,
-                    details={"action": "Policy removed"},
-                )
-                return Result.ok(None)
-            else:
-                return Result.fail([f"Policy '{policy_id}' not found"])
-        except Exception as e:
+            if not self.auth_policy_repo.delete(policy_id):
+                raise ResourceNotFoundError("Authentication policy", policy_id)
+
+            self.audit_logger.log_success(
+                action="remove_policy",
+                resource=policy_id,
+                details={"action": "Policy removed"},
+            )
+            return Result.ok(None)
+        except AppError as err:
             self.audit_logger.log_failure(
                 action="remove_policy",
                 resource=policy_id,
-                reason=str(e),
+                reason=err.message,
             )
-            return Result.fail([f"Error removing policy: {str(e)}"])
+            raise
 
     def get_active_partnerships(self) -> Result[List[PartnerAccessDTO]]:
         """Get all active partner/contractor access grants"""
-        try:
-            partners = self.partner_repo.find_all()
-            return Result.ok(partners)
-        except Exception as e:
-            return Result.fail([f"Error retrieving partnerships: {str(e)}"])
+        return Result.ok(self.partner_repo.find_all())
 
     def get_partner_access(self, user_name: str) -> Result[List[PartnerAccessDTO]]:
         """Get partner access for a user"""
-        try:
-            sharing = self.partner_repo.find_by_user(user_name)
-            return Result.ok(sharing)
-        except Exception as e:
-            return Result.fail([f"Error retrieving partner access: {str(e)}"])
+        return Result.ok(self.partner_repo.find_by_user(user_name))
 
     def create_partner_access(self, dto: PartnerAccessDTO) -> Result[PartnerAccessDTO]:
         """Grant partner access"""
-        try:
-            saved = self.partner_repo.save(dto)
-            self.audit_logger.log_success(
-                action="create_partner_access",
-                resource=f"{dto.user_name}:{dto.partner_name}",
-                details={"partner_type": dto.partner_type}
-            )
-            return Result.ok(saved)
-        except Exception as e:
-            return Result.fail([f"Error creating partner access: {str(e)}"])
+        saved = self.partner_repo.save(dto)
+        self.audit_logger.log_success(
+            action="create_partner_access",
+            resource=f"{dto.user_name}:{dto.partner_name}",
+            details={"partner_type": dto.partner_type}
+        )
+        return Result.ok(saved)
 
     # =========================================================================
     # CREDENTIAL MANAGEMENT
@@ -418,24 +435,17 @@ class UserService:
 
     def get_user_credentials(self, user_name: str) -> Result[List[UserCredentialDTO]]:
         """Get credentials for a user"""
-        try:
-            creds = self.credential_repo.find_by_user(user_name)
-            return Result.ok(creds)
-        except Exception as e:
-            return Result.fail([f"Error retrieving credentials: {str(e)}"])
+        return Result.ok(self.credential_repo.find_by_user(user_name))
 
     def rotate_credential(self, credential_id: str) -> Result[None]:
         """Flag credential for rotation"""
-        try:
-            # Logic would normally involve Snowflake secondary key rotation
-            self.audit_logger.log_success(
-                action="rotate_credential",
-                resource=credential_id,
-                details={"status": "rotation_flagged"}
-            )
-            return Result.ok(None)
-        except Exception as e:
-            return Result.fail([f"Error rotating credential: {str(e)}"])
+        # Logic would normally involve Snowflake secondary key rotation
+        self.audit_logger.log_success(
+            action="rotate_credential",
+            resource=credential_id,
+            details={"status": "rotation_flagged"}
+        )
+        return Result.ok(None)
 
     # =========================================================================
     # SCIM & SYNC MONITORING
@@ -443,97 +453,100 @@ class UserService:
 
     def get_scim_activity(self, limit: int = 10) -> Result[List[SCIMActivityDTO]]:
         """Get recent SCIM activity logs"""
-        try:
-            activity = self.scim_repo.find_recent_activity(limit)
-            return Result.ok(activity)
-        except Exception as e:
-            return Result.fail([f"Error retrieving SCIM activity: {str(e)}"])
+        return Result.ok(self.scim_repo.find_recent_activity(limit))
+
     def is_scim_enabled(self) -> bool:
-        """Check if SCIM is enabled in the environment"""
+        """Check if SCIM is enabled in the environment.
+
+        The two mock overrides are developer conveniences, so a failure to read
+        either one falls through to the real account check rather than
+        propagating. The account check itself is *not* guarded: it decides
+        whether manual provisioning is permitted, and a swallowed failure there
+        would open that guardrail during an outage.
+        """
         # 1. Check persistent settings (database-backed)
         if self.settings_service:
             try:
                 all_settings = self.settings_service.get_all_settings()
                 if all_settings.get('mock_scim_enabled') is True:
                     return True
-            except:
+            except (AppError, AttributeError, KeyError, TypeError):
+                # Settings are unavailable or malformed; fall through to the
+                # authoritative account check below.
                 pass
 
         # 2. Testing/Mock Override for Streamlit Session State (legacy/local)
         try:
-            import streamlit as st
             if st.session_state.get('mock_scim_enabled', False):
                 return True
-        except:
+        except (ImportError, AttributeError, RuntimeError):
+            # Not running under Streamlit, or no script run context.
             pass
-            
+
         return self.scim_repo.is_scim_enabled()
 
-    def offboard_user(self, user_name: str, offboarding_date: Any, reason: str) -> Result[Dict[str, Any]]:
+    def offboard_user(
+        self, user_name: str, offboarding_date: Any, reason: str) -> Result[Dict[str, Any]]:
         """
         Orchestrate user offboarding.
         Disables the user account and logs the event.
         Note: Role revocation is handled by the OffboardingService separately in hybrid mode.
         """
-        try:
-            # 1. Disable the user account
-            result = self.disable_user(user_name)
-            if not result.success:
-                return Result.fail(result.errors or ["Failed to disable user"])
+        # 1. Disable the user account
+        result = self.disable_user(user_name)
+        if not result.success:
+            return Result.fail(result.errors or ["Failed to disable user"])
 
-            # 2. Log SCIM activity if applicable
-            is_scim = self.is_scim_enabled()
-            self.scim_repo.log_activity(SCIMActivityDTO(
-                id=str(uuid4()),
-                event_type="USER_OFFBOARDED_LOCAL",
-                user_name=user_name,
-                status="SUCCESS",
-                timestamp=datetime.now().isoformat(),
-                details=f"User offboarded via InterLock. Reason: {reason}. SCIM Mode: {is_scim}",
-                source="INTERLOCK_INTERNAL"
-            ))
+        # 2. Log SCIM activity if applicable
+        is_scim = self.is_scim_enabled()
+        self.scim_repo.log_activity(SCIMActivityDTO(
+            id=str(uuid4()),
+            event_type="USER_OFFBOARDED_LOCAL",
+            user_name=user_name,
+            status="SUCCESS",
+            timestamp=datetime.now().isoformat(),
+            details=(
+                f"User offboarded via InterLock. Reason: {reason}. "
+                f"SCIM Mode: {is_scim}"
+            ),
+            source="INTERLOCK_INTERNAL"
+        ))
 
-            return Result.ok({
-                "user_name": user_name,
-                "status": "Disabled",
-                "offboarding_date": offboarding_date.isoformat() if hasattr(offboarding_date, 'isoformat') else str(offboarding_date)
-            })
-        except Exception as e:
-            return Result.fail([f"Error in offboarding orchestration: {str(e)}"])
+        offboarded_on = (
+            offboarding_date.isoformat()
+            if hasattr(offboarding_date, 'isoformat')
+            else str(offboarding_date)
+        )
+        return Result.ok({
+            "user_name": user_name,
+            "status": "Disabled",
+            "offboarding_date": offboarded_on,
+        })
 
     def log_scim_activity(self, dto: SCIMActivityDTO) -> Result[SCIMActivityDTO]:
         """Log new SCIM activity"""
-        try:
-            saved = self.scim_repo.log_activity(dto)
-            return Result.ok(saved)
-        except Exception as e:
-            return Result.fail([f"Error logging SCIM activity: {str(e)}"])
+        return Result.ok(self.scim_repo.log_activity(dto))
+
 
     def get_scim_health(self) -> Result[Dict[str, Any]]:
         """Get SCIM health metrics from recent activity"""
-        try:
-            # Determine health based on the presence of recent activity
-            activity = self.scim_repo.find_recent_activity(limit=100)
-            
-            if not activity:
-                return Result.ok({
-                    "status": "Inactive",
-                    "last_sync": None,
-                    "users_syncing": 0,
-                    "group_mappings": 0,
-                    "errors": []
-                })
+        # Determine health based on the presence of recent activity
+        activity = self.scim_repo.find_recent_activity(limit=100)
 
-            # If we have activity, calculate metrics relative to the data
-            last_sync = activity[0].timestamp
-            unique_users = len(set(a.user_name for a in activity))
-            
+        if not activity:
             return Result.ok({
-                "status": "Healthy",
-                "last_sync": last_sync,
-                "users_syncing": unique_users,
-                "group_mappings": 0, # Placeholders for now
+                "status": "Inactive",
+                "last_sync": None,
+                "users_syncing": 0,
+                "group_mappings": 0,
                 "errors": []
             })
-        except Exception as e:
-            return Result.fail([f"Error calculating SCIM health: {str(e)}"])
+
+        # If we have activity, calculate metrics relative to the data
+        return Result.ok({
+            "status": "Healthy",
+            "last_sync": activity[0].timestamp,
+            "users_syncing": len({a.user_name for a in activity}),
+            "group_mappings": 0, # Placeholders for now
+            "errors": []
+        })
