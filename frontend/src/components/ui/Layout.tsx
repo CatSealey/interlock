@@ -1,10 +1,15 @@
-import { ReactNode, useEffect, useState, useMemo } from 'react'
+import { lazy, ReactNode, Suspense, useEffect, useState, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Sun, Moon } from 'lucide-react'
+import { Settings, Sun, Moon, X } from 'lucide-react'
 import { getLogoPath } from '../../utils/themeDetector'
 import { toggleTheme as toggleAppTheme, isDarkMode, onThemeChange } from '../../utils/themeManager'
 import { useSettings } from '@/hooks/useSettings'
+import { useSetupStatus } from '@/hooks/useSetup'
 import { NAV_ITEMS } from '@/config/navigation'
+import SetupWizardModal from '@/components/setup/SetupWizardModal'
+import { SetupWizardHeader } from '@/components/setup/SetupWizardHeader'
+
+const SettingsPage = lazy(() => import('@/pages/Settings'))
 
 interface LayoutProps {
   children: ReactNode
@@ -14,7 +19,9 @@ export default function Layout({ children }: LayoutProps) {
   const location = useLocation()
   const [logoPath, setLogoPath] = useState(() => getLogoPath('large'))
   const [isDark, setIsDark] = useState(() => isDarkMode())
+  const [activePanel, setActivePanel] = useState<'setup' | 'settings' | null>(null)
   const { data: settings } = useSettings()
+  const { data: setupStatus, isLoading: setupLoading } = useSetupStatus()
 
   useEffect(() => {
     // Listen for theme changes
@@ -137,6 +144,48 @@ export default function Layout({ children }: LayoutProps) {
           color: `rgb(var(--color-text-primary))`,
         }}
       >
+        <div className="fixed top-4 right-4 z-50 flex w-[min(92vw,560px)] flex-col items-end gap-2">
+          <div className="flex items-center gap-2">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+              {setupStatus ? (
+                <SetupWizardHeader
+                  status={setupStatus}
+                  isCollapsed
+                  onToggle={() => setActivePanel((panel) => panel === 'setup' ? null : 'setup')}
+                />
+              ) : (
+                <div className="px-3 py-2 text-xs text-slate-500">Checking setup...</div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setActivePanel((panel) => panel === 'settings' ? null : 'settings')}
+              aria-expanded={activePanel === 'settings'}
+              aria-label={activePanel === 'settings' ? 'Close Settings' : 'Open Settings'}
+              title={activePanel === 'settings' ? 'Close Settings' : 'Settings'}
+              className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 text-xs font-semibold text-slate-600 shadow-lg transition-colors hover:text-primary-600 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-400 dark:hover:text-primary-400"
+            >
+              {activePanel === 'settings' ? <X size={20} /> : <Settings size={20} />}
+              <span>Settings</span>
+            </button>
+          </div>
+          {activePanel && (
+            <div className="max-h-[calc(100vh-5rem)] w-full overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 shadow-2xl dark:border-slate-700 dark:bg-slate-950">
+              {activePanel === 'setup' ? (
+                <SetupWizardModal
+                  setupStatus={setupStatus}
+                  isLoading={setupLoading}
+                  isExpanded
+                  onToggle={() => setActivePanel(null)}
+                />
+              ) : (
+                <Suspense fallback={<div className="flex min-h-64 items-center justify-center text-sm text-slate-500">Loading settings...</div>}>
+                  <SettingsPage />
+                </Suspense>
+              )}
+            </div>
+          )}
+        </div>
         <div className="p-8 max-w-[1600px] mx-auto">
           {children}
         </div>
