@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from typing import Iterable, Sequence
 
-_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+# Snowflake unquoted identifiers may contain ``$`` after the first character.
+_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 
 
 def validate_identifier(name: str, kind: str = "identifier") -> str:

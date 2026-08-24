@@ -47,26 +47,68 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             # 1. Create Database Roles
             gateway = self._require_gateway()
+            actual_roles = {
+                name.rsplit('.', maxsplit=1)[-1].lower()
+                for name in gateway.list_database_roles(database_name)
+            }
+            actual_role_grants = set()
+            actual_privileges = {}
+            for role_name in actual_roles:
+                for row in gateway.get_grants_on_database_role(database_name, role_name):
+                    granted_role = str(row.get('name') or row.get('NAME') or '').rsplit(
+                        '.', maxsplit=1
+                    )[-1]
+                    grantee = str(row.get('grantee_name') or row.get('GRANTEE_NAME') or '')
+                    granted_to = str(row.get('granted_to') or row.get('GRANTED_TO') or '')
+                    if granted_to.upper() == 'DATABASE_ROLE' and granted_role and grantee:
+                        actual_role_grants.add((
+                            grantee.rsplit('.', maxsplit=1)[-1].lower(),
+                            granted_role.lower(),
+                        ))
+                actual_privileges[role_name] = {
+                    (
+                        str(row.get('privilege') or row.get('PRIVILEGE') or '').upper(),
+                        str(row.get('granted_on') or row.get('GRANTED_ON') or '').upper(),
+                    )
+                    for row in gateway.get_grants_to_database_role(database_name, role_name)
+                }
+
+            def role_exists(role_name: str) -> bool:
+                return role_name.lower() in actual_roles
+
+            def privilege_exists(role_name: str, privilege: str, object_type: str) -> bool:
+                return (privilege.upper(), object_type.upper()) in actual_privileges.get(
+                    role_name.lower(), set()
+                )
 
             for level in db_levels:
-                ddl_statements.append(gateway.sql_create_database_role(
-                    database_name, f"{database_name}__DB_{level}"))
+                role_name = f"{database_name}__DB_{level}"
+                if not role_exists(role_name):
+                    ddl_statements.append(
+                        gateway.sql_create_database_role(database_name, role_name))
 
             # 2. Create Schema Roles
             for level in schema_levels:
-                ddl_statements.append(gateway.sql_create_database_role(
-                    database_name, f"{database_name}__SCH_{level}"))
+                role_name = f"{database_name}__SCH_{level}"
+                if not role_exists(role_name):
+                    ddl_statements.append(
+                        gateway.sql_create_database_role(database_name, role_name))
 
             # 3. Assign Database-level hierarchy (Database Role to Database Role)
             for child, parent in model['database_grants']:
-                ddl_statements.append(gateway.sql_grant_database_role_to_role(
-                    database_name, f"{database_name}__DB_{child}", f"{database_name}__DB_{parent}"))
+                child_name = f"{database_name}__DB_{child}"
+                parent_name = f"{database_name}__DB_{parent}"
+                if (parent_name.lower(), child_name.lower()) not in actual_role_grants:
+                    ddl_statements.append(gateway.sql_grant_database_role_to_role(
+                        database_name, child_name, parent_name))
 
             # 4. Assign Schema-level hierarchy (Schema Role to Schema Role)
             for child, parent in model['schema_grants']:
-                ddl_statements.append(gateway.sql_grant_database_role_to_role(
-                    database_name, f"{
-                        database_name}__SCH_{child}", f"{database_name}__SCH_{parent}"))
+                child_name = f"{database_name}__SCH_{child}"
+                parent_name = f"{database_name}__SCH_{parent}"
+                if (parent_name.lower(), child_name.lower()) not in actual_role_grants:
+                    ddl_statements.append(gateway.sql_grant_database_role_to_role(
+                        database_name, child_name, parent_name))
 
             # 5. Grant privileges from DB_ROLE_PERMISSIONS (configured permissions per role)
             roles_config = self.repo.get_standardized_roles_config()
@@ -102,19 +144,27 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                             continue
 
                         if layer == 'DATABASE':
-                            if priv_type == 'DIRECT':
+                            if priv_type == 'DIRECT' and not privilege_exists(
+                                role_name, privilege, 'DATABASE'
+                            ):
                                 ddl_statements.append(gateway.sql_grant_privilege_on_database(
                                     privilege, database_name, role_name))
                                 logger.info('Added privilege grant: %s to %s', privilege, role_name)
                         elif layer == 'SCHEMA':
-                            if priv_type == 'DIRECT':
+                            if priv_type == 'DIRECT' and not privilege_exists(
+                                role_name, privilege, 'SCHEMA'
+                            ):
                                 # OWNERSHIP transfers need dependent grants handled
                                 ddl_statements.append(gateway.sql_grant_privilege_on_all_schemas(
                                     privilege, database_name, role_name,
                                     revoke_current_grants=privilege.upper() == 'OWNERSHIP'))
                                 logger.info(
                                     'Added schema privilege grant: %s to %s', privilege, role_name)
-                            elif priv_type == 'CHILD' and child_obj_type:
+                            elif (
+                                priv_type == 'CHILD'
+                                and child_obj_type
+                                and not privilege_exists(role_name, privilege, child_obj_type)
+                            ):
                                 ddl_statements.append(gateway.sql_grant_privilege_on_all_objects(
                                     privilege, child_obj_type, database_name, role_name))
                                 logger.info(
@@ -357,6 +407,10 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 'schema_grants_exist': schema_grants_exist,
                 'db_privileges_granted': privilege_status.get('db_privileges_ok', False),
                 'schema_privileges_granted': privilege_status.get('schema_privileges_ok', False),
+                'db_privileges_present': privilege_status.get('db_privileges_present', 0),
+                'db_privileges_total': privilege_status.get('db_privileges_total', 0),
+                'schema_privileges_present': privilege_status.get('schema_privileges_present', 0),
+                'schema_privileges_total': privilege_status.get('schema_privileges_total', 0),
                 'non_standard_roles': non_standard_roles,
                 'non_standard_grants': non_standard_grants,
                 'all_correct': all_db_roles and all_schema_roles and
@@ -466,15 +520,20 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             logger.error('Error getting role counts for %s: %s', database_name, str(e))
             return None
 
-    def _verify_privileges_granted(self, database_name: str) -> Dict[str, bool]:
-        """Verify that all configured privileges are granted to roles in Snowflake.
-        Returns dict with keys: db_privileges_ok, schema_privileges_ok
-        """
+    def _verify_privileges_granted(self, database_name: str) -> Dict[str, int | bool]:
+        """Verify configured privileges and return both status and count details."""
         try:
             gateway = self._require_gateway()
             client = getattr(self.repo, 'client', None)
             if not client:
-                return {'db_privileges_ok': False, 'schema_privileges_ok': False}
+                return {
+                    'db_privileges_ok': False,
+                    'schema_privileges_ok': False,
+                    'db_privileges_present': 0,
+                    'db_privileges_total': 0,
+                    'schema_privileges_present': 0,
+                    'schema_privileges_total': 0,
+                }
 
             # Get all roles in the database
             db_role_names = gateway.list_database_roles(database_name)
@@ -498,73 +557,104 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
                 # Get permissions for this role (role_id is guaranteed to be str here)
                 perms = self.repo.get_role_permissions(role_id)
-                privs = [p.get('PRIVILEGE') or p.get('privilege') for p in perms]
+                privs = [p.get('PRIVILEGE') or p.get('privilege') for p in perms if p.get('PRIVILEGE') or p.get('privilege')]
 
-                if layer == 'DATABASE':
+                if layer == 'DATABASE' and role_level:
                     db_privs_by_level[role_level] = privs
-                elif layer == 'SCHEMA':
+                elif layer == 'SCHEMA' and role_level:
                     schema_privs_by_level[role_level] = privs
 
-            # Check database-level privileges
+            # Check database-level privileges with present/total counting
             db_privileges_ok = True
+            db_privileges_present = 0
+            db_privileges_total = 0
             for level in model['database_roles']:
                 role_name = f"{database_name}__db_{level}"
                 expected_privs = db_privs_by_level.get(level, [])
                 if not expected_privs:
                     continue
 
-                # Check if role has any database privileges granted
+                db_privileges_total += len(expected_privs)
+
                 grant_rows = gateway.get_grants_to_database_role(database_name, role_name)
-                actual_privs = set()
-                for row in grant_rows:
-                    priv = row.get('privilege') or row.get('PRIVILEGE')
-                    if priv:
-                        actual_privs.add(priv.upper())
+                actual_privs = {
+                    str(priv).upper()
+                    for row in grant_rows
+                    for priv in [row.get('privilege') or row.get('PRIVILEGE')]
+                    if priv
+                }
 
-                # Check if all expected privileges are present
+                missing_any_for_role = False
                 for expected_priv in expected_privs:
-                    if expected_priv.upper() not in actual_privs:
+                    if str(expected_priv).upper() in actual_privs:
+                        db_privileges_present += 1
+                    else:
                         logger.info('Missing privilege for %s: %s', role_name, expected_priv)
-                        db_privileges_ok = False
-                        break
+                        missing_any_for_role = True
 
-            # Check schema-level privileges
+                if missing_any_for_role:
+                    db_privileges_ok = False
+
+            # Check schema-level privileges with present/total counting
             schema_privileges_ok = True
+            schema_privileges_present = 0
+            schema_privileges_total = 0
             for level in model['schema_roles']:
                 role_pattern = f"{database_name}__sch_{level}"
                 expected_privs = schema_privs_by_level.get(level, [])
                 if not expected_privs:
                     continue
 
-                # Check if at least one schema role has the expected privileges
-                found_with_privs = False
-                for role_name in roles_list:
-                    if role_pattern.lower() == role_name.lower():
-                        grant_rows = gateway.get_grants_to_database_role(database_name, role_name)
-                        actual_privs = set()
-                        for row in grant_rows:
-                            priv = row.get('privilege') or row.get('PRIVILEGE')
-                            if priv:
-                                actual_privs.add(priv.upper())
+                schema_privileges_total += len(expected_privs)
 
-                        # Check if all expected privileges are present
-                        all_present = all(exp.upper() in actual_privs for exp in expected_privs)
-                        if all_present:
-                            found_with_privs = True
-                            break
+                role_name_match = next(
+                    (role_name for role_name in roles_list if role_pattern.lower() == role_name.lower()),
+                    None,
+                )
 
-                if not found_with_privs and expected_privs:
-                    logger.info('Schema privileges not found for level %s', level)
+                if not role_name_match:
+                    logger.info('Schema role not found for level %s', level)
+                    schema_privileges_ok = False
+                    continue
+
+                grant_rows = gateway.get_grants_to_database_role(database_name, role_name_match)
+                actual_privs = {
+                    str(priv).upper()
+                    for row in grant_rows
+                    for priv in [row.get('privilege') or row.get('PRIVILEGE')]
+                    if priv
+                }
+
+                missing_any_for_level = False
+                for expected_priv in expected_privs:
+                    if str(expected_priv).upper() in actual_privs:
+                        schema_privileges_present += 1
+                    else:
+                        missing_any_for_level = True
+
+                if missing_any_for_level:
+                    logger.info('Schema privileges not complete for level %s', level)
                     schema_privileges_ok = False
 
             return {
                 'db_privileges_ok': db_privileges_ok,
-                'schema_privileges_ok': schema_privileges_ok
+                'schema_privileges_ok': schema_privileges_ok,
+                'db_privileges_present': db_privileges_present,
+                'db_privileges_total': db_privileges_total,
+                'schema_privileges_present': schema_privileges_present,
+                'schema_privileges_total': schema_privileges_total,
             }
 
         except AppError as e:
             logger.error('Error verifying privileges for %s: %s', database_name, str(e))
-            return {'db_privileges_ok': False, 'schema_privileges_ok': False}
+            return {
+                'db_privileges_ok': False,
+                'schema_privileges_ok': False,
+                'db_privileges_present': 0,
+                'db_privileges_total': 0,
+                'schema_privileges_present': 0,
+                'schema_privileges_total': 0,
+            }
 
     def _verify_role_hierarchy(self, database_name: str, model: Dict) -> bool:
         """Verify that role hierarchy grants are correctly established"""

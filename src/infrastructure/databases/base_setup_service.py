@@ -18,7 +18,7 @@ class SupportsConnection(Protocol):
         ...
 
     def execute(
-            self, _sql: str, _params: Optional[Any] = None, _use_cache: bool = True) -> Tuple[
+            self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[
                 Optional[Any], Optional[str]]:
         """Execute the execute operation."""
         ...
@@ -62,9 +62,10 @@ class _MissingConnection:
         return None
 
     def execute(
-            self, _sql: str, _params: Optional[Any] = None,
-            _use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+            self, sql: str, params: Optional[Any] = None,
+            use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
         """Execute the execute operation."""
+        del sql, params, use_cache
         return None, "Not connected"
 
     def test_connection(self) -> tuple[bool, str]:

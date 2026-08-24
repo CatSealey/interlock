@@ -394,17 +394,25 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     # DATABASE-ROLE CAPABILITIES (DatabaseRoleGateway)
     # =========================================================================
 
-    def _fetch_rows(self, sql: str, params: Any = None) -> List[Dict[str, Any]]:
+    def _fetch_rows(
+        self,
+        sql: str,
+        params: Any = None,
+        *,
+        log_failures: bool = True,
+    ) -> List[Dict[str, Any]]:
         """Run a read and return dict rows, [] on any failure."""
         try:
             cursor, error = self._get_session().execute(sql, params)
             if error or not cursor:
                 if error:
-                    logger.warning('Query failed: %s', error)
+                    log_method = logger.warning if log_failures else logger.debug
+                    log_method('Query failed: %s', error)
                 return []
             return [dict(row) for row in cursor.fetchall()]
         except (*DRIVER_ERRORS, AppError) as e:
-            logger.warning('Query raised: %s', str(e))
+            log_method = logger.warning if log_failures else logger.debug
+            log_method('Query raised: %s', str(e))
             return []
 
     @staticmethod
@@ -431,13 +439,19 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
         """Return get grants to database role."""
         db = self._identifier(database_name)
-        return self._fetch_rows(f"SHOW GRANTS TO DATABASE ROLE {db}.{self._identifier(role_name)}")
+        return self._fetch_rows(
+            f"SHOW GRANTS TO DATABASE ROLE {db}.{self._identifier(role_name)}",
+            log_failures=False,
+        )
 
     def get_grants_on_database_role(
             self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
         """Return get grants on database role."""
         db = self._identifier(database_name)
-        return self._fetch_rows(f"SHOW GRANTS ON DATABASE ROLE {db}.{self._identifier(role_name)}")
+        return self._fetch_rows(
+            f"SHOW GRANTS ON DATABASE ROLE {db}.{self._identifier(role_name)}",
+            log_failures=False,
+        )
 
     def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
         """Object grants for an account role, from the account usage catalog."""

@@ -9,7 +9,7 @@ import { RoleCatalogTable } from './RoleCatalogTable'
 
 export default function RoleCatalogTab() {
   const [showAddForm, setShowAddForm] = useState(false)
-  const [viewMode, setViewMode] = useState<'table' | 'tree'>('table')
+  const [viewMode, setViewMode] = useState<'table' | 'tree'>('tree')
   const { data: roles, isLoading: rolesLoading } = useStandardizedRolesCatalog()
 
   if (rolesLoading) {

@@ -50,6 +50,10 @@ class SqlDialectProtocol(Protocol):
         """
         ...
 
+    def add_column_if_missing(self, table: str, column: "ColumnSpec") -> SqlStatement:
+        """DDL that adds a column without replacing existing table data."""
+        ...
+
     # ------------------------------------------------------------------
     # Typed-column tables
     # ------------------------------------------------------------------

@@ -1,17 +1,18 @@
-import { RefreshCw, Zap, LogOut, Plus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { RefreshCw, Zap, LogOut, Plus, Loader, Copy, CheckCircle, AlertCircle } from 'lucide-react'
 import type { Database } from '@/types/database'
 import { StandardCard } from '@/components/ui/StandardCard'
 import { Button } from '@/components/ui/Button'
 import { Table } from '@/components/ui/Table'
+import { Modal } from '@/components/ui/Modal'
+import { useDeploymentPlan, useDeployDatabaseRoles } from '@/hooks/useDatabase'
 import { DatabaseStatusCell } from './DatabaseStatusCell'
 
 interface DiscoveryTabProps {
   databases: Database[] | undefined
-  onDeploy: (dbName: string) => void
   onStandardize: (dbName: string) => void
   onOffboard: (dbName: string) => void
   onManage: (dbName: string) => void
-  deployingDb: string | null
   standardizingDb: string | null
   offboardingDb: string | null
   managingDb: string | null
@@ -19,11 +20,9 @@ interface DiscoveryTabProps {
 
 export default function DiscoveryTab({
   databases,
-  onDeploy,
   onStandardize,
   onOffboard,
   onManage,
-  deployingDb,
   standardizingDb,
   offboardingDb,
   managingDb,
@@ -105,11 +104,9 @@ export default function DiscoveryTab({
               render: (_, db) => (
                 <DatabaseActions
                   db={db}
-                  onDeploy={onDeploy}
                   onStandardize={onStandardize}
                   onOffboard={onOffboard}
                   onManage={onManage}
-                  deployingDb={deployingDb}
                   standardizingDb={standardizingDb}
                   offboardingDb={offboardingDb}
                   managingDb={managingDb}
@@ -125,11 +122,9 @@ export default function DiscoveryTab({
 
 interface DatabaseActionsProps {
   db: Database
-  onDeploy: (dbName: string) => void
   onStandardize: (dbName: string) => void
   onOffboard: (dbName: string) => void
   onManage: (dbName: string) => void
-  deployingDb: string | null
   standardizingDb: string | null
   offboardingDb: string | null
   managingDb: string | null
@@ -137,49 +132,161 @@ interface DatabaseActionsProps {
 
 function DatabaseActions({
   db,
-  onDeploy,
   onStandardize,
   onOffboard,
   onManage,
-  deployingDb,
   standardizingDb,
   offboardingDb,
   managingDb
 }: DatabaseActionsProps) {
+  const [deploymentOpen, setDeploymentOpen] = useState(false)
+
   return (
-    <div className="flex gap-2">
-      {!db.is_managed && <Button variant="ghost" size="icon" onClick={() => onManage(db.database_name)} isLoading={managingDb === db.database_name} title="Onboard database" className="text-emerald-600 hover:text-emerald-700"><Plus size={14} /></Button>}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => onDeploy(db.database_name)}
-        isLoading={deployingDb === db.database_name}
-        title="Deploy standardized roles"
-        className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20"
-      >
-        <Zap size={14} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => onStandardize(db.database_name)}
-        isLoading={standardizingDb === db.database_name}
-        title="Fix non-standard roles"
-        className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-      >
-        <RefreshCw size={14} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => onOffboard(db.database_name)}
-        isLoading={offboardingDb === db.database_name}
-        title="Offboard database"
-        className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/20"
-      >
-        <LogOut size={14} />
-      </Button>
-    </div>
+    <>
+      <div className="flex gap-2">
+        {!db.is_managed && <Button variant="ghost" size="icon" onClick={() => onManage(db.database_name)} isLoading={managingDb === db.database_name} title="Onboard database" className="text-emerald-600 hover:text-emerald-700"><Plus size={14} /></Button>}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setDeploymentOpen(true)}
+          title="Deploy standardized roles"
+          className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20"
+        >
+          <Zap size={14} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onStandardize(db.database_name)}
+          isLoading={standardizingDb === db.database_name}
+          title="Fix non-standard roles"
+          className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+        >
+          <RefreshCw size={14} />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onOffboard(db.database_name)}
+          isLoading={offboardingDb === db.database_name}
+          title="Offboard database"
+          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/20"
+        >
+          <LogOut size={14} />
+        </Button>
+      </div>
+      <DeploymentModal
+        databaseName={deploymentOpen ? db.database_name : ''}
+        onClose={() => setDeploymentOpen(false)}
+      />
+    </>
+  )
+}
+
+interface DeploymentModalProps {
+  databaseName: string
+  onClose: () => void
+}
+
+function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
+  const { data: plan, isLoading: planLoading } = useDeploymentPlan(databaseName)
+  const deployMutation = useDeployDatabaseRoles(databaseName)
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!databaseName) {
+      deployMutation.reset()
+      setCopiedIndex(null)
+    }
+  }, [databaseName, deployMutation])
+
+  const copyStatement = async (statement: string, index: number) => {
+    await navigator.clipboard.writeText(statement)
+    setCopiedIndex(index)
+    window.setTimeout(() => setCopiedIndex(null), 2000)
+  }
+
+  return (
+    <Modal
+      isOpen={Boolean(databaseName)}
+      onClose={onClose}
+      title={`Deploy roles to ${databaseName}`}
+      icon={<Zap size={20} className="text-primary-600" />}
+      maxWidth="2xl"
+      footer={(
+        <>
+          <Button variant="ghost" onClick={onClose}>Close</Button>
+          <Button
+            variant="success"
+            onClick={() => deployMutation.mutate()}
+            isLoading={deployMutation.isPending}
+            disabled={!plan || plan.total_statements === 0 || deployMutation.isSuccess}
+            icon={<Zap size={16} />}
+          >
+            Execute commands
+          </Button>
+        </>
+      )}
+    >
+      {planLoading ? (
+        <div className="flex h-40 flex-col items-center justify-center gap-3 text-slate-500">
+          <Loader className="animate-spin text-primary-600" size={24} />
+          <p className="text-sm">Generating deployment commands...</p>
+        </div>
+      ) : !plan ? (
+        <p className="py-10 text-center text-sm text-slate-500">No deployment plan is available.</p>
+      ) : (
+        <div className="space-y-4">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              {plan.total_statements} command{plan.total_statements === 1 ? '' : 's'} will be executed
+            </p>
+            <p className="mt-1 text-xs text-slate-500">Review the generated Snowflake statements before execution.</p>
+          </div>
+
+          <div className="max-h-80 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+            {plan.statements.map((statement, index) => (
+              <div key={`${index}-${statement}`} className="rounded-md bg-slate-900 p-3 text-white">
+                <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-wider text-slate-400">
+                  <span>Command {index + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyStatement(statement, index)}
+                    title="Copy command"
+                    className="text-slate-400 hover:text-white"
+                  >
+                    {copiedIndex === index ? <CheckCircle size={14} /> : <Copy size={14} />}
+                  </button>
+                </div>
+                <code className="block whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-200">
+                  {statement}
+                </code>
+              </div>
+            ))}
+          </div>
+
+          {deployMutation.isSuccess && (
+            <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
+              <CheckCircle size={18} className="mt-0.5 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold">Commands completed</p>
+                <p className="mt-1 text-xs">The deployment response confirms the role and grant commands completed for {databaseName}.</p>
+              </div>
+            </div>
+          )}
+
+          {deployMutation.isError && (
+            <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-300">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold">Command execution failed</p>
+                <p className="mt-1 text-xs">Snowflake rejected the deployment. Check the backend logs and permissions.</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
   )
 }
 

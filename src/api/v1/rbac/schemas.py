@@ -391,6 +391,8 @@ class RoleCount(BaseModel):
 class GrantCount(BaseModel):
     """Count of grants with status"""
     count: int
+    present: Optional[int] = None
+    total: Optional[int] = None
     status: str  # "✓", "⚠️", "❌"
 
 

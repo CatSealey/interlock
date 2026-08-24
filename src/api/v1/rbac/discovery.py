@@ -9,6 +9,11 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
 from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
+from src.domain.rbac.standard_model import (
+    STANDARD_DATABASE_GRANTS,
+    STANDARD_PERMISSIONS,
+    STANDARD_SCHEMA_GRANTS,
+)
 from src.api.dependencies import (
     get_database_role_governance_service,
 )
@@ -89,19 +94,42 @@ async def get_database_role_status(
     db_roles_present, db_roles_total = status_info.get('db_roles_count', (0, 0))
     schema_roles_present, schema_roles_total = status_info.get('schema_roles_count', (0, 0))
 
-    # Count grants
-    db_grants_present = sum(1 for v in status_info.get('db_grants_exist', {}).values() if v)
-    db_grants_total = len(status_info.get('db_grants_exist', {}))
+    # Count grants (fallback to canonical standard totals if config-derived map is empty)
+    db_grants_exist = status_info.get('db_grants_exist', {})
+    db_grants_present = sum(1 for value in db_grants_exist.values() if value)
+    db_grants_total = len(db_grants_exist) or len(STANDARD_DATABASE_GRANTS)
 
-    schema_grants_present = sum(
-        1 for value in status_info.get('schema_grants_exist', {}).values() if value
-    )
-    schema_grants_total = len(status_info.get('schema_grants_exist', {}))
+    schema_grants_exist = status_info.get('schema_grants_exist', {})
+    schema_grants_present = sum(1 for value in schema_grants_exist.values() if value)
+    schema_grants_total = len(schema_grants_exist) or len(STANDARD_SCHEMA_GRANTS)
 
-    # Get permission counts
+    # Permission totals come from configuration with canonical fallback.
     perm_counts = repo.get_permission_counts()
     db_perms_count = perm_counts.get('db_total', 0)
     schema_perms_count = perm_counts.get('schema_total', 0)
+    if not db_perms_count:
+        db_perms_count = sum(
+            1 for permission in STANDARD_PERMISSIONS if permission[0] == 'DATABASE')
+    if not schema_perms_count:
+        schema_perms_count = sum(
+            1 for permission in STANDARD_PERMISSIONS if permission[0] == 'SCHEMA')
+
+    # Use privilege verification counts when available; fallback to legacy booleans.
+    db_priv_total_from_status = status_info.get('db_privileges_total')
+    if db_priv_total_from_status:
+        db_perms_count = db_priv_total_from_status
+    db_perms_present = status_info.get('db_privileges_present')
+    if db_perms_present is None:
+        db_perms_present = db_perms_count if status_info.get('db_privileges_granted') else 0
+
+    schema_priv_total_from_status = status_info.get('schema_privileges_total')
+    if schema_priv_total_from_status:
+        schema_perms_count = schema_priv_total_from_status
+    schema_perms_present = status_info.get('schema_privileges_present')
+    if schema_perms_present is None:
+        schema_perms_present = (
+            schema_perms_count if status_info.get('schema_privileges_granted') else 0
+        )
 
     # Determine individual status icons
     db_roles_status = (
@@ -112,7 +140,7 @@ async def get_database_role_status(
         '✓' if db_grants_present == db_grants_total and db_grants_total > 0
         else ('⚠️' if db_grants_present > 0 else '❌')
     )
-    db_perms_status = '✓' if db_perms_count > 0 else '❌'
+    db_perms_status = '✓' if db_perms_present == db_perms_count and db_perms_count > 0 else '❌'
 
     schema_roles_status = (
         '✓' if schema_roles_present == schema_roles_total and schema_roles_total > 0
@@ -122,7 +150,11 @@ async def get_database_role_status(
         '✓' if schema_grants_present == schema_grants_total and schema_grants_total > 0
         else ('⚠️' if schema_grants_present > 0 else '❌')
     )
-    schema_perms_status = '✓' if schema_perms_count > 0 else '❌'
+    schema_perms_status = (
+        '✓'
+        if schema_perms_present == schema_perms_count and schema_perms_count > 0
+        else '❌'
+    )
 
     return DatabaseRoleStatusRow(
         database_name=database_name,
@@ -134,10 +166,14 @@ async def get_database_role_status(
         ),
         db_grants=GrantCount(
             count=db_grants_present,
+            present=db_grants_present,
+            total=db_grants_total,
             status=db_grants_status,
         ),
         db_permissions=GrantCount(
-            count=db_perms_count,
+            count=db_perms_present,
+            present=db_perms_present,
+            total=db_perms_count,
             status=db_perms_status,
         ),
         schema_roles=RoleCount(
@@ -147,10 +183,14 @@ async def get_database_role_status(
         ),
         schema_grants=GrantCount(
             count=schema_grants_present,
+            present=schema_grants_present,
+            total=schema_grants_total,
             status=schema_grants_status,
         ),
         schema_permissions=GrantCount(
-            count=schema_perms_count,
+            count=schema_perms_present,
+            present=schema_perms_present,
+            total=schema_perms_count,
             status=schema_perms_status,
         ),
         non_standard_roles_count=len(status_info.get('non_standard_roles', [])),
