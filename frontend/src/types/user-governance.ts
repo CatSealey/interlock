@@ -2,7 +2,7 @@
  * Types for the User Management governance endpoints.
  *
  * Split by tab so each consumer imports only the interfaces it uses, and kept
- * in sync with `src/api/v1/user_governance_schemas.py`.
+ * in sync with `src/api/v1/user/schemas.py`.
  */
 
 // ============================================================================

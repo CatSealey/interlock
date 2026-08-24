@@ -6,6 +6,8 @@ import { AuthNetworkService } from '@/services/AuthNetworkService';
 import { AutoRevokeService } from '@/services/AutoRevokeService';
 import { GrantsService } from '@/services/GrantsService';
 import { RLSService } from '@/services/RLSService';
+import { CLSService } from '@/services/CLSService';
+import { SecurityGovernanceService } from '@/services/SecurityGovernanceService';
 import { SettingsService } from '@/services/SettingsService';
 import { SetupService } from '@/services/SetupService';
 import { SoDService } from '@/services/SoDService';
@@ -24,6 +26,8 @@ interface ServiceRegistry {
   autoRevokeService: AutoRevokeService;
   grantsService: GrantsService;
   rlsService: RLSService;
+  clsService: CLSService;
+  securityGovernanceService: SecurityGovernanceService;
   settingsService: SettingsService;
   setupService: SetupService;
   sodService: SoDService;
@@ -39,35 +43,37 @@ const ServiceContext = createContext<ServiceRegistry | null>(null);
 
 export const ServiceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const services = useMemo(() => ({
-  userService: new UserService(),
-  rbacService: new RBACService(),
-  databaseService: new DatabaseService(),
-  authNetworkService: new AuthNetworkService(),
-  autoRevokeService: new AutoRevokeService(),
-  grantsService: new GrantsService(),
-  rlsService: new RLSService(),
-  settingsService: new SettingsService(),
-  setupService: new SetupService(),
-  sodService: new SoDService(),
-  provisioningService: new ProvisioningService(),
-  roleAssignmentService: new RoleAssignmentService(),
-  offboardingLifecycleService: new OffboardingLifecycleService(),
-  credentialGovernanceService: new CredentialGovernanceService(),
-  partnerAccessService: new PartnerAccessService(),
-  serviceAccountService: new ServiceAccountService(),
+    userService: new UserService(),
+    rbacService: new RBACService(),
+    databaseService: new DatabaseService(),
+    authNetworkService: new AuthNetworkService(),
+    autoRevokeService: new AutoRevokeService(),
+    grantsService: new GrantsService(),
+    rlsService: new RLSService(),
+    clsService: new CLSService(),
+    securityGovernanceService: new SecurityGovernanceService(),
+    settingsService: new SettingsService(),
+    setupService: new SetupService(),
+    sodService: new SoDService(),
+    provisioningService: new ProvisioningService(),
+    roleAssignmentService: new RoleAssignmentService(),
+    offboardingLifecycleService: new OffboardingLifecycleService(),
+    credentialGovernanceService: new CredentialGovernanceService(),
+    partnerAccessService: new PartnerAccessService(),
+    serviceAccountService: new ServiceAccountService(),
   }), []);
 
   return (
-  <ServiceContext.Provider value={services}>
+    <ServiceContext.Provider value={services}>
       {children}
-  </ServiceContext.Provider>
+    </ServiceContext.Provider>
   );
 };
 
 export const useServices = () => {
   const context = useContext(ServiceContext);
   if (!context) {
-  throw new Error('useServices must be used within a ServiceProvider');
+    throw new Error('useServices must be used within a ServiceProvider');
   }
   return context;
 };
