@@ -9,6 +9,11 @@ from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
+from src.infrastructure.databases.errors import (
+    DRIVER_ERRORS,
+    raise_for_execute_error,
+    raise_translated,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,7 @@ class JsonRepository(ABC, Generic[T]):
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -40,23 +46,25 @@ class JsonRepository(ABC, Generic[T]):
     @abstractmethod
     def _to_dict(self, entity: T) -> Dict[str, Any]:
         """Convert entity to dictionary for storage"""
-        pass
+        raise NotImplementedError
 
     @abstractmethod
     def _from_dict(self, data: Dict[str, Any]) -> T:
         """Convert dictionary to entity"""
-        pass
+        raise NotImplementedError
 
     @abstractmethod
     def _get_id(self, entity: T) -> str:
         """Extract ID from entity"""
-        pass
+        raise NotImplementedError
 
     # ============================================================================
     # ROW DECODING
     # ============================================================================
 
-    def _payload_from_row(self, row: Any, column_index: int, column_name: str = "RECORD_DATA") -> Optional[Dict[str, Any]]:
+    def _payload_from_row(
+            self, row: Any, column_index: int, column_name: str = "RECORD_DATA") -> Optional[
+                Dict[str, Any]]:
         """Extract and decode the JSON payload from a cursor row.
 
         Providers return either dict-like or positional rows, and either a JSON
@@ -72,7 +80,12 @@ class JsonRepository(ABC, Generic[T]):
     # ============================================================================
 
     def save(self, entity: T) -> T:
-        """Persist entity to the configured database"""
+        """Persist entity to the configured database.
+
+        Writes are the one path that must never degrade quietly, so a failure
+        here is translated into a typed ``AppError`` and raised rather than
+        reported as a falsy return.
+        """
         try:
             payload = json.dumps(self._to_dict(entity), default=str)
             sql, params = self.dialect.upsert_json_record(
@@ -81,11 +94,10 @@ class JsonRepository(ABC, Generic[T]):
 
             _, error = self.client.execute(sql, params)
             if error:
-                raise RuntimeError(error)
+                raise_for_execute_error(error, f"save to {self.table_name}")
             return entity
-        except Exception as e:
-            logger.error(f"Failed to save to {self.table_name}: {str(e)}")
-            raise
+        except DRIVER_ERRORS as err:
+            raise_translated(err, f"save to {self.table_name}")
 
     def find_all(self) -> List[T]:
         """Retrieve all entities from the configured database"""
@@ -94,7 +106,7 @@ class JsonRepository(ABC, Generic[T]):
             cursor, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Failed to fetch from {self.table_name}: {error}")
+                logger.error('Failed to fetch from %s: %s', self.table_name, error)
                 return []
 
             entities: List[T] = []
@@ -104,11 +116,11 @@ class JsonRepository(ABC, Generic[T]):
                         data = self._payload_from_row(row, column_index=1)
                         if data:
                             entities.append(self._from_dict(data))
-                    except Exception as e:
-                        logger.warning(f"Failed to convert row from {self.table_name}: {str(e)}")
+                    except DRIVER_ERRORS as e:
+                        logger.warning('Failed to convert row from %s: %s', self.table_name, str(e))
             return entities
-        except Exception as e:
-            logger.error(f"Failed to fetch from {self.table_name}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to fetch from %s: %s', self.table_name, str(e))
             return []
 
     def find_by_id(self, entity_id: str) -> Optional[T]:
@@ -118,7 +130,7 @@ class JsonRepository(ABC, Generic[T]):
             cursor, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Failed to find by ID {entity_id} in {self.table_name}: {error}")
+                logger.error('Failed to find by ID %s in %s: %s', entity_id, self.table_name, error)
                 return None
 
             if cursor:
@@ -128,8 +140,8 @@ class JsonRepository(ABC, Generic[T]):
                     if data:
                         return self._from_dict(data)
             return None
-        except Exception as e:
-            logger.error(f"Failed to find by ID {entity_id} in {self.table_name}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to find by ID %s in %s: %s', entity_id, self.table_name, str(e))
             return None
 
     def delete(self, entity_id: str) -> bool:
@@ -138,11 +150,11 @@ class JsonRepository(ABC, Generic[T]):
             sql, params = self.dialect.delete_json_record(self.table_name, str(entity_id))
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Failed to delete {entity_id} from {self.table_name}: {error}")
+                logger.error('Failed to delete %s from %s: %s', entity_id, self.table_name, error)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Failed to delete {entity_id} from {self.table_name}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to delete %s from %s: %s', entity_id, self.table_name, str(e))
             return False
 
 

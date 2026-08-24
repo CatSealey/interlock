@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 InterLock SPCS Deployment Engine
 
@@ -15,6 +14,8 @@ Prerequisites:
     - ACCOUNTADMIN role available
 """
 
+# The hyphenated filename is an established CI/CD command contract.
+
 import os
 import sys
 import argparse
@@ -24,6 +25,7 @@ import snowflake.connector
 
 
 class Colors:
+    """ANSI color codes for terminal output."""
     GREEN = '\033[92m'
     BLUE = '\033[94m'
     YELLOW = '\033[93m'
@@ -33,40 +35,58 @@ class Colors:
 
 
 class Logger:
+    """Simple logger for console output with colors."""
     @staticmethod
-    def header(text: str) -> None:
+    def _format(text: str, args: object) -> str:
+        """Format optional printf-style arguments for console output."""
+        return text % args if args else text
+
+    @staticmethod
+    def header(text: str, *args: object) -> None:
+        """Execute the header operation."""
+        text = Logger._format(text, args)
         print(f"\n{Colors.BOLD}{Colors.BLUE}{'='*60}{Colors.END}")
         print(f"{Colors.BOLD}{Colors.BLUE}{text:^60}{Colors.END}")
         print(f"\n{Colors.BOLD}{Colors.BLUE}{'='*60}{Colors.END}\n")
 
     @staticmethod
-    def success(text: str) -> None:
+    def success(text: str, *args: object) -> None:
+        """Execute the success operation."""
+        text = Logger._format(text, args)
         print(f"{Colors.GREEN}✅ {text}{Colors.END}")
 
     @staticmethod
-    def error(text: str) -> None:
+    def error(text: str, *args: object) -> None:
+        """Execute the error operation."""
+        text = Logger._format(text, args)
         print(f"{Colors.RED}❌ {text}{Colors.END}")
 
     @staticmethod
-    def info(text: str) -> None:
+    def info(text: str, *args: object) -> None:
+        """Execute the info operation."""
+        text = Logger._format(text, args)
         print(f"{Colors.BLUE}ℹ️  {text}{Colors.END}")
 
 
 class SnowflakeConnectionContext:
     """Manages a single authenticated runtime session."""
     def __init__(self, connection_name: str):
+        """Initialize the component."""
         self.connection_name = connection_name
         self.conn: Optional[snowflake.connector.SnowflakeConnection] = None
 
     def connect(self) -> snowflake.connector.SnowflakeConnection:
+        """Execute the connect operation."""
         if not self.conn:
-            Logger.info(f"Establishing single authentication context via: {self.connection_name}")
-            # Automatically extracts credentials from your ~/.snowflake/config.toml configuration file
+            Logger.info('Establishing single authentication context via: %s', self.connection_name)
+            # Automatically extracts credentials from
+            # your ~/.snowflake/config.toml configuration file
             self.conn = snowflake.connector.connect(connection_name=self.connection_name)
             Logger.success("Session authenticated successfully.")
         return self.conn
 
     def close(self) -> None:
+        """Execute the close operation."""
         if self.conn:
             self.conn.close()
 
@@ -74,22 +94,24 @@ class SnowflakeConnectionContext:
 class DockerBuilder:
     """Manages Docker image building and pushing to Snowflake registry."""
     def __init__(self, image_name: str, tag: str = "latest"):
+        """Initialize the component."""
         self.image_name = image_name
         self.tag = tag
         self.full_image_name = f"{image_name}:{tag}"
 
     def build(self, dockerfile_path: str = "Dockerfile", context: str = ".") -> bool:
         """Build Docker image locally."""
-        Logger.info(f"Building Docker image: {self.full_image_name}")
+        Logger.info('Building Docker image: %s', self.full_image_name)
         try:
             result = subprocess.run(
                 ["docker", "build", "-t", self.full_image_name, "-f", dockerfile_path, context],
                 capture_output=True,
                 text=True,
-                timeout=600
+                timeout=600,
+                check=False,
             )
             if result.returncode != 0:
-                Logger.error(f"Docker build failed: {result.stderr}")
+                Logger.error('Docker build failed: %s', result.stderr)
                 return False
             Logger.success(f"Docker image built: {self.full_image_name}")
             return True
@@ -99,14 +121,14 @@ class DockerBuilder:
         except subprocess.TimeoutExpired:
             Logger.error("Docker build timed out (exceeded 10 minutes)")
             return False
-        except Exception as e:
-            Logger.error(f"Docker build error: {e}")
+        except (OSError, subprocess.SubprocessError) as e:
+            Logger.error('Docker build error: %s', e)
             return False
 
     def push_to_snowflake_registry(self, registry_url: str) -> bool:
         """Push Docker image to Snowflake registry."""
         target_image = f"{registry_url}/{self.image_name}:{self.tag}"
-        Logger.info(f"Tagging image as: {target_image}")
+        Logger.info('Tagging image as: %s', target_image)
 
         try:
             # Tag image for registry
@@ -118,29 +140,31 @@ class DockerBuilder:
             )
 
             # Push to registry
-            Logger.info(f"Pushing to Snowflake registry...")
+            Logger.info("Pushing to Snowflake registry...")
             result = subprocess.run(
                 ["docker", "push", target_image],
                 capture_output=True,
                 text=True,
-                timeout=600
+                timeout=600,
+                check=False,
             )
             if result.returncode != 0:
-                Logger.error(f"Docker push failed: {result.stderr}")
+                Logger.error('Docker push failed: %s', result.stderr)
                 return False
-            Logger.success(f"Image pushed to Snowflake registry")
+            Logger.success("Image pushed to Snowflake registry")
             return True
         except subprocess.TimeoutExpired:
             Logger.error("Docker push timed out")
             return False
-        except Exception as e:
-            Logger.error(f"Docker push error: {e}")
+        except (OSError, subprocess.SubprocessError) as e:
+            Logger.error('Docker push error: %s', e)
             return False
 
 
 class SPCSRegistryAuthenticator:
     """Handles authentication with Snowflake's image registry."""
     def __init__(self, account: str, user: str, password: str):
+        """Initialize the component."""
         self.account = account
         self.user = user
         self.password = password
@@ -148,32 +172,35 @@ class SPCSRegistryAuthenticator:
 
     def login(self) -> bool:
         """Authenticate Docker with Snowflake registry."""
-        Logger.info(f"Authenticating with Snowflake registry: {self.registry_url}")
+        Logger.info('Authenticating with Snowflake registry: %s', self.registry_url)
         try:
             # Use echo + pipe to avoid password in command history
             result = subprocess.run(
-                f'echo "{self.password}" | docker login {self.registry_url} -u {self.user} --password-stdin',
+                f'echo "{self.password}" | docker login {
+                    self.registry_url} -u {self.user} --password-stdin',
                 shell=True,
                 capture_output=True,
                 text=True,
-                timeout=30
+                timeout=30,
+                check=False,
             )
             if result.returncode != 0:
-                Logger.error(f"Registry authentication failed: {result.stderr}")
+                Logger.error('Registry authentication failed: %s', result.stderr)
                 return False
             Logger.success("Registry authentication successful")
             return True
         except subprocess.TimeoutExpired:
             Logger.error("Registry authentication timed out")
             return False
-        except Exception as e:
-            Logger.error(f"Registry authentication error: {e}")
+        except (OSError, subprocess.SubprocessError) as e:
+            Logger.error('Registry authentication error: %s', e)
             return False
 
 
 class SPCSDeployer:
     """Orchestrates SPCS-based Native App deployment using Docker images."""
     def __init__(self, context: SnowflakeConnectionContext, environment: str = "prod"):
+        """Initialize the component."""
         self.context = context
         self.environment = environment.lower()
 
@@ -201,7 +228,8 @@ class SPCSDeployer:
 
             # Create image repository
             cursor.execute(
-                f"CREATE IMAGE REPOSITORY IF NOT EXISTS {self.package_name}.INTERLOCK_APP_SRC.{self.image_repo};"
+                f"CREATE IMAGE REPOSITORY IF NOT EXISTS {
+                    self.package_name}.INTERLOCK_APP_SRC.{self.image_repo};"
             )
 
             # Get registry URL
@@ -212,12 +240,14 @@ class SPCSDeployer:
                     Logger.success(f"Image repository ready: {registry_url}")
                     return registry_url
 
-            raise Exception("Failed to retrieve image repository URL")
-        except Exception as e:
-            Logger.error(f"Repository setup failed: {e}")
+            raise RuntimeError("Failed to retrieve image repository URL")
+        except (OSError, RuntimeError, snowflake.connector.errors.Error) as e:
+            # Matches the tuple used by the other deploy steps in this file.
+            Logger.error('Repository setup failed: %s', e)
             raise
 
     def run(self, dockerfile_path: str = "Dockerfile") -> bool:
+        """Execute the run operation."""
         Logger.header("Deploying with SPCS (Docker Image)")
         try:
             conn = self.context.connect()
@@ -230,13 +260,13 @@ class SPCSDeployer:
             cursor.execute("SELECT CURRENT_ACCOUNT();")
             account_row = cursor.fetchone()
             if not account_row:
-                raise Exception("Failed to retrieve account identifier")
+                raise RuntimeError("Failed to retrieve account identifier")
             account_identifier = account_row[0]
 
             cursor.execute("SELECT CURRENT_USER();")
             user_row = cursor.fetchone()
             if not user_row:
-                raise Exception("Failed to retrieve current user")
+                raise RuntimeError("Failed to retrieve current user")
             current_user = user_row[0]
 
             # Step 3: Authenticate with registry
@@ -245,7 +275,8 @@ class SPCSDeployer:
             password = os.environ.get("SNOWFLAKE_PASSWORD")
             if not password:
                 Logger.error("SNOWFLAKE_PASSWORD environment variable not set")
-                Logger.info("Set your Snowflake password: export SNOWFLAKE_PASSWORD='your_password'")
+                Logger.info(
+                    "Set your Snowflake password: export SNOWFLAKE_PASSWORD='your_password'")
                 return False
 
             authenticator = SPCSRegistryAuthenticator(account_identifier, current_user, password)
@@ -286,12 +317,13 @@ class SPCSDeployer:
             Logger.header("✅ SPCS Deployment Complete! App image deployed and ready.")
             return True
 
-        except Exception as e:
-            Logger.error(f"SPCS deployment pipeline halted: {e}")
+        except (OSError, RuntimeError, snowflake.connector.errors.Error) as e:
+            Logger.error('SPCS deployment pipeline halted: %s', e)
             return False
 
 
 def main():
+    """Execute the main operation."""
     parser = argparse.ArgumentParser(
         description="InterLock SPCS Deployment - Deploy to Snowflake Native App using Docker",
         epilog="""

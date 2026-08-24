@@ -2,38 +2,47 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple, Dict, Any, List, cast
+from typing import Optional, Tuple, Dict, Any, List, Type, TypeGuard, cast
 import os
 
 try:
     from cachetools import TTLCache
     CACHETOOLS_AVAILABLE = True
 except ImportError:  # pragma: no cover - exercised in environments without the dependency
-    TTLCache = None  # type: ignore
+    TTLCache = None
     CACHETOOLS_AVAILABLE = False
 
+# Exception tuples for the optional dependencies below are narrowed to what each
+# dependency actually raises, and fall back to inert/network-only tuples when the
+# dependency is absent.
 try:
-    import snowflake.connector
+    from snowflake import connector as snowflake_connector
     from snowflake.connector import DictCursor
-    from snowflake.connector.cursor import SnowflakeCursor
     SNOWFLAKE_AVAILABLE = True
+    _DRIVER_ERRORS: Tuple[Type[BaseException], ...] = (snowflake_connector.Error, OSError)
 except ImportError:  # pragma: no cover - exercised in environments without the dependency
-    snowflake = None  # type: ignore
-    DictCursor = None  # type: ignore
-    SnowflakeCursor = None  # type: ignore
+    snowflake_connector = None
+    DictCursor = None
     SNOWFLAKE_AVAILABLE = False
+    _DRIVER_ERRORS = (OSError,)
 
 from src.infrastructure.databases.base_client import BaseDatabaseClient
 from src.infrastructure.databases.provider_auth import record_if_auth_expired
 
 try:
     import streamlit as st
+    from streamlit.errors import StreamlitAPIException
     from streamlit.runtime import exists as st_runtime_exists
     HAS_STREAMLIT = True
+    _STREAMLIT_ERRORS: Tuple[Type[BaseException], ...] = (StreamlitAPIException,)
 except ImportError:
-    st = None # type: ignore
-    st_runtime_exists = lambda: False
+    st = None
     HAS_STREAMLIT = False
+    _STREAMLIT_ERRORS = ()
+
+    def st_runtime_exists() -> bool:
+        """Stand in for the Streamlit runtime probe when Streamlit is absent."""
+        return False
 
 # Fallback cache for when Streamlit runtime is not available (e.g. FastAPI workers)
 # 1024 items, 5 minute TTL
@@ -45,14 +54,17 @@ else:
 class CachedCursor:
     """Mock cursor that behaves like a Snowflake cursor but uses cached data."""
     def __init__(self, rows: List[Dict[str, Any]]):
+        """Initialize the component."""
         self._rows = rows
         self._idx = 0
         self.rowcount = len(rows)
 
     def fetchall(self) -> List[Dict[str, Any]]:
+        """Execute the fetchall operation."""
         return self._rows
 
     def fetchone(self) -> Optional[Dict[str, Any]]:
+        """Execute the fetchone operation."""
         if self._idx < len(self._rows):
             row = self._rows[self._idx]
             self._idx += 1
@@ -60,13 +72,20 @@ class CachedCursor:
         return None
 
     def __iter__(self):
+        """Implement the __iter__ protocol hook."""
         return iter(self._rows)
+
+
+def _is_cached_rows(value: object) -> TypeGuard[List[Dict[str, Any]]]:
+    """Return whether a cached value has the cursor row shape."""
+    return isinstance(value, list) and all(isinstance(row, dict) for row in value)
 
 
 class SnowflakeClient(BaseDatabaseClient):
     """Manages Snowflake connections and execution."""
 
     def __init__(self, connection_params: Optional[Dict[str, Any]] = None):
+        """Initialize the component."""
         super().__init__(provider="snowflake", connection_params=connection_params)
         self._is_native_app = False
 
@@ -93,20 +112,25 @@ class SnowflakeClient(BaseDatabaseClient):
             try:
                 if hasattr(st, "secrets") and "snowflake" in st.secrets:
                     secrets = st.secrets["snowflake"]
-                    for key in ["account", "user", "password", "warehouse", "database", "schema", "role", "connection"]:
+                    for key in [
+                        "account", "user", "password", "warehouse",
+                        "database", "schema", "role", "connection"]:
                         if key in secrets and key not in self.params:
                             self.params[key] = secrets[key]
-            except Exception:
+            except (KeyError, AttributeError, FileNotFoundError):
+                # No secrets.toml (StreamlitSecretNotFoundError subclasses
+                # FileNotFoundError) or no "snowflake" section in it. Env vars and
+                # explicit params remain the source of truth.
                 pass
 
     def connect(self) -> bool:
         """Establish a connection to Snowflake."""
-        if not SNOWFLAKE_AVAILABLE or snowflake is None:
+        if not SNOWFLAKE_AVAILABLE or snowflake_connector is None:
             self._error = "snowflake-connector-python is not installed"
             return False
 
         try:
-            connector = snowflake.connector
+            connector = snowflake_connector
             if self._is_native_app:
                 self._conn = connector.connect(connection_name="fallback")
             elif st is not None and "connection" in self.params:
@@ -114,11 +138,14 @@ class SnowflakeClient(BaseDatabaseClient):
                     conn_name = str(self.params["connection"])
                     conn_wrapper = st.connection(conn_name)
                     self._conn = getattr(conn_wrapper, "raw_connection", conn_wrapper)
-                except Exception:
+                except (*_STREAMLIT_ERRORS, KeyError, AttributeError, TypeError):
+                    # st.connection could not resolve the named connection; build
+                    # the connection from our own params instead.
                     conn_name = self.params.get("connection")
                     remaining_params = {k: v for k, v in self.params.items() if k != "connection"}
                     if isinstance(conn_name, str):
-                        self._conn = connector.connect(connection_name=conn_name, **remaining_params)
+                        self._conn = connector.connect(
+                            connection_name=conn_name, **remaining_params)
                     else:
                         self._conn = connector.connect(**self.params)
             else:
@@ -126,7 +153,8 @@ class SnowflakeClient(BaseDatabaseClient):
                     conn_name_val = self.params.pop("connection")
                     try:
                         if isinstance(conn_name_val, str):
-                            self._conn = connector.connect(connection_name=conn_name_val, **self.params)
+                            self._conn = connector.connect(
+                                connection_name=conn_name_val, **self.params)
                         else:
                             self._conn = connector.connect(**self.params)
                     finally:
@@ -136,7 +164,9 @@ class SnowflakeClient(BaseDatabaseClient):
 
             self._error = None
             return True
-        except Exception as e:
+        except (*_DRIVER_ERRORS, *_STREAMLIT_ERRORS, TypeError) as e:
+            # Driver/network failures and bad connection params are reported to the
+            # caller as a message; anything else is a bug and should surface.
             self._error = str(e)
             return False
 
@@ -149,7 +179,11 @@ class SnowflakeClient(BaseDatabaseClient):
         record_if_auth_expired(error)
         return error
 
-    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+    def execute(
+            self,
+            sql: str,
+            params: Optional[Any] = None,
+            use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
         """
         Execute a SQL query and return (cursor, error_message).
 
@@ -167,20 +201,28 @@ class SnowflakeClient(BaseDatabaseClient):
         try:
             # OPTIMIZATION: Invalidate cache on mutations (writes)
             upper_sql = sql.upper()
-            is_mutation = any(keyword in upper_sql for keyword in ["INSERT ", "UPDATE ", "DELETE ", "MERGE ", "CREATE ", "DROP ", "GRANT ", "REVOKE "])
+            is_mutation = any(
+                keyword in upper_sql for keyword in [
+                    "INSERT ", "UPDATE ", "DELETE ", "MERGE ",
+                    "CREATE ", "DROP ", "GRANT ", "REVOKE "])
             if is_mutation:
                 if HAS_STREAMLIT and st is not None and st_runtime_exists():
                     try:
                         st.cache_data.clear()
-                    except Exception:
+                    except (*_STREAMLIT_ERRORS, AttributeError, RuntimeError):
+                        # Clearing the view cache is best-effort; the backend cache
+                        # below is the one that must be invalidated.
                         pass
                 _BACKEND_CACHE.clear()
 
-            # OPTIMIZATION: Use cached execution for metadata and explicitly requested read-only queries.
-            # This significantly reduces Snowflake costs by preventing redundant queries on every Streamlit rerun.
+            # OPTIMIZATION: Use cached execution for metadata and
+            # explicitly requested read-only queries.
+            # This significantly reduces Snowflake costs by preventing
+            # redundant queries on every Streamlit rerun.
 
             # 1. Automatic caching for SHOW, DESCRIBE, CURRENT_ functions
-            is_metadata_query = any(keyword in upper_sql for keyword in ["SHOW ", "DESCRIBE ", "CURRENT_", "LIST "])
+            is_metadata_query = any(keyword in upper_sql for keyword in [
+                "SHOW ", "DESCRIBE ", "CURRENT_", "LIST "])
 
             # 2. Heuristic for control table SELECTs or ACCOUNT_USAGE queries that are costly
             is_costly_select = "ACCOUNT_USAGE" in upper_sql or "INFORMATION_SCHEMA" in upper_sql
@@ -194,14 +236,15 @@ class SnowflakeClient(BaseDatabaseClient):
             # collision serving one query's rows for another's inputs.
             cache_params = self._cacheable_params(params)
 
-            if use_cache and (is_metadata_query or is_costly_select or is_select) and cache_params is not None:
+            if use_cache and (
+                is_metadata_query or is_costly_select or is_select) and cache_params is not None:
                 # Try backend cache first (safe for both Streamlit and FastAPI)
-                cache_key = f"{self.params.get('account')}:{self.params.get('user')}:{sql}:{cache_params!r}"
+                cache_key = f"{
+                    self.params.get('account')}:{self.params.get('user')}:{sql}:{cache_params!r}"
                 if cache_key in _BACKEND_CACHE:
                     cached_data = _BACKEND_CACHE[cache_key]
-                    if isinstance(cached_data, list):
-                        # Use casting or verify content for the type checker
-                        return CachedCursor(cached_data), None # type: ignore
+                    if _is_cached_rows(cached_data):
+                        return CachedCursor(cached_data), None
 
                 # Fallback to Streamlit cache if available, otherwise hit database
                 results, err = self._fetch_cached(sql, cache_params)
@@ -221,7 +264,7 @@ class SnowflakeClient(BaseDatabaseClient):
             else:
                 cursor.execute(sql)
             return cursor, None
-        except Exception as e:
+        except _DRIVER_ERRORS as e:
             return None, self._failure(str(e))
 
     @staticmethod
@@ -238,23 +281,33 @@ class SnowflakeClient(BaseDatabaseClient):
                 return None
         return None
 
-    def _fetch_cached(_self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+    def _fetch_cached(
+            self,
+            sql: str,
+            params: Optional[Tuple[Any, ...]] = None) -> Tuple[
+                Optional[List[Dict[str, Any]]], Optional[str]]:
         """
         Internal cached fetch for metadata queries.
         Returns the data directly instead of a cursor, as cursors cannot be cached.
         """
         # If Streamlit is not available or runtime doesn't exist, we can't use st.cache_data
         if not HAS_STREAMLIT or not st_runtime_exists():
-            return _self._fetch_direct(sql, params)
+            return self._fetch_direct(sql, params)
 
         try:
             # Wrap the Streamlit cache call
-            return _self._st_cached_fetch(sql, params)
-        except Exception:
-            # Fallback to direct fetch
-            return _self._fetch_direct(sql, params)
+            return self._st_cached_fetch(sql, params)
+        except (*_STREAMLIT_ERRORS, AttributeError, TypeError, RuntimeError):
+            # Only the caching plumbing is guarded here: _fetch_direct already
+            # converts driver failures into a returned error, so nothing from the
+            # database escapes as an exception.
+            return self._fetch_direct(sql, params)
 
-    def _st_cached_fetch(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+    def _st_cached_fetch(
+            self,
+            sql: str,
+            params: Optional[Tuple[Any, ...]] = None) -> Tuple[
+                Optional[List[Dict[str, Any]]], Optional[str]]:
         """Streamlit-wrapped cache call"""
         # Final safety check for the type checker and runtime
         if st is None or not st_runtime_exists():
@@ -266,12 +319,20 @@ class SnowflakeClient(BaseDatabaseClient):
             return self._fetch_direct(sql, params)
 
         @cache_decorator(ttl=300, show_spinner=False)
-        def _inner_cached(sql_query: str, query_params: Optional[Tuple[Any, ...]]) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+        def _inner_cached(
+            sql_query: str,
+            query_params: Optional[Tuple[Any, ...]]) -> Tuple[
+                Optional[List[Dict[str, Any]]], Optional[str]]:
+            """Execute the inner cached operation."""
             return self._fetch_direct(sql_query, query_params)
 
         return _inner_cached(sql, params)
 
-    def _fetch_direct(self, sql: str, params: Optional[Tuple[Any, ...]] = None) -> Tuple[Optional[List[Dict[str, Any]]], Optional[str]]:
+    def _fetch_direct(
+            self,
+            sql: str,
+            params: Optional[Tuple[Any, ...]] = None) -> Tuple[
+                Optional[List[Dict[str, Any]]], Optional[str]]:
         """Direct database fetch without Streamlit caching"""
         if not self._conn and not self.connect():
             return None, self._failure(self._error)
@@ -294,7 +355,7 @@ class SnowflakeClient(BaseDatabaseClient):
                     if isinstance(row, dict):
                         typed_results.append(row)
             return typed_results, None
-        except Exception as e:
+        except _DRIVER_ERRORS as e:
             return None, self._failure(str(e))
 
     def is_configured(self) -> bool:
@@ -313,7 +374,7 @@ class SnowflakeClient(BaseDatabaseClient):
         return all(k in self.params for k in required)
 
     def get_missing_credentials(self) -> List[str]:
-        """Return list of missing required credentials."""
+        """Return get missing credentials."""
         if self._is_native_app:
             return []
 
@@ -334,23 +395,27 @@ class SnowflakeClient(BaseDatabaseClient):
         return False, self._error or "Unknown connection error"
 
     def get_error(self) -> Optional[str]:
-        """Return the last error message."""
+        """Return get error."""
         return self._error
 
     @property
     def account(self) -> Optional[str]:
+        """Execute the account operation."""
         return self.params.get("account")
 
     @account.setter
     def account(self, value: Optional[str]):
+        """Execute the account operation."""
         self.params["account"] = value
 
     @property
     def user(self) -> Optional[str]:
+        """Execute the user operation."""
         return self.params.get("user")
 
     @user.setter
     def user(self, value: Optional[str]):
+        """Execute the user operation."""
         self.params["user"] = value
 
     def close(self):
@@ -362,7 +427,8 @@ class SnowflakeClient(BaseDatabaseClient):
     # Helper methods for setup_service.py
     def get_environment_info(self) -> Dict[str, Any]:
         """Get environment information."""
-        cursor, error = self.execute("SELECT CURRENT_VERSION(), CURRENT_REGION(), CURRENT_ACCOUNT()")
+        cursor, error = self.execute(
+            "SELECT CURRENT_VERSION(), CURRENT_REGION(), CURRENT_ACCOUNT()")
         if error or not cursor:
             return {}
         row = cursor.fetchone()

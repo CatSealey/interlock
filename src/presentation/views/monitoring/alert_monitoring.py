@@ -13,9 +13,11 @@ class AlertMonitoringTab(StreamlitComponent):
     """Component for alert monitoring"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 🔔 Alert Monitoring")
 
         st.metric("Active Alerts", "5", "+1 ↑")

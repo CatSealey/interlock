@@ -1,8 +1,11 @@
+"""Utility functions for discovering and loading page configurations."""
+
 import ast
 import glob
 import logging
 import os
 from typing import Any, Dict
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +45,8 @@ def discover_pages_config() -> Dict[str, Dict[str, Any]]:
                         if isinstance(target, ast.Name) and target.id == "PAGE_METADATA":
                             metadata = ast.literal_eval(node.value)
                             break
-        except Exception as e:
-            logger.warning(f"Could not parse PAGE_METADATA for {page_id}: {str(e)}")
+        except AppError as e:
+            logger.warning('Could not parse PAGE_METADATA for %s: %s', page_id, str(e))
 
         pages_config[page_id] = metadata
 

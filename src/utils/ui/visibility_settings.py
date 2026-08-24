@@ -1,11 +1,13 @@
 """Page and tab visibility settings management"""
 
 import logging
-from typing import Dict, List, Set, Optional
+from typing import Dict, List
 
 import streamlit as st
 
 from src.utils.ui.page_discovery import discover_pages_config
+from src.application.container import get_application_container
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -17,10 +19,9 @@ def _get_settings_service():
     """Get settings service from cache or create new one"""
     if SETTINGS_SERVICE_CACHE_KEY not in st.session_state:
         try:
-            from src.application.container import get_application_container
             container = get_application_container()
             st.session_state[SETTINGS_SERVICE_CACHE_KEY] = container.get('settings_service')
-        except Exception:
+        except AppError:
             st.session_state[SETTINGS_SERVICE_CACHE_KEY] = None
     return st.session_state.get(SETTINGS_SERVICE_CACHE_KEY)
 
@@ -29,8 +30,8 @@ def get_all_pages_config() -> Dict[str, Dict]:
     """Get all page configurations dynamically using AST discovery."""
     try:
         return discover_pages_config()
-    except Exception as e:
-        logger.error(f"Failed to discover pages dynamically: {e}")
+    except AppError as e:
+        logger.error('Failed to discover pages dynamically: %s', e)
         return {}
 
 

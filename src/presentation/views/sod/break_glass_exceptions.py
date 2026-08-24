@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,8 @@ class BreakGlassExceptionsTab(StreamlitComponent):
         if st.button("🚨 Request Exception", key="sod_request_exception_btn"):
             self._submit_exception_request(user, rule, justification, duration_hours)
 
-    def _submit_exception_request(self, user: str, rule: str, justification: str, duration_hours: int) -> None:
+    def _submit_exception_request(
+            self, user: str, rule: str, justification: str, duration_hours: int) -> None:
         """Submit exception request"""
         try:
             if not all([user, rule, justification]):
@@ -74,11 +76,11 @@ class BreakGlassExceptionsTab(StreamlitComponent):
             result = sod_service.request_exception(user, rule, justification, duration_hours)
 
             if result.success:
-                st.success(f"✅ Exception request submitted for approval")
+                st.success("✅ Exception request submitted for approval")
                 st.info(f"Will expire in {duration_hours} hours")
             else:
 
                 st.error(f"❌ Error: {result.error_message}")
-        except Exception as e:
+        except AppError as e:
             logger.exception("Exception request error")
             st.error(f"❌ Error requesting exception: {str(e)}")

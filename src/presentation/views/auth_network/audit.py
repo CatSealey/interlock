@@ -15,9 +15,11 @@ class AuditTab(StreamlitComponent):
     """Component for policy testing, validation, and security contexts"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         tabs = st.tabs(["🎯 Security Contexts", "🧪 Testing & Validation"])
 
         with tabs[0]:
@@ -127,7 +129,10 @@ class AuditTab(StreamlitComponent):
 
             test_user = st.selectbox(
                 "Test User",
-                options=["john.doe@company.com", "jane.smith@company.com", "service-account@company.com"],
+                options=[
+                    "john.doe@company.com",
+                    "jane.smith@company.com",
+                    "service-account@company.com"],
                 key="test_user",
                 label_visibility="collapsed"
             )
@@ -180,4 +185,4 @@ class AuditTab(StreamlitComponent):
             "LAST_RUN": ["2026-06-05 14:30", "2026-06-04 09:15", "2026-06-03 16:45"]
         })
 
-        st.dataframe(test_df, width="stretch", hide_index=True)  
+        st.dataframe(test_df, width="stretch", hide_index=True)

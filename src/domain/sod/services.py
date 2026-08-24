@@ -1,6 +1,6 @@
 """SoD Service - Orchestrates all SoD workflows"""
 
-from typing import Any, List, Optional
+from typing import List, Optional
 from uuid import uuid4
 from src.domain.sod.models import SoDConstraintDefinition, SoDViolation
 from src.domain.core.contracts import Result
@@ -12,6 +12,7 @@ from src.domain.sod.contracts import (
     SoDViolationDTO,
 )
 from src.domain.core.contracts import AuditLogger
+from src.domain.core.exceptions import AppError
 
 
 class SoDService:
@@ -24,6 +25,7 @@ class SoDService:
         validator: SoDValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.constraint_repo = constraint_repository
         self.violation_repo = violation_repository
         self.validator = validator
@@ -65,7 +67,7 @@ class SoDService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="create_constraint",
                 resource=constraint_dto.constraint_name,
@@ -105,7 +107,7 @@ class SoDService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="update_constraint",
                 resource=constraint_dto.constraint_name,
@@ -118,7 +120,7 @@ class SoDService:
         try:
             constraints = self.constraint_repo.find_all()
             return Result.ok(constraints)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving constraints: {str(e)}"])
 
     def get_constraint(self, constraint_name: str) -> Result[Optional[SoDConstraintDTO]]:
@@ -126,7 +128,7 @@ class SoDService:
         try:
             constraint = self.constraint_repo.find_by_id(constraint_name)
             return Result.ok(constraint)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving constraint: {str(e)}"])
 
     def get_constraints_by_severity(self, severity: str) -> Result[List[SoDConstraintDTO]]:
@@ -134,7 +136,7 @@ class SoDService:
         try:
             constraints = self.constraint_repo.find_by_severity(severity)
             return Result.ok(constraints)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving constraints: {str(e)}"])
 
     def delete_constraint(self, constraint_name: str) -> Result[None]:
@@ -150,7 +152,7 @@ class SoDService:
                 return Result.ok(None)
             else:
                 return Result.fail([f"Constraint '{constraint_name}' not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="delete_constraint",
                 resource=constraint_name,
@@ -213,7 +215,7 @@ class SoDService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="report_violation",
                 resource=violation_dto.violation_id or "unknown",
@@ -256,7 +258,7 @@ class SoDService:
 
             return Result.ok(None)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="resolve_violation",
                 resource=violation_id,
@@ -269,7 +271,7 @@ class SoDService:
         try:
             violations = self.violation_repo.find_all()
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving violations: {str(e)}"])
 
     def get_unresolved_violations(self) -> Result[List[SoDViolationDTO]]:
@@ -277,7 +279,7 @@ class SoDService:
         try:
             violations = self.violation_repo.find_unresolved()
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving violations: {str(e)}"])
 
     def get_violations_by_constraint(
@@ -287,5 +289,5 @@ class SoDService:
         try:
             violations = self.violation_repo.find_by_constraint(constraint_name)
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving violations: {str(e)}"])

@@ -26,9 +26,11 @@ class ProvisioningRequestRepositoryImpl(GenericJsonRepository[ProvisioningReques
     """Persistence for staged provisioning requests."""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "PROVISIONING_REQUESTS")
 
     def _to_dict(self, entity: ProvisioningRequestDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             "request_id": entity.request_id,
             "user_name": entity.user_name,
@@ -61,6 +63,7 @@ class ProvisioningRequestRepositoryImpl(GenericJsonRepository[ProvisioningReques
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> ProvisioningRequestDTO:
+        """Execute the from dict operation."""
         attributes = data.get("scim_attributes") or {}
         return ProvisioningRequestDTO(
             request_id=data["request_id"],
@@ -94,6 +97,7 @@ class ProvisioningRequestRepositoryImpl(GenericJsonRepository[ProvisioningReques
         )
 
     def _get_id(self, entity: ProvisioningRequestDTO) -> str:
+        """Execute the get id operation."""
         return entity.request_id
 
 
@@ -101,9 +105,11 @@ class SoDExceptionRequestRepositoryImpl(GenericJsonRepository[SoDExceptionReques
     """Persistence for SoD exception requests."""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "SOD_EXCEPTION_REQUESTS")
 
     def _to_dict(self, entity: SoDExceptionRequestDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             "exception_id": entity.exception_id,
             "user_name": entity.user_name,
@@ -125,6 +131,7 @@ class SoDExceptionRequestRepositoryImpl(GenericJsonRepository[SoDExceptionReques
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> SoDExceptionRequestDTO:
+        """Execute the from dict operation."""
         return SoDExceptionRequestDTO(
             exception_id=data["exception_id"],
             user_name=data["user_name"],
@@ -146,6 +153,7 @@ class SoDExceptionRequestRepositoryImpl(GenericJsonRepository[SoDExceptionReques
         )
 
     def _get_id(self, entity: SoDExceptionRequestDTO) -> str:
+        """Execute the get id operation."""
         return entity.exception_id
 
     def find_by_user(self, user_name: str) -> List[SoDExceptionRequestDTO]:
@@ -161,9 +169,11 @@ class OffboardingCaseRepositoryImpl(GenericJsonRepository[OffboardingCaseDTO]):
     """Persistence for offboarding lifecycle cases."""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "OFFBOARDING_CASES")
 
     def _to_dict(self, entity: OffboardingCaseDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             "case_id": entity.case_id,
             "user_name": entity.user_name,
@@ -200,6 +210,7 @@ class OffboardingCaseRepositoryImpl(GenericJsonRepository[OffboardingCaseDTO]):
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> OffboardingCaseDTO:
+        """Execute the from dict operation."""
         return OffboardingCaseDTO(
             case_id=data["case_id"],
             user_name=data["user_name"],
@@ -236,6 +247,7 @@ class OffboardingCaseRepositoryImpl(GenericJsonRepository[OffboardingCaseDTO]):
         )
 
     def _get_id(self, entity: OffboardingCaseDTO) -> str:
+        """Execute the get id operation."""
         return entity.case_id
 
     def find_by_user(self, user_name: str) -> Optional[OffboardingCaseDTO]:
@@ -253,9 +265,11 @@ class KeyRotationRepositoryImpl(GenericJsonRepository[KeyRotationDTO]):
     """Persistence for dual key-pair rotations."""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "KEY_ROTATIONS")
 
     def _to_dict(self, entity: KeyRotationDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             "rotation_id": entity.rotation_id,
             "user_name": entity.user_name,
@@ -271,6 +285,7 @@ class KeyRotationRepositoryImpl(GenericJsonRepository[KeyRotationDTO]):
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> KeyRotationDTO:
+        """Execute the from dict operation."""
         return KeyRotationDTO(
             rotation_id=data["rotation_id"],
             user_name=data["user_name"],
@@ -286,6 +301,7 @@ class KeyRotationRepositoryImpl(GenericJsonRepository[KeyRotationDTO]):
         )
 
     def _get_id(self, entity: KeyRotationDTO) -> str:
+        """Execute the get id operation."""
         return entity.rotation_id
 
     def find_active_by_user(self, user_name: str) -> Optional[KeyRotationDTO]:
@@ -306,9 +322,11 @@ class ServiceAccountRegistryRepositoryImpl(
     """Persistence for service-account governance metadata."""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "SERVICE_ACCOUNT_REGISTRY")
 
     def _to_dict(self, entity: ServiceAccountRegistrationDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             "account_name": entity.account_name,
             "integration_tool": entity.integration_tool,
@@ -322,6 +340,7 @@ class ServiceAccountRegistryRepositoryImpl(
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> ServiceAccountRegistrationDTO:
+        """Execute the from dict operation."""
         return ServiceAccountRegistrationDTO(
             account_name=data["account_name"],
             integration_tool=data.get("integration_tool"),
@@ -335,4 +354,5 @@ class ServiceAccountRegistryRepositoryImpl(
         )
 
     def _get_id(self, entity: ServiceAccountRegistrationDTO) -> str:
+        """Execute the get id operation."""
         return entity.account_name.upper()

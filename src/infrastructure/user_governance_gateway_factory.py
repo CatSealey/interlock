@@ -31,6 +31,7 @@ class UserGovernanceGatewayFactory:
     def provisioning(
         client: Any, provider: str | None = None
     ) -> UserProvisioningGateway:
+        """Execute the provisioning operation."""
         name = resolve_provider(provider)
         if name == "snowflake":
             return SnowflakeUserProvisioningGateway(client)
@@ -38,6 +39,7 @@ class UserGovernanceGatewayFactory:
 
     @staticmethod
     def lifecycle(client: Any, provider: str | None = None) -> UserLifecycleGateway:
+        """Execute the lifecycle operation."""
         name = resolve_provider(provider)
         if name == "snowflake":
             return SnowflakeUserLifecycleGateway(client)
@@ -45,6 +47,7 @@ class UserGovernanceGatewayFactory:
 
     @staticmethod
     def credentials(client: Any, provider: str | None = None) -> UserCredentialGateway:
+        """Execute the credentials operation."""
         name = resolve_provider(provider)
         if name == "snowflake":
             return SnowflakeUserCredentialGateway(client)
@@ -52,6 +55,7 @@ class UserGovernanceGatewayFactory:
 
     @staticmethod
     def network(client: Any, provider: str | None = None) -> UserNetworkPolicyGateway:
+        """Execute the network operation."""
         name = resolve_provider(provider)
         if name == "snowflake":
             return SnowflakeUserNetworkPolicyGateway(client)
@@ -61,6 +65,7 @@ class UserGovernanceGatewayFactory:
     def service_accounts(
         client: Any, provider: str | None = None
     ) -> ServiceAccountGateway:
+        """Execute the service accounts operation."""
         name = resolve_provider(provider)
         if name == "snowflake":
             return SnowflakeServiceAccountGateway(client)

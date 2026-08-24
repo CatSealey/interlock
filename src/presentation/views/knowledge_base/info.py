@@ -10,9 +10,11 @@ class InfoTab(StreamlitComponent):
     """Component for documentation information"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Documentation Information")
 
         @st.cache_resource

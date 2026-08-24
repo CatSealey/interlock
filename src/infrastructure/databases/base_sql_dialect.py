@@ -32,6 +32,7 @@ class BaseMergeSqlDialect(ABC):
     @abstractmethod
     def placeholder(self) -> str:
         """The provider's bound-parameter marker, e.g. %s or ?"""
+        ...
 
     @property
     def current_timestamp(self) -> str:
@@ -50,6 +51,7 @@ class BaseMergeSqlDialect(ABC):
     TYPE_MAP: Mapping[ColumnType, str] = {
         ColumnType.STRING: "STRING",
         ColumnType.BOOLEAN: "BOOLEAN",
+        ColumnType.INTEGER: "INTEGER",
         ColumnType.TIMESTAMP: "TIMESTAMP",
         ColumnType.JSON: "STRING",
     }
@@ -58,6 +60,7 @@ class BaseMergeSqlDialect(ABC):
     supports_constraints: bool = True
 
     def sql_type(self, column_type: ColumnType) -> str:
+        """Translate a logical column type to this provider's SQL type."""
         return self.TYPE_MAP[column_type]
 
     def _render_default(self, value: Any) -> str:
@@ -73,6 +76,7 @@ class BaseMergeSqlDialect(ABC):
         return f"'{escaped}'"
 
     def _render_column(self, column: ColumnSpec) -> str:
+        """Execute the render column operation."""
         parts = [column.name, self.sql_type(column.type)]
         if not column.nullable:
             parts.append("NOT NULL")
@@ -85,6 +89,7 @@ class BaseMergeSqlDialect(ABC):
         return " ".join(parts)
 
     def _render_table_body(self, spec: TableSpec, qualify) -> str:
+        """Execute the render table body operation."""
         lines = [f"    {self._render_column(c)}" for c in spec.columns]
         if self.supports_constraints:
             for fk in spec.foreign_keys:
@@ -94,7 +99,8 @@ class BaseMergeSqlDialect(ABC):
                 )
         return ",\n".join(lines)
 
-    def create_table(self, table: str, spec: TableSpec, qualify, replace: bool = False) -> SqlStatement:
+    def create_table(
+            self, table: str, spec: TableSpec, qualify, replace: bool = False) -> SqlStatement:
         """DDL for one control table.
 
         Args:
@@ -108,11 +114,17 @@ class BaseMergeSqlDialect(ABC):
         verb = "CREATE OR REPLACE TABLE" if replace else "CREATE TABLE IF NOT EXISTS"
         return f"{verb} {table} (\n{self._render_table_body(spec, qualify)}\n)", ()
 
+    def add_column_if_missing(self, table: str, column: ColumnSpec) -> SqlStatement:
+        """DDL that evolves an existing control table without replacing its data."""
+        return f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {self._render_column(column)}", ()
+
     def create_database(self, database: str) -> SqlStatement:
+        """DDL creating the control database if it does not exist."""
         validate_identifier(database, "database name")
         return f"CREATE DATABASE IF NOT EXISTS {database}", ()
 
     def create_schema(self, qualified_schema: str) -> SqlStatement:
+        """DDL creating the control schema if it does not exist."""
         return f"CREATE SCHEMA IF NOT EXISTS {qualified_schema}", ()
 
     # ------------------------------------------------------------------
@@ -127,6 +139,7 @@ class BaseMergeSqlDialect(ABC):
         immutable_columns: Sequence[str] = (),
         touch_updated_at: bool = False,
     ) -> SqlStatement:
+        """Insert or update one row of a typed-column table."""
         if not values:
             raise ValueError("upsert_row requires at least one column value")
 
@@ -213,7 +226,8 @@ class BaseMergeSqlDialect(ABC):
         cols = validate_identifiers(columns, "column name")
         widths = {len(r) for r in rows}
         if widths != {len(cols)}:
-            raise ValueError(f"Every row must supply {len(cols)} values, got widths {sorted(widths)}")
+            raise ValueError(
+                f"Every row must supply {len(cols)} values, got widths {sorted(widths)}")
 
         placeholders = ", ".join([f"({', '.join([self.placeholder] * len(cols))})"] * len(rows))
         params: List[Any] = [v for row in rows for v in row]
@@ -308,6 +322,7 @@ class BaseMergeSqlDialect(ABC):
         return sql, tuple(params)
 
     def upsert_json_record(self, table: str, record_id: str, payload: str) -> SqlStatement:
+        """Upsert a single JSON record, overwriting any existing payload."""
         return self._merge_json_records(table, [(record_id, payload)], update_on_match=True)
 
     def upsert_json_records(self, table: str, records: Sequence[tuple]) -> SqlStatement:
@@ -323,9 +338,11 @@ class BaseMergeSqlDialect(ABC):
         return f"DELETE FROM {table}", ()
 
     def select_json_records(self, table: str) -> SqlStatement:
+        """Read all records from a JSON-record table."""
         return f"SELECT {RECORD_ID_COLUMN}, {RECORD_DATA_COLUMN} FROM {table}", ()
 
     def select_json_record(self, table: str, record_id: str) -> SqlStatement:
+        """Read a single record from a JSON-record table by RECORD_ID."""
         sql = (
             f"SELECT {RECORD_DATA_COLUMN} FROM {table} "
             f"WHERE {RECORD_ID_COLUMN} = {self.placeholder}"
@@ -333,5 +350,6 @@ class BaseMergeSqlDialect(ABC):
         return sql, (record_id,)
 
     def delete_json_record(self, table: str, record_id: str) -> SqlStatement:
+        """Delete a single record from a JSON-record table by RECORD_ID."""
         sql = f"DELETE FROM {table} WHERE {RECORD_ID_COLUMN} = {self.placeholder}"
         return sql, (record_id,)

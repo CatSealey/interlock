@@ -12,6 +12,7 @@ from src.presentation.views.rbac.components.hierarchy_canvas import HierarchyCan
 from src.presentation.views.rbac.components.hierarchy_controls import HierarchyControls
 from src.presentation.views.rbac.components.hierarchy_actions import HierarchyActions
 from src.infrastructure.provider_config import provider_display_name
+from src.domain.core.exceptions import AppError
 
 PROVIDER_NAME = provider_display_name()
 
@@ -28,9 +29,8 @@ class HierarchyDiagramTab(RBACComponent):
         self.controls = HierarchyControls(container)
         self.actions = HierarchyActions(container)
 
-    def render(self, *args: Any, **kwargs: Any) -> None:
+    def render(self) -> None:
         """Render the Hierarchy Diagram explorer"""
-        del args, kwargs
 
         # 0. Critical State Management: Clear filters
         # before widget instantiation if a node was clicked
@@ -116,7 +116,7 @@ class HierarchyDiagramTab(RBACComponent):
 
         try:
             tree_nodes = hierarchy_service.build_hierarchy_tree(rbac_source=source)
-        except Exception:
+        except AppError:
             tree_nodes = hierarchy_service.build_hierarchy_tree()
 
         if source == "SNOWFLAKE":
@@ -162,7 +162,7 @@ class HierarchyDiagramTab(RBACComponent):
                     b.grantee_name == filters["user"]}
                 for role_name in user_roles:
                     highlight_set.update(service.get_role_lineage(role_name))
-            except Exception:
+            except AppError:
                 pass
         elif filters["object"]:
             highlight_set = service.find_roles_by_object_access(filters["object"], all_roles)

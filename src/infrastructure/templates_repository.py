@@ -18,6 +18,7 @@ class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateReposit
     """Repository for storing and retrieving governance templates"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "GOVERNANCE_TEMPLATES")
 
     def _to_dict(self, entity: TemplateDTO) -> Dict[str, Any]:
@@ -52,10 +53,12 @@ class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateReposit
         return [t for t in all_templates if t.is_active]
 
 
-class ComplianceDocumentRepositoryImpl(GenericJsonRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
+class ComplianceDocumentRepositoryImpl(
+    GenericJsonRepository[ComplianceDocumentDTO], ComplianceDocumentRepository):
     """Repository for storing and retrieving compliance documents"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "COMPLIANCE_DOCUMENTS")
 
     def _to_dict(self, entity: ComplianceDocumentDTO) -> Dict[str, Any]:
@@ -102,6 +105,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
     """Repository for storing and retrieving audit trail entries"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "AUDIT_TRAIL")
 
     def _to_dict(self, entity: AuditTrailDTO) -> Dict[str, Any]:

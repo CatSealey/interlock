@@ -28,85 +28,113 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     provider = "databricks"
 
     def __init__(self, session: Optional[Any] = None, role_repo: Optional[Any] = None) -> None:
+        """Initialize the component."""
         self.session = session
         self.role_repo = role_repo
 
     # -- mutations: refuse rather than claim success --------------------
 
     def create_account_role(self, role_name: str, comment: str = "") -> bool:
+        """Create or render create account role."""
         raise NotImplementedError(UNSUPPORTED)
 
     def create_database_role(self, database_name: str, role_name: str, comment: str = "") -> bool:
+        """Create or render create database role."""
         raise NotImplementedError(UNSUPPORTED)
 
     def grant_role_to_user(self, role_name: str, user_name: str) -> bool:
+        """Apply the grant role to user operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
+        """Apply the grant role to role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
+        """Apply the revoke role from user operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def revoke_role_from_role(self, parent_role: str, child_role: str) -> bool:
+        """Apply the revoke role from role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def delete_role(self, role_name: str) -> bool:
+        """Apply the delete role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     # -- reads: degrade to empty ---------------------------------------
 
     def get_provider_roles(self) -> List[str]:
+        """Return get provider roles."""
         return []
 
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+        """Return get actual role hierarchy."""
         return {}
 
     def list_databases(self) -> List[str]:
+        """Return list databases."""
         return []
 
     def database_exists(self, database_name: str) -> bool:
+        """Execute the database exists operation."""
         return False
 
     def list_database_roles(self, database_name: str) -> List[str]:
+        """Return list database roles."""
         return []
 
-    def get_grants_to_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+    def get_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Return get grants to database role."""
         return []
 
-    def get_grants_on_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+    def get_grants_on_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Return get grants on database role."""
         return []
 
     def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
+        """Return get role object grants."""
         return []
 
     # -- statement construction: refuse --------------------------------
 
     def sql_create_database_role(self, database_name: str, role_name: str) -> str:
+        """Execute the sql create database role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
-    def sql_grant_database_role_to_role(self, database_name: str, child_role: str, parent_role: str) -> str:
+    def sql_grant_database_role_to_role(
+            self, database_name: str, child_role: str, parent_role: str) -> str:
+        """Execute the sql grant database role to role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
-    def sql_grant_privilege_on_database(self, privilege: str, database_name: str, role_name: str) -> str:
+    def sql_grant_privilege_on_database(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Execute the sql grant privilege on database operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_grant_privilege_on_all_schemas(
-        self, privilege: str, database_name: str, role_name: str, revoke_current_grants: bool = False
+        self, privilege: str, database_name: str,
+        role_name: str, revoke_current_grants: bool = False
     ) -> str:
+        """Execute the sql grant privilege on all schemas operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_grant_privilege_on_all_objects(
         self, privilege: str, object_type: str, database_name: str, role_name: str
     ) -> str:
+        """Execute the sql grant privilege on all objects operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_grant_privilege_to_role(
         self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
     ) -> str:
+        """Execute the sql grant privilege to role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_revoke_privilege_from_role(
         self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
     ) -> str:
+        """Execute the sql revoke privilege from role operation."""
         raise NotImplementedError(UNSUPPORTED)

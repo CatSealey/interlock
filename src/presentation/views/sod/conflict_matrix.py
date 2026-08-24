@@ -6,6 +6,7 @@ import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.presentation.views.sod.shared import RISK_LEVELS
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ class ConflictMatrixTab(StreamlitComponent):
     """Component for defining conflicting role pairs"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -72,10 +74,12 @@ class ConflictMatrixTab(StreamlitComponent):
         )
 
         if st.button("✅ Create Conflict Rule", key="sod_create_rule_btn"):
-            self._create_conflict_rule(rule_name, role_a, role_b, risk_level, exception_allowed, description)
+            self._create_conflict_rule(
+                rule_name, role_a, role_b, risk_level, exception_allowed, description)
 
     def _create_conflict_rule(
-        self, rule_name: str, role_a: str, role_b: str, risk_level: str, exception_allowed: bool, description: str
+        self, rule_name: str, role_a: str, role_b: str, risk_level: str,
+        exception_allowed: bool, description: str
     ) -> None:
         """Create conflict rule"""
         try:
@@ -92,8 +96,8 @@ class ConflictMatrixTab(StreamlitComponent):
                 st.success(f"✅ Conflict rule '{rule_name}' created successfully")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
-        except Exception as e:
-            st.error(f"❌ Error creating rule: {str(e)}")
+                st.error(f"❌ Error: {result.error_message}")
+        except AppError as e:
             logger.exception("Conflict rule creation error")
+            st.error(f"❌ Error creating rule: {str(e)}")

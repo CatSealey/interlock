@@ -13,9 +13,11 @@ class PlanDryRunTab(StreamlitComponent):
     """Component for migration planning and dry run"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📋 Plan & Dry Run")
 
         st.markdown("Plan migration and execute dry run")

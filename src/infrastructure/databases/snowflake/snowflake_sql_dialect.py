@@ -17,13 +17,16 @@ class SnowflakeSqlDialect(BaseMergeSqlDialect):
     TYPE_MAP = {
         ColumnType.STRING: "VARCHAR",
         ColumnType.BOOLEAN: "BOOLEAN",
+        ColumnType.INTEGER: "INTEGER",
         ColumnType.TIMESTAMP: "TIMESTAMP",
         ColumnType.JSON: "VARIANT",
     }
 
     @property
     def placeholder(self) -> str:
+        """Execute the placeholder operation."""
         return "%s"
 
     def json_payload_expression(self) -> str:
+        """Execute the json payload expression operation."""
         return f"PARSE_JSON({self.placeholder})"

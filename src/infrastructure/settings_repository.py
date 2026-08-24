@@ -8,6 +8,7 @@ from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,7 @@ class SettingsRepository:
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -44,7 +46,7 @@ class SettingsRepository:
         sql, params = self.dialect.select_json_records(self.table)
         cursor, error = self.client.execute(sql, params)
         if error:
-            logger.warning(f"Error fetching settings: {error}")
+            logger.warning('Error fetching settings: %s', error)
             return []
 
         records: List[Dict[str, Any]] = []
@@ -58,11 +60,12 @@ class SettingsRepository:
                     if isinstance(payload, dict):
                         records.append(payload)
                 except (json.JSONDecodeError, TypeError) as e:
-                    logger.warning(f"Error processing settings record: {e}")
+                    logger.warning('Error processing settings record: %s', e)
         return records
 
     @staticmethod
     def _is_active(payload: Dict[str, Any]) -> bool:
+        """Execute the is active operation."""
         value = payload.get("is_active")
         return True if value is None else bool(value)
 
@@ -73,8 +76,8 @@ class SettingsRepository:
                 if payload.get("feature_type") == PAGE and payload.get("page_id") == page_id:
                     return self._is_active(payload)
             return True
-        except Exception as e:
-            logger.error(f"Error getting page visibility for {page_id}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error getting page visibility for %s: %s', page_id, str(e))
             return True
 
     def get_tab_visibility(self, page_id: str, tab_name: str) -> bool:
@@ -96,8 +99,8 @@ class SettingsRepository:
                 ):
                     return self._is_active(payload)
             return True
-        except Exception as e:
-            logger.error(f"Error getting tab visibility for {page_id}/{tab_name}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error getting tab visibility for %s/%s: %s', page_id, tab_name, str(e))
             return True
 
     def get_all_settings(self) -> Dict[str, Dict]:
@@ -126,8 +129,8 @@ class SettingsRepository:
                     # General settings store their value directly at the key
                     settings[page_id] = is_active
             return settings
-        except Exception as e:
-            logger.error(f"Error fetching all settings: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching all settings: %s', str(e))
             return {}
 
     # ------------------------------------------------------------------
@@ -135,7 +138,9 @@ class SettingsRepository:
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _record(setting_id: str, feature_type: str, page_id: str, tab_name: Optional[str], is_active: Any) -> Tuple[str, str]:
+    def _record(
+        setting_id: str, feature_type: str, page_id: str, tab_name: Optional[str],
+        is_active: Any) -> Tuple[str, str]:
         """Build a (record_id, payload) pair for one setting."""
         payload = {
             "setting_id": setting_id,
@@ -148,13 +153,16 @@ class SettingsRepository:
 
     @staticmethod
     def _page_setting_id(page_id: str) -> str:
+        """Execute the page setting id operation."""
         return f"PAGE_{page_id}"
 
     @staticmethod
     def _tab_setting_id(page_id: str, tab_name: str) -> str:
+        """Execute the tab setting id operation."""
         return f"TAB_{page_id}_{tab_name}"
 
-    def _write_records(self, records: List[Tuple[str, str]], preserve_existing: bool, context: str) -> bool:
+    def _write_records(
+            self, records: List[Tuple[str, str]], preserve_existing: bool, context: str) -> bool:
         """Write a batch of records in one statement."""
         if not records:
             return True
@@ -166,11 +174,11 @@ class SettingsRepository:
 
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Error writing settings ({context}): {error}")
+                logger.error('Error writing settings (%s): %s', context, error)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Error writing settings ({context}): {str(e)}", exc_info=True)
+        except DRIVER_ERRORS as e:
+            logger.error('Error writing settings (%s): %s', context, str(e), exc_info=True)
             return False
 
     def set_page_visibility(self, page_id: str, is_active: bool) -> bool:
@@ -222,8 +230,8 @@ class SettingsRepository:
                             tab_is_active,
                         )
                     )
-            except Exception as e:
-                logger.warning(f"Error processing page {setting_key} in batch save: {e}")
+            except DRIVER_ERRORS as e:
+                logger.warning('Error processing page %s in batch save: %s', setting_key, e)
                 continue
 
         return self._write_records(records, preserve_existing=False, context="batch")
@@ -246,8 +254,8 @@ class SettingsRepository:
                             self._tab_setting_id(page_id, tab_name), TAB, page_id, tab_name, True
                         )
                     )
-            except Exception as e:
-                logger.warning(f"Skipping page {page_id} during sync due to error: {e}")
+            except DRIVER_ERRORS as e:
+                logger.warning('Skipping page %s during sync due to error: %s', page_id, e)
                 continue
 
         if not records:
@@ -265,9 +273,9 @@ class SettingsRepository:
             sql, params = self.dialect.delete_all_rows(self.table)
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Error resetting settings: {error}")
+                logger.error('Error resetting settings: %s', error)
                 return False
             return True
-        except Exception as e:
-            logger.error(f"Error resetting settings: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error resetting settings: %s', str(e))
             return False

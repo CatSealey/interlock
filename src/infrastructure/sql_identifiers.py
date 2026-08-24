@@ -14,7 +14,7 @@ _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def validate_identifier(name: str, kind: str = "identifier") -> str:
-    """Return name unchanged if it is a plain SQL identifier, else raise."""
+    """Execute the validate identifier operation."""
     if not isinstance(name, str) or not _IDENTIFIER.match(name):
         raise ValueError(f"Invalid {kind}: {name!r}")
     return name

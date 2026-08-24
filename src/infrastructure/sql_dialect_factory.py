@@ -1,3 +1,5 @@
+"""SQL dialect factory."""
+
 from __future__ import annotations
 
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
@@ -11,6 +13,7 @@ class SqlDialectFactory:
 
     @staticmethod
     def create(provider: str | None = None) -> SqlDialectProtocol:
+        """Execute the create operation."""
         provider_name = resolve_provider(provider)
 
         if provider_name == "snowflake":

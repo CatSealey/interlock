@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Optional, Sequence, Tuple
+from typing import Any, Optional, Tuple
 
 from src.infrastructure.sql_identifiers import validate_identifier
 
@@ -19,6 +19,7 @@ class ColumnType(Enum):
 
     STRING = "STRING"
     BOOLEAN = "BOOLEAN"
+    INTEGER = "INTEGER"
     TIMESTAMP = "TIMESTAMP"
     JSON = "JSON"
 
@@ -31,6 +32,7 @@ class SqlDefault(Enum):
 
 @dataclass(frozen=True)
 class ColumnSpec:
+    """A single column in a control table."""
     name: str
     type: ColumnType
     nullable: bool = True
@@ -39,16 +41,19 @@ class ColumnSpec:
     default: Optional[Any] = None
 
     def __post_init__(self) -> None:
+        """Validate table identifiers, columns, and required-column declarations."""
         validate_identifier(self.name, "column name")
 
 
 @dataclass(frozen=True)
 class ForeignKeySpec:
+    """A foreign key in a control table."""
     column: str
     references_table: str
     references_column: str
 
     def __post_init__(self) -> None:
+        """Implement the __post_init__ protocol hook."""
         validate_identifier(self.column, "column name")
         validate_identifier(self.references_table, "table name")
         validate_identifier(self.references_column, "column name")
@@ -56,6 +61,7 @@ class ForeignKeySpec:
 
 @dataclass(frozen=True)
 class TableSpec:
+    """A single control table."""
     name: str
     columns: Tuple[ColumnSpec, ...]
     foreign_keys: Tuple[ForeignKeySpec, ...] = field(default_factory=tuple)
@@ -65,6 +71,7 @@ class TableSpec:
     required_columns: Tuple[str, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
+        """Implement the __post_init__ protocol hook."""
         validate_identifier(self.name, "table name")
         if not self.columns:
             raise ValueError(f"Table {self.name} has no columns")
@@ -76,6 +83,7 @@ class TableSpec:
 
     @property
     def column_names(self) -> Tuple[str, ...]:
+        """Execute the column names operation."""
         return tuple(c.name for c in self.columns)
 
     def required_column_names(self) -> Tuple[str, ...]:
@@ -100,6 +108,7 @@ class SchemaSpec:
     tables: Tuple[TableSpec, ...]
 
     def table(self, name: str) -> TableSpec:
+        """Execute the table operation."""
         for spec in self.tables:
             if spec.name == name:
                 return spec
@@ -107,6 +116,7 @@ class SchemaSpec:
 
     @property
     def table_names(self) -> Tuple[str, ...]:
+        """Execute the table names operation."""
         return tuple(t.name for t in self.tables)
 
     def required_columns(self) -> dict:

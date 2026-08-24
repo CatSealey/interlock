@@ -23,6 +23,7 @@ from src.domain.user.governance_contracts import (
 )
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.sql_identifiers import validate_identifier
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,7 @@ class SnowflakeStatementRunner:
     provider: str = "snowflake"
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         self.client = client
 
     def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
@@ -79,7 +81,7 @@ class SnowflakeStatementRunner:
             return []
         try:
             return [dict(row) for row in cursor.fetchall() if isinstance(row, dict)]
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             logger.warning("Could not read rows: %s", e)
             return []
 
@@ -94,16 +96,19 @@ class SnowflakeStatementRunner:
 
     @classmethod
     def _text(cls, row: Mapping[str, Any], *names: str) -> Optional[str]:
+        """Execute the text operation."""
         value = cls._value(row, *names)
         return str(value) if value is not None else None
 
     @classmethod
     def _flag(cls, row: Mapping[str, Any], *names: str) -> bool:
+        """Execute the flag operation."""
         value = cls._value(row, *names)
         return str(value).strip().lower() in ("true", "yes", "1")
 
     @classmethod
     def _int(cls, row: Mapping[str, Any], *names: str) -> Optional[int]:
+        """Execute the int operation."""
         value = cls._value(row, *names)
         if value is None:
             return None

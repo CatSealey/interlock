@@ -1,11 +1,12 @@
 """Bootstrap validator for checking Snowflake control layer setup."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
 
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
 from src.infrastructure.persistence.schema_model import SchemaSpec
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 
 @dataclass
@@ -33,6 +34,7 @@ class BootstrapValidator:
         control_schema: Optional[ControlSchema] = None,
         schema_spec: Optional[SchemaSpec] = None,
     ):
+        """Initialize the component."""
         self.conn = connection
         self.control_schema = control_schema or ControlSchema.from_env()
         self.schema_spec = schema_spec or CONTROL_SCHEMA_SPEC
@@ -78,7 +80,8 @@ class BootstrapValidator:
                     ValidationResult(
                         name="Schema",
                         passed=False,
-                        message=f"❌ {self.control_schema.schema} schema does not exist in {self.control_schema.database}",
+                        message=f"❌ {self.control_schema.schema} schema does not exist in {
+                            self.control_schema.database}",
                         is_critical=True,
                     )
                 )
@@ -92,7 +95,7 @@ class BootstrapValidator:
                     is_critical=True,
                 )
             )
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             self.results.append(
                 ValidationResult(
                     name="Database & Schema",
@@ -145,7 +148,7 @@ class BootstrapValidator:
                         is_critical=True,
                     )
                 )
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             self.results.append(
                 ValidationResult(
                     name=f"Table: {table_name}",

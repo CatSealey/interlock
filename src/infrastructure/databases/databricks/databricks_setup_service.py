@@ -18,10 +18,12 @@ class DatabricksSetupService(BaseSetupService):
     """Reports setup as incomplete until Databricks provisioning is built."""
 
     def __init__(self, client: Optional[Any] = None) -> None:
-        super().__init__(client)  # type: ignore[arg-type]
+        """Initialize the component."""
+        super().__init__(client)
         self.provider = "databricks"
 
     def check_all_stages(self) -> dict[str, Any]:
+        """Execute the check all stages operation."""
         stage = {"complete": False, "message": NOT_IMPLEMENTED}
         return {
             "stage_1": self._check_credentials(),
@@ -33,10 +35,13 @@ class DatabricksSetupService(BaseSetupService):
         }
 
     def create_database_and_schema(self) -> tuple[bool, str]:
+        """Create or render create database and schema."""
         return False, NOT_IMPLEMENTED
 
     def create_control_tables(self) -> tuple[bool, str]:
+        """Create or render create control tables."""
         return False, NOT_IMPLEMENTED
 
     def check_permissions(self) -> dict[str, Any]:
+        """Execute the check permissions operation."""
         return {"complete": False, "message": NOT_IMPLEMENTED}

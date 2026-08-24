@@ -52,10 +52,12 @@ class AuthExpiryRecorder:
     """Collects session-level failures seen while handling one request."""
 
     def __init__(self) -> None:
+        """Initialize the component."""
         self.message: Optional[str] = None
 
     @property
     def expired(self) -> bool:
+        """Execute the expired operation."""
         return self.message is not None
 
     def record(self, error: str) -> None:

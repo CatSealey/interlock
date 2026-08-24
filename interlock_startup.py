@@ -11,9 +11,14 @@ This handles:
 Call this at the very top of interlock.py before anything else.
 """
 
-import streamlit as st
+# Startup must continue through provider-specific setup failures so the
+# application can report its setup status; broad catches are intentional here.
+
 import logging
 from pathlib import Path
+
+import streamlit as st
+
 from src.infrastructure.databases.snowflake.snowflake_client import get_snowflake_connection
 from src.infrastructure.initialization import AutoInitializer
 
@@ -28,35 +33,23 @@ def check_credentials_configured() -> bool:
     if not configured:
         missing = client.get_missing_credentials()
         st.error(
-            f"""
-        ❌ **Snowflake credentials not configured**
-
-        InterLock requires the following Streamlit secrets to be set:
-
-        **If using Streamlit Cloud:**
-        1. Go to your app settings on streamlit.io
-        2. Click "Secrets" in the sidebar
-        3. Add these secrets:
-        ```
-        [snowflake]
-        account = "xy12345.us-east-1"
-        user = "your_username"
-        password = "your_password"
-        warehouse = "COMPUTE_WH"
-        role = "GOVERNANCE_ADMIN"
-        ```
-
-        **If running locally:**
-        1. Create `.streamlit/secrets.toml`:
-        ```
-        [snowflake]
-        account = "xy12345.us-east-1"
-        user = "your_username"
-        password = "your_password"
-        ```
-
-        Missing: {', '.join(missing)}
-        """
+            f'\n        ❌ **Snowflake credentials not configured**\n\n'
+            f'InterLock requires the following Streamlit secrets to be set:\n\n'
+            f'**If using Streamlit Cloud:**\n'
+            f'1. Go to your app settings on streamlit.io\n'
+            f'2. Click "Secrets" in the sidebar\n'
+            f'3. Add these secrets:\n        ```\n        [snowflake]\n'
+            f'        account = "xy12345.us-east-1"\n'
+            f'        user = "your_username"\n'
+            f'        password = "your_password"\n'
+            f'        warehouse = "COMPUTE_WH"\n'
+            f'        role = "GOVERNANCE_ADMIN"\n        ```\n\n'
+            f'**If running locally:**\n'
+            f'1. Create `.streamlit/secrets.toml`:\n        ```\n        [snowflake]\n'
+            f'        account = "xy12345.us-east-1"\n'
+            f'        user = "your_username"\n'
+            f'        password = "your_password"\n'
+            f'        ```\n\n        Missing: {", ".join(missing)}\n        '
         )
         return False
 
@@ -65,35 +58,32 @@ def check_credentials_configured() -> bool:
 
 def execute_setup_script() -> bool:
     """Execute setup_script.sql to initialize control layer tables and procedures."""
-    try:
-        client = get_snowflake_connection()
-        setup_script_path = Path(__file__).parent / "setup_script.sql"
+    client = get_snowflake_connection()
+    setup_script_path = Path(__file__).parent / "setup_script.sql"
 
-        if not setup_script_path.exists():
-            logger.warning(f"Setup script not found at {setup_script_path}")
-            return False
-
-        # Read the setup script
-        with open(setup_script_path, "r") as f:
-            setup_sql = f.read()
-
-        # Execute the script (split by semicolons and execute each statement)
-        statements = [s.strip() for s in setup_sql.split(";") if s.strip()]
-
-        for statement in statements:
-            try:
-                client.execute(statement)
-                logger.debug("Executed setup statement")
-            except Exception as e:
-                logger.warning(f"Setup statement error (may be expected): {str(e)}")
-                # Continue execution - some statements may fail (e.g., CREATE IF NOT EXISTS)
-
-        logger.info("✅ Setup script executed successfully")
-        return True
-
-    except Exception as e:
-        logger.error(f"Failed to execute setup script: {str(e)}")
+    if not setup_script_path.exists():
+        logger.warning('Setup script not found at %s', setup_script_path)
         return False
+
+    try:
+        with open(setup_script_path, "r", encoding="utf-8") as f:
+            setup_sql = f.read()
+    except OSError as error:
+        logger.error('Failed to read setup script: %s', error)
+        return False
+
+    # Execute the script (split by semicolons and execute each statement)
+    statements = [s.strip() for s in setup_sql.split(";") if s.strip()]
+
+    for statement in statements:
+        _, error = client.execute(statement)
+        if error:
+            logger.warning('Setup statement error (may be expected): %s', error)
+            continue
+        logger.debug("Executed setup statement")
+
+    logger.info("✅ Setup script executed successfully")
+    return True
 
 
 def initialize_database() -> bool:

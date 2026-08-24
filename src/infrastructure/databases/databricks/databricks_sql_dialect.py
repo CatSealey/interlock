@@ -21,8 +21,10 @@ class DatabricksSqlDialect(BaseMergeSqlDialect):
 
     @property
     def placeholder(self) -> str:
+        """Execute the placeholder operation."""
         return "?"
 
     @property
     def current_timestamp(self) -> str:
+        """Execute the current timestamp operation."""
         return "CURRENT_TIMESTAMP()"

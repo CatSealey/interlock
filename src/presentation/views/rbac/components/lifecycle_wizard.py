@@ -1,16 +1,18 @@
 """Role Lifecycle Wizard component for defining new roles"""
 
+
+from typing import Any, Dict, Optional
 import streamlit as st
-from typing import Any, Dict, List, Optional
 from src.presentation.views.rbac.base import RBACComponent
 from src.presentation.views.rbac.shared import ROLE_SUFFIXES
+from src.domain.core.exceptions import AppError
 
 class LifecycleWizard(RBACComponent):
     """Component for the role definition form"""
 
     SCOPE_MAP = {
-        "ACCOUNT_ROLE": "ACCOUNT", 
-        "DATABASE_ROLE": "DATABASE", 
+        "ACCOUNT_ROLE": "ACCOUNT",
+        "DATABASE_ROLE": "DATABASE",
         "SCHEMA_ROLE": "SCHEMA"
     }
 
@@ -32,22 +34,29 @@ class LifecycleWizard(RBACComponent):
             key="role_suffix_select",
         )
 
-        role_scope = st.radio("Role Scope", options=list(self.SCOPE_MAP.keys()), key="role_scope_radio")
+        role_scope = st.radio("Role Scope", options=list(
+            self.SCOPE_MAP.keys()), key="role_scope_radio")
 
         database_name: Optional[str] = None
         schema_name: Optional[str] = None
         if role_scope in ["DATABASE_ROLE", "SCHEMA_ROLE"]:
-            database_name = st.text_input("Database Name", placeholder="ANALYTICS_DB", key="db_name_input")
+            database_name = st.text_input(
+                "Database Name", placeholder="ANALYTICS_DB", key="db_name_input")
             if role_scope == "SCHEMA_ROLE":
-                schema_name = st.text_input("Schema Name", placeholder="BRONZE", key="schema_name_input")
+                schema_name = st.text_input(
+                    "Schema Name", placeholder="BRONZE", key="schema_name_input")
 
-        is_bespoke = st.checkbox("🚨 Bespoke Exception (requires additional fields)", key="is_bespoke_check")
+        is_bespoke = st.checkbox(
+            "🚨 Bespoke Exception (requires additional fields)", key="is_bespoke_check")
 
         business_owner: Optional[str] = None
         review_freq = 90
         if is_bespoke:
-            business_owner = st.text_input("Business Owner Email", placeholder="owner@company.com", key="owner_email_input")
-            review_freq = st.number_input("Review Frequency (days)", value=90, min_value=30, max_value=365, key="review_freq_input")
+            business_owner = st.text_input(
+                "Business Owner Email", placeholder="owner@company.com", key="owner_email_input")
+            review_freq = st.number_input(
+                "Review Frequency (days)", value=90, min_value=30,
+                max_value=365, key="review_freq_input")
 
         parent_role = self._get_parent_role_selection()
 
@@ -77,7 +86,7 @@ class LifecycleWizard(RBACComponent):
                 key="parent_role_select",
             )
             return parent_role if parent_role else None
-        except Exception:
+        except AppError:
             return st.text_input(
                 "Parent Role (for inheritance)",
                 placeholder="PARENT_ROLE (optional)",

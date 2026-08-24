@@ -4,6 +4,7 @@ Setup Service - Handles real setup status checks and operations
 Performs actual Snowflake checks and setup operations.
 """
 
+import json
 import logging
 from typing import Any, Dict, Optional, Tuple, cast
 
@@ -21,6 +22,7 @@ from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SP
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 from src.utils.ui.page_discovery import discover_pages_config
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +36,7 @@ class SnowflakeSetupService(BaseSetupService):
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ):
+        """Initialize the component."""
         super().__init__(client)
         self.client = cast(Any, client if client is not None else self.client)
         self.provider = "snowflake"
@@ -94,7 +97,7 @@ class SnowflakeSetupService(BaseSetupService):
                     'message': f'Not connected to Snowflake. {msg}',
                     'account': self.client.account,
                 }
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             return {
                 'complete': False,
                 'message': f'This app requires Snowflake Native App context. {str(e)}',
@@ -148,7 +151,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'database': database,
                 'schema': schema,
             }
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             return {
                 'complete': False,
                 'message': f'Error checking database: {str(e)}',
@@ -194,7 +197,7 @@ class SnowflakeSetupService(BaseSetupService):
                     'tables_expected': tables_expected,
                     'invalid_tables': [r.name for r in failed_tables]
                 }
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             logger.exception("Error checking tables")
             return {
                 'complete': False,
@@ -214,10 +217,19 @@ class SnowflakeSetupService(BaseSetupService):
             }
 
         try:
-            self.client.execute(f"USE DATABASE {self.control_schema.database}")[0]
+            _, use_error = self.client.execute(
+                f"USE DATABASE {self.control_schema.database}")
+            if use_error:
+                # Without the database selected the write below proves nothing.
+                return {
+                    'complete': False,
+                    'message': f"Cannot use database: {use_error}",
+                    'account_metadata': False,
+                    'governance_admin': False,
+                }
 
             # Try to write to audit log (requires proper write permissions)
-            cursor, error = self.client.execute(
+            _, error = self.client.execute(
                 f"""INSERT INTO {self.control_schema.table('GOVERNANCE_AUDIT_LOG')}
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
                    VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_CHECK', CURRENT_USER(),
@@ -238,7 +250,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'account_metadata': True,
                 'governance_admin': True,
             }
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             return {
                 'complete': False,
                 'message': f'Error checking permissions: {str(e)}',
@@ -251,13 +263,14 @@ class SnowflakeSetupService(BaseSetupService):
         try:
             # Check if DB_ACCESS_HIERARCHY is already seeded
             try:
-                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_ACCESS_HIERARCHY')))
+                cursor, err = self.client.execute(
+                    *self.dialect.count_rows(self.control_schema.table('DB_ACCESS_HIERARCHY')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
                     if row:
                         count = row.get('CNT') or row.get('cnt') or 0
-            except Exception:
+            except DRIVER_ERRORS:
                 count = 0
 
             if count == 0:
@@ -274,24 +287,26 @@ class SnowflakeSetupService(BaseSetupService):
                         ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
                 """)
                 if err:
-                    logger.warning(f"Could not seed DB_ACCESS_HIERARCHY: {err}")
+                    logger.warning('Could not seed DB_ACCESS_HIERARCHY: %s', err)
 
             # Seed DB_STANDARDIZED_ROLES
             try:
-                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_ROLES')))
+                cursor, err = self.client.execute(
+                    *self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_ROLES')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
                     if row:
                         count = row.get('CNT') or row.get('cnt') or 0
-            except Exception:
+            except DRIVER_ERRORS:
                 count = 0
 
             if count == 0:
                 logger.info("Seeding DB_STANDARDIZED_ROLES...")
                 roles = seed_standard_roles_config()
                 values_clause = ",".join([
-                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{r['ROLE_LEVEL']}', '{r['DESCRIPTION']}', TRUE)"
+                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{
+                        r['ROLE_LEVEL']}', '{r['DESCRIPTION']}', TRUE)"
                     for r in roles
                 ])
                 _, err = self.client.execute(f"""
@@ -300,24 +315,26 @@ class SnowflakeSetupService(BaseSetupService):
                     VALUES {values_clause}
                 """)
                 if err:
-                    logger.warning(f"Could not seed DB_STANDARDIZED_ROLES: {err}")
+                    logger.warning('Could not seed DB_STANDARDIZED_ROLES: %s', err)
 
             # Seed DB_STANDARDIZED_GRANTS
             try:
-                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_GRANTS')))
+                cursor, err = self.client.execute(
+                    *self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_GRANTS')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
                     if row:
                         count = row.get('CNT') or row.get('cnt') or 0
-            except Exception:
+            except DRIVER_ERRORS:
                 count = 0
 
             if count == 0:
                 logger.info("Seeding DB_STANDARDIZED_GRANTS...")
                 grants = seed_standard_grants_config()
                 values_clause = ",".join([
-                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', '{g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
+                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', '{
+                        g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
                     for g in grants
                 ])
                 _, err = self.client.execute(f"""
@@ -326,17 +343,18 @@ class SnowflakeSetupService(BaseSetupService):
                     VALUES {values_clause}
                 """)
                 if err:
-                    logger.warning(f"Could not seed DB_STANDARDIZED_GRANTS: {err}")
+                    logger.warning('Could not seed DB_STANDARDIZED_GRANTS: %s', err)
 
             # Seed DB_ROLE_PERMISSIONS
             try:
-                cursor, err = self.client.execute(*self.dialect.count_rows(self.control_schema.table('DB_ROLE_PERMISSIONS')))
+                cursor, err = self.client.execute(
+                    *self.dialect.count_rows(self.control_schema.table('DB_ROLE_PERMISSIONS')))
                 count = 0
                 if cursor and not err:
                     row = cursor.fetchone()
                     if row:
                         count = row.get('CNT') or row.get('cnt') or 0
-            except Exception:
+            except DRIVER_ERRORS:
                 count = 0
 
             if count == 0:
@@ -345,8 +363,11 @@ class SnowflakeSetupService(BaseSetupService):
                 if permissions:
                     values = []
                     for p in permissions:
-                        child_obj_type = f"'{p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
-                        values.append(f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', '{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
+                        child_obj_type = f"'{
+                            p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
+                        values.append(
+                            f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', '{
+                                p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
                     values_clause = ",".join(values)
                     _, err = self.client.execute(f"""
                         INSERT INTO {self.control_schema.table('DB_ROLE_PERMISSIONS')}
@@ -354,18 +375,16 @@ class SnowflakeSetupService(BaseSetupService):
                         VALUES {values_clause}
                     """)
                     if err:
-                        logger.warning(f"Could not seed DB_ROLE_PERMISSIONS: {err}")
+                        logger.warning('Could not seed DB_ROLE_PERMISSIONS: %s', err)
 
             return True
-        except Exception as e:
-            logger.error(f"Error in _seed_governance_tables: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error in _seed_governance_tables: %s', str(e))
             return False
 
     def _seed_settings_table(self) -> bool:
         """Seed APP_FEATURE_SETTINGS using dynamic page discovery."""
         try:
-            import json
-
             table = self.control_schema.table("APP_FEATURE_SETTINGS")
 
             count = 0
@@ -376,7 +395,7 @@ class SnowflakeSetupService(BaseSetupService):
                     row = cursor.fetchone()
                     if row:
                         count = row.get('CNT') or row.get('cnt') or 0
-            except Exception:
+            except DRIVER_ERRORS:
                 count = 0
 
             if count:
@@ -386,6 +405,7 @@ class SnowflakeSetupService(BaseSetupService):
             pages_config = discover_pages_config()
 
             def record(setting_id, feature_type, page_id, tab_name):
+                """Execute the record operation."""
                 payload = {
                     "setting_id": setting_id,
                     "feature_type": feature_type,
@@ -410,13 +430,13 @@ class SnowflakeSetupService(BaseSetupService):
             sql, params = self.dialect.insert_json_records_if_absent(table, records)
             _, err = self.client.execute(sql, params)
             if err:
-                logger.warning(f"Could not seed APP_FEATURE_SETTINGS: {err}")
+                logger.warning('Could not seed APP_FEATURE_SETTINGS: %s', err)
                 return False
 
-            logger.info(f"✅ Seeded {len(records)} records into APP_FEATURE_SETTINGS")
+            logger.info('✅ Seeded %s records into APP_FEATURE_SETTINGS', len(records))
             return True
-        except Exception as e:
-            logger.error(f"Error in _seed_settings_table: {str(e)}", exc_info=True)
+        except DRIVER_ERRORS as e:
+            logger.error('Error in _seed_settings_table: %s', str(e), exc_info=True)
             return False
 
     def create_database_and_schema(self) -> Tuple[bool, str]:
@@ -430,7 +450,7 @@ class SnowflakeSetupService(BaseSetupService):
                 if error:
                     return False, f"Error creating database/schema: {error}"
             return True, "Database and schema created successfully"
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             return False, f"Error creating database/schema: {str(e)}"
 
     def create_control_tables(self) -> Tuple[bool, str]:
@@ -441,7 +461,7 @@ class SnowflakeSetupService(BaseSetupService):
             success, message = initializer.initialize()
 
             if not success:
-                logger.error(f"Auto-initialization failed: {message}")
+                logger.error('Auto-initialization failed: %s', message)
                 return False, f"Auto-initialization failed: {message}"
 
             # Evolve additive metadata columns without replacing existing role
@@ -462,7 +482,9 @@ class SnowflakeSetupService(BaseSetupService):
             passed, results = validator.validate_all()
 
             if not passed:
-                logger.warning("Auto-initialization finished but schema is still invalid. Identifying tables for repair...")
+                logger.warning(
+                    "Auto-initialization finished but schema is still invalid. " \
+                    "Identifying tables for repair...")
 
                 # Identify tables with schema issues or missing columns
                 mismatched_tables = []
@@ -470,14 +492,15 @@ class SnowflakeSetupService(BaseSetupService):
                     if not r.passed and r.name.startswith("Table: "):
                         table_name = r.name.replace("Table: ", "")
                         # Log the specific issue for this table
-                        logger.warning(f"Table {table_name} failed validation: {r.message}")
+                        logger.warning('Table %s failed validation: %s', table_name, r.message)
 
                         # Only repair if it's a schema issue (table exists but check failed)
-                        # or if it's missing (INIT_SQL should handle missing, but we'll try repair if it persistent)
+                        # or if it's missing (INIT_SQL should handle missing,
+                        # but we'll try repair if it persistent)
                         mismatched_tables.append(table_name)
 
                 if mismatched_tables:
-                    logger.info(f"Repairing mismatched tables: {mismatched_tables}")
+                    logger.info('Repairing mismatched tables: %s', mismatched_tables)
                     repair_success_count = 0
 
                     # Rebuild from the schema declaration. This is destructive,
@@ -487,10 +510,10 @@ class SnowflakeSetupService(BaseSetupService):
                     ):
                         if "CREATE OR REPLACE TABLE" not in sql:
                             continue
-                        logger.info(f"Executing repair: {sql[:120]}...")
+                        logger.info('Executing repair: %s...', sql[:120])
                         _, err = self.client.execute(sql, params)
                         if err:
-                            logger.error(f"Failed to repair table: {err}")
+                            logger.error('Failed to repair table: %s', err)
                         else:
                             repair_success_count += 1
 
@@ -500,10 +523,11 @@ class SnowflakeSetupService(BaseSetupService):
                         if passed:
                             logger.info("✅ All tables successfully repaired and validated.")
                         else:
-                            logger.warning("Still failing validation after repairs. Remaining issues:")
+                            logger.warning(
+                                "Still failing validation after repairs. Remaining issues:")
                             for r in results:
                                 if not r.passed:
-                                    logger.warning(f" - {r.name}: {r.message}")
+                                    logger.warning(' - %s: %s', r.name, r.message)
 
             # Seed governance privilege and hierarchy tables if empty
             self._seed_governance_tables()
@@ -512,21 +536,26 @@ class SnowflakeSetupService(BaseSetupService):
             self._seed_settings_table()
 
             if not passed:
-                # If we still haven't passed, check if it's because tables are missing (which should be handled by INIT_SQL)
+                # If we still haven't passed, check if it's because
+                # tables are missing (which should be handled by INIT_SQL)
                 # or if it's still a column mismatch.
-                return False, "Schema validation failed after repair attempts. Please check Snowflake logs."
+                return False, "Schema validation failed after repair attempts. " \
+                              "Please check Snowflake logs."
 
             return True, "All control tables verified and schemas aligned successfully"
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             logger.exception("Error in create_control_tables")
             return False, f"Error creating/repairing tables: {str(e)}"
 
     def grant_permissions(self) -> Tuple[bool, str]:
         """Grant necessary permissions on database, schema, and tables."""
         try:
-            self.client.execute(f"USE DATABASE {self.control_schema.database}")[0]
+            _, use_error = self.client.execute(
+                f"USE DATABASE {self.control_schema.database}")
+            if use_error:
+                return False, f"Cannot use database: {use_error}"
 
-            cursor, error = self.client.execute(
+            _, error = self.client.execute(
                 f"""INSERT INTO {self.control_schema.table('GOVERNANCE_AUDIT_LOG')}
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
                    VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_GRANT', CURRENT_USER(),
@@ -537,7 +566,7 @@ class SnowflakeSetupService(BaseSetupService):
                 return False, f"Error: {error}"
 
             return True, "All permissions granted successfully"
-        except Exception as e:
+        except DRIVER_ERRORS as e:
             return False, f"Error granting permissions: {str(e)}"
 
     def get_environment_metadata(self) -> Dict[str, Any]:
@@ -580,8 +609,8 @@ class SnowflakeSetupService(BaseSetupService):
                 'databases': databases,
                 'error': None,
             }
-        except Exception as e:
-            logger.error(f"Error fetching environment metadata: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching environment metadata: %s', str(e))
             return {
                 'environment': None,
                 'warehouses': [],

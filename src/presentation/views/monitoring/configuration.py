@@ -13,9 +13,11 @@ class ConfigurationTab(StreamlitComponent):
     """Component for monitoring configuration"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### ⚙️ Monitoring Configuration")
 
         st.markdown("### Monitoring Settings")

@@ -86,8 +86,10 @@ def seed_standard_roles_config() -> list:
             'ROLE_ID': f'DB_{role_level}',
             'LAYER': 'DATABASE',
             'ROLE_LEVEL': role_level,
-            'DESCRIPTION': f'Database {role_level.lower()} with {
-                get_role_description(role_level, "DATABASE")}',
+            'DESCRIPTION': (
+                f'Database {role_level.lower()} with '
+                f'{get_role_description(role_level, "DATABASE")}'
+            ),
         })
 
     for role_level in STANDARD_SCHEMA_ROLES:
@@ -95,8 +97,10 @@ def seed_standard_roles_config() -> list:
             'ROLE_ID': f'SCH_{role_level}',
             'LAYER': 'SCHEMA',
             'ROLE_LEVEL': role_level,
-            'DESCRIPTION': f'Schema {role_level.lower()} with {
-                get_role_description(role_level, "SCHEMA")}',
+            'DESCRIPTION': (
+                f'Schema {role_level.lower()} with '
+                f'{get_role_description(role_level, "SCHEMA")}'
+            ),
         })
 
     return roles

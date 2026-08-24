@@ -13,9 +13,11 @@ class DashboardTab(StreamlitComponent):
     """Component for overall monitoring dashboard"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📊 Governance & Observability Dashboard")
 
         col1, col2, col3, col4 = st.columns(4)

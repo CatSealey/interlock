@@ -10,6 +10,7 @@ class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
     """SoD Constraint Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "SOD_CONFLICT_RULES")
 
     def _to_dict(self, entity: SoDConstraintDTO) -> Dict[str, Any]:
@@ -52,6 +53,7 @@ class SoDViolationRepositoryImpl(GenericJsonRepository[SoDViolationDTO]):
     """SoD Violation Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "SOD_EXCEPTIONS")
 
     def _to_dict(self, entity: SoDViolationDTO) -> Dict[str, Any]:

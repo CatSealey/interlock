@@ -21,7 +21,11 @@ SCHEMA_ENV_VAR = "INTERLOCK_CONTROL_SCHEMA"
 class ControlSchema:
     """Resolves fully-qualified names for control-layer objects."""
 
-    def __init__(self, database: str = DEFAULT_CONTROL_DATABASE, schema: str = DEFAULT_CONTROL_SCHEMA) -> None:
+    def __init__(
+            self,
+            database: str = DEFAULT_CONTROL_DATABASE,
+            schema: str = DEFAULT_CONTROL_SCHEMA) -> None:
+        """Initialize the component."""
         self.database = database
         self.schema = schema
 

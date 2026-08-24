@@ -10,6 +10,8 @@ from typing import Dict, List, Optional, Set, Any, cast
 from src.domain.rbac.contracts import DatabaseRoleGateway, RBACExecutionGateway, RoleRepository
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.sql_identifiers import validate_identifier
+from src.domain.core.exceptions import AppError, DatabaseUnavailableError
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +30,17 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         self.role_repo = role_repo
 
     def _get_session(self) -> SnowflakeClient:
-        """Get session, asserting it is not None"""
+        """Get session, asserting it is not None.
+
+        Raises the typed unavailability error rather than ``RuntimeError`` so
+        the read methods below can catch it by type and still honour the
+        "reads degrade rather than raise" contract.
+        """
         if self.session is None:
-            raise RuntimeError("Snowflake session is not available")
+            raise DatabaseUnavailableError(
+                "No Snowflake session is available.",
+                operation="reach Snowflake",
+            )
         return cast(SnowflakeClient, self.session)
 
     # =========================================================================
@@ -49,7 +59,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to create role {role_name}: {str(e)}")
             return False
 
@@ -63,7 +73,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to create database role {database_name}.{role_name}: {str(e)}")
             return False
 
@@ -78,7 +88,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to grant {role_name} to user {user_name}: {str(e)}")
             return False
 
@@ -88,14 +98,16 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             # Check for circular dependency BEFORE executing
             if self._would_create_cycle(parent_role, child_role):
                 # Don't error out, just log and skip to allow the rest of the template
-                print(f"⚠️ Circular dependency detected, skipping grant: {child_role} → {parent_role}")
+                print(
+                    f"⚠️ Circular dependency detected, "
+                    f"skipping grant: {child_role} → {parent_role}")
                 return True
 
             sql = f"GRANT ROLE {child_role} TO ROLE {parent_role}"
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to grant {child_role} to role {parent_role}: {str(e)}")
             return False
 
@@ -110,7 +122,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to revoke {role_name} from user {user_name}: {str(e)}")
             return False
 
@@ -121,7 +133,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to revoke {child_role} from role {parent_role}: {str(e)}")
             return False
 
@@ -139,7 +151,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             self._get_session().execute(sql)
             return True
 
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to delete role {role_name}: {str(e)}")
             return False
 
@@ -153,7 +165,9 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         all_roles = self.role_repo.find_all()
         # Build adjacency list: role -> list of parent roles
         # In this repo, parent_role_name is stored on the child role record
-        graph: Dict[str, str] = {r.role_name.upper(): r.parent_role_name.upper() for r in all_roles if r.parent_role_name}
+        graph: Dict[str, str] = {
+            r.role_name.upper(): r.parent_role_name.upper()
+            for r in all_roles if r.parent_role_name}
 
         # Snowflake grants: GRANT ROLE <child> TO ROLE <parent>
         # This means parent inherits from child.
@@ -239,10 +253,15 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
                 for row in cursor.fetchall():
                     name = row.get('name') or row.get('NAME')
                     kind = row.get('kind') or row.get('KIND')
-                    if name and kind == 'STANDARD':
+                    # Connector result shapes vary by Snowflake version and
+                    # privileges. A missing KIND must not hide standard
+                    # databases; only known shared/imported databases are
+                    # excluded because they cannot host database roles.
+                    kind_text = str(kind or '').upper()
+                    if name and 'IMPORTED' not in kind_text and 'SHARE' not in kind_text:
                         databases.append(str(name))
             return databases
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to fetch databases from Snowflake: {str(e)}")
             return []
 
@@ -265,7 +284,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
                     if role_name:
                         roles.append(str(role_name))
             return roles
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to fetch roles from Snowflake: {str(e)}")
             return []
 
@@ -308,6 +327,11 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
               AND DELETED_ON IS NULL
             """
             cursor, error = self._get_session().execute(sql)
+            if error:
+                # ACCOUNT_USAGE is often ungranted; the SHOW GRANTS fallback
+                # sees less but at least returns something real.
+                logger.warning('ACCOUNT_USAGE hierarchy query failed: %s', error)
+                return self._get_hierarchy_fallback()
 
             hierarchy = {}
             if cursor:
@@ -316,23 +340,21 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
                     parent = (row.get('PARENT_ROLE') or row.get('parent_role', '')).upper()
                     child = (row.get('CHILD_ROLE') or row.get('child_role', '')).upper()
                     if parent and child:
-                        if parent not in hierarchy: hierarchy[parent] = []
-                        if child not in hierarchy[parent]: hierarchy[parent].append(child)
+                        if parent not in hierarchy:
+                            hierarchy[parent] = []
+                        if child not in hierarchy[parent]:
+                            hierarchy[parent].append(child)
 
             # 2. SUPPLEMENT: Information Schema only shows roles granted to the CURRENT user.
             # We will use this to "patch" the hierarchy for newly created roles that haven't
             # hit ACCOUNT_USAGE yet.
-            try:
-                # This shows roles granted TO roles that the current user HAS.
-                # It's better than nothing for "Live" visibility.
-                patch_sql = "SELECT GRANTEE_NAME, NAME FROM SNOWFLAKE.INFORMATION_SCHEMA.ENABLED_ROLES LIMIT 1"
-                # Actually, the most reliable real-time way is 'SHOW GRANTS ON ROLE <X>'
-                # but we can't do that for every role in a loop.
-            except:
-                pass
+            # Not implemented: INFORMATION_SCHEMA.ENABLED_ROLES only shows roles
+            # granted to the *current* user, and the reliable real-time source
+            # ('SHOW GRANTS ON ROLE <x>') would need one query per role. Callers
+            # needing newly created roles should use _get_hierarchy_fallback.
 
             return hierarchy
-        except Exception as e:
+        except (*DRIVER_ERRORS, AppError) as e:
             print(f"❌ Failed to fetch role hierarchy: {str(e)}")
             return self._get_hierarchy_fallback()
 
@@ -342,6 +364,10 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             # SHOW GRANTS without parameters shows grants to current user/role
             sql = "SHOW GRANTS"
             cursor, error = self._get_session().execute(sql)
+            if error:
+                # Last resort already; nothing left to fall back to.
+                logger.warning('SHOW GRANTS hierarchy fallback failed: %s', error)
+                return {}
 
             hierarchy = {}
             if cursor:
@@ -361,7 +387,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
                         if child not in hierarchy[parent]:
                             hierarchy[parent].append(child)
             return hierarchy
-        except Exception:
+        except (*DRIVER_ERRORS, AppError):
             return {}
 
     # =========================================================================
@@ -374,11 +400,11 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             cursor, error = self._get_session().execute(sql, params)
             if error or not cursor:
                 if error:
-                    logger.warning(f"Query failed: {error}")
+                    logger.warning('Query failed: %s', error)
                 return []
             return [dict(row) for row in cursor.fetchall()]
-        except Exception as e:
-            logger.warning(f"Query raised: {str(e)}")
+        except (*DRIVER_ERRORS, AppError) as e:
+            logger.warning('Query raised: %s', str(e))
             return []
 
     @staticmethod
@@ -387,10 +413,12 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         return validate_identifier(name, "object name")
 
     def database_exists(self, database_name: str) -> bool:
+        """Execute the database exists operation."""
         rows = self._fetch_rows("SHOW DATABASES LIKE %s", (database_name,))
         return bool(rows)
 
     def list_database_roles(self, database_name: str) -> List[str]:
+        """Return list database roles."""
         rows = self._fetch_rows(f"SHOW DATABASE ROLES IN {self._identifier(database_name)}")
         names = []
         for row in rows:
@@ -399,11 +427,15 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
                 names.append(str(name))
         return names
 
-    def get_grants_to_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+    def get_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Return get grants to database role."""
         db = self._identifier(database_name)
         return self._fetch_rows(f"SHOW GRANTS TO DATABASE ROLE {db}.{self._identifier(role_name)}")
 
-    def get_grants_on_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+    def get_grants_on_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Return get grants on database role."""
         db = self._identifier(database_name)
         return self._fetch_rows(f"SHOW GRANTS ON DATABASE ROLE {db}.{self._identifier(role_name)}")
 
@@ -420,16 +452,21 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     # -- statement construction ---------------------------------------
 
     def sql_create_database_role(self, database_name: str, role_name: str) -> str:
+        """Execute the sql create database role operation."""
         db = self._identifier(database_name)
         return f"CREATE DATABASE ROLE IF NOT EXISTS {db}.{self._identifier(role_name)};"
 
-    def sql_grant_database_role_to_role(self, database_name: str, child_role: str, parent_role: str) -> str:
+    def sql_grant_database_role_to_role(
+            self, database_name: str, child_role: str, parent_role: str) -> str:
+        """Execute the sql grant database role to role operation."""
         db = self._identifier(database_name)
         child = f"{db}.{self._identifier(child_role)}"
         parent = f"{db}.{self._identifier(parent_role)}"
         return f"GRANT DATABASE ROLE {child} TO DATABASE ROLE {parent};"
 
-    def sql_grant_privilege_on_database(self, privilege: str, database_name: str, role_name: str) -> str:
+    def sql_grant_privilege_on_database(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Execute the sql grant privilege on database operation."""
         db = self._identifier(database_name)
         return (
             f"GRANT {self._privilege(privilege)} ON DATABASE {db} "
@@ -437,8 +474,13 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         )
 
     def sql_grant_privilege_on_all_schemas(
-        self, privilege: str, database_name: str, role_name: str, revoke_current_grants: bool = False
+        self,
+        privilege: str,
+        database_name: str,
+        role_name: str,
+        revoke_current_grants: bool = False
     ) -> str:
+        """Execute the sql grant privilege on all schemas operation."""
         db = self._identifier(database_name)
         role = f"{db}.{self._identifier(role_name)}"
         stmt = (
@@ -451,6 +493,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     def sql_grant_privilege_on_all_objects(
         self, privilege: str, object_type: str, database_name: str, role_name: str
     ) -> str:
+        """Execute the sql grant privilege on all objects operation."""
         db = self._identifier(database_name)
         role = f"{db}.{self._identifier(role_name)}"
         plural = f"{self._object_type(object_type).upper()}S"
@@ -462,16 +505,21 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     def sql_grant_privilege_to_role(
         self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
     ) -> str:
+        """Execute the sql grant privilege to role operation."""
         target = self._grant_target(object_type, object_name)
-        return f"GRANT {self._privilege(privilege)} ON {target} TO ROLE {self._identifier(role_name)}"
+        return f"GRANT {
+            self._privilege(privilege)} ON {target} TO ROLE {self._identifier(role_name)}"
 
     def sql_revoke_privilege_from_role(
         self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
     ) -> str:
+        """Execute the sql revoke privilege from role operation."""
         target = self._grant_target(object_type, object_name)
-        return f"REVOKE {self._privilege(privilege)} ON {target} FROM ROLE {self._identifier(role_name)}"
+        return f"REVOKE {
+            self._privilege(privilege)} ON {target} FROM ROLE {self._identifier(role_name)}"
 
     def _grant_target(self, object_type: str, object_name: Optional[str]) -> str:
+        """Execute the grant target operation."""
         obj_type = self._object_type(object_type)
         if not object_name:
             return obj_type
@@ -486,6 +534,7 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
 
     @staticmethod
     def _object_type(object_type: str) -> str:
+        """Execute the object type operation."""
         if not object_type or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_ ]*", object_type.strip()):
             raise ValueError(f"Invalid object type: {object_type!r}")
         return object_type.strip().upper()
