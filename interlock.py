@@ -17,6 +17,7 @@ from src.application.container import get_application_container
 from src.utils.ui.page_discovery import discover_pages_config
 from src.utils.ui.theme_detector import detect_theme
 from src.utils.ui.theme_styler import inject_custom_theme
+from src.domain.core.exceptions import AppError
 
 # Filter extraneous warnings
 warnings.filterwarnings('ignore', message='.*urllib3.*OpenSSL.*')
@@ -51,12 +52,12 @@ if st.session_state.last_theme != current_theme:
     st.session_state.last_theme = current_theme
 
 logo_path = logos["small"]
-logo_path_large = logos["large"]
-logo_path_shield = logos["shield"]
+LOGO_PATH_LARGE = logos["large"]
+LOGO_PATH_SHIELD = logos["shield"]
 
 # Inject styling and set persistent logo
-active_colors = inject_custom_theme(logo_path_large)
-st.logo(logo_path_large, size='large')
+active_colors = inject_custom_theme(LOGO_PATH_LARGE)
+st.logo(LOGO_PATH_LARGE, size='large')
 
 # ============================================================================
 # 3. CONTAINER & DYNAMIC DISCOVERY INITIALIZATION
@@ -73,10 +74,11 @@ try:
     settings_service = st.session_state.app_settings_service
 
     if settings_service:
-        # Single MERGE call: Registers newly added pages/tabs without resetting existing user settings
+        # Single MERGE call: Registers newly added pages/tabs
+        # without resetting existing user settings
         settings_service.repository.sync_and_initialize_settings(pages_config)
-except Exception as e:
-    logger.error(f"Error during page discovery and database reconciliation: {str(e)}")
+except AppError as e:
+    logger.error('Error during page discovery and database reconciliation: %s', str(e))
 
 # ============================================================================
 # 4. DYNAMIC MULTI-PAGE ROUTING (Must be the LAST thing executed)
@@ -84,10 +86,10 @@ except Exception as e:
 page_files: List[str] = glob.glob("pages/*.py")
 
 
-def get_page_number(filepath: str) -> int:
+def get_page_number(page_path: str) -> int:
     """Extract page number from filepath prefix for sorting."""
-    filename: str = os.path.basename(filepath)
-    prefix: str = filename.split("_")[0]
+    actual_page_filename: str = os.path.basename(page_path)
+    prefix: str = actual_page_filename.split("_")[0]
     try:
         return int(prefix)
     except ValueError:
@@ -104,18 +106,18 @@ try:
         all_settings = settings_service.get_all_settings()
         for page_id, settings in all_settings.items():
             all_page_settings[page_id] = settings.get('visible', True)
-except Exception as e:
-    logger.error(f"Error reading visibility settings: {str(e)}")
+except AppError as e:
+    logger.error('Error reading visibility settings: %s', str(e))
     # Default fallback: show all pages if database query fails
     for filepath in page_files:
-        filename = os.path.basename(filepath)
-        page_id = filename.replace(".py", "")
+        page_filename = os.path.basename(filepath)
+        page_id = page_filename.replace(".py", "")
         all_page_settings[page_id] = True
 
 pages_list: List[Any] = []
 for filepath in page_files:
-    filename: str = os.path.basename(filepath)
-    page_id: str = filename.replace(".py", "")
+    page_filename: str = os.path.basename(filepath)
+    page_id: str = page_filename.replace(".py", "")
 
     # Determine display title (prefer PAGE_METADATA label if available)
     page_meta = pages_config.get(page_id, {})

@@ -8,6 +8,7 @@ from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
+from src.infrastructure.databases.errors import DRIVER_ERRORS, raise_for_execute_error
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,7 @@ class GuardrailRuleRepository:
         control_schema: Optional[ControlSchema] = None,
         dialect: Optional[SqlDialectProtocol] = None,
     ) -> None:
+        """Initialize the component."""
         self.client = client
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
@@ -69,7 +71,7 @@ class GuardrailRuleRepository:
             cursor, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Query error ({context}): {error}")
+                logger.error('Query error (%s): %s', context, error)
                 return []
 
             rules: List[GuardrailRule] = []
@@ -77,12 +79,12 @@ class GuardrailRuleRepository:
                 for row_obj in cursor.fetchall():
                     try:
                         rules.append(self._rule_from_row(row_obj))
-                    except Exception as row_error:
-                        logger.error(f"Error parsing guardrail rule row: {row_error}")
+                    except DRIVER_ERRORS as row_error:
+                        logger.error('Error parsing guardrail rule row: %s', row_error)
             return rules
 
-        except Exception as e:
-            logger.error(f"Failed to fetch guardrail rules ({context}): {str(e)}", exc_info=True)
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to fetch guardrail rules (%s): %s', context, str(e), exc_info=True)
             return []
 
     # ------------------------------------------------------------------
@@ -112,17 +114,22 @@ class GuardrailRuleRepository:
                 values=values,
                 immutable_columns=("CREATED_AT",),
             )
-            cursor, error = self.client.execute(sql, params)
+            _, error = self.client.execute(sql, params)
 
             if error:
-                logger.error(f"Failed to save guardrail rule {rule.rule_id}: {error}")
-                raise Exception(f"Database error: {error}")
+                raise_for_execute_error(
+                    error,
+                    f"save guardrail rule '{rule.rule_id}'",
+                    details={"rule_id": rule.rule_id},
+                )
 
-            logger.info(f"Successfully saved guardrail rule {rule.rule_id}")
+            logger.info('Successfully saved guardrail rule %s', rule.rule_id)
             return rule
 
-        except Exception as e:
-            logger.error(f"Failed to save guardrail rule {rule.rule_id}: {str(e)}", exc_info=True)
+        except DRIVER_ERRORS as e:
+            logger.error(
+                'Failed to save guardrail rule %s: %s',
+                rule.rule_id, str(e), exc_info=True)
             raise
 
     def find_all(self) -> List[GuardrailRule]:
@@ -148,12 +155,12 @@ class GuardrailRuleRepository:
             sql, params = self.dialect.delete_rows(self.table, {"RULE_ID": rule_id})
             _, error = self.client.execute(sql, params)
             if error:
-                logger.error(f"Failed to delete guardrail rule {rule_id}: {error}")
+                logger.error('Failed to delete guardrail rule %s: %s', rule_id, error)
                 return False
 
-            logger.info(f"Successfully deleted guardrail rule {rule_id}")
+            logger.info('Successfully deleted guardrail rule %s', rule_id)
             return True
 
-        except Exception as e:
-            logger.error(f"Failed to delete guardrail rule {rule_id}: {str(e)}")
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to delete guardrail rule %s: %s', rule_id, str(e))
             return False

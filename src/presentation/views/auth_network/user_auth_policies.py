@@ -1,12 +1,12 @@
 """User Authentication Policies tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.presentation.views.user_management.shared import AUTH_POLICIES
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +15,7 @@ class UserAuthPoliciesTab(StreamlitComponent):
     """Component for managing user authentication policies"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -57,7 +58,7 @@ class UserAuthPoliciesTab(StreamlitComponent):
                 else:
                     st.info("No users available.")
 
-            except Exception:
+            except AppError:
                 st.warning("Error loading users")
                 logger.exception("User loading error")
 
@@ -71,8 +72,8 @@ class UserAuthPoliciesTab(StreamlitComponent):
                 st.success(f"✅ Policy {policy} assigned to {user_name}")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
-        except Exception as e:
-            st.error(f"❌ Error assigning policy: {str(e)}")
+                st.error(f"❌ Error: {result.error_message}")
+        except AppError as e:
             logger.exception("Auth policy assignment error")
+            st.error(f"❌ Error assigning policy: {str(e)}")

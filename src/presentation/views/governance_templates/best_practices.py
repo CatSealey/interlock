@@ -10,14 +10,18 @@ class BestPracticesTab(StreamlitComponent):
     """Component for governance documentation & best practices library"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📚 Governance Documentation & Best Practices Library")
 
         st.markdown("#### Searchable Documentation Library")
 
-        search_docs = st.text_input("Search documentation:", placeholder="e.g., 'role hierarchy', 'RLS predicate'...", key="search_docs")
+        search_docs = st.text_input(
+            "Search documentation:", placeholder="e.g., " \
+            "'role hierarchy', 'RLS predicate'...", key="search_docs")
 
         col1, col2 = st.columns(2)
 
@@ -32,6 +36,12 @@ class BestPracticesTab(StreamlitComponent):
                                        ["All Industries", "Healthcare", "Finance",
                                         "Manufacturing", "Government"],
                                        default=["All Industries"])
+
+        # Display active filters
+        st.caption(
+            f"Search: {search_docs or '(all)'} | Types: {', '.join(doc_type)} | "
+            f"Sectors: {', '.join(doc_sector)}"
+        )
 
         st.markdown("---")
 

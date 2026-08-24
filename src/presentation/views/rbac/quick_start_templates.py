@@ -6,8 +6,8 @@ from typing import Dict, Any, Optional
 import streamlit as st
 
 from src.application.rbac_use_cases import DeployTemplateRequest
-from src.presentation.base_component import ContainerProtocol
 from src.presentation.views.rbac.base import RBACComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -15,14 +15,12 @@ logger = logging.getLogger(__name__)
 class QuickStartTemplatesTab(RBACComponent):
     """Component for deploying pre-built RBAC template structures"""
 
-    def __init__(self, container: ContainerProtocol) -> None:
-        """Initialize the component."""
-        super().__init__(container)
-
     def render(self) -> None:
         """Render the Quick Start Templates tab"""
         st.markdown("#### 📦 Quick Start with RBAC Templates")
-        st.markdown("Deploy pre-built role structures in seconds. Choose a template, review, and deploy.")
+        st.markdown(
+            "Deploy pre-built role structures in seconds. " \
+            "Choose a template, review, and deploy.")
 
         try:
             template_use_case = self.container.get("deploy_template_use_case")
@@ -33,7 +31,7 @@ class QuickStartTemplatesTab(RBACComponent):
                 return
 
             self._render_template_selection(available_templates)
-        except Exception as e:
+        except AppError as e:
             logger.exception("Template loading error")
             st.error(f"❌ Error loading templates: {str(e)}")
 
@@ -45,6 +43,8 @@ class QuickStartTemplatesTab(RBACComponent):
             self._render_template_info(available_templates)
 
         with col2:
+            # Display template count from available_templates
+            st.metric("Available Templates", len(available_templates))
             self._render_deployment_preview(available_templates)
 
         st.divider()
@@ -62,12 +62,12 @@ class QuickStartTemplatesTab(RBACComponent):
 
         if template_choice:
             template_info = available_templates[template_choice]
-            
+
             # Use cases badge
             use_cases = template_info.get("use_cases", [])
             if use_cases:
                 st.markdown(f"**Best for**: {', '.join(use_cases)}")
-            
+
             st.markdown(f"#### {template_info['name']}")
             st.markdown(f"**Description**: {template_info['description']}")
 
@@ -78,7 +78,8 @@ class QuickStartTemplatesTab(RBACComponent):
 
     def _render_deployment_preview(self, available_templates: Dict[str, Dict[str, Any]]) -> None:
         """Render deployment preview panel"""
-        st.markdown("#### Deployment Preview")
+        # Display count from available_templates parameter
+        st.markdown(f"#### Deployment Preview ({len(available_templates)} templates)")
         template_choice: Optional[str] = st.session_state.get("selected_template")
 
         if template_choice:
@@ -87,8 +88,10 @@ class QuickStartTemplatesTab(RBACComponent):
 
             if preview:
                 c1, c2 = st.columns(2)
-                with c1: st.metric("Roles", preview["total_roles"])
-                with c2: st.metric("Grants", preview["total_grants"])
+                with c1:
+                    st.metric("Roles", preview["total_roles"])
+                with c2:
+                    st.metric("Grants", preview["total_grants"])
 
                 with st.expander("📋 Role Details"):
                     for role in preview["roles_to_create"]:
@@ -105,10 +108,14 @@ class QuickStartTemplatesTab(RBACComponent):
         template_choice: Optional[str] = st.session_state.get("selected_template")
 
         if template_choice:
-            if st.button("🚀 Deploy Template", key="deploy_template", width="stretch", type="primary"):
+            if st.button(
+                "🚀 Deploy Template", key="deploy_template",
+                width="stretch", type="primary"):
                 self._execute_deployment(available_templates, template_choice)
 
-    def _execute_deployment(self, available_templates: Dict[str, Dict[str, Any]], template_choice: str) -> None:
+    def _execute_deployment(
+            self, available_templates: Dict[str, Dict[str, Any]],
+            template_choice: str) -> None:
         """Execute template deployment"""
         with st.spinner(f"Deploying {available_templates[template_choice]['name']}..."):
             try:
@@ -132,6 +139,6 @@ class QuickStartTemplatesTab(RBACComponent):
                 else:
 
                     st.error(f"❌ Deployment failed: {response.error_message}")
-            except Exception as e:
+            except AppError as e:
                 logger.exception("Template deployment error")
                 st.error(f"❌ Error deploying template: {str(e)}")

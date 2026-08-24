@@ -321,10 +321,10 @@ class ExportAuditTrailUseCase:
         """Initialize the component."""
         self.service = template_service
 
-    def execute(self, format: str = "JSON") -> GetAuditTrailResponse:
+    def execute(self, export_format: str = "JSON") -> GetAuditTrailResponse:
         """Execute audit trail export"""
         try:
-            result = self.service.export_audit_trail(format)
+            result = self.service.export_audit_trail(export_format)
 
             if result.is_success():
                 data = result.value

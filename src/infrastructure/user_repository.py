@@ -10,15 +10,42 @@ from src.domain.user.contracts import (
     UserCredentialDTO,
     SCIMActivityDTO
 )
+from src.domain.core.exceptions import ValidationError
+from src.infrastructure.databases.errors import (
+    DRIVER_ERRORS,
+    raise_for_execute_error,
+    raise_translated,
+)
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 logger = logging.getLogger(__name__)
+
+# Account-level owners Snowflake stamps on users created by an IdP over SCIM.
+_SCIM_PROVISIONER_OWNERS = frozenset(
+    {'AAD_PROVISIONER', 'OKTA_PROVISIONER', 'GENERIC_SCIM_PROVISIONER'}
+)
+
+
+def _field(row: Dict[str, Any], name: str) -> Any:
+    """A ``SHOW``-result column, tolerating either casing from the connector."""
+    return row.get(name) or row.get(name.upper())
+
+
+def _flag(row: Dict[str, Any], name: str) -> bool:
+    """A ``SHOW``-result column read as a boolean."""
+    return str(_field(row, name)).lower() == 'true'
+
+
+def _text(row: Dict[str, Any], name: str) -> str:
+    """A ``SHOW``-result column read as a string, absent becoming empty."""
+    return str(_field(row, name) or "")
 
 
 class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
     """User Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "USER_PROFILES")
 
     def _to_dict(self, entity: UserDTO) -> Dict[str, Any]:
@@ -59,59 +86,89 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
         return [u for u in all_users if u.user_type == user_type]
 
     def find_native_users(self) -> List[UserDTO]:
-        """Retrieve actual users from Snowflake catalog to sync with governance definitions"""
-        try:
-            # Note: SHOW USERS requires MANAGE GRANTS or ACCOUNTADMIN usually,
-            # but in native app context or with correct privileges it works.
-            sql = "SHOW USERS"
-            cursor, error = self.client.execute(sql)
+        """Retrieve actual users from Snowflake catalog to sync with governance definitions.
 
-            native_users = []
-            if cursor:
-                rows = cursor.fetchall()
-                for row in rows:
-                    # Map Snowflake "SHOW USERS" columns to our DTO
-                    # Typical columns: name, created_on, login_name, display_name, email, disabled, etc.
-                    user_name = row.get('name') or row.get('NAME')
-                    if not user_name: continue
-
-                    native_users.append(UserDTO(
-                        user_name=user_name,
-                        user_type=row.get('type') or row.get('TYPE') or "PERSON",
-                        email=row.get('email') or row.get('EMAIL') or "",
-                        login_name=row.get('login_name') or row.get('LOGIN_NAME'),
-                        display_name=row.get('display_name') or row.get('DISPLAY_NAME'),
-                        first_name=row.get('first_name') or row.get('FIRST_NAME'),
-                        last_name=row.get('last_name') or row.get('LAST_NAME'),
-                        description=row.get('comment') or row.get('COMMENT'),
-                        is_enabled=not (str(row.get('disabled') or row.get('DISABLED')).lower() == 'true'),
-                        last_login=str(row.get('last_success_login') or row.get('LAST_SUCCESS_LOGIN') or ""),
-                        must_change_password=str(row.get('must_change_password') or row.get('MUST_CHANGE_PASSWORD')).lower() == 'true',
-                        default_warehouse=row.get('default_warehouse') or row.get('DEFAULT_WAREHOUSE'),
-                        default_namespace=row.get('default_namespace') or row.get('DEFAULT_NAMESPACE'),
-                        default_role=row.get('default_role') or row.get('DEFAULT_ROLE'),
-                        default_secondary_roles=row.get('default_secondary_roles') or row.get('DEFAULT_SECONDARY_ROLES'),
-                        has_password=str(row.get('has_password') or row.get('HAS_PASSWORD')).lower() == 'true',
-                        has_rsa_public_key=str(row.get('has_rsa_public_key') or row.get('HAS_RSA_PUBLIC_KEY')).lower() == 'true',
-                        snowflake_lock=str(row.get('snowflake_lock') or row.get('SNOWFLAKE_LOCK')).lower() == 'true',
-                        ext_authn_duo=str(row.get('ext_authn_duo') or row.get('EXT_AUTHN_DUO')).lower() == 'true',
-                        ext_authn_uid=row.get('ext_authn_uid') or row.get('EXT_AUTHN_UID'),
-                        mins_to_bypass_mfa=row.get('mins_to_bypass_mfa') or row.get('MINS_TO_BYPASS_MFA'),
-                        owner=row.get('owner') or row.get('OWNER'),
-                        expires_at_time=str(row.get('expires_at_time') or row.get('EXPIRES_AT_TIME') or ""),
-                        locked_until_time=str(row.get('locked_until_time') or row.get('LOCKED_UNTIL_TIME') or ""),
-                        has_mfa=str(row.get('has_mfa') or row.get('HAS_MFA')).lower() == 'true',
-                        has_pat=str(row.get('has_pat') or row.get('HAS_PAT')).lower() == 'true',
-                        has_workload_identity=str(row.get('has_workload_identity') or row.get('HAS_WORKLOAD_IDENTITY')).lower() == 'true',
-                        is_from_organization_user=str(row.get('is_from_organization_user') or row.get('IS_FROM_ORGANIZATION_USER')).lower() == 'true'
-                    ))
-            return native_users
-        except Exception as e:
-            logger.error(f"Failed to fetch native users: {str(e)}")
+        Raises a ``DatabaseError`` subclass if the catalog cannot be read.
+        Returning ``[]`` on failure - as this once did - renders an unreadable
+        account as "no users", which in a governance tool reads as a clean bill
+        of health rather than an outage.
+        """
+        # Note: SHOW USERS requires MANAGE GRANTS or ACCOUNTADMIN usually,
+        # but in native app context or with correct privileges it works.
+        cursor, error = self.client.execute("SHOW USERS")
+        if error:
+            raise_for_execute_error(error, "list users from the account catalog")
+        if not cursor:
             return []
 
-    def provision_native_user(self, user_dto: UserDTO) -> bool:
-        """Actually execute the CREATE USER command in Snowflake with full field support"""
+        try:
+            rows = cursor.fetchall()
+            return [
+                self._user_from_show_row(row)
+                for row in rows
+                if _field(row, 'name')
+            ]
+        except DRIVER_ERRORS as err:
+            raise_translated(err, "list users from the account catalog")
+
+    @staticmethod
+    def _user_from_show_row(row: Dict[str, Any]) -> UserDTO:
+        """Map one ``SHOW USERS`` row to a ``UserDTO``.
+
+        Snowflake returns these columns in either case depending on the
+        connector's result format, so every lookup goes through ``_field``.
+        """
+        return UserDTO(
+            user_name=_field(row, 'name'),
+            user_type=_field(row, 'type') or "PERSON",
+            email=_field(row, 'email') or "",
+            login_name=_field(row, 'login_name'),
+            display_name=_field(row, 'display_name'),
+            first_name=_field(row, 'first_name'),
+            last_name=_field(row, 'last_name'),
+            description=_field(row, 'comment'),
+            is_enabled=not _flag(row, 'disabled'),
+            last_login=_text(row, 'last_success_login'),
+            must_change_password=_flag(row, 'must_change_password'),
+            default_warehouse=_field(row, 'default_warehouse'),
+            default_namespace=_field(row, 'default_namespace'),
+            default_role=_field(row, 'default_role'),
+            default_secondary_roles=_field(row, 'default_secondary_roles'),
+            has_password=_flag(row, 'has_password'),
+            has_rsa_public_key=_flag(row, 'has_rsa_public_key'),
+            snowflake_lock=_flag(row, 'snowflake_lock'),
+            ext_authn_duo=_flag(row, 'ext_authn_duo'),
+            ext_authn_uid=_field(row, 'ext_authn_uid'),
+            mins_to_bypass_mfa=_field(row, 'mins_to_bypass_mfa'),
+            owner=_field(row, 'owner'),
+            expires_at_time=_text(row, 'expires_at_time'),
+            locked_until_time=_text(row, 'locked_until_time'),
+            has_mfa=_flag(row, 'has_mfa'),
+            has_pat=_flag(row, 'has_pat'),
+            has_workload_identity=_flag(row, 'has_workload_identity'),
+            is_from_organization_user=_flag(row, 'is_from_organization_user'),
+        )
+
+    def provision_native_user(self, user_dto: UserDTO) -> None:
+        """Execute the CREATE USER command in Snowflake with full field support.
+
+        Raises a ``DatabaseError`` subclass if provisioning fails, so the caller
+        decides whether that is fatal. The previous ``bool`` return collapsed
+        "insufficient privileges", "already exists" and "Snowflake unreachable"
+        into a single ``False`` with the cause visible only in the log.
+        """
+        sql = self._build_create_user_sql(user_dto)
+        _, error = self.client.execute(sql)
+        if error:
+            raise_for_execute_error(
+                error,
+                f"provision user '{user_dto.user_name}'",
+                details={"user_name": user_dto.user_name},
+            )
+
+    @staticmethod
+    def _build_create_user_sql(user_dto: UserDTO) -> str:
+        """The CREATE USER statement for ``user_dto``."""
         try:
             # We'll build a dynamic CREATE USER statement based on provided fields
             options = []
@@ -135,7 +192,8 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
             if user_dto.email:
                 options.append(f"EMAIL = '{user_dto.email}'")
 
-            options.append(f"MUST_CHANGE_PASSWORD = {'TRUE' if user_dto.must_change_password else 'FALSE'}")
+            must_change = 'TRUE' if user_dto.must_change_password else 'FALSE'
+            options.append(f"MUST_CHANGE_PASSWORD = {must_change}")
             options.append(f"DISABLED = {'FALSE' if user_dto.is_enabled else 'TRUE'}")
 
             if user_dto.default_warehouse:
@@ -157,7 +215,8 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
             if user_dto.user_type:
                 # Valid Snowflake Types: PERSON, SERVICE, LEGACY_SERVICE
                 valid_types = ['PERSON', 'SERVICE', 'LEGACY_SERVICE']
-                u_type = user_dto.user_type.upper() if user_dto.user_type.upper() in valid_types else 'PERSON'
+                upper_type = user_dto.user_type.upper()
+                u_type = upper_type if upper_type in valid_types else 'PERSON'
                 options.append(f"TYPE = {u_type}")
 
             if user_dto.mins_to_bypass_mfa is not None:
@@ -165,24 +224,24 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
 
             options_str = "\n".join(options)
 
-            sql = f"""
+            return f"""
             CREATE USER IF NOT EXISTS "{user_dto.user_name}"
             {options_str}
             """
-            _, error = self.client.execute(sql)
-            if error:
-                logger.error(f"Snowflake DDL error provisioning user {user_dto.user_name}: {error}")
-                return False
-            return True
-        except Exception as e:
-            logger.error(f"Failed to provision native user: {str(e)}")
-            return False
+        except (AttributeError, TypeError, ValueError) as err:
+            # A DTO field of an unexpected shape is bad input, not an outage.
+            raise ValidationError(
+                f"Could not build a CREATE USER statement for "
+                f"'{user_dto.user_name}'.",
+                details={"user_name": user_dto.user_name},
+            ) from err
 
 
 class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
     """Authentication Policy Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "AUTH_POLICIES")
 
     def _to_dict(self, entity: AuthPolicyDTO) -> Dict[str, Any]:
@@ -227,9 +286,11 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
     """Partner Access Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "PARTNER_ACCESS")
 
     def _to_dict(self, entity: PartnerAccessDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             'partner_id': entity.partner_id,
             'partner_name': entity.partner_name,
@@ -242,6 +303,7 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> PartnerAccessDTO:
+        """Execute the from dict operation."""
         return PartnerAccessDTO(
             partner_id=data['partner_id'],
             partner_name=data['partner_name'],
@@ -254,9 +316,11 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
         )
 
     def _get_id(self, entity: PartnerAccessDTO) -> str:
+        """Execute the get id operation."""
         return entity.partner_id
 
     def find_by_user(self, user_name: str) -> List[PartnerAccessDTO]:
+        """Return find by user."""
         all_data = self.find_all()
         return [d for d in all_data if d.user_name == user_name]
 
@@ -265,9 +329,11 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
     """User Credential Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "USER_CREDENTIALS")
 
     def _to_dict(self, entity: UserCredentialDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             'credential_id': entity.credential_id,
             'user_name': entity.user_name,
@@ -280,6 +346,7 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> UserCredentialDTO:
+        """Execute the from dict operation."""
         return UserCredentialDTO(
             credential_id=data['credential_id'],
             user_name=data['user_name'],
@@ -292,9 +359,11 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
         )
 
     def _get_id(self, entity: UserCredentialDTO) -> str:
+        """Execute the get id operation."""
         return entity.credential_id
 
     def find_by_user(self, user_name: str) -> List[UserCredentialDTO]:
+        """Return find by user."""
         all_data = self.find_all()
         return [d for d in all_data if d.user_name == user_name]
 
@@ -308,9 +377,11 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
     """SCIM Activity Repository using Snowflake"""
 
     def __init__(self, client: DatabaseClientProtocol) -> None:
+        """Initialize the component."""
         super().__init__(client, "SCIM_ACTIVITY")
 
     def _to_dict(self, entity: SCIMActivityDTO) -> Dict[str, Any]:
+        """Execute the to dict operation."""
         return {
             'id': entity.id,
             'event_type': entity.event_type,
@@ -322,6 +393,7 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> SCIMActivityDTO:
+        """Execute the from dict operation."""
         return SCIMActivityDTO(
             id=data['id'],
             event_type=data['event_type'],
@@ -333,6 +405,7 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
         )
 
     def _get_id(self, entity: SCIMActivityDTO) -> str:
+        """Execute the get id operation."""
         return entity.id
 
     def find_recent_activity(self, limit: int = 10) -> List[SCIMActivityDTO]:
@@ -348,32 +421,35 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
         return self.save(entity)
 
     def is_scim_enabled(self) -> bool:
-        """Check if SCIM is enabled in the environment"""
+        """Whether an identity provider is provisioning this account over SCIM.
+
+        Raises a ``DatabaseError`` subclass if the account cannot be inspected.
+        This answer gates whether manual provisioning is allowed, so a
+        swallowed failure defaulting to ``False`` would silently *open* the
+        break-glass guardrail during an outage. Failing loudly keeps it closed.
+        """
         try:
-            # Check for SCIM security integrations
-            sql = "SHOW INTEGRATIONS"
-            cursor, error = self.client.execute(sql)
+            cursor, error = self.client.execute("SHOW INTEGRATIONS")
+            if error:
+                raise_for_execute_error(error, "check for SCIM integrations")
             if cursor:
-                rows = cursor.fetchall()
-                for row in rows:
-                    type_val = row.get('type') or row.get('TYPE')
-                    category_val = row.get('category') or row.get('CATEGORY')
+                for row in cursor.fetchall():
+                    type_val = _field(row, 'type')
+                    category_val = _field(row, 'category')
                     if type_val == 'SCIM' or category_val == 'SECURITY':
-                        # More specific check if needed: if "SCIM" is in the name or type
+                        # More specific check: is "SCIM" actually in the type?
                         if 'SCIM' in str(type_val).upper():
                             return True
 
             # Fallback: check if any users are owned by a SCIM provisioner
-            sql_users = "SHOW USERS"
-            cursor, error = self.client.execute(sql_users)
+            cursor, error = self.client.execute("SHOW USERS")
+            if error:
+                raise_for_execute_error(error, "check for SCIM-provisioned users")
             if cursor:
-                rows = cursor.fetchall()
-                for row in rows:
-                    owner = row.get('owner') or row.get('OWNER')
-                    if owner in ['AAD_PROVISIONER', 'OKTA_PROVISIONER', 'GENERIC_SCIM_PROVISIONER']:
+                for row in cursor.fetchall():
+                    if _field(row, 'owner') in _SCIM_PROVISIONER_OWNERS:
                         return True
 
             return False
-        except Exception as e:
-            logger.warning(f"Error checking SCIM status: {str(e)}")
-            return False
+        except DRIVER_ERRORS as err:
+            raise_translated(err, "determine whether SCIM is enabled")

@@ -1,8 +1,34 @@
 """Environment detection for local development vs deployed apps."""
 
 import os
-from typing import Optional
 from enum import Enum
+from functools import lru_cache
+from typing import Optional, Tuple, Type
+
+try:
+    from snowflake.snowpark.context import get_active_session
+except ImportError:  # pragma: no cover - depends on the runtime
+    get_active_session = None
+
+try:
+    from snowflake.snowpark.exceptions import SnowparkClientException
+except ImportError:  # pragma: no cover - depends on the runtime
+    SnowparkClientException = None
+
+
+def _snowpark_errors() -> Tuple[Type[BaseException], ...]:
+    """Snowpark's client exception, when snowpark is installed.
+
+    Snowpark is optional: absent in a plain Streamlit or local run, present in
+    a Snowflake Native App. Resolving the type here keeps the handler below
+    specific without making the dependency mandatory.
+    """
+    if SnowparkClientException is None:
+        return ()
+    return (SnowparkClientException,)
+
+
+_SNOWPARK_ERRORS = _snowpark_errors()
 
 
 class Environment(Enum):
@@ -16,6 +42,7 @@ class EnvironmentDetector:
     """Detects current environment and provides environment information."""
 
     def __init__(self):
+        """Initialize the component."""
         self._env_cache: Optional[Environment] = None
         self._connection_cache: Optional[str] = None
         self._app_name_cache: Optional[str] = None
@@ -31,8 +58,11 @@ class EnvironmentDetector:
             return self._env_cache
 
         # Check if running as Snowflake Native App
+        if get_active_session is None:
+            self._env_cache = Environment.LOCAL_DEV
+            return self._env_cache
+
         try:
-            from snowflake.snowpark.context import get_active_session
             session = get_active_session()
 
             if session:
@@ -47,7 +77,10 @@ class EnvironmentDetector:
                         self._env_cache = Environment.PROD
                     elif db_name == "INTERLOCK_DEV":
                         self._env_cache = Environment.DEV
-        except (ImportError, Exception):
+        except (ImportError, *_SNOWPARK_ERRORS, KeyError, IndexError, TypeError):
+            # ImportError: snowpark absent (plain Streamlit / local run).
+            # SnowparkClientException: no active session, i.e. not a Native App.
+            # The rest: an unexpected shape from the CURRENT_DATABASE() row.
             # Not running as Native App or couldn't detect from session
             pass
 
@@ -133,13 +166,7 @@ class EnvironmentDetector:
         return self.is_local_dev()
 
 
-# Global instance for use throughout app
-_detector_instance: Optional[EnvironmentDetector] = None
-
-
+@lru_cache(maxsize=1)
 def get_environment_detector() -> EnvironmentDetector:
-    """Get the global environment detector instance."""
-    global _detector_instance
-    if _detector_instance is None:
-        _detector_instance = EnvironmentDetector()
-    return _detector_instance
+    """Get the cached environment detector instance."""
+    return EnvironmentDetector()

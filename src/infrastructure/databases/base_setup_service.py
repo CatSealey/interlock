@@ -1,30 +1,55 @@
+"""Base setup service."""
+
 from __future__ import annotations
 
 from typing import Any, Dict, Optional, Protocol, Tuple
+from src.domain.core.exceptions import AppError
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 
 class SupportsConnection(Protocol):
+    """Protocol for database clients that support connection testing and metadata retrieval."""
     provider: str
     account: Any
     user: Any
 
-    def get_connection(self) -> Any: ...
+    def get_connection(self) -> Any:
+        """Execute the get connection operation."""
+        ...
 
-    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]: ...
+    def execute(
+            self, _sql: str, _params: Optional[Any] = None, _use_cache: bool = True) -> Tuple[
+                Optional[Any], Optional[str]]:
+        """Execute the execute operation."""
+        ...
 
-    def test_connection(self) -> tuple[bool, str]: ...
+    def test_connection(self) -> tuple[bool, str]:
+        """Execute the test connection operation."""
+        ...
 
-    def is_configured(self) -> bool: ...
+    def is_configured(self) -> bool:
+        """Execute the is configured operation."""
+        ...
 
-    def get_missing_credentials(self) -> list[str]: ...
+    def get_missing_credentials(self) -> list[str]:
+        """Execute the get missing credentials operation."""
+        ...
 
-    def get_error(self) -> Optional[str]: ...
+    def get_error(self) -> Optional[str]:
+        """Execute the get error operation."""
+        ...
 
-    def get_environment_info(self) -> Dict[str, Any]: ...
+    def get_environment_info(self) -> Dict[str, Any]:
+        """Execute the get environment info operation."""
+        ...
 
-    def get_warehouses(self) -> list[str]: ...
+    def get_warehouses(self) -> list[str]:
+        """Execute the get warehouses operation."""
+        ...
 
-    def get_databases(self) -> list[str]: ...
+    def get_databases(self) -> list[str]:
+        """Execute the get databases operation."""
+        ...
 
 
 class _MissingConnection:
@@ -33,30 +58,41 @@ class _MissingConnection:
     user: Any = None
 
     def get_connection(self) -> Any:
+        """Return get connection."""
         return None
 
-    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+    def execute(
+            self, _sql: str, _params: Optional[Any] = None,
+            _use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+        """Execute the execute operation."""
         return None, "Not connected"
 
     def test_connection(self) -> tuple[bool, str]:
+        """Execute the test connection operation."""
         return False, "Not connected"
 
     def is_configured(self) -> bool:
+        """Return whether is configured."""
         return False
 
     def get_missing_credentials(self) -> list[str]:
+        """Return get missing credentials."""
         return []
 
     def get_error(self) -> Optional[str]:
+        """Return get error."""
         return None
 
     def get_environment_info(self) -> Dict[str, Any]:
+        """Return get environment info."""
         return {"error": "Not configured"}
 
     def get_warehouses(self) -> list[str]:
+        """Return get warehouses."""
         return []
 
     def get_databases(self) -> list[str]:
+        """Return get databases."""
         return []
 
 
@@ -66,10 +102,12 @@ class BaseSetupService:
     provider = "generic"
 
     def __init__(self, client: Optional[SupportsConnection]) -> None:
+        """Initialize the component."""
         self.client: SupportsConnection = client if client is not None else _MissingConnection()
         self.provider = getattr(self.client, "provider", self.provider)
 
     def check_all_stages(self) -> Dict[str, Any]:
+        """Execute the check all stages operation."""
         return {
             "stage_1": self._check_credentials(),
             "stage_2": self._check_database_schema(),
@@ -80,33 +118,54 @@ class BaseSetupService:
         }
 
     def _check_credentials(self) -> Dict[str, Any]:
+        """Execute the check credentials operation."""
         try:
             success, msg = self.client.test_connection()
             if success:
-                return {"complete": True, "message": f"Connected to {getattr(self.client, 'provider', 'database')}", "account": getattr(self.client, "account", None)}
-            return {"complete": False, "message": msg, "account": getattr(self.client, "account", None)}
-        except Exception as exc:  # pragma: no cover - defensive
+                return {"complete": True, "message": f"Connected to {getattr(
+                    self.client, 'provider', 'database')}", "account": getattr(
+                        self.client, "account", None)}
+            return {"complete": False, "message": msg, "account": getattr(
+                self.client, "account", None)}
+        except (*DRIVER_ERRORS, AppError) as exc:  # pragma: no cover - defensive
+            # A credentials probe reports failure as data, never by raising:
+            # the setup wizard renders this to explain what is not yet working.
             return {"complete": False, "message": str(exc), "account": None}
 
     def _check_database_schema(self) -> Dict[str, Any]:
+        """Execute the check database schema operation."""
         return {"complete": False, "message": "Not implemented", "database": None, "schema": None}
 
     def _check_control_tables(self) -> Dict[str, Any]:
-        return {"complete": False, "message": "Not implemented", "tables_found": 0, "tables_expected": 0}
+        """Execute the check control tables operation."""
+        return {
+            "complete": False,
+            "message": "Not implemented",
+            "tables_found": 0,
+            "tables_expected": 0}
 
     def check_permissions(self) -> Dict[str, Any]:
-        return {"complete": False, "message": "Not implemented", "account_metadata": False, "governance_admin": False}
+        """Execute the check permissions operation."""
+        return {
+            "complete": False,
+            "message": "Not implemented",
+            "account_metadata": False,
+            "governance_admin": False}
 
     def create_database_and_schema(self) -> Tuple[bool, str]:
+        """Create or render create database and schema."""
         return False, "Not implemented"
 
     def create_control_tables(self) -> Tuple[bool, str]:
+        """Create or render create control tables."""
         return False, "Not implemented"
 
     def get_environment_metadata(self) -> Dict[str, Any]:
+        """Return get environment metadata."""
         return {"environment": None, "warehouses": [], "databases": []}
 
     def clear_environment_cache(self) -> None:
+        """Execute the clear environment cache operation."""
         if hasattr(self.client, "account"):
             self.client.account = None
         if hasattr(self.client, "user"):

@@ -10,9 +10,11 @@ class AuditTrailTab(StreamlitComponent):
     """Component for audit trail & change history"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📋 Audit Trail & Change History")
 
         st.markdown("#### Audit Trail Search & Filter")
@@ -26,9 +28,16 @@ class AuditTrailTab(StreamlitComponent):
             audit_user = st.text_input("Filter by user:", key="audit_user")
 
         with col3:
-            audit_change_type = st.selectbox("Change type:",
-                                            ["All", "Role Creation", "Role Assignment",
-                                             "Role Revocation", "Policy Change", "Exception Approval"])
+            audit_change_type = st.selectbox(
+                "Change type:",
+                ["All", "Role Creation", "Role Assignment", "Role Revocation",
+                 "Policy Change", "Exception Approval"])
+
+        # Apply filters to audit data
+        st.caption(
+            f"Filters: Date={audit_date_range}, User={audit_user or 'all'}, "
+            f"Type={audit_change_type}"
+        )
 
         st.markdown("---")
 
