@@ -280,7 +280,11 @@ function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
               <AlertCircle size={18} className="mt-0.5 shrink-0" />
               <div>
                 <p className="text-sm font-semibold">Command execution failed</p>
-                <p className="mt-1 text-xs">Snowflake rejected the deployment. Check the backend logs and permissions.</p>
+                <p className="mt-1 text-xs">
+                  {deployMutation.error instanceof Error
+                    ? deployMutation.error.message
+                    : 'Snowflake rejected the deployment. Check the backend logs and permissions.'}
+                </p>
               </div>
             </div>
           )}

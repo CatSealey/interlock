@@ -1,6 +1,6 @@
 """RBAC-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict, Any
+from typing import Protocol, List, Optional, Dict, Any, Tuple
 from dataclasses import dataclass
 from src.domain.rbac.governance_models import (
     GovAccessPrivilege,
@@ -352,6 +352,11 @@ class DatabaseRoleService(Protocol):
 
     def deploy_database_governance(self, database_name: str) -> bool:
         """Execute the deployment plan for a specific database"""
+        ...
+
+    def deploy_database_governance_detailed(
+            self, database_name: str) -> Tuple[bool, int, List[str]]:
+        """Execute the deployment plan, returning (success, statements_executed, errors)"""
         ...
 
     def get_provider_roles(self) -> List[str]:

@@ -396,7 +396,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
               <div className="space-y-2">
                 <button
                   onClick={() => {
-                    onNavigateToTab?.('studio', { selectedRole })
+                    onNavigateToTab?.('role-management', { selectedRole })
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
@@ -406,7 +406,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
                 <button
                   onClick={() => {
-                    onNavigateToTab?.('studio', { selectedRole })
+                    onNavigateToTab?.('role-management', { selectedRole })
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
@@ -416,7 +416,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
                 <button
                   onClick={() => {
-                    onNavigateToTab?.('provisioning', { parentRole: selectedRole })
+                    onNavigateToTab?.('role-management', { parentRole: selectedRole })
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
@@ -444,7 +444,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
                 <button
                   onClick={() => {
-                    onNavigateToTab?.('provisioning', { cloneSource: selectedRole })
+                    onNavigateToTab?.('role-management', { cloneSource: selectedRole })
                   }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >

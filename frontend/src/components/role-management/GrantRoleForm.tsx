@@ -1,5 +1,6 @@
 import { useForm } from 'react-hook-form'
-import { useGrantRole } from '@/hooks/useRBAC'
+import { useGrantRole, useRoles } from '@/hooks/useRBAC'
+import { useUsers } from '@/hooks/useUser'
 import { AlertCircle, CheckCircle } from 'lucide-react'
 import type { GrantRoleRequest } from '@/types/rbac'
 import { Card } from '@/components/ui/Card'
@@ -7,6 +8,9 @@ import { Button } from '@/components/ui/Button'
 
 export function GrantRoleForm() {
   const grantRole = useGrantRole()
+  const { data: roles = [] } = useRoles()
+  const { data: users = [] } = useUsers()
+  const enabledRoles = roles.filter((role) => role.isEnabled)
 
   const {
     register,
@@ -37,19 +41,20 @@ export function GrantRoleForm() {
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
               Role to Grant <span className="text-rose-500">*</span>
             </label>
-            <input
-              type="text"
-              placeholder="e.g., ANALYTICS_READ"
+            <select
               {...register('role_name', { required: 'Role name is required' })}
               className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-primary-500 transition-all outline-none"
-            />
+            >
+              <option value="">Select role...</option>
+              {enabledRoles.map((role) => <option key={role.id} value={role.name}>{role.name}</option>)}
+            </select>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Grantee Type */}
             <div>
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
-        Grantee Type <span className="text-rose-500">*</span>
+                Grantee Type <span className="text-rose-500">*</span>
               </label>
               <select
                 {...register('grantee_type')}
@@ -65,12 +70,15 @@ export function GrantRoleForm() {
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">
                 {granteeType === 'USER' ? 'Username' : 'Target Role'} <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
-                placeholder={granteeType === 'USER' ? 'john.doe' : 'PARENT_ROLE'}
+              <select
                 {...register('grantee_name', { required: 'Grantee name is required' })}
                 className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-primary-500 transition-all outline-none"
-              />
+              >
+                <option value="">{granteeType === 'USER' ? 'Select user...' : 'Select role...'}</option>
+                {granteeType === 'USER'
+                  ? users.map((user) => <option key={user.userName} value={user.userName}>{user.userName}</option>)
+                  : enabledRoles.map((role) => <option key={role.id} value={role.name}>{role.name}</option>)}
+              </select>
             </div>
           </div>
 
@@ -100,7 +108,7 @@ export function GrantRoleForm() {
                 htmlFor="is_exception"
                 className="text-sm font-medium text-amber-900 dark:text-amber-300"
               >
-        This is an exception to established security policies
+                This is an exception to established security policies
               </label>
             </div>
 

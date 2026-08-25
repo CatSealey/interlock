@@ -232,24 +232,25 @@ async def deploy_database_roles(
         )
 
     # Execute deployment
-    success = db_role_service.deploy_database_governance(database_name)
+    success, statements_executed, errors = (
+        db_role_service.deploy_database_governance_detailed(database_name))
 
     if success:
         return DeployResponse(
             success=True,
             database_name=database_name,
-            statements_executed=len(plan),
+            statements_executed=statements_executed,
             failed_statements=0,
-            message=f"Successfully deployed {len(plan)} statements to {database_name}",
+            message=f"Successfully deployed {statements_executed} statements to {database_name}",
         )
     else:
         return DeployResponse(
             success=False,
             database_name=database_name,
-            statements_executed=len(plan),
-            failed_statements=1,
+            statements_executed=statements_executed,
+            failed_statements=len(errors),
             message=f"Deployment to {database_name} completed with errors",
-            errors=["Some statements failed during deployment"],
+            errors=errors,
         )
 
 

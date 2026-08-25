@@ -181,34 +181,41 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
     def deploy_database_governance(self, database_name: str) -> bool:
         """Execute the deploy database governance operation."""
+        success, _, _ = self.deploy_database_governance_detailed(database_name)
+        return success
+
+    def deploy_database_governance_detailed(
+            self, database_name: str) -> tuple[bool, int, List[str]]:
+        """Execute the deployment plan, returning per-statement failure detail.
+
+        Returns (success, statements_executed, error_messages).
+        """
         try:
             plan = self.calculate_deployment_plan(database_name)
             if not plan:
                 logger.warning('No deployment plan generated for %s', database_name)
-                return False
+                return False, 0, ["No deployment plan generated"]
 
             client = getattr(self.repo, 'client', None)
             if not client:
                 logger.error("No client available for deployment")
-                return False
+                return False, 0, ["No client available for deployment"]
 
-            failed_statements = []
+            executed = 0
+            errors: List[str] = []
             for i, sql in enumerate(plan):
                 _, err = client.execute(sql)
                 if err:
                     logger.error('Statement %s failed: %s', i, sql)
                     logger.error('Error: %s', err)
-                    failed_statements.append((sql, err))
+                    errors.append(f"{sql} -> {err}")
+                else:
+                    executed += 1
 
-            if failed_statements:
-                logger.warning(
-                    'Deployment completed with %s statement(s) failing', len(failed_statements))
-                return False
-
-            return True
+            return not errors, executed, errors
         except AppError as e:
             logger.error('Failed to deploy database governance: %s', str(e))
-            return False
+            return False, 0, [str(e)]
 
     def get_provider_roles(self) -> List[str]:
         """Fetch all account roles that currently exist in the provider"""

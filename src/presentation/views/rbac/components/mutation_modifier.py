@@ -7,7 +7,7 @@ from src.presentation.views.rbac.base import RBACComponent
 from src.domain.core.exceptions import AppError
 
 class MutationModifier(RBACComponent):
-    """Component for role modification in the Mutation Studio"""
+    """Component for role modification in the Role Management tab"""
 
     def render(self, role_names: List[str]) -> None:
         """Render role modification panel"""

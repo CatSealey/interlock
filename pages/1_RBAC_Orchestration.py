@@ -2,11 +2,10 @@
 InterLock RBAC Orchestration - Complete Role Lifecycle Management
 
 This module handles the complete lifecycle of Role-Based Access Control (RBAC):
-1. Unified Lifecycle Provisioning - Create roles with naming rules and inheritance
+1. Role Management - Unified role provisioning and live mutation studio
 2. User-to-Role Assignment & Offboarding - Assign/revoke roles with expiration
-3. Live Role Mutation Studio - Modify existing role permissions
-4. Baseline Reconciliation & Auditing - Detect drift vs actual Snowflake state
-5. Autonomous Auto-Revoke & Guardrails - Auto-fix drift with safety guardrails
+3. Baseline Reconciliation & Auditing - Detect drift vs actual Snowflake state
+4. Autonomous Auto-Revoke & Guardrails - Auto-fix drift with safety guardrails
 """
 
 from __future__ import annotations
@@ -20,10 +19,9 @@ from src.application.container import get_application_container
 from src.presentation.views.rbac import (
     AutoRevokeGuardrailsTab,
     HierarchyDiagramTab,
-    LifecycleProvisioningTab,
+    RoleManagementTab,
     QuickStartTemplatesTab,
     ReconciliationDriftTab,
-    RoleMutationStudioTab,
     DatabaseRoleGovernanceTab,
 )
 from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
@@ -39,8 +37,7 @@ PAGE_METADATA: PageMetadata = {
         "Account Roles",
         "Quick Start Templates",
         "Database Roles",
-        "Lifecycle Provisioning",
-        "Role Mutation Studio",
+        "Role Management",
         "Reconciliation & Drift",
         "Auto-Revoke & Guardrails",
     ],
@@ -103,8 +100,7 @@ tab_components: Dict[str, TabComponent] = {
     "Account Roles": HierarchyDiagramTab(container),
     "Quick Start Templates": QuickStartTemplatesTab(container),
     "Database Roles": DatabaseRoleGovernanceTab(container),
-    "Lifecycle Provisioning": LifecycleProvisioningTab(container),
-    "Role Mutation Studio": RoleMutationStudioTab(container),
+    "Role Management": RoleManagementTab(container),
     "Reconciliation & Drift": ReconciliationDriftTab(container),
     "Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
 }

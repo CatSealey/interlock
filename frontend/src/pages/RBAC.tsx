@@ -3,16 +3,14 @@ import {
   Lock,
   TreeDeciduous,
   Database,
-  Rocket,
-  Wrench,
+  UserCog,
   Activity,
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
-import RoleMutationStudio from "@/components/studio/RoleMutationStudio";
+import RoleManagement from "@/components/role-management/RoleManagement";
 import AccountRolesTree from "@/components/rbac/AccountRolesTree";
 import ReconciliationGrid from "@/components/drift/ReconciliationGrid";
-import LifecycleProvisioningWizard from "@/components/rbac/LifecycleProvisioningWizard";
 import DatabaseRoleGovernance from "@/components/governance/DatabaseRoleGovernance";
 import AutoRevokeGuardrails from "@/components/guardrails/AutoRevokeGuardrails";
 import { GovernanceSetup } from "@/components/rbac/GovernanceSetup";
@@ -25,8 +23,7 @@ import type { TabItem } from "@/components/ui/Tabs";
 type TabId =
   | "account-roles"
   | "database-roles"
-  | "provisioning"
-  | "studio"
+  | "role-management"
   | "reconciliation"
   | "auto-revoke"
   | "governance-setup";
@@ -62,16 +59,10 @@ export default function RBAC() {
         streamlitName: "Database Role Governance",
       },
       {
-        id: "provisioning",
-        label: "Lifecycle Provisioning",
-        icon: <Rocket size={18} className="text-primary-600" />,
-        streamlitName: "Provisioning",
-      },
-      {
-        id: "studio",
-        label: "Role Mutation Studio",
-        icon: <Wrench size={18} className="text-primary-600" />,
-        streamlitName: "Mutation Studio",
+        id: "role-management",
+        label: "Role Management",
+        icon: <UserCog size={18} className="text-primary-600" />,
+        streamlitName: "Role Management",
       },
       {
         id: "reconciliation",
@@ -134,8 +125,13 @@ export default function RBAC() {
           <AccountRolesTree onNavigateToTab={handleNavigateToTab} />
         )}
         {activeTab === "database-roles" && <DatabaseRoleGovernance />}
-        {activeTab === "provisioning" && <LifecycleProvisioningWizard parentRole={navigationState.parentRole} cloneSource={navigationState.cloneSource} />}
-        {activeTab === "studio" && <RoleMutationStudio selectedRole={navigationState.selectedRole} />}
+        {activeTab === "role-management" && (
+          <RoleManagement
+            selectedRole={navigationState.selectedRole}
+            parentRole={navigationState.parentRole}
+            cloneSource={navigationState.cloneSource}
+          />
+        )}
         {activeTab === "reconciliation" && <ReconciliationGrid focusRole={navigationState.focusRole} />}
         {activeTab === "auto-revoke" && <AutoRevokeGuardrails />}
         {activeTab === "governance-setup" && <GovernanceSetup />}

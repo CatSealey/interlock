@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSaveStandardizedRole } from '@/hooks/useDatabase'
 import type { StandardizedRole } from '@/types/database'
@@ -9,9 +10,25 @@ interface StandardRoleFormProps {
   onSuccess: () => void
 }
 
+const LAYER_PREFIXES: Record<string, string> = {
+  DATABASE: 'DB',
+  SCHEMA: 'SCH',
+}
+
 export function StandardRoleForm({ onCancel, onSuccess }: StandardRoleFormProps) {
   const saveRole = useSaveStandardizedRole()
-  const { register, handleSubmit, reset } = useForm<Omit<StandardizedRole, 'created_at' | 'updated_at'>>()
+  const { register, handleSubmit, reset, watch, setValue } =
+    useForm<Omit<StandardizedRole, 'created_at' | 'updated_at'>>()
+
+  const layer = watch('layer')
+  const roleLevel = watch('role_level')
+
+  useEffect(() => {
+    const prefix = LAYER_PREFIXES[layer]
+    if (prefix && roleLevel) {
+      setValue('role_id', `${prefix}_${roleLevel}`)
+    }
+  }, [layer, roleLevel, setValue])
 
   const handleAddRole = async (data: Omit<StandardizedRole, 'created_at' | 'updated_at'>) => {
     try {
@@ -43,21 +60,23 @@ export function StandardRoleForm({ onCancel, onSuccess }: StandardRoleFormProps)
             <label className="block text-sm font-medium mb-2">Role ID *</label>
             <input
               type="text"
+              readOnly
               {...register('role_id', { required: true })}
-              placeholder="e.g., DB_OWNER"
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg"
+              placeholder="Set Layer and Level Name first"
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-slate-100 dark:bg-slate-700 cursor-not-allowed"
             />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-2">Level Name *</label>
-            <input
-              type="text"
+            <select
               {...register('role_level', { required: true })}
-              placeholder="e.g., OWNER"
-              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg"
-            />
+              className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800"
+            >
+              <option value="">Select level...</option>
+              {['OWNER', 'WRITER', 'READER', 'METADATA'].map((level) => <option key={level} value={level}>{level}</option>)}
+            </select>
           </div>
           <div>
             <label className="block text-sm font-medium mb-2">Description</label>
@@ -71,7 +90,7 @@ export function StandardRoleForm({ onCancel, onSuccess }: StandardRoleFormProps)
         </div>
         <div className="flex space-x-3">
           <Button type="submit" isLoading={saveRole.isPending} className="flex-1">
-      Save Role
+            Save Role
           </Button>
           <Button
             type="button"
@@ -79,7 +98,7 @@ export function StandardRoleForm({ onCancel, onSuccess }: StandardRoleFormProps)
             onClick={onCancel}
             className="flex-1"
           >
-      Cancel
+            Cancel
           </Button>
         </div>
       </form>

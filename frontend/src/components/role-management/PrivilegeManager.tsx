@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import PrivilegeMatrix from './PrivilegeMatrix'
 import { Card } from '@/components/ui/Card'
 import { useServices } from '@/contexts/ServiceContext'
+import { useRoles } from '@/hooks/useRBAC'
 import { rbacQueryKeys } from '@/api/query-keys/rbac'
 import type { PrivilegeGrant, PrivilegeMutation } from '@/types/rbac'
 
@@ -18,6 +19,7 @@ interface PrivilegeManagerProps {
 export function PrivilegeManager({ selectedRole }: PrivilegeManagerProps) {
   const { rbacService } = useServices()
   const queryClient = useQueryClient()
+  const { data: roles = [] } = useRoles()
   const [selectedPrivileges, setSelectedPrivileges] = useState<string[]>([])
   const [privilegesRoleName, setPrivilegesRoleName] = useState('')
   const [objectType, setObjectType] = useState('SCHEMA')
@@ -81,8 +83,8 @@ export function PrivilegeManager({ selectedRole }: PrivilegeManagerProps) {
         selectedPrivileges,
       )
       const results = await Promise.all([
-        preview.grants_to_add.length > 0 ? rbacService.addRoleGrants(privilegesRoleName, preview.grants_to_add.map(toMutation), 'Role Mutation Studio') : undefined,
-        preview.grants_to_revoke.length > 0 ? rbacService.revokeRoleGrants(privilegesRoleName, preview.grants_to_revoke.map(toMutation), 'Role Mutation Studio') : undefined,
+        preview.grants_to_add.length > 0 ? rbacService.addRoleGrants(privilegesRoleName, preview.grants_to_add.map(toMutation), 'Role Management') : undefined,
+        preview.grants_to_revoke.length > 0 ? rbacService.revokeRoleGrants(privilegesRoleName, preview.grants_to_revoke.map(toMutation), 'Role Management') : undefined,
       ])
       const failed = results.filter(Boolean).reduce((count, result) => count + (result?.failed || 0), 0)
       if (failed > 0) {
@@ -138,13 +140,17 @@ export function PrivilegeManager({ selectedRole }: PrivilegeManagerProps) {
 
           <div className="flex items-center gap-3">
             <div className="relative group">
-              <input
-                type="text"
+              <select
                 value={privilegesRoleName}
-                onChange={(e) => setPrivilegesRoleName(e.target.value.toUpperCase())}
-                placeholder="TARGET ROLE NAME..."
+                onChange={(e) => setPrivilegesRoleName(e.target.value)}
                 className="pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl focus:ring-2 focus:ring-primary-500 outline-none uppercase font-mono text-sm w-64 transition-all group-hover:border-slate-300 dark:group-hover:border-slate-700"
-              />
+              >
+                <option value="">SELECT ROLE...</option>
+                {privilegesRoleName && !roles.some((role) => role.name === privilegesRoleName) && (
+                  <option value={privilegesRoleName}>{privilegesRoleName}</option>
+                )}
+                {roles.filter((role) => role.isEnabled).map((role) => <option key={role.id} value={role.name}>{role.name}</option>)}
+              </select>
             </div>
             <select
               value={objectType}

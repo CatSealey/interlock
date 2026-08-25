@@ -78,6 +78,15 @@ export interface DeploymentPlan {
   total_statements: number
 }
 
+export interface DeployResponse {
+  success: boolean
+  database_name: string
+  statements_executed: number
+  failed_statements: number
+  message: string
+  errors?: string[] | null
+}
+
 export interface AuditLogEntry {
   audit_id: string
   object_type: string

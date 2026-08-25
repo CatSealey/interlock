@@ -6,6 +6,7 @@ import type {
   StandardizedRole,
   StandardizedGrant,
   DeploymentPlan,
+  DeployResponse,
   AuditTrail,
   PermissionCounts,
   RolePermission,
@@ -62,7 +63,11 @@ export class DatabaseService extends BaseApiService {
   }
 
   public async deployDatabaseRoles(databaseName: string) {
-    const response = await this.post(`/database-roles/${databaseName}/deploy`)
+    const response = await this.post<DeployResponse>(`/database-roles/${databaseName}/deploy`)
+    if (!response.data.success) {
+      const detail = response.data.errors?.length ? `: ${response.data.errors.join('; ')}` : ''
+      throw new Error(`${response.data.message || `Deployment to ${databaseName} failed`}${detail}`)
+    }
     return response.data
   }
 
