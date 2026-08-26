@@ -8,7 +8,6 @@ success for work it did not do — that is what the honesty tests below check.
 
 import inspect
 import unittest
-from typing import get_type_hints
 
 from src.domain.rbac.contracts import (
     DatabaseRoleGateway,
@@ -24,7 +23,7 @@ from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway imp
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
-from src.infrastructure.rbac_executor_factory import RBACExecutionGatewayFactory
+from src.infrastructure.rbac.rbac_executor_factory import RBACExecutionGatewayFactory
 from src.infrastructure.setup_service_factory import SetupServiceFactory
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
@@ -94,7 +93,7 @@ class PortImplementationTests(unittest.TestCase):
     def test_gateways_implement_both_rbac_protocols(self):
         """Every provider gateway must implement both RBAC protocols."""
         for provider, cls in GATEWAY_CLASSES.items():
-            obj = cls.__new__(cls)
+            obj = object.__new__(cls)
             self.assert_implements(RBACExecutionGateway, obj, provider)
             self.assert_implements(DatabaseRoleGateway, obj, provider)
 
@@ -188,7 +187,7 @@ class GatewayHonestyTests(unittest.TestCase):
 
     def test_builders_reject_injection_in_identifiers(self):
         """Providers that build SQL must validate identifiers."""
-        g = GATEWAY_CLASSES["snowflake"].__new__(GATEWAY_CLASSES["snowflake"])
+        g = object.__new__(GATEWAY_CLASSES["snowflake"])
         for name, args in BUILDERS:
             poisoned = tuple(
                 "X; DROP TABLE T" if isinstance(a, str) and a in ("DB", "R") else a

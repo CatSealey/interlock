@@ -74,6 +74,18 @@ class TestRoleGrantsService:
         assert len(result.errors) > 0
         assert "not found" in result.errors[0].lower()
 
+    def test_get_role_grants_accepts_live_provider_role(
+            self, service, mock_role_repository, mock_executor):
+        """Live provider roles can be inspected before they are managed."""
+        mock_role_repository.find_by_name.return_value = None
+        mock_executor.get_provider_roles.return_value = ["SNOWFLAKE_LEARNING_ROLE"]
+
+        result = service.get_role_grants("SNOWFLAKE_LEARNING_ROLE")
+
+        assert result.success
+        assert result.data.role_name == "SNOWFLAKE_LEARNING_ROLE"
+        mock_executor.get_provider_roles.assert_called_once_with()
+
     def test_get_role_grants_with_hierarchy(self, service, mock_executor):
         """Test get_role_grants includes parent/child roles"""
         mock_executor.get_actual_role_hierarchy.return_value = {
