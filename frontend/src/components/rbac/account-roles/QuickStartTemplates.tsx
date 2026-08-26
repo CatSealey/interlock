@@ -3,7 +3,7 @@ import { useTemplates, useDeployTemplate } from '@/hooks/useRBAC'
 import { Loader, Play, BookOpen, Package } from 'lucide-react'
 import { useProviderName } from '@/hooks/useProvider'
 import { useNavigate } from 'react-router-dom'
-import { RbacTabHeader } from './RbacTabHeader'
+import { RbacTabHeader } from '../shared/RbacTabHeader'
 
 interface QuickStartTemplatesProps {
   embedded?: boolean
@@ -21,6 +21,21 @@ export default function QuickStartTemplates({ embedded = false }: QuickStartTemp
 
   const templates = templatesData?.templates || {}
   const templatesList = Object.entries(templates)
+  const templateGroups = [
+    {
+      label: 'Platform',
+      keys: ['data_platform_basic', 'finance_segregated', 'healthcare_compliant', 'government_fed'],
+    },
+    {
+      label: 'Department',
+      keys: ['analytics', 'engineering', 'finance'],
+    },
+  ].map((group) => ({
+    ...group,
+    templates: group.keys
+      .map((key) => [key, templates[key]] as const)
+      .filter((entry): entry is readonly [string, NonNullable<typeof entry[1]>] => Boolean(entry[1])),
+  }))
 
   if (isLoadingTemplates) {
     return (
@@ -63,36 +78,32 @@ export default function QuickStartTemplates({ embedded = false }: QuickStartTemp
         {/* Template Selection */}
         <div className="lg:col-span-2">
           <div className="card">
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Available Templates</h3>
-            <div className="space-y-3">
-              {templatesList.map(([key, template]) => (
-                <button
-                  key={key}
-                  onClick={() => setSelectedTemplate(key)}
-                  className={`w-full text-left p-4 rounded-lg border-2 transition-all ${selectedTemplate === key
-                    ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600'
-                  }`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <h4 className="font-semibold text-slate-900 dark:text-white">{template.name}</h4>
-                      <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{template.description}</p>
-                      {template.use_cases && template.use_cases.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
-                          {template.use_cases.map((useCase: string) => (
-                            <span
-                              key={useCase}
-                              className="inline-block px-2 py-1 text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded"
-                            >
-                              {useCase}
-                            </span>
-                          ))}
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-3">Available Templates</h3>
+            <div className="space-y-5">
+              {templateGroups.map((group) => (
+                <section key={group.label}>
+                  <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">{group.label}</h4>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {group.templates.map(([key, template]) => (
+                      <button
+                        key={key}
+                        onClick={() => setSelectedTemplate(key)}
+                        className={`w-full rounded-lg border p-3 text-left transition-all ${selectedTemplate === key
+                          ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600'
+                          }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h5 className="truncate text-sm font-semibold text-slate-900 dark:text-white">{template.name}</h5>
+                            <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{template.description}</p>
+                          </div>
+                          <span className="shrink-0 text-[10px] font-semibold text-slate-400">{template.role_count || 0} roles</span>
                         </div>
-                      )}
-                    </div>
+                      </button>
+                    ))}
                   </div>
-                </button>
+                </section>
               ))}
             </div>
           </div>
@@ -175,7 +186,7 @@ export default function QuickStartTemplates({ embedded = false }: QuickStartTemp
                 <div className={`p-4 rounded-xl text-sm border ${deployMutation.isSuccess
                   ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border-green-100 dark:border-green-800'
                   : 'bg-primary-50 dark:bg-primary-900/10 text-primary-700 dark:text-primary-400 border-primary-100 dark:border-primary-800'
-                }`}>
+                  }`}>
                   <div className="flex items-center gap-2 mb-2 font-bold uppercase tracking-tight">
                     {deployMutation.isSuccess
                       ? (deployMutation.data?.roles_created === 0 && deployMutation.data?.grants_applied === 0

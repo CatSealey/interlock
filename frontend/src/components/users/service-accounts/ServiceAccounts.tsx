@@ -12,9 +12,9 @@ import {
 } from '@/hooks/useServiceAccounts'
 import type { ServiceAccount } from '@/types/user-governance'
 import { ServiceAccountWorkbench } from './ServiceAccountWorkbench'
-import { MetricStrip } from './shared/MetricStrip'
-import type { Metric } from './shared/MetricStrip'
-import { SelectionPrompt } from './shared/SelectionPrompt'
+import { MetricStrip } from '../shared/MetricStrip'
+import type { Metric } from '../shared/MetricStrip'
+import { SelectionPrompt } from '../shared/SelectionPrompt'
 
 const LOOKBACK_OPTIONS = [
   { label: 'Last 7 days', value: '7' },
@@ -131,11 +131,10 @@ export default function ServiceAccounts() {
                     const model = new ServiceAccountModel(account)
                     return (
                       <span
-                        className={`font-mono text-[10px] ${
-                          account.application_owner
+                        className={`font-mono text-[10px] ${account.application_owner
                             ? 'text-slate-500'
                             : 'font-bold text-rose-600'
-                        }`}
+                          }`}
                       >
                         {model.ownerLabel}
                       </span>

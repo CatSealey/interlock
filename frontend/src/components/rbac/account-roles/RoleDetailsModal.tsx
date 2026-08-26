@@ -1,7 +1,7 @@
 import { useRoleGrants } from '@/hooks/useGrants'
 import type { Grant } from '@/types/grants'
 import { X, AlertCircle, Loader } from 'lucide-react'
-import { GrantGroup } from '../grants/GrantGroup'
+import { GrantGroup } from './GrantGroup'
 import { useProviderName } from '@/hooks/useProvider'
 
 interface RoleDetailsModalProps {
@@ -99,7 +99,7 @@ export default function RoleDetailsModal({
 
                 {Object.entries(groupedGrants).length === 0 ? (
                   <div className="p-12 text-center text-slate-500 bg-slate-50/50 dark:bg-slate-900/10 rounded-xl border-dashed border-2">
-                                        No privileges assigned to this role.
+                    No privileges assigned to this role.
                   </div>
                 ) : (
                   Object.entries(groupedGrants).map(([privilege, privilegeGrants]) => (
@@ -122,7 +122,7 @@ export default function RoleDetailsModal({
             onClick={onClose}
             className="px-6 py-2 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm transition-colors border border-slate-200 dark:border-slate-700"
           >
-                        Close
+            Close
           </button>
         </div>
       </div>

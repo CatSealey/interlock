@@ -1,10 +1,10 @@
 import { useReconciliationDrift } from '@/hooks/useRBAC'
 import { Activity, Loader } from 'lucide-react'
 import type { DriftItem } from '@/types/rbac'
-import { ReconciliationStats } from '../rbac/reconciliation/ReconciliationStats'
-import { ReconciliationTable } from '../rbac/reconciliation/ReconciliationTable'
-import { ReconciliationInfo } from '../rbac/reconciliation/ReconciliationInfo'
-import { RbacTabHeader } from '../rbac/RbacTabHeader'
+import { ReconciliationStats } from './ReconciliationStats'
+import { ReconciliationTable } from './ReconciliationTable'
+import { ReconciliationInfo } from './ReconciliationInfo'
+import { RbacTabHeader } from '../shared/RbacTabHeader'
 
 interface ReconciliationGridProps {
   focusRole?: string

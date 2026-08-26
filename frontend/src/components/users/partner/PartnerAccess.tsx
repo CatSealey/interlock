@@ -15,9 +15,9 @@ import { PartnerAccountModel } from '@/models/UserGovernance'
 import type { PartnerAccount } from '@/types/user-governance'
 import { PartnerGovernanceWorkbench } from './PartnerGovernanceWorkbench'
 import { PartnerProvisionModal } from './PartnerProvisionModal'
-import { MetricStrip } from './shared/MetricStrip'
-import type { Metric } from './shared/MetricStrip'
-import { SelectionPrompt } from './shared/SelectionPrompt'
+import { MetricStrip } from '../shared/MetricStrip'
+import type { Metric } from '../shared/MetricStrip'
+import { SelectionPrompt } from '../shared/SelectionPrompt'
 import { describeApiError } from '@/utils/apiError'
 
 export default function PartnerAccess() {
@@ -118,9 +118,8 @@ export default function PartnerAccess() {
         />
         {feedback && (
           <p
-            className={`mt-4 text-xs font-bold ${
-              feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
-            }`}
+            className={`mt-4 text-xs font-bold ${feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+              }`}
           >
             {feedback.message}
           </p>
@@ -159,9 +158,8 @@ export default function PartnerAccess() {
                 const model = new PartnerAccountModel(partner)
                 return (
                   <span
-                    className={`font-mono text-[10px] ${
-                      model.sponsorEmail ? 'text-slate-500' : 'font-bold text-rose-600'
-                    }`}
+                    className={`font-mono text-[10px] ${model.sponsorEmail ? 'text-slate-500' : 'font-bold text-rose-600'
+                      }`}
                   >
                     {model.sponsorEmail || 'UNASSIGNED'}
                   </span>

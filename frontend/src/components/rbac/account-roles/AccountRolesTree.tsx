@@ -5,7 +5,7 @@ import { useArchiveRole, useAutoRevokeStatus, useRoleDetails, useRoleHierarchy, 
 import { Loader, Settings, Users, GitBranch, Eye, Copy, X, Shield, Search, Zap, Lightbulb, Package, ChevronDown, ChevronUp } from 'lucide-react'
 import { getLayoutedElements } from '@/utils/layout'
 import RoleDetailsModal from './RoleDetailsModal'
-import { RbacTabHeader } from './RbacTabHeader'
+import { RbacTabHeader } from '../shared/RbacTabHeader'
 import QuickStartTemplates from './QuickStartTemplates'
 
 interface RoleNode {

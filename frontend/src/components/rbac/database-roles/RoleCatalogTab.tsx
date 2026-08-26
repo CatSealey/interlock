@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStandardizedRolesCatalog } from '@/hooks/useDatabase'
 import { Loader, Plus, Table as TableIcon, GitBranch } from 'lucide-react'
-import DatabaseRolesCatalog from '@/components/rbac/DatabaseRolesCatalog'
+import DatabaseRolesCatalog from './DatabaseRolesCatalog'
 import { Button } from '@/components/ui/Button'
 import { Tabs } from '@/components/ui/Tabs'
 import { StandardRoleForm } from './StandardRoleForm'

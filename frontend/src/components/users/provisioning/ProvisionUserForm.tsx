@@ -30,7 +30,7 @@ import type {
   ProvisioningArchetype,
   ProvisioningRequestPayload,
 } from '@/types/user-governance'
-import { DdlPreview } from './shared/DdlPreview'
+import { DdlPreview } from '../shared/DdlPreview'
 import { describeApiError } from '@/utils/apiError'
 
 interface ProvisionUserFormProps {
@@ -383,9 +383,8 @@ export function ProvisionUserForm({
 
           {feedback && (
             <p
-              className={`text-xs font-bold ${
-                feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
-              }`}
+              className={`text-xs font-bold ${feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+                }`}
             >
               {feedback.message}
             </p>

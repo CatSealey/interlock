@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Loader, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useGovernanceReadiness } from '@/hooks/useRBAC'
 import { Button } from '@/components/ui/Button'
-import { RbacTabHeader } from './RbacTabHeader'
+import { RbacTabHeader } from '../shared/RbacTabHeader'
 
 export function GovernanceSetup() {
   const { data, isLoading, isError, refetch, isFetching } = useGovernanceReadiness()

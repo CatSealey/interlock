@@ -16,8 +16,8 @@ import {
 } from '@/hooks/useCredentialGovernance'
 import type { CredentialRosterEntry } from '@/types/user-governance'
 import { KeyRotationWorkbench } from './KeyRotationWorkbench'
-import { MetricStrip } from './shared/MetricStrip'
-import type { Metric } from './shared/MetricStrip'
+import { MetricStrip } from '../shared/MetricStrip'
+import type { Metric } from '../shared/MetricStrip'
 import { describeApiError } from '@/utils/apiError'
 
 export default function CredentialsAndTokens() {
@@ -108,9 +108,8 @@ export default function CredentialsAndTokens() {
         />
         {feedback && (
           <p
-            className={`mt-4 text-xs font-bold ${
-              feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
-            }`}
+            className={`mt-4 text-xs font-bold ${feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+              }`}
           >
             {feedback.message}
           </p>

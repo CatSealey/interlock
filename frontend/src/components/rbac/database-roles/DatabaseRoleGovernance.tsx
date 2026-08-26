@@ -8,7 +8,7 @@ import {
 } from '@/hooks/useDatabase'
 import { Loader, Search, Database as DatabaseIcon, Scroll, ShieldCheck } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { RbacTabHeader } from '@/components/rbac/RbacTabHeader'
+import { RbacTabHeader } from '../shared/RbacTabHeader'
 import DiscoveryTab from './DiscoveryTab'
 import RoleCatalogTab from './RoleCatalogTab'
 import AuditTrailTab from './AuditTrailTab'

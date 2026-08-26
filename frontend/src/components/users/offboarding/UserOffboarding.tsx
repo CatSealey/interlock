@@ -19,7 +19,7 @@ import { SCIMManagedUserWarning } from './SCIMManagedUserWarning'
 import { OffboardingImpactAssessment } from './OffboardingImpactAssessment'
 import { OffboardingStagePipeline } from './OffboardingStagePipeline'
 import { OwnedObjectTransfer } from './OwnedObjectTransfer'
-import { SelectionPrompt } from './shared/SelectionPrompt'
+import { SelectionPrompt } from '../shared/SelectionPrompt'
 import { describeApiError } from '@/utils/apiError'
 
 const DEPARTURE_REASONS = [
@@ -184,9 +184,8 @@ export default function UserOffboarding() {
 
           {feedback && (
             <p
-              className={`text-xs font-bold ${
-                feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
-              }`}
+              className={`text-xs font-bold ${feedback.tone === 'ok' ? 'text-emerald-600' : 'text-rose-600'
+                }`}
             >
               {feedback.message}
             </p>
