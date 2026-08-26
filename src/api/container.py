@@ -4,64 +4,72 @@ from functools import lru_cache
 
 from src.infrastructure.database_factory import DatabaseClientFactory
 # Repositories
-from src.infrastructure.rbac_repository import (
+from src.infrastructure.rbac.rbac_repository import (
     RoleRepositoryImpl,
     RoleBindingRepositoryImpl,
     MutationRequestRepositoryImpl,
 )
-from src.infrastructure.governance_repository import GovernanceRepositoryImpl
-from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
-from src.infrastructure.security_governance_repository import (
+from src.infrastructure.rbac.governance_repository import GovernanceRepositoryImpl
+from src.infrastructure.rls.rls_repository import (
+    RLSPolicyRepositoryImpl,
+    RLSAssignmentRepositoryImpl
+)
+from src.infrastructure.security_governance.security_governance_repository import (
     TagBindingRepositoryImpl,
     PolicyReviewRepositoryImpl,
 )
-from src.infrastructure.cls_repository import CLSPolicyRepositoryImpl
-from src.infrastructure.security_audit_repository import SecurityAuditRepositoryImpl
-from src.infrastructure.sod_repository import (
+from src.infrastructure.column_level_security.cls_repository import CLSPolicyRepositoryImpl
+from src.infrastructure.security_governance.security_audit_repository import (
+    SecurityAuditRepositoryImpl,
+)
+from src.infrastructure.sod.sod_repository import (
     SoDConstraintRepositoryImpl,
     SoDViolationRepositoryImpl,
 )
-from src.infrastructure.user_repository import (
+from src.infrastructure.user.user_repository import (
     UserRepositoryImpl,
     AuthPolicyRepositoryImpl,
     PartnerAccessRepositoryImpl,
     UserCredentialRepositoryImpl,
     SCIMRepositoryImpl
 )
-from src.infrastructure.user_governance_repository import (
+from src.infrastructure.user.user_governance_repository import (
     KeyRotationRepositoryImpl,
     OffboardingCaseRepositoryImpl,
     ProvisioningRequestRepositoryImpl,
     ServiceAccountRegistryRepositoryImpl,
     SoDExceptionRequestRepositoryImpl,
 )
-from src.infrastructure.integrations_repository import (
+from src.infrastructure.integrations.integrations_repository import (
     IntegrationRepositoryImpl,
     IntegrationLogRepositoryImpl,
 )
-from src.infrastructure.auth_network_repository import (
+from src.infrastructure.auth_network.auth_network_repository import (
     PolicyRepositoryImpl as NetworkPolicyRepositoryImpl,
 )
-from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
-from src.infrastructure.health_checks_repository import (
+from src.infrastructure.monitoring.monitoring_repository import (
+    MetricRepositoryImpl,
+    AlertRepositoryImpl,
+)
+from src.infrastructure.health_checks.health_checks_repository import (
     HealthScanRepositoryImpl,
     ViolationRepositoryImpl,
 )
-from src.infrastructure.data_governance_repository import (
+from src.infrastructure.data_governance.data_governance_repository import (
     AssetRepositoryImpl,
     LineageRepositoryImpl,
     ClassificationRepositoryImpl,
     QualityMetricRepositoryImpl,
 )
-from src.infrastructure.migration_repository import (
+from src.infrastructure.migration.migration_repository import (
     PlanRepositoryImpl as MigrationPlanRepositoryImpl,
 )
-from src.infrastructure.templates_repository import (
+from src.infrastructure.templates.templates_repository import (
     TemplateRepositoryImpl,
     ComplianceDocumentRepositoryImpl,
     AuditRepositoryImpl as TemplateAuditRepositoryImpl,
 )
-from src.infrastructure.settings_repository import SettingsRepository
+from src.infrastructure.settings.settings_repository import SettingsRepository
 
 # Services
 from src.domain.rbac.services import RBACService
@@ -107,9 +115,9 @@ from src.domain.templates.validators import TemplateValidator
 from src.domain.settings.services import SettingsService
 
 from src.infrastructure.persistence.api_audit_logger import APIAuditLogger
-from src.infrastructure.rbac_executor_factory import RBACExecutionGatewayFactory
+from src.infrastructure.rbac.rbac_executor_factory import RBACExecutionGatewayFactory
 from src.infrastructure.setup_service_factory import SetupServiceFactory
-from src.infrastructure.user_governance_gateway_factory import UserGovernanceGatewayFactory
+from src.infrastructure.user.user_governance_gateway_factory import UserGovernanceGatewayFactory
 
 
 class ServiceContainer:

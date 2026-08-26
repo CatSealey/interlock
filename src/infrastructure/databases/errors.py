@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import logging
+from importlib import import_module
 from typing import Any, Dict, NoReturn, Optional, Tuple, Type
 
 from src.domain.core.exceptions import (
@@ -43,10 +44,9 @@ def _load_snowflake() -> Tuple[
     Dict[Type[BaseException], Type[AppError]],
 ]:
     """The Snowflake driver's error base and its domain mapping, if installed."""
-    # Imported lazily and by name: the driver is an optional dependency, so a
-    # module-level import would break deployments that ship another provider.
+    # Imported lazily because the driver is an optional dependency.
     try:  # pragma: no cover - depends on the installed provider
-        from snowflake.connector import errors as sf  # pylint: disable=import-outside-toplevel
+        sf = import_module("snowflake.connector.errors")
     except ImportError:  # pragma: no cover
         logger.debug("Snowflake connector not installed; driver translation reduced.")
         return (), {}

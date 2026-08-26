@@ -71,7 +71,18 @@ class RoleGrantsService:
         try:
             # Step 1: Validate role exists
             role = self.role_repo.find_by_name(role_name)
-            if not role:
+            provider_role = False
+            if not role and self.executor:
+                try:
+                    provider_roles = self.executor.get_provider_roles()
+                    provider_role = any(
+                        str(provider_role_name).upper() == role_name.upper()
+                        for provider_role_name in provider_roles
+                    )
+                except (OSError, RuntimeError, ValueError, TypeError):
+                    provider_role = False
+
+            if not role and not provider_role:
                 msg = f"Role '{role_name}' not found"
                 self.audit.log_failure("GET_ROLE_GRANTS", role_name, [msg])
                 return Result.fail([msg])

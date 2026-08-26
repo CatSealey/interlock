@@ -564,7 +564,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
                 # Get permissions for this role (role_id is guaranteed to be str here)
                 perms = self.repo.get_role_permissions(role_id)
-                privs = [p.get('PRIVILEGE') or p.get('privilege') for p in perms if p.get('PRIVILEGE') or p.get('privilege')]
+                privs = [p.get('PRIVILEGE') or p.get('privilege') for p in perms if p.get(
+                    'PRIVILEGE') or p.get('privilege')]
 
                 if layer == 'DATABASE' and role_level:
                     db_privs_by_level[role_level] = privs
@@ -615,7 +616,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 schema_privileges_total += len(expected_privs)
 
                 role_name_match = next(
-                    (role_name for role_name in roles_list if role_pattern.lower() == role_name.lower()),
+                    (role_name for role_name in roles_list if
+                     role_pattern.lower() == role_name.lower()),
                     None,
                 )
 

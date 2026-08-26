@@ -45,56 +45,65 @@ from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.infrastructure.database_factory import DatabaseClientFactory
 from src.infrastructure.provider_config import resolve_provider
-from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
-from src.infrastructure.governance_repository import GovernanceRepositoryImpl
-from src.infrastructure.settings_repository import SettingsRepository
-from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
-from src.infrastructure.sod_repository import (
+from src.infrastructure.rbac.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.rbac.governance_repository import GovernanceRepositoryImpl
+from src.infrastructure.settings.settings_repository import SettingsRepository
+from src.infrastructure.rls.rls_repository import (
+    RLSPolicyRepositoryImpl,
+    RLSAssignmentRepositoryImpl,
+)
+from src.infrastructure.sod.sod_repository import (
     SoDConstraintRepositoryImpl,
     SoDViolationRepositoryImpl,
 )
-from src.infrastructure.user_repository import (
+from src.infrastructure.user.user_repository import (
     UserRepositoryImpl,
     AuthPolicyRepositoryImpl,
     PartnerAccessRepositoryImpl,
     UserCredentialRepositoryImpl,
     SCIMRepositoryImpl,
 )
-from src.infrastructure.user_governance_repository import (
+from src.infrastructure.user.user_governance_repository import (
     KeyRotationRepositoryImpl,
     OffboardingCaseRepositoryImpl,
     ProvisioningRequestRepositoryImpl,
     ServiceAccountRegistryRepositoryImpl,
     SoDExceptionRequestRepositoryImpl,
 )
-from src.infrastructure.user_governance_gateway_factory import UserGovernanceGatewayFactory
-from src.infrastructure.integrations_repository import (
+from src.infrastructure.user.user_governance_gateway_factory import UserGovernanceGatewayFactory
+from src.infrastructure.integrations.integrations_repository import (
     IntegrationRepositoryImpl,
     IntegrationLogRepositoryImpl,
 )
-from src.infrastructure.auth_network_repository import (
+from src.infrastructure.auth_network.auth_network_repository import (
     PolicyRepositoryImpl,
     IPWhitelistRepositoryImpl,
 )
-from src.infrastructure.templates_repository import (
+from src.infrastructure.templates.templates_repository import (
     TemplateRepositoryImpl,
     ComplianceDocumentRepositoryImpl,
     AuditRepositoryImpl,
 )
-from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
-from src.infrastructure.health_checks_repository import (
+from src.infrastructure.monitoring.monitoring_repository import (
+    MetricRepositoryImpl,
+    AlertRepositoryImpl,
+)
+from src.infrastructure.health_checks.health_checks_repository import (
     HealthScanRepositoryImpl,
     ViolationRepositoryImpl,
 )
-from src.infrastructure.data_governance_repository import (
+from src.infrastructure.data_governance.data_governance_repository import (
     AssetRepositoryImpl,
     LineageRepositoryImpl,
     ClassificationRepositoryImpl,
     QualityMetricRepositoryImpl,
 )
-from src.infrastructure.migration_repository import PlanRepositoryImpl, AssessmentRepositoryImpl
+from src.infrastructure.migration.migration_repository import (
+    PlanRepositoryImpl,
+    AssessmentRepositoryImpl,
+)
 from src.infrastructure.persistence.audit_logger import StreamlitAuditLogger
-from src.infrastructure.rbac_executor_factory import RBACExecutionGatewayFactory
+from src.infrastructure.rbac.rbac_executor_factory import RBACExecutionGatewayFactory
 from src.infrastructure.setup_service_factory import SetupServiceFactory
 from src.application.rbac_use_cases import (
     CreateRoleUseCase,
@@ -429,7 +438,6 @@ class ApplicationContainer:
             """Create or render create rbac executor."""
             class MockRBACExecutor:
                 """Fallback executor when Snowflake connection is unavailable"""
-                # pylint: disable=unused-argument
                 provider: str = "mock"
                 session: Optional[Any] = None
 
@@ -437,24 +445,32 @@ class ApplicationContainer:
                     """Initialize the component."""
                     self.session = None
 
+                @staticmethod
+                def _unsupported(operation: str, *arguments: Any) -> bool:
+                    """Reject mutations when no provider executor is available."""
+                    details = ", ".join(repr(argument) for argument in arguments)
+                    raise NotImplementedError(
+                        f"Cannot execute {operation}({details}) without a database connection."
+                    )
+
                 def create_account_role(self, role_name: str, comment: str = "") -> bool:
                     """Create or render create account role."""
-                    return True
+                    return self._unsupported("create_account_role", role_name, comment)
                 def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
                     """Apply the grant role to role operation."""
-                    return True
+                    return self._unsupported("grant_role_to_role", parent_role, child_role)
                 def grant_role_to_user(self, role_name: str, user_name: str) -> bool:
                     """Apply the grant role to user operation."""
-                    return True
+                    return self._unsupported("grant_role_to_user", role_name, user_name)
                 def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
                     """Apply the revoke role from user operation."""
-                    return True
+                    return self._unsupported("revoke_role_from_user", role_name, user_name)
                 def revoke_role_from_role(self, parent_role: str, child_role: str) -> bool:
                     """Apply the revoke role from role operation."""
-                    return True
+                    return self._unsupported("revoke_role_from_role", parent_role, child_role)
                 def delete_role(self, role_name: str) -> bool:
                     """Apply the delete role operation."""
-                    return True
+                    return self._unsupported("delete_role", role_name)
                 def get_provider_roles(self) -> list:
                     """Return get provider roles."""
                     return []

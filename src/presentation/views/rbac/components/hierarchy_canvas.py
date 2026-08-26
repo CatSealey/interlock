@@ -1,6 +1,7 @@
 """Role Hierarchy Canvas component for ECharts visualization"""
 
 from pathlib import Path
+from importlib import import_module
 from typing import Any, Dict, List, Optional, Set, Union
 import logging
 import streamlit as st
@@ -50,13 +51,8 @@ class HierarchyCanvas(RBACComponent):
         node_status_color_func = self._get_status_color_func(rbac_source, all_roles)
 
         try:
-            # Deferred deliberately: importing streamlit_echarts registers a
-            # Streamlit component as an import side effect, which raises unless a
-            # script run context exists. At module scope it makes this package
-            # unimportable outside a live Streamlit session (and breaks test
-            # collection). Keep it inside the render call.
-            # pylint: disable-next=import-outside-toplevel
-            from streamlit_echarts import st_echarts
+            # Deferred because streamlit_echarts requires a live Streamlit context.
+            st_echarts = import_module("streamlit_echarts").st_echarts
 
             if not tree_nodes:
                 st.info("No role hierarchy to display")

@@ -1,7 +1,7 @@
 """Role Hierarchy Actions component for management controls"""
 
-import streamlit as st
 from typing import Any, List, Optional
+import streamlit as st
 from src.presentation.views.rbac.base import RBACComponent
 
 class HierarchyActions(RBACComponent):
@@ -19,7 +19,9 @@ class HierarchyActions(RBACComponent):
 
         st.success(f"Selected: **{active_role_name}**")
         if role_record:
-            st.caption(f"Scope: `{role_record.role_scope}` | Owner: `{role_record.business_owner or 'Unassigned'}`")
+            st.caption(
+                f"Scope: `{role_record.role_scope}` | "
+                f"Owner: `{role_record.business_owner or 'Unassigned'}`")
 
         with st.container(border=True):
             st.markdown(f"**Quick Actions for `{active_role_name}`:**")

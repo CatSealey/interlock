@@ -198,11 +198,13 @@ class DatabaseRoleGateway(Protocol):
         """Names of database roles defined in a database."""
         ...
 
-    def get_grants_to_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+    def get_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
         """Privileges held by a database role."""
         ...
 
-    def get_grants_on_database_role(self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+    def get_grants_on_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
         """Grants made *of* a database role, i.e. its place in the hierarchy."""
         ...
 
@@ -220,16 +222,19 @@ class DatabaseRoleGateway(Protocol):
         """Statement creating a database role if it does not exist."""
         ...
 
-    def sql_grant_database_role_to_role(self, database_name: str, child_role: str, parent_role: str) -> str:
+    def sql_grant_database_role_to_role(
+            self, database_name: str, child_role: str, parent_role: str) -> str:
         """Statement granting one database role to another."""
         ...
 
-    def sql_grant_privilege_on_database(self, privilege: str, database_name: str, role_name: str) -> str:
+    def sql_grant_privilege_on_database(
+            self, privilege: str, database_name: str, role_name: str) -> str:
         """Statement granting a privilege on the database itself."""
         ...
 
     def sql_grant_privilege_on_all_schemas(
-        self, privilege: str, database_name: str, role_name: str, revoke_current_grants: bool = False
+        self, privilege: str, database_name: str, role_name: str,
+        revoke_current_grants: bool = False
     ) -> str:
         """Statement granting a privilege on all schemas in a database."""
         ...
@@ -292,15 +297,22 @@ class GovernanceRepository(Protocol):
         """Fetch the account-wide standardized grant configuration"""
         ...
 
-    def save_standardized_role(self, role_id: str, layer: str, role_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+    def save_standardized_role(
+            self, role_id: str, layer: str, role_level: str,
+            description: Optional[str] = None, is_active: bool = True,
+            reason: Optional[str] = None) -> bool:
         """Save or update a standardized role with audit trail"""
         ...
 
-    def save_standardized_grant(self, grant_id: str, layer: str, child_level: str, parent_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+    def save_standardized_grant(
+            self, grant_id: str, layer: str, child_level: str,
+            parent_level: str, description: Optional[str] = None, is_active: bool = True,
+            reason: Optional[str] = None) -> bool:
         """Save or update a standardized grant with audit trail"""
         ...
 
-    def toggle_standardized_role_active(self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
+    def toggle_standardized_role_active(
+            self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
         """Toggle a standardized role's active status with audit trail"""
         ...
 

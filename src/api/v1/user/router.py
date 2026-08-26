@@ -291,7 +291,7 @@ async def get_user_credentials(
     response_model=OperationResponse,
 )
 async def rotate_credential(
-    user_name: str,  # pylint: disable=unused-argument  # required to declare the path param
+    user_name: str,
     credential_id: str,
     user_service: UserService = Depends(get_user_service),
 ) -> OperationResponse:
@@ -299,7 +299,7 @@ async def rotate_credential(
 
     ``user_name`` scopes the URL; the credential id alone identifies the key.
     """
-    user_service.rotate_credential(credential_id)
+    user_service.rotate_credential(user_name, credential_id)
     return OperationResponse(
         success=True, message=f"Credential '{credential_id}' rotated successfully"
     )

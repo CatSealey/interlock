@@ -437,13 +437,13 @@ class UserService:
         """Get credentials for a user"""
         return Result.ok(self.credential_repo.find_by_user(user_name))
 
-    def rotate_credential(self, credential_id: str) -> Result[None]:
+    def rotate_credential(self, user_name: str, credential_id: str) -> Result[None]:
         """Flag credential for rotation"""
         # Logic would normally involve Snowflake secondary key rotation
         self.audit_logger.log_success(
             action="rotate_credential",
-            resource=credential_id,
-            details={"status": "rotation_flagged"}
+            resource=f"{user_name}:{credential_id}",
+            details={"user_name": user_name, "status": "rotation_flagged"}
         )
         return Result.ok(None)
 

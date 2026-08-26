@@ -1,7 +1,7 @@
 """Role Mutation Details component for inspecting roles"""
 
-import streamlit as st
 from typing import Any, List
+import streamlit as st
 from src.presentation.views.rbac.base import RBACComponent
 
 class MutationDetails(RBACComponent):

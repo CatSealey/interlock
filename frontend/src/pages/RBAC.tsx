@@ -8,12 +8,12 @@ import {
   ShieldAlert,
   SlidersHorizontal,
 } from "lucide-react";
-import RoleManagement from "@/components/role-management/RoleManagement";
-import AccountRolesTree from "@/components/rbac/AccountRolesTree";
-import ReconciliationGrid from "@/components/drift/ReconciliationGrid";
-import DatabaseRoleGovernance from "@/components/governance/DatabaseRoleGovernance";
-import AutoRevokeGuardrails from "@/components/guardrails/AutoRevokeGuardrails";
-import { GovernanceSetup } from "@/components/rbac/GovernanceSetup";
+import RoleManagement from "@/components/rbac/role-management/RoleManagement";
+import AccountRolesTree from "@/components/rbac/account-roles/AccountRolesTree";
+import ReconciliationGrid from "@/components/rbac/reconciliation/ReconciliationGrid";
+import DatabaseRoleGovernance from "@/components/rbac/database-roles/DatabaseRoleGovernance";
+import AutoRevokeGuardrails from "@/components/rbac/guardrails/AutoRevokeGuardrails";
+import { GovernanceSetup } from "@/components/rbac/governance-setup/GovernanceSetup";
 import { useSettings } from "@/hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
 

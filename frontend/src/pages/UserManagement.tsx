@@ -9,12 +9,12 @@ import {
   Bot,
 } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
-import UserProvisioning from "@/components/users/UserProvisioning";
-import RoleAndSoDAssignment from "@/components/rbac/RoleAndSoDAssignment";
-import UserOffboarding from "@/components/users/UserOffboarding";
-import CredentialsAndTokens from "@/components/users/CredentialsAndTokens";
-import PartnerAccess from "@/components/users/PartnerAccess";
-import ServiceAccounts from "@/components/users/ServiceAccounts";
+import UserProvisioning from "@/components/users/provisioning/UserProvisioning";
+import RoleAndSoDAssignment from "@/components/users/roles/RoleAndSoDAssignment";
+import UserOffboarding from "@/components/users/offboarding/UserOffboarding";
+import CredentialsAndTokens from "@/components/users/credentials/CredentialsAndTokens";
+import PartnerAccess from "@/components/users/partner/PartnerAccess";
+import ServiceAccounts from "@/components/users/service-accounts/ServiceAccounts";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 import { Tabs } from "@/components/ui/Tabs";

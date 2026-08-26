@@ -1,5 +1,6 @@
 """Pre-built RBAC Templates - Common role structures for different industries"""
 
+from dataclasses import replace
 import logging
 from typing import Optional
 from src.domain.rbac.templates import RBACTemplate, TemplateRole, TemplateGrant, TemplateType
@@ -517,9 +518,26 @@ def create_government_fed_template() -> RBACTemplate:
 
 def get_all_templates() -> dict[str, RBACTemplate]:
     """Get all available templates"""
+    data_platform = create_data_platform_template()
+    finance = create_finance_segregated_template()
     templates = {
-        TemplateType.DATA_PLATFORM.value: create_data_platform_template(),
-        TemplateType.FINANCE_SEGREGATED.value: create_finance_segregated_template(),
+        TemplateType.DATA_PLATFORM.value: data_platform,
+        TemplateType.ANALYTICS.value: replace(
+            data_platform,
+            name="Analytics Stack",
+            description="Read-only roles for analytics teams",
+        ),
+        TemplateType.ENGINEERING.value: replace(
+            data_platform,
+            name="Engineering Stack",
+            description="Full access roles for engineering teams",
+        ),
+        TemplateType.FINANCE_SEGREGATED.value: finance,
+        TemplateType.FINANCE.value: replace(
+            finance,
+            name="Finance Stack",
+            description="Finance-specific roles with compliance",
+        ),
         TemplateType.HEALTHCARE_COMPLIANT.value: create_healthcare_compliant_template(),
         TemplateType.GOVERNMENT_FED.value: create_government_fed_template(),
     }
