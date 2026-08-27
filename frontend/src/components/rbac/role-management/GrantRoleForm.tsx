@@ -6,7 +6,12 @@ import type { GrantRoleRequest } from '@/types/rbac'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 
-export function GrantRoleForm() {
+interface GrantRoleFormProps {
+  /** Pre-selects the role to grant, e.g. when opened from a specific role's actions. */
+  defaultRoleName?: string
+}
+
+export function GrantRoleForm({ defaultRoleName }: GrantRoleFormProps = {}) {
   const grantRole = useGrantRole()
   const { data: roles = [] } = useRoles()
   const { data: users = [] } = useUsers()
@@ -18,6 +23,7 @@ export function GrantRoleForm() {
     watch,
   } = useForm<GrantRoleRequest>({
     defaultValues: {
+      role_name: defaultRoleName,
       grantee_type: 'USER',
       is_exception: false,
     },

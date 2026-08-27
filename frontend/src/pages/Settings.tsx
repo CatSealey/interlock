@@ -202,7 +202,7 @@ const Settings: React.FC = () => {
     <div className="pb-20">
       <PageHeader
         title="Settings"
-        description="Manage application configuration and feature visibility"
+        description="Manage feature visibility"
         icon={<SettingsIcon size={32} />}
         actions={
           <div className="flex items-center gap-3">

@@ -8,14 +8,18 @@ import ReactFlow, {
   type Node,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
-import { Database, Layers, Lightbulb, Loader, RefreshCw, Search, X } from 'lucide-react'
+import { Database, ChevronDown, ChevronUp, Layers, Lightbulb, Loader, Pencil, Plus, RefreshCw, Search, Table as TableIcon, Trash2, X } from 'lucide-react'
 import {
   useStandardizedGrantsCatalog,
   useStandardizedRolesCatalog,
+  useDeleteStandardizedRole,
   useToggleStandardizedRoleActive,
 } from '@/hooks/useDatabase'
 import type { StandardizedGrant, StandardizedRole } from '@/types/database'
 import { Button } from '@/components/ui/Button'
+import { Modal } from '@/components/ui/Modal'
+import { StandardRoleForm } from './StandardRoleForm'
+import { RoleCatalogTable } from './RoleCatalogTable'
 import { getLayoutedElements } from '@/utils/layout'
 
 /**
@@ -145,10 +149,14 @@ export default function DatabaseRolesCatalog({
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null)
   const [roleSearch, setRoleSearch] = useState('')
   const [activeOnly, setActiveOnly] = useState(false)
+  const [editingRole, setEditingRole] = useState(false)
+  const [showTable, setShowTable] = useState(false)
+  const [showAddForm, setShowAddForm] = useState(false)
 
   const { data: roles, isLoading: rolesLoading } = useStandardizedRolesCatalog()
   const { data: grants, isLoading: grantsLoading } = useStandardizedGrantsCatalog()
   const toggleActive = useToggleStandardizedRoleActive()
+  const deleteRole = useDeleteStandardizedRole()
 
   const allRoles = roles ?? []
   const allGrants = grants ?? []
@@ -269,57 +277,68 @@ export default function DatabaseRolesCatalog({
         </div>
       </div>
 
-      {/* Layer columns, side by side on wide screens and stacked on narrow ones */}
-      <div className={`grid grid-cols-1 gap-4 ${LAYER_GRID_CLASS[layerGraphs.length] ?? 'lg:grid-cols-2'}`}>
-        {layerGraphs.map((layer) => (
-          <div
-            key={layer.id}
-            className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
-          >
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <span
-                  className="h-3 w-3 rounded"
-                  style={{ backgroundColor: layer.color }}
-                  aria-hidden
-                />
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
-                  {layer.label}
-                </h4>
-              </div>
-              <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-                {layer.roleCount} role{layer.roleCount === 1 ? '' : 's'}
-              </span>
-            </div>
-            <div style={{ height: 320 }}>
-              {layer.nodes.length > 0 ? (
-                <ReactFlow
-                  nodes={layer.nodes}
-                  edges={layer.edges}
-                  nodeTypes={nodeTypes}
-                  fitView
-                  proOptions={{ hideAttribution: true }}
-                >
-                  <Background />
-                  <Controls showInteractive={false} />
-                </ReactFlow>
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-slate-500">
-                    No {layer.label.toLowerCase()} roles match the current filters.
+      {/* Layers on the left, Active Role Control on the right */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+        {/* Layer columns, side by side on wide screens and stacked on narrow ones */}
+        <div className={`lg:col-span-3 grid grid-cols-1 gap-4 ${LAYER_GRID_CLASS[layerGraphs.length] ?? 'lg:grid-cols-2'}`}>
+          {layerGraphs.map((layer) => (
+            <div
+              key={layer.id}
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950"
+            >
+              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-3 w-3 rounded"
+                    style={{ backgroundColor: layer.color }}
+                    aria-hidden
+                  />
+                  <h4 className="text-xs font-black uppercase tracking-widest text-slate-700 dark:text-slate-300">
+                    {layer.label}
+                  </h4>
                 </div>
-              )}
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
+                  {layer.roleCount} role{layer.roleCount === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div style={{ height: 320 }}>
+                {layer.nodes.length > 0 ? (
+                  <ReactFlow
+                    nodes={layer.nodes}
+                    edges={layer.edges}
+                    nodeTypes={nodeTypes}
+                    fitView
+                    proOptions={{ hideAttribution: true }}
+                  >
+                    <Background />
+                    <Controls showInteractive={false} />
+                  </ReactFlow>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                    No {layer.label.toLowerCase()} roles match the current filters.
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Detail panel */}
         <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-          <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
-            <Database size={18} className="text-primary-600" />
-            Role Details
-          </h3>
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">
+              <Database size={18} className="text-primary-600" />
+              Active Role Control
+            </h3>
+            <Button
+              variant="outline"
+              size="sm"
+              icon={<Plus size={16} />}
+              onClick={() => setShowAddForm(true)}
+            >
+              Add Role
+            </Button>
+          </div>
 
           {!selectedRole ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
@@ -357,6 +376,14 @@ export default function DatabaseRolesCatalog({
                 <Button
                   variant="outline"
                   className="w-full"
+                  icon={<Pencil size={16} />}
+                  onClick={() => setEditingRole(true)}
+                >
+                  Edit Description
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full"
                   isLoading={toggleActive.isPending}
                   icon={<RefreshCw size={16} />}
                   onClick={() =>
@@ -376,6 +403,22 @@ export default function DatabaseRolesCatalog({
                 >
                   Deselect
                 </Button>
+                <Button
+                  variant="outline"
+                  className="w-full border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-300 dark:hover:bg-rose-900/20"
+                  isLoading={deleteRole.isPending}
+                  icon={<Trash2 size={16} />}
+                  onClick={() => {
+                    if (window.confirm(`Delete standard role ${selectedRole.role_id}? This cannot be undone.`)) {
+                      deleteRole.mutate(
+                        { roleId: selectedRole.role_id },
+                        { onSuccess: () => setSelectedRoleId(null) },
+                      )
+                    }
+                  }}
+                >
+                  Delete Role
+                </Button>
               </div>
             </div>
           )}
@@ -393,26 +436,67 @@ export default function DatabaseRolesCatalog({
             </div>
           </div>
         </div>
-
-        {/* Statistics */}
-        <div className="grid grid-cols-2 gap-4 lg:col-span-2 lg:grid-cols-2">
-          {stats.map((stat) => (
-            <div
-              key={stat.label}
-              className="flex flex-col justify-center rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
-            >
-              <div className="text-sm text-slate-600 dark:text-slate-400">{stat.label}</div>
-              <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
-                {stat.value}
-              </div>
-            </div>
-          ))}
-        </div>
       </div>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className="flex flex-col justify-center rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950"
+          >
+            <div className="text-sm text-slate-600 dark:text-slate-400">{stat.label}</div>
+            <div className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              {stat.value}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setShowTable((visible) => !visible)}
+        aria-expanded={showTable}
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-primary-300 hover:text-primary-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-primary-700 dark:hover:text-primary-400"
+      >
+        {showTable ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        <TableIcon size={16} />
+        <span>{showTable ? 'Hide Table' : 'Show Table'}</span>
+      </button>
+
+      {showTable && <RoleCatalogTable roles={filteredRoles} />}
+
 
       <p className="text-[10px] font-medium uppercase tracking-widest text-slate-400">
         Scope: {database}
       </p>
+
+      <Modal
+        isOpen={editingRole && Boolean(selectedRole)}
+        onClose={() => setEditingRole(false)}
+        title="Edit Standard Role"
+        icon={<Pencil size={20} className="text-primary-600" />}
+      >
+        {selectedRole && (
+          <StandardRoleForm
+            initialRole={selectedRole}
+            onCancel={() => setEditingRole(false)}
+            onSuccess={() => setEditingRole(false)}
+          />
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={showAddForm}
+        onClose={() => setShowAddForm(false)}
+        title="Add New Role"
+        icon={<Plus size={20} className="text-primary-600" />}
+      >
+        <StandardRoleForm
+          onCancel={() => setShowAddForm(false)}
+          onSuccess={() => setShowAddForm(false)}
+        />
+      </Modal>
     </div>
   )
 }

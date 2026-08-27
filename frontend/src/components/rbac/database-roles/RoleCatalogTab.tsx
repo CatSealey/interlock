@@ -1,62 +1,11 @@
-import { useState } from 'react'
-import { useStandardizedRolesCatalog } from '@/hooks/useDatabase'
-import { Loader, Plus, Table as TableIcon, GitBranch } from 'lucide-react'
 import DatabaseRolesCatalog from './DatabaseRolesCatalog'
-import { Button } from '@/components/ui/Button'
-import { Tabs } from '@/components/ui/Tabs'
-import { StandardRoleForm } from './StandardRoleForm'
-import { RoleCatalogTable } from './RoleCatalogTable'
 
 export default function RoleCatalogTab() {
-  const [showAddForm, setShowAddForm] = useState(false)
-  const [viewMode, setViewMode] = useState<'table' | 'tree'>('tree')
-  const { data: roles, isLoading: rolesLoading } = useStandardizedRolesCatalog()
-
-  if (rolesLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-96 space-y-4">
-        <Loader className="animate-spin text-primary-600" size={32} />
-        <p className="text-slate-500">Loading role catalog...</p>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center space-x-4">
-          <h3 className="text-lg font-semibold uppercase tracking-tight text-slate-900 dark:text-white">Role Catalog</h3>
-          <Tabs
-            variant="pills"
-            activeId={viewMode}
-            onChange={(id) => setViewMode(id as 'table' | 'tree')}
-            items={[
-              { id: 'tree', label: 'Visual Tree', icon: GitBranch },
-              { id: 'table', label: 'Table', icon: TableIcon },
-            ]}
-          />
-        </div>
-        <Button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center space-x-2"
-        >
-          <Plus size={16} />
-          <span>Add New Role</span>
-        </Button>
-      </div>
+      <h3 className="text-lg font-semibold uppercase tracking-tight text-slate-900 dark:text-white">Role Catalog</h3>
 
-      {showAddForm && (
-        <StandardRoleForm
-          onCancel={() => setShowAddForm(false)}
-          onSuccess={() => setShowAddForm(false)}
-        />
-      )}
-
-      {viewMode === 'tree' ? (
-        <DatabaseRolesCatalog database="All Databases" />
-      ) : (
-        <RoleCatalogTable roles={roles || []} />
-      )}
+      <DatabaseRolesCatalog database="All Databases" />
     </div>
   )
 }

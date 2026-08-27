@@ -7,6 +7,10 @@ import { getLayoutedElements } from '@/utils/layout'
 import RoleDetailsModal from './RoleDetailsModal'
 import { RbacTabHeader } from '../shared/RbacTabHeader'
 import QuickStartTemplates from './QuickStartTemplates'
+import { Modal } from '@/components/ui/Modal'
+import { PrivilegeManager } from '../role-management/PrivilegeManager'
+import { GrantRoleForm } from '../role-management/GrantRoleForm'
+import { CreateManagedRoleForm } from '../role-management/CreateManagedRoleForm'
 
 interface RoleNode {
   role_name: string
@@ -53,6 +57,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
   const [showAllBranches, setShowAllBranches] = useState(false)
   const [driftOverlay, setDriftOverlay] = useState(false)
   const [showQuickStartTemplates, setShowQuickStartTemplates] = useState(false)
+  const [activeAction, setActiveAction] = useState<'grants' | 'assign' | 'add-child' | 'clone' | null>(null)
 
   // Data fetching
   const { data: hierarchyData, isLoading } = useRoleHierarchy()
@@ -395,9 +400,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
               <div className="space-y-2">
                 <button
-                  onClick={() => {
-                    onNavigateToTab?.('role-management', { selectedRole })
-                  }}
+                  onClick={() => setActiveAction('grants')}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
                   <Settings size={16} className="text-primary-600" />
@@ -405,9 +408,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 </button>
 
                 <button
-                  onClick={() => {
-                    onNavigateToTab?.('role-management', { selectedRole })
-                  }}
+                  onClick={() => setActiveAction('assign')}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
                   <Users size={16} className="text-primary-600" />
@@ -415,9 +416,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 </button>
 
                 <button
-                  onClick={() => {
-                    onNavigateToTab?.('role-management', { parentRole: selectedRole })
-                  }}
+                  onClick={() => setActiveAction('add-child')}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
                   <GitBranch size={16} className="text-primary-600" />
@@ -443,9 +442,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 </button>
 
                 <button
-                  onClick={() => {
-                    onNavigateToTab?.('role-management', { cloneSource: selectedRole })
-                  }}
+                  onClick={() => setActiveAction('clone')}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
                   <Copy size={16} className="text-primary-600" />
@@ -453,7 +450,10 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
                 </button>
 
                 <button
-                  onClick={() => setSelectedRole(null)}
+                  onClick={() => {
+                    setSelectedRole(null)
+                    setActiveAction(null)
+                  }}
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-sm font-medium text-slate-900 dark:text-white transition-colors"
                 >
                   <X size={16} className="text-primary-600" />
@@ -501,6 +501,46 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
         roleName={selectedRole}
         onClose={() => setDetailsOpen(false)}
       />
+
+      <Modal
+        isOpen={activeAction === 'grants'}
+        onClose={() => setActiveAction(null)}
+        title={`Mutate Grants: ${selectedRole ?? ''}`}
+        icon={<Settings size={20} className="text-primary-600" />}
+        maxWidth="2xl"
+      >
+        <PrivilegeManager selectedRole={selectedRole ?? undefined} />
+      </Modal>
+
+      <Modal
+        isOpen={activeAction === 'assign'}
+        onClose={() => setActiveAction(null)}
+        title={`Assign Users: ${selectedRole ?? ''}`}
+        icon={<Users size={20} className="text-primary-600" />}
+        maxWidth="lg"
+      >
+        <GrantRoleForm defaultRoleName={selectedRole ?? undefined} />
+      </Modal>
+
+      <Modal
+        isOpen={activeAction === 'add-child'}
+        onClose={() => setActiveAction(null)}
+        title={`Add Child Role under ${selectedRole ?? ''}`}
+        icon={<GitBranch size={20} className="text-primary-600" />}
+        maxWidth="lg"
+      >
+        <CreateManagedRoleForm parentRole={selectedRole ?? undefined} />
+      </Modal>
+
+      <Modal
+        isOpen={activeAction === 'clone'}
+        onClose={() => setActiveAction(null)}
+        title={`Clone Structure from ${selectedRole ?? ''}`}
+        icon={<Copy size={20} className="text-primary-600" />}
+        maxWidth="lg"
+      >
+        <CreateManagedRoleForm cloneSource={selectedRole ?? undefined} />
+      </Modal>
 
       {/* Statistics */}
       <div className="grid grid-cols-4 gap-4">

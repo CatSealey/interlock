@@ -176,6 +176,36 @@ async def toggle_standardized_role_active(
         raise HTTPException(status_code=400, detail="Failed to toggle role status")
 
 
+@router.delete("/database-roles/standardized/role/{role_id}", response_model=OperationResponse)
+async def delete_standardized_role(
+    role_id: str,
+    reason: Optional[str] = None,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> OperationResponse:
+    """
+    Delete a standardized role from the governance repository.
+
+    Args:
+        role_id: The role identifier to delete
+        reason: Optional reason for the deletion
+
+    Returns:
+        OperationResponse with operation status
+    """
+    repo = database_role_governance_service.repo
+    success = repo.delete_standardized_role(role_id, reason)
+
+    if success:
+        return OperationResponse(
+            success=True,
+            message=f"Role {role_id} deleted successfully",
+            data={"role_id": role_id},
+        )
+    else:
+        raise HTTPException(status_code=400, detail="Failed to delete role")
+
+
 @router.get(
     "/database-roles/standardized/deployment-plan/{database_name}",
     response_model=DeploymentPlanResponse,

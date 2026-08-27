@@ -108,6 +108,13 @@ export class DatabaseService extends BaseApiService {
     return response.data
   }
 
+  public async deleteStandardizedRole(roleId: string, reason?: string) {
+    const response = await this.delete(`/database-roles/standardized/role/${roleId}`, {
+      params: { reason: reason || null },
+    })
+    return response.data
+  }
+
   public async getDeploymentPlan(databaseName: string) {
     const response = await this.get<DeploymentPlan>(`/database-roles/standardized/deployment-plan/${databaseName}`)
     return response.data

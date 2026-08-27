@@ -195,6 +195,20 @@ export function useToggleStandardizedRoleActive() {
   })
 }
 
+// Delete a standardized role
+export function useDeleteStandardizedRole() {
+  const { databaseService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roleId, reason }: { roleId: string, reason?: string }) =>
+      databaseService.deleteStandardizedRole(roleId, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.standardizedRoles() })
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.standardizedGrants() })
+    },
+  })
+}
+
 // Fetch deployment plan for a database
 export function useDeploymentPlan(databaseName: string) {
   const { databaseService } = useServices()
