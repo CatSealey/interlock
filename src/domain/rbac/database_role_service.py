@@ -8,6 +8,20 @@ from src.domain.core.exceptions import AppError, ConfigurationError
 
 logger = logging.getLogger(__name__)
 
+
+def normalize_object_type(object_type: Optional[str]) -> str:
+    """Put an object type into the one form both sides of a comparison can use.
+
+    The control tables store multi-word object types with spaces
+    ('MATERIALIZED VIEW', 'FILE FORMAT'), while provider grant metadata reports
+    them underscore-joined ('MATERIALIZED_VIEW', 'FILE_FORMAT'). Comparing the
+    two raw made every multi-word CHILD privilege look absent, so the
+    deployment plan re-issued grants that already existed and the status
+    columns never reached ✓.
+    """
+    return str(object_type or '').strip().upper().replace(' ', '_')
+
+
 class DatabaseRoleServiceImpl(DatabaseRoleService):
     """
     Implementation of DatabaseRoleService.
@@ -21,6 +35,10 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         # All provider SQL comes from the gateway; this service only decides
         # what needs to happen, never how it is expressed.
         self.gateway = gateway
+        # Populated on first use; the model is identical for every database a
+        # single instance is asked about, so callers that loop over many
+        # databases (e.g. bulk status) don't re-hit the control tables per row.
+        self._model_cache: Optional[Dict] = None
 
     def _require_gateway(self) -> DatabaseRoleGateway:
         """The provider gateway, or a typed error if none was wired in.
@@ -53,6 +71,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             }
             actual_role_grants = set()
             actual_privileges = {}
+            actual_future_privileges = {}
             for role_name in actual_roles:
                 for row in gateway.get_grants_on_database_role(database_name, role_name):
                     granted_role = str(row.get('name') or row.get('NAME') or '').rsplit(
@@ -65,21 +84,28 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                             grantee.rsplit('.', maxsplit=1)[-1].lower(),
                             granted_role.lower(),
                         ))
-                actual_privileges[role_name] = {
-                    (
-                        str(row.get('privilege') or row.get('PRIVILEGE') or '').upper(),
-                        str(row.get('granted_on') or row.get('GRANTED_ON') or '').upper(),
-                    )
-                    for row in gateway.get_grants_to_database_role(database_name, role_name)
-                }
+                actual_privileges[role_name] = self._granted_privileges(
+                    gateway.get_grants_to_database_role(database_name, role_name))
+                actual_future_privileges[role_name] = self._granted_privileges(
+                    gateway.get_future_grants_to_database_role(database_name, role_name))
 
             def role_exists(role_name: str) -> bool:
                 return role_name.lower() in actual_roles
 
             def privilege_exists(role_name: str, privilege: str, object_type: str) -> bool:
-                return (privilege.upper(), object_type.upper()) in actual_privileges.get(
-                    role_name.lower(), set()
+                """Whether the intent is expressed at all, now or for future objects."""
+                key = (privilege.upper(), normalize_object_type(object_type))
+                return (
+                    key in actual_privileges.get(role_name.lower(), set())
+                    or key in actual_future_privileges.get(role_name.lower(), set())
                 )
+
+            def future_privilege_exists(
+                    role_name: str, privilege: str, object_type: str) -> bool:
+                """Whether objects created from now on will inherit the privilege."""
+                return (
+                    privilege.upper(), normalize_object_type(object_type)
+                ) in actual_future_privileges.get(role_name.lower(), set())
 
             for level in db_levels:
                 role_name = f"{database_name}__DB_{level}"
@@ -113,6 +139,14 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             # 5. Grant privileges from DB_ROLE_PERMISSIONS (configured permissions per role)
             roles_config = self.repo.get_standardized_roles_config()
 
+            # An OWNERSHIP transfer carries REVOKE CURRENT GRANTS, which strips
+            # every other grant on the objects it moves. Emitted in config order
+            # it wiped privileges granted earlier in the same run - the roles
+            # then read back as missing straight after a successful deploy - so
+            # ownership is collected separately and prepended below.
+            ownership_statements: List[str] = []
+            privilege_statements: List[str] = []
+
             if roles_config:
                 # For each active role, grant its explicitly configured permissions
                 for role_config in roles_config:
@@ -143,35 +177,57 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                         if not privilege:
                             continue
 
+                        is_ownership = privilege.upper() == 'OWNERSHIP'
+
                         if layer == 'DATABASE':
                             if priv_type == 'DIRECT' and not privilege_exists(
                                 role_name, privilege, 'DATABASE'
                             ):
-                                ddl_statements.append(gateway.sql_grant_privilege_on_database(
-                                    privilege, database_name, role_name))
+                                privilege_statements.append(
+                                    gateway.sql_grant_privilege_on_database(
+                                        privilege, database_name, role_name))
                                 logger.info('Added privilege grant: %s to %s', privilege, role_name)
                         elif layer == 'SCHEMA':
-                            if priv_type == 'DIRECT' and not privilege_exists(
-                                role_name, privilege, 'SCHEMA'
-                            ):
-                                # OWNERSHIP transfers need dependent grants handled
-                                ddl_statements.append(gateway.sql_grant_privilege_on_all_schemas(
-                                    privilege, database_name, role_name,
-                                    revoke_current_grants=privilege.upper() == 'OWNERSHIP'))
-                                logger.info(
-                                    'Added schema privilege grant: %s to %s', privilege, role_name)
-                            elif (
-                                priv_type == 'CHILD'
-                                and child_obj_type
-                                and not privilege_exists(role_name, privilege, child_obj_type)
-                            ):
-                                ddl_statements.append(gateway.sql_grant_privilege_on_all_objects(
-                                    privilege, child_obj_type, database_name, role_name))
-                                logger.info(
-                                    'Added child privilege grant: %s on %s to %s',
-                                    privilege, child_obj_type, role_name)
+                            # Two statements per schema privilege: ON ALL covers
+                            # what exists today, ON FUTURE covers what gets
+                            # created later. The future grant is also the only
+                            # durable record of the intent - ON ALL against an
+                            # object type with no instances grants nothing and
+                            # leaves no trace, which is why the schema columns
+                            # never converged.
+                            bucket = ownership_statements if is_ownership else privilege_statements
+                            object_type = 'SCHEMA' if priv_type == 'DIRECT' else child_obj_type
+
+                            if priv_type == 'DIRECT':
+                                if not privilege_exists(role_name, privilege, 'SCHEMA'):
+                                    # OWNERSHIP transfers need dependent grants handled
+                                    bucket.append(gateway.sql_grant_privilege_on_all_schemas(
+                                        privilege, database_name, role_name,
+                                        revoke_current_grants=is_ownership))
+                                if not future_privilege_exists(role_name, privilege, 'SCHEMA'):
+                                    bucket.append(gateway.sql_grant_privilege_on_future_schemas(
+                                        privilege, database_name, role_name))
+                            elif priv_type == 'CHILD' and child_obj_type:
+                                if not privilege_exists(role_name, privilege, child_obj_type):
+                                    bucket.append(gateway.sql_grant_privilege_on_all_objects(
+                                        privilege, child_obj_type, database_name, role_name,
+                                        revoke_current_grants=is_ownership))
+                                if not future_privilege_exists(
+                                    role_name, privilege, child_obj_type
+                                ):
+                                    bucket.append(gateway.sql_grant_privilege_on_future_objects(
+                                        privilege, child_obj_type, database_name, role_name))
+                            else:
+                                continue
+
+                            logger.info(
+                                'Added schema privilege grant: %s on %s to %s',
+                                privilege, object_type, role_name)
             else:
                 logger.warning("No standardized roles configured")
+
+            ddl_statements.extend(ownership_statements)
+            ddl_statements.extend(privilege_statements)
 
             return ddl_statements
 
@@ -233,6 +289,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         """Return the standardized RBAC model from control tables.
         Falls back to hard-coded defaults if control tables are not available.
         """
+        if self._model_cache is not None:
+            return self._model_cache
         try:
             # Fetch from control tables
             roles_config = self.repo.get_standardized_roles_config()
@@ -269,19 +327,27 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                     elif layer == 'SCHEMA':
                         schema_grants.append((child, parent))
 
-            return {
+            model = {
                 'database_roles': database_roles,
                 'schema_roles': schema_roles,
                 'database_grants': database_grants,
                 'schema_grants': schema_grants
             }
+            self._model_cache = model
+            return model
         except AppError as e:
             logger.error('Error loading standardized model from control tables: %s', str(e))
             return self._get_default_model()
 
     def _get_default_model(self) -> Dict:
-        """Default standardized RBAC model (fallback) - uses the standard model definition"""
-        return get_standard_model()
+        """Default standardized RBAC model (fallback) - uses the standard model definition.
+
+        Cached like the control-table path above: called from ``get_standardized_model``
+        whenever config is missing/unavailable, and the result never differs within
+        a single service instance's lifetime.
+        """
+        self._model_cache = get_standard_model()
+        return self._model_cache
 
     def get_database_role_status(self, database_name: str) -> Optional[Dict]:
         """Get comprehensive status of a database's roles and grants vs standardized model"""
@@ -324,7 +390,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                     granted_to = row.get('granted_to') or row.get('GRANTED_TO') or ''
 
                     # We only care about DATABASE ROLE grants (where granted_to = DATABASE_ROLE)
-                    if granted_to == 'DATABASE_ROLE' and granted_role_name and grantee:
+                    if (granted_to.upper() == 'DATABASE_ROLE'
+                            and granted_role_name and grantee):
                         granted_role = granted_role_name.split('.')[-1].lower()
                         grantee_role = grantee.split(
                             '.')[-1].lower() if '.' in grantee else grantee.lower()
@@ -527,6 +594,27 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             logger.error('Error getting role counts for %s: %s', database_name, str(e))
             return None
 
+    @staticmethod
+    def _granted_privileges(grant_rows: List[Dict]) -> set:
+        """The (privilege, object type) pairs a role actually holds.
+
+        Same shape as the expectations built from the control tables, so the
+        two can be compared directly.
+        """
+        granted = set()
+        for row in grant_rows:
+            privilege = row.get('privilege') or row.get('PRIVILEGE')
+            if not privilege:
+                continue
+            # SHOW GRANTS reports the column as granted_on; SHOW FUTURE GRANTS
+            # reports the same thing as grant_on.
+            granted_on = (
+                row.get('granted_on') or row.get('GRANTED_ON')
+                or row.get('grant_on') or row.get('GRANT_ON')
+            )
+            granted.add((str(privilege).upper(), normalize_object_type(granted_on)))
+        return granted
+
     def _verify_privileges_granted(self, database_name: str) -> Dict[str, int | bool]:
         """Verify configured privileges and return both status and count details."""
         try:
@@ -564,8 +652,23 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
                 # Get permissions for this role (role_id is guaranteed to be str here)
                 perms = self.repo.get_role_permissions(role_id)
-                privs = [p.get('PRIVILEGE') or p.get('privilege') for p in perms if p.get(
-                    'PRIVILEGE') or p.get('privilege')]
+                # Keyed by (privilege, object type) to mirror what the deployment
+                # plan actually grants. Matching on the privilege name alone
+                # collapsed e.g. READER's six distinct SELECT grants into one
+                # check, so the Sch Perms column agreed with neither the plan nor
+                # Snowflake.
+                privs = []
+                for perm in perms:
+                    privilege = perm.get('PRIVILEGE') or perm.get('privilege')
+                    if not privilege:
+                        continue
+                    priv_type = perm.get('PRIVILEGE_TYPE') or perm.get('privilege_type')
+                    child_obj_type = perm.get('CHILD_OBJECT_TYPE') or perm.get('child_object_type')
+                    if priv_type == 'CHILD' and child_obj_type:
+                        granted_on = normalize_object_type(child_obj_type)
+                    else:
+                        granted_on = 'DATABASE' if layer == 'DATABASE' else 'SCHEMA'
+                    privs.append((str(privilege).upper(), granted_on))
 
                 if layer == 'DATABASE' and role_level:
                     db_privs_by_level[role_level] = privs
@@ -585,16 +688,11 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 db_privileges_total += len(expected_privs)
 
                 grant_rows = gateway.get_grants_to_database_role(database_name, role_name)
-                actual_privs = {
-                    str(priv).upper()
-                    for row in grant_rows
-                    for priv in [row.get('privilege') or row.get('PRIVILEGE')]
-                    if priv
-                }
+                actual_privs = self._granted_privileges(grant_rows)
 
                 missing_any_for_role = False
                 for expected_priv in expected_privs:
-                    if str(expected_priv).upper() in actual_privs:
+                    if expected_priv in actual_privs:
                         db_privileges_present += 1
                     else:
                         logger.info('Missing privilege for %s: %s', role_name, expected_priv)
@@ -626,19 +724,20 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                     schema_privileges_ok = False
                     continue
 
-                grant_rows = gateway.get_grants_to_database_role(database_name, role_name_match)
-                actual_privs = {
-                    str(priv).upper()
-                    for row in grant_rows
-                    for priv in [row.get('privilege') or row.get('PRIVILEGE')]
-                    if priv
-                }
+                # A future grant satisfies the expectation just as a concrete one
+                # does: it is the standing instruction for every object of that
+                # type, including the object types this database has none of yet.
+                actual_privs = self._granted_privileges(
+                    gateway.get_grants_to_database_role(database_name, role_name_match)
+                ) | self._granted_privileges(
+                    gateway.get_future_grants_to_database_role(database_name, role_name_match))
 
                 missing_any_for_level = False
                 for expected_priv in expected_privs:
-                    if str(expected_priv).upper() in actual_privs:
+                    if expected_priv in actual_privs:
                         schema_privileges_present += 1
                     else:
+                        logger.info('Missing privilege for %s: %s', role_name_match, expected_priv)
                         missing_any_for_level = True
 
                 if missing_any_for_level:
@@ -693,7 +792,8 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                     grantee = row.get('grantee_name') or row.get('GRANTEE_NAME') or ''
                     granted_to = row.get('granted_to') or row.get('GRANTED_TO') or ''
 
-                    if granted_to == 'DATABASE_ROLE' and granted_role_name and grantee:
+                    if (granted_to.upper() == 'DATABASE_ROLE'
+                            and granted_role_name and grantee):
                         granted_role = granted_role_name.split('.')[-1].lower()
                         grantee_role = grantee.split('.')[-1].lower()
                         # (parent, child): the parent received the child role

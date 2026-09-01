@@ -1,15 +1,14 @@
 import { Loader, AlertTriangle } from 'lucide-react'
-import { useGetDatabaseRoleStatus } from '@/hooks/useDatabase'
+import type { DatabaseStatus } from '@/models/DatabaseStatus'
 import { getStatusIcon, renderRatio } from '@/utils/ui-formatters'
 
 interface DatabaseStatusCellProps {
-  name: string
+  statusData: DatabaseStatus | undefined
+  isLoading: boolean
   type: 'overall' | 'db_roles' | 'db_grants' | 'db_permissions' | 'schema_roles' | 'schema_grants' | 'schema_permissions' | 'non_standard'
 }
 
-export function DatabaseStatusCell({ name, type }: DatabaseStatusCellProps) {
-  const { data: statusData, isLoading } = useGetDatabaseRoleStatus(name)
-
+export function DatabaseStatusCell({ statusData, isLoading, type }: DatabaseStatusCellProps) {
   if (isLoading) return <Loader className="animate-spin text-slate-400 mx-auto" size={14} />
   if (!statusData) return <AlertTriangle className="text-rose-500 mx-auto" size={14} />
 

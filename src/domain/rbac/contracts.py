@@ -240,9 +240,25 @@ class DatabaseRoleGateway(Protocol):
         ...
 
     def sql_grant_privilege_on_all_objects(
-        self, privilege: str, object_type: str, database_name: str, role_name: str
+        self, privilege: str, object_type: str, database_name: str, role_name: str,
+        revoke_current_grants: bool = False
     ) -> str:
         """Statement granting a privilege on all objects of a type in a database."""
+        ...
+
+    def sql_grant_privilege_on_future_schemas(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Statement granting a privilege on schemas created in a database later."""
+        ...
+
+    def sql_grant_privilege_on_future_objects(
+            self, privilege: str, object_type: str, database_name: str, role_name: str) -> str:
+        """Statement granting a privilege on objects of a type created later."""
+        ...
+
+    def get_future_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Future grants held by a database role."""
         ...
 
     def sql_grant_privilege_to_role(

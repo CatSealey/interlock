@@ -57,6 +57,16 @@ export class DatabaseService extends BaseApiService {
     return new DatabaseStatus(response.data)
   }
 
+  public async getDatabaseRoleStatusBulk(databaseNames: string[]): Promise<Record<string, DatabaseStatus>> {
+    if (databaseNames.length === 0) return {}
+    const response = await this.post<{ databases: DatabaseRoleStatus[] }>('/database-roles/status/bulk', {
+      database_names: databaseNames,
+    })
+    return Object.fromEntries(
+      response.data.databases.map((row) => [row.database_name, new DatabaseStatus(row)]),
+    )
+  }
+
   public async getPermissionCounts() {
     const response = await this.get<PermissionCounts>('/database-roles/permission-counts')
     return response.data

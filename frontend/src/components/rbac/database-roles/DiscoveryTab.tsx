@@ -5,7 +5,7 @@ import { StandardCard } from '@/components/ui/StandardCard'
 import { Button } from '@/components/ui/Button'
 import { Table } from '@/components/ui/Table'
 import { Modal } from '@/components/ui/Modal'
-import { useDeploymentPlan, useDeployDatabaseRoles } from '@/hooks/useDatabase'
+import { useDeploymentPlan, useDeployDatabaseRoles, useGetDatabaseRoleStatusBulk } from '@/hooks/useDatabase'
 import { DatabaseStatusCell } from './DatabaseStatusCell'
 
 interface DiscoveryTabProps {
@@ -27,6 +27,9 @@ export default function DiscoveryTab({
   offboardingDb,
   managingDb,
 }: DiscoveryTabProps) {
+  const databaseNames = (databases || []).map((db) => db.database_name)
+  const { data: statusByDatabase, isLoading: statusLoading } = useGetDatabaseRoleStatusBulk(databaseNames)
+
   return (
     <div className="space-y-6">
       <StandardCard
@@ -44,7 +47,7 @@ export default function DiscoveryTab({
               header: 'Status',
               accessorKey: 'database_name',
               className: 'w-16',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="overall" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="overall" />
             },
             {
               header: 'Database',
@@ -60,43 +63,43 @@ export default function DiscoveryTab({
               header: 'DB Roles',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="db_roles" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="db_roles" />
             },
             {
               header: 'DB Grants',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="db_grants" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="db_grants" />
             },
             {
               header: 'DB Perms',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="db_permissions" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="db_permissions" />
             },
             {
               header: 'Sch Roles',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="schema_roles" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="schema_roles" />
             },
             {
               header: 'Sch Grants',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="schema_grants" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="schema_grants" />
             },
             {
               header: 'Sch Perms',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="schema_permissions" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="schema_permissions" />
             },
             {
               header: 'Non-Std',
               accessorKey: 'database_name',
               className: 'text-center',
-              render: (_, db) => <DatabaseStatusCell name={db.database_name} type="non_standard" />
+              render: (_, db) => <DatabaseStatusCell statusData={statusByDatabase?.[db.database_name]} isLoading={statusLoading} type="non_standard" />
             },
             {
               header: 'Actions',
@@ -189,16 +192,17 @@ interface DeploymentModalProps {
 }
 
 function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
-  const { data: plan, isLoading: planLoading } = useDeploymentPlan(databaseName)
+  const { data: plan, isLoading: planLoading, isFetching: planFetching } = useDeploymentPlan(databaseName)
   const deployMutation = useDeployDatabaseRoles(databaseName)
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
+  const { reset: resetDeployment } = deployMutation
 
   useEffect(() => {
     if (!databaseName) {
-      deployMutation.reset()
+      resetDeployment()
       setCopiedIndex(null)
     }
-  }, [databaseName, deployMutation])
+  }, [databaseName, resetDeployment])
 
   const copyStatement = async (statement: string, index: number) => {
     await navigator.clipboard.writeText(statement)
@@ -220,7 +224,10 @@ function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
             variant="success"
             onClick={() => deployMutation.mutate()}
             isLoading={deployMutation.isPending}
-            disabled={!plan || plan.total_statements === 0 || deployMutation.isSuccess}
+            // Re-enabled once the refreshed plan comes back non-empty: a run
+            // that only partly converges should be repeatable without
+            // reopening the modal.
+            disabled={!plan || plan.total_statements === 0 || planFetching}
             icon={<Zap size={16} />}
           >
             Execute commands
@@ -238,10 +245,17 @@ function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
       ) : (
         <div className="space-y-4">
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900">
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              {plan.total_statements} command{plan.total_statements === 1 ? '' : 's'} will be executed
+            <p className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+              {plan.total_statements === 0
+                ? `${databaseName} already matches the standardised model`
+                : `${plan.total_statements} command${plan.total_statements === 1 ? '' : 's'} will be executed`}
+              {planFetching && <Loader className="animate-spin text-primary-600" size={14} />}
             </p>
-            <p className="mt-1 text-xs text-slate-500">Review the generated Snowflake statements before execution.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {plan.total_statements === 0
+                ? 'Nothing outstanding — no roles, hierarchy grants or privileges are missing.'
+                : 'Review the generated Snowflake statements before execution.'}
+            </p>
           </div>
 
           <div className="max-h-80 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3 dark:border-slate-700">
@@ -269,8 +283,15 @@ function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
             <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
               <CheckCircle size={18} className="mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-semibold">Commands completed</p>
-                <p className="mt-1 text-xs">The deployment response confirms the role and grant commands completed for {databaseName}.</p>
+                <p className="text-sm font-semibold">
+                  {deployMutation.data?.statements_executed ?? 0} command
+                  {deployMutation.data?.statements_executed === 1 ? '' : 's'} executed
+                </p>
+                <p className="mt-1 text-xs">
+                  {plan.total_statements === 0
+                    ? `${databaseName} now matches the standardised model.`
+                    : `${plan.total_statements} command${plan.total_statements === 1 ? '' : 's'} still outstanding for ${databaseName} — Snowflake reports these as not yet applied.`}
+                </p>
               </div>
             </div>
           )}

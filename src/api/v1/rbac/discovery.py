@@ -18,6 +18,8 @@ from src.api.dependencies import (
     get_database_role_governance_service,
 )
 from src.api.v1.rbac.schemas import (
+    BulkDatabaseStatusRequest,
+    DatabaseDiscoveryResponse,
     DatabaseRoleStatusRow,
     DeployResponse,
     GrantCount,
@@ -32,55 +34,14 @@ router = APIRouter(tags=["rbac"])
 
 # ============================================================================
 
-@router.get("/database-roles/permission-counts", response_model=PermissionCounts)
-async def get_permission_counts(
-    database_role_governance_service: DatabaseRoleGovernanceService =
-        Depends(get_database_role_governance_service),
-) -> PermissionCounts:
-    """
-    Get global permission counts across all standardized roles.
-
-    Returns:
-        PermissionCounts with database and schema role permission statistics
-    """
-    # Access the repository through the service
-    repo = database_role_governance_service.repo
-    counts = repo.get_permission_counts()
-
-    return PermissionCounts(
-        db_roles_with_perms=counts.get('db_roles_with_perms', 0),
-        schema_roles_with_perms=counts.get('schema_roles_with_perms', 0),
-        db_total=counts.get('db_total', 0),
-        schema_total=counts.get('schema_total', 0),
-    )
-
-
-@router.get("/database-roles/status/{database_name}", response_model=DatabaseRoleStatusRow)
-async def get_database_role_status(
-    database_name: str,
-    database_role_governance_service: DatabaseRoleGovernanceService =
-        Depends(get_database_role_governance_service),
+def _build_status_row(
+    database_name: str, status_info: dict, perm_counts: dict,
 ) -> DatabaseRoleStatusRow:
+    """Turn a raw status dict (as computed by DatabaseRoleServiceImpl) into an API row.
+
+    Pulled out of the single-database endpoint so the bulk endpoint below can
+    reuse the exact same mapping without duplicating it per database.
     """
-    Get comprehensive status of a database's roles, grants, and permissions.
-
-    Shows alignment with standardized model and identifies non-standard roles.
-
-    Args:
-        database_name: Name of the database to check
-
-    Returns:
-        DatabaseRoleStatusRow with status information and counts
-    """
-    repo = database_role_governance_service.repo
-    db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
-
-    # Get detailed status
-    status_info = db_role_service.get_database_role_status(database_name)
-
-    if not status_info:
-        raise HTTPException(status_code=404, detail=f"Database {database_name} not found")
-
     # Map status to icons
     status_map = {
         'ok': '✓',
@@ -104,7 +65,6 @@ async def get_database_role_status(
     schema_grants_total = len(schema_grants_exist) or len(STANDARD_SCHEMA_GRANTS)
 
     # Permission totals come from configuration with canonical fallback.
-    perm_counts = repo.get_permission_counts()
     db_perms_count = perm_counts.get('db_total', 0)
     schema_perms_count = perm_counts.get('schema_total', 0)
     if not db_perms_count:
@@ -194,6 +154,101 @@ async def get_database_role_status(
             status=schema_perms_status,
         ),
         non_standard_roles_count=len(status_info.get('non_standard_roles', [])),
+    )
+
+
+@router.get("/database-roles/permission-counts", response_model=PermissionCounts)
+async def get_permission_counts(
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> PermissionCounts:
+    """
+    Get global permission counts across all standardized roles.
+
+    Returns:
+        PermissionCounts with database and schema role permission statistics
+    """
+    # Access the repository through the service
+    repo = database_role_governance_service.repo
+    counts = repo.get_permission_counts()
+
+    return PermissionCounts(
+        db_roles_with_perms=counts.get('db_roles_with_perms', 0),
+        schema_roles_with_perms=counts.get('schema_roles_with_perms', 0),
+        db_total=counts.get('db_total', 0),
+        schema_total=counts.get('schema_total', 0),
+    )
+
+
+@router.get("/database-roles/status/{database_name}", response_model=DatabaseRoleStatusRow)
+async def get_database_role_status(
+    database_name: str,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> DatabaseRoleStatusRow:
+    """
+    Get comprehensive status of a database's roles, grants, and permissions.
+
+    Shows alignment with standardized model and identifies non-standard roles.
+
+    Args:
+        database_name: Name of the database to check
+
+    Returns:
+        DatabaseRoleStatusRow with status information and counts
+    """
+    repo = database_role_governance_service.repo
+    db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
+
+    # Get detailed status
+    status_info = db_role_service.get_database_role_status(database_name)
+
+    if not status_info:
+        raise HTTPException(status_code=404, detail=f"Database {database_name} not found")
+
+    return _build_status_row(database_name, status_info, repo.get_permission_counts())
+
+
+@router.post("/database-roles/status/bulk", response_model=DatabaseDiscoveryResponse)
+async def get_database_role_status_bulk(
+    request: BulkDatabaseStatusRequest,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> DatabaseDiscoveryResponse:
+    """
+    Get status for many databases in a single round trip.
+
+    The Discovery table previously issued one request per visible database;
+    for accounts with many databases that meant one HTTP round trip (and the
+    Snowflake calls behind it) per row. This computes every row against one
+    shared service instance and one permission-count lookup instead.
+
+    Args:
+        request: The database names to check
+
+    Returns:
+        DatabaseDiscoveryResponse with one row per requested database
+    """
+    repo = database_role_governance_service.repo
+    db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
+    perm_counts = repo.get_permission_counts()
+
+    rows = []
+    for database_name in request.database_names:
+        status_info = db_role_service.get_database_role_status(database_name)
+        if not status_info:
+            continue
+        rows.append(_build_status_row(database_name, status_info, perm_counts))
+
+    return DatabaseDiscoveryResponse(
+        databases=rows,
+        permission_counts=PermissionCounts(
+            db_roles_with_perms=perm_counts.get('db_roles_with_perms', 0),
+            schema_roles_with_perms=perm_counts.get('schema_roles_with_perms', 0),
+            db_total=perm_counts.get('db_total', 0),
+            schema_total=perm_counts.get('schema_total', 0),
+        ),
+        total_count=len(rows),
     )
 
 

@@ -27,7 +27,8 @@ class DatabaseRoleGovernanceTab(RBACComponent):
     def render(self) -> None:
         """Render the Database Role Governance interface"""
         st.markdown("#### 🛡️ Database Role Governance")
-        st.caption("Automate standardized database roles and access control inheritance across your data platform.")
+        st.caption("Automate standardized database roles and access c" \
+        "ontrol inheritance across your data platform.")
 
         # Run setup/diagnostics (hidden sidebar tasks)
         self.diagnostics.render()

@@ -122,10 +122,26 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_grant_privilege_on_all_objects(
-        self, privilege: str, object_type: str, database_name: str, role_name: str
+        self, privilege: str, object_type: str, database_name: str, role_name: str,
+        revoke_current_grants: bool = False
     ) -> str:
         """Execute the sql grant privilege on all objects operation."""
         raise NotImplementedError(UNSUPPORTED)
+
+    def sql_grant_privilege_on_future_schemas(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Execute the sql grant privilege on future schemas operation."""
+        raise NotImplementedError(UNSUPPORTED)
+
+    def sql_grant_privilege_on_future_objects(
+            self, privilege: str, object_type: str, database_name: str, role_name: str) -> str:
+        """Execute the sql grant privilege on future objects operation."""
+        raise NotImplementedError(UNSUPPORTED)
+
+    def get_future_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Unity Catalog has no future-grant equivalent."""
+        return []
 
     def sql_grant_privilege_to_role(
         self, privilege: str, object_type: str, object_name: Optional[str], role_name: str

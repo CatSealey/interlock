@@ -106,6 +106,18 @@ export function useGetDatabaseRoleStatus(databaseName: string | null) {
   })
 }
 
+// Get status for many databases in a single request, e.g. for the Discovery table.
+// Avoids issuing one HTTP call (and the Snowflake round trips behind it) per row.
+export function useGetDatabaseRoleStatusBulk(databaseNames: string[]) {
+  const { databaseService } = useServices()
+  return useQuery({
+    queryKey: databaseQueryKeys.statusBulk(databaseNames),
+    queryFn: () => databaseService.getDatabaseRoleStatusBulk(databaseNames),
+    enabled: databaseNames.length > 0,
+    staleTime: 60000,
+  })
+}
+
 // Deploy roles to database
 export function useDeployDatabaseRoles(databaseName: string) {
   const { databaseService } = useServices()
@@ -114,7 +126,12 @@ export function useDeployDatabaseRoles(databaseName: string) {
     mutationFn: () => databaseService.deployDatabaseRoles(databaseName),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.statusBulkAll() })
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.lists() })
+      // The plan is a diff against Snowflake, so it is stale the moment the
+      // statements run. Without this the modal keeps offering commands that
+      // have already been applied.
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.deploymentPlan(databaseName) })
     },
   })
 }
@@ -127,6 +144,7 @@ export function useStandardizeDatabaseRoles(databaseName: string) {
     mutationFn: () => databaseService.standardizeDatabaseRoles(databaseName),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.statusBulkAll() })
     },
   })
 }
@@ -139,6 +157,7 @@ export function useOffboardDatabaseRoles(databaseName: string) {
     mutationFn: () => databaseService.offboardDatabaseRoles(databaseName),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.statusBulkAll() })
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.lists() })
     },
   })

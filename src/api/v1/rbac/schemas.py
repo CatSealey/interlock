@@ -424,6 +424,11 @@ class DatabaseDiscoveryResponse(BaseModel):
     total_count: int
 
 
+class BulkDatabaseStatusRequest(BaseModel):
+    """Request to compute status rows for many databases in one call"""
+    database_names: List[str]
+
+
 class DeployResponse(BaseModel):
     """Response for deployment operation"""
     success: bool

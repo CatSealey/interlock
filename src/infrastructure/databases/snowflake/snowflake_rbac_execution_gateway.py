@@ -505,15 +505,51 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         return f"{stmt} REVOKE CURRENT GRANTS;" if revoke_current_grants else f"{stmt};"
 
     def sql_grant_privilege_on_all_objects(
-        self, privilege: str, object_type: str, database_name: str, role_name: str
+        self, privilege: str, object_type: str, database_name: str, role_name: str,
+        revoke_current_grants: bool = False
     ) -> str:
         """Execute the sql grant privilege on all objects operation."""
         db = self._identifier(database_name)
         role = f"{db}.{self._identifier(role_name)}"
         plural = f"{self._object_type(object_type).upper()}S"
-        return (
+        stmt = (
             f"GRANT {self._privilege(privilege)} ON ALL {plural} IN DATABASE {db} "
-            f"TO DATABASE ROLE {role};"
+            f"TO DATABASE ROLE {role}"
+        )
+        # Snowflake rejects a bulk OWNERSHIP transfer that does not say what to
+        # do with the outstanding grants on the objects being transferred.
+        return f"{stmt} REVOKE CURRENT GRANTS;" if revoke_current_grants else f"{stmt};"
+
+    def sql_grant_privilege_on_future_schemas(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Execute the sql grant privilege on future schemas operation."""
+        db = self._identifier(database_name)
+        return (
+            f"GRANT {self._privilege(privilege)} ON FUTURE SCHEMAS IN DATABASE {db} "
+            f"TO DATABASE ROLE {db}.{self._identifier(role_name)};"
+        )
+
+    def sql_grant_privilege_on_future_objects(
+            self, privilege: str, object_type: str, database_name: str, role_name: str) -> str:
+        """Execute the sql grant privilege on future objects operation.
+
+        No REVOKE CURRENT GRANTS counterpart here: the objects do not exist yet,
+        so there are no outstanding grants for Snowflake to dispose of.
+        """
+        db = self._identifier(database_name)
+        plural = f"{self._object_type(object_type).upper()}S"
+        return (
+            f"GRANT {self._privilege(privilege)} ON FUTURE {plural} IN DATABASE {db} "
+            f"TO DATABASE ROLE {db}.{self._identifier(role_name)};"
+        )
+
+    def get_future_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Return the future grants held by a database role."""
+        db = self._identifier(database_name)
+        return self._fetch_rows(
+            f"SHOW FUTURE GRANTS TO DATABASE ROLE {db}.{self._identifier(role_name)}",
+            log_failures=False,
         )
 
     def sql_grant_privilege_to_role(
