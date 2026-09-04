@@ -25,6 +25,8 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
             'columns_affected': entity.columns_affected,
             'description': entity.description,
             'is_enabled': entity.is_enabled,
+            'owner': entity.owner,
+            'owner_role_type': entity.owner_role_type,
         }
 
     def _from_dict(self, data: Dict[str, Any]) -> RLSPolicyDTO:
@@ -39,6 +41,8 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
             columns_affected=data.get('columns_affected'),
             description=data.get('description'),
             is_enabled=data.get('is_enabled', True),
+            owner=data.get('owner'),
+            owner_role_type=data.get('owner_role_type'),
         )
 
     def _get_id(self, entity: RLSPolicyDTO) -> str:

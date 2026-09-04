@@ -8,6 +8,8 @@ export interface RLSPolicy {
   columns_affected?: string[]
   description?: string
   is_enabled: boolean
+  owner?: string
+  owner_role_type?: string
 }
 
 export interface CoverageStats {

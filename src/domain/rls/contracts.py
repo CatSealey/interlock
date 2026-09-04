@@ -1,6 +1,6 @@
 """RLS-specific contracts and interfaces"""
 
-from typing import Any, Protocol, List, Optional
+from typing import Any, Protocol, List, Optional, Dict, Tuple
 from dataclasses import dataclass
 
 
@@ -16,6 +16,8 @@ class RLSPolicyDTO:
     columns_affected: Optional[List[str]] = None
     description: Optional[str] = None
     is_enabled: bool = True
+    owner: Optional[str] = None
+    owner_role_type: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,52 @@ class RLSAssignmentRepository(Protocol):
 
     def delete(self, entity_id: str) -> bool:
         """Delete assignment by ID"""
+        ...
+
+
+class RLSExecutionGateway(Protocol):
+    """Provider capabilities for deploying row access policies.
+
+    Kept separate from RLSPolicyRepository: the repository tracks this app's
+    governance record of a policy, this gateway is what actually creates the
+    real object in the provider. Optional at the service level so a provider
+    without support (or no client configured) degrades to the governance
+    record alone rather than failing every create.
+    """
+
+    provider: str
+
+    def get_column_types(
+            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+        """Column name -> provider data type, for typing a policy's argument list."""
+        ...
+
+    def sql_create_row_access_policy(
+        self, database_name: str, schema_name: str, policy_name: str,
+        columns: List[Tuple[str, str]], expression: str, comment: str = "",
+    ) -> str:
+        """Statement creating (or replacing) a row access policy."""
+        ...
+
+    def sql_drop_row_access_policy(
+            self, database_name: str, schema_name: str, policy_name: str) -> str:
+        """Statement dropping a row access policy."""
+        ...
+
+    def sql_add_row_access_policy_to_table(
+        self, database_name: str, schema_name: str, table_name: str,
+        policy_name: str, columns: List[str],
+    ) -> str:
+        """Statement attaching a row access policy to a table's columns."""
+        ...
+
+    def get_row_access_policy_references(
+            self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Row access policies already attached to a table."""
+        ...
+
+    def execute(self, sql: str) -> Tuple[bool, str]:
+        """Run a statement built by this gateway. Returns (success, error)."""
         ...
 
 

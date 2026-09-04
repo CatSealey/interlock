@@ -21,6 +21,10 @@ export class RLSService extends BaseApiService {
     table_name: string
     expression: string
     policy_type?: string
+    columns_affected?: string[]
+    description?: string
+    owner?: string
+    owner_role_type?: string
   }) {
     const response = await this.post<RLSPolicy>('/policies', request)
     return response.data

@@ -19,6 +19,8 @@ class CreatePolicyRequest(BaseModel):
     policy_type: str = "ROW_ACCESS"
     columns_affected: Optional[List[str]] = None
     description: Optional[str] = None
+    owner: Optional[str] = None
+    owner_role_type: Optional[str] = None
 
 
 class CreateAssignmentRequest(BaseModel):
@@ -42,6 +44,8 @@ class RLSPolicyResponse(BaseModel):
     columns_affected: Optional[List[str]] = None
     description: Optional[str] = None
     is_enabled: bool = True
+    owner: Optional[str] = None
+    owner_role_type: Optional[str] = None
 
 
 class RLSAssignmentResponse(BaseModel):
@@ -86,6 +90,8 @@ async def create_policy(
             policy_type=request.policy_type,
             columns_affected=request.columns_affected,
             description=request.description,
+            owner=request.owner,
+            owner_role_type=request.owner_role_type,
         )
     )
     if not result.success:

@@ -10,6 +10,7 @@ from src.domain.rls.contracts import (
     RLSPolicyDTO,
     RLSAssignmentDTO,
     CoverageStatsDTO,
+    RLSExecutionGateway,
 )
 from src.domain.core.contracts import AuditLogger
 from src.domain.core.exceptions import AppError
@@ -24,16 +25,88 @@ class RLSService:
         assignment_repository: RLSAssignmentRepository,
         validator: RLSValidator,
         audit_logger: AuditLogger,
+        execution_gateway: Optional[RLSExecutionGateway] = None,
     ) -> None:
         """Initialize the component."""
         self.policy_repo = policy_repository
         self.assignment_repo = assignment_repository
         self.validator = validator
         self.audit_logger = audit_logger
+        # Optional: deploys ROW_ACCESS policies to the real provider on
+        # create. Without it (unsupported provider, no client configured)
+        # create_policy still works, saving the governance record alone.
+        self.execution_gateway = execution_gateway
 
     # =========================================================================
     # POLICY MANAGEMENT
     # =========================================================================
+
+    def _deploy_row_access_policy(self, policy_dto: RLSPolicyDTO) -> Optional[str]:
+        """Create the real row access policy in the provider.
+
+        Returns an error message on failure, or None on success/skip. Only
+        attempted when there's a gateway, a database/schema to target, and at
+        least one referenced column - a freeform expression with nothing in
+        columns_affected has nothing typed to build an argument list from, so
+        it's left as a governance record only, same as before this existed.
+        """
+        if self.execution_gateway is None:
+            return None
+        if not policy_dto.database_name or not policy_dto.schema_name:
+            return None
+        if not policy_dto.columns_affected:
+            return None
+
+        column_types = self.execution_gateway.get_column_types(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name)
+
+        if not column_types:
+            return (
+                f"Could not read any columns for "
+                f"{policy_dto.database_name}.{policy_dto.schema_name}.{policy_dto.table_name} - "
+                "check the table exists and the connected role has privileges on it."
+            )
+
+        columns = []
+        for column in policy_dto.columns_affected:
+            data_type = column_types.get(column.upper())
+            if not data_type:
+                return (
+                    f"Could not determine the data type for column '{column}' on "
+                    f"{policy_dto.table_name} - does it exist in that table? Columns found: "
+                    f"{', '.join(sorted(column_types)) or 'none'}"
+                )
+            columns.append((column, data_type))
+
+        create_sql = self.execution_gateway.sql_create_row_access_policy(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.policy_name,
+            columns, policy_dto.expression, policy_dto.description or "",
+        )
+        created, create_error = self.execution_gateway.execute(create_sql)
+        if not created:
+            return f"Snowflake rejected the policy: {create_error}"
+
+        # Creating the policy has no effect until it's attached to the table -
+        # without this, "creating" a policy would silently filter nothing.
+        already_attached = policy_dto.policy_name in self.execution_gateway.get_row_access_policy_references(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name)
+        if already_attached:
+            return None
+
+        attach_sql = self.execution_gateway.sql_add_row_access_policy_to_table(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name,
+            policy_dto.policy_name, [column for column, _ in columns],
+        )
+        attached, attach_error = self.execution_gateway.execute(attach_sql)
+        if attached:
+            return None
+
+        # Half-deployed (created but unattached) is worse than not deployed at
+        # all - it looks configured but filters nothing - so roll the create back.
+        drop_sql = self.execution_gateway.sql_drop_row_access_policy(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.policy_name)
+        self.execution_gateway.execute(drop_sql)
+        return f"Snowflake rejected attaching the policy to {policy_dto.table_name}: {attach_error}"
 
     def create_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
         """Create new RLS policy"""
@@ -47,6 +120,18 @@ class RLSService:
                     reason=" | ".join(errors),
                 )
                 return Result.fail(errors)
+
+            # Deploy to the provider first: a governance record for a policy
+            # Snowflake rejected would drift from reality immediately.
+            if policy_dto.policy_type == "ROW_ACCESS":
+                deploy_error = self._deploy_row_access_policy(policy_dto)
+                if deploy_error:
+                    self.audit_logger.log_failure(
+                        action="create_policy",
+                        resource=policy_dto.policy_name,
+                        reason=deploy_error,
+                    )
+                    return Result.fail([deploy_error])
 
             # Save
             saved = self.policy_repo.save(policy_dto)

@@ -3,6 +3,10 @@
 from functools import lru_cache
 
 from src.infrastructure.database_factory import DatabaseClientFactory
+from src.infrastructure.provider_config import resolve_provider
+from src.infrastructure.databases.snowflake.snowflake_rls_execution_gateway import (
+    SnowflakeRLSExecutionGateway,
+)
 # Repositories
 from src.infrastructure.rbac.rbac_repository import (
     RoleRepositoryImpl,
@@ -127,6 +131,12 @@ class ServiceContainer:
         # 1. First, set up basic infrastructure and settings (needed by other services)
         """Initialize the component."""
         self.database_client = DatabaseClientFactory.create()
+        # Row access policies have no equivalent on every provider yet;
+        # RLSService degrades to its governance record alone when this is None.
+        self.rls_execution_gateway = (
+            SnowflakeRLSExecutionGateway(self.database_client)
+            if resolve_provider() == "snowflake" else None
+        )
         self.audit_logger = APIAuditLogger()
         self.setup_service = SetupServiceFactory.create(client=self.database_client)
         self.settings_repository = SettingsRepository(self.database_client)
@@ -249,6 +259,7 @@ class ServiceContainer:
             assignment_repository=self.rls_assignment_repository,
             validator=self.rls_validator,
             audit_logger=self.audit_logger,
+            execution_gateway=self.rls_execution_gateway,
         )
         self.cls_service = CLSService(
             audit_logger=self.audit_logger,
