@@ -114,13 +114,16 @@ class ScanHealthUseCase:
 
             if result and result.is_success():
                 if result.value is None:
-                    return StartScanResponse(success=False, errors=["Scan creation returned no value"])
+                    return StartScanResponse(
+                        success=False, errors=["Scan creation returned no value"])
                 return StartScanResponse(
                     success=True,
                     scan_id=result.value.scan_id,
                 )
             else:
-                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                error_list = (
+                    result.errors if result and
+                    result.errors is not None else []) or ["Unknown error"]
                 return StartScanResponse(
                     success=False,
                     errors=error_list,
@@ -155,10 +158,13 @@ class ReviewViolationUseCase:
 
             if result and result.is_success():
                 if result.value is None:
-                    return ReviewViolationResponse(success=False, errors=["Violation acknowledgement returned no value"])
+                    return ReviewViolationResponse(
+                        success=False, errors=["Violation acknowledgement returned no value"])
                 return ReviewViolationResponse(success=True)
             else:
-                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                error_list = (
+                    result.errors if result and
+                    result.errors is not None else []) or ["Unknown error"]
                 return ReviewViolationResponse(
                     success=False,
                     errors=error_list,
@@ -191,7 +197,8 @@ class GetHealthScoreUseCase:
             if result and result.is_success():
                 score = result.value
                 if score is None:
-                    return HealthScoreResponse(success=False, errors=["Health score calculation returned no value"])
+                    return HealthScoreResponse(
+                        success=False, errors=["Health score calculation returned no value"])
                 return HealthScoreResponse(
                     success=True,
                     health_score=score.health_score if score else None,
@@ -200,7 +207,9 @@ class GetHealthScoreUseCase:
                     high_count=score.high_count if score else None,
                 )
             else:
-                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                error_list = (
+                    result.errors if result and
+                    result.errors is not None else []) or ["Unknown error"]
                 return HealthScoreResponse(
                     success=False,
                     errors=error_list,

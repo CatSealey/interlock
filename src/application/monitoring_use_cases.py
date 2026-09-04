@@ -94,7 +94,6 @@ class ResolveAlertResponse:
 @dataclass
 class GetHealthScoreRequest:
     """Request to get governance health score"""
-    pass
 
 
 @dataclass
@@ -277,8 +276,12 @@ class GetHealthScoreUseCase:
         """Initialize the component."""
         self.monitoring_service = monitoring_service
 
-    def execute(self, request: GetHealthScoreRequest) -> GetHealthScoreResponse:
-        """Execute health score calculation"""
+    def execute(self, _request: GetHealthScoreRequest) -> GetHealthScoreResponse:
+        """Execute health score calculation.
+
+        Takes a request argument for the same execute(request) shape as the
+        other use cases in this module, even though this one has nothing to read.
+        """
         try:
             # Calculate health score
             health_score = self.monitoring_service.calculate_governance_health_score()

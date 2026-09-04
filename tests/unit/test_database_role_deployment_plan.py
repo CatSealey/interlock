@@ -49,6 +49,10 @@ class RepoStub:
         """Return the permissions configured against a role."""
         return ROLE_PERMISSIONS[role_id]
 
+    def get_standardized_account_role_mappings(self):
+        """No account-role mappings are scripted for these tests."""
+        return []
+
 
 class GatewayStub(SnowflakeRBACExecutionGateway):
     """Real statement construction, scripted provider state."""
@@ -84,7 +88,12 @@ class GatewayStub(SnowflakeRBACExecutionGateway):
 def _plan(roles, grants_to_role, future_grants_to_role=None):
     """Build a plan against the scripted provider state."""
     service = DatabaseRoleServiceImpl(
-        RepoStub(), gateway=GatewayStub(roles, grants_to_role, future_grants_to_role))
+        # RepoStub only implements the subset of GovernanceRepository that
+        # calculate_deployment_plan calls, not the full protocol - Pylance
+        # flags the gap, but pytest doesn't run Pylance, so this is silenced
+        # here rather than padded out with unused no-op methods.
+        RepoStub(),  # type: ignore[arg-type]
+        gateway=GatewayStub(roles, grants_to_role, future_grants_to_role))
     return service.calculate_deployment_plan(DATABASE)
 
 

@@ -135,7 +135,8 @@ class CreateMigrationPlanUseCase:
             if result.is_success():
                 return CreatePlanResponse(success=True, plan_id=plan.plan_id)
             else:
-                return CreatePlanResponse(success=False, error_message=" | ".join(result.errors or []))
+                return CreatePlanResponse(
+                    success=False, error_message=" | ".join(result.errors or []))
 
         except AppError as e:
             return CreatePlanResponse(success=False, error_message=f"Unexpected error: {str(e)}")
@@ -165,7 +166,9 @@ class AssessEnvironmentUseCase:
             assessment = AssessmentResult(
                 assessment_id=str(uuid4()),
                 migration_plan_id=request.plan_id,
-                assessment_types=[AssessmentType[t] for t in request.assessment_types if t in AssessmentType.__members__],
+                assessment_types=[
+                    AssessmentType[t] for t in request.assessment_types if t in
+                    AssessmentType.__members__],
                 total_account_roles=24,  # Simulated
                 total_database_roles=8,
                 total_user_assignments=87,
