@@ -39,6 +39,21 @@ export class DatabaseStatus {
   return this.data.non_standard_roles_count
   }
 
+  get needsDeployment(): boolean {
+  return (
+      this.data.db_roles.status !== '✓' ||
+      this.data.db_grants.status !== '✓' ||
+      this.data.db_permissions.status !== '✓' ||
+      this.data.schema_roles.status !== '✓' ||
+      this.data.schema_grants.status !== '✓' ||
+      this.data.schema_permissions.status !== '✓'
+  )
+  }
+
+  get needsStandardization(): boolean {
+  return this.data.non_standard_roles_count > 0
+  }
+
   get isHealthy(): boolean {
   return (
       this.data.db_roles.status === '✓' &&
