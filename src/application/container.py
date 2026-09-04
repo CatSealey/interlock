@@ -480,6 +480,15 @@ class ApplicationContainer:
                 def list_databases(self) -> list:
                     """Return list databases."""
                     return []
+                def list_schemas(self, database_name: str) -> list:
+                    """Return list schemas."""
+                    return []
+                def list_tables(self, database_name: str, schema_name: str) -> list:
+                    """Return list tables."""
+                    return []
+                def list_columns(self, database_name: str, schema_name: str, table_name: str) -> list:
+                    """Return list columns."""
+                    return []
 
             # Try to create a real provider executor, fall back to mock only if connection fails
             try:

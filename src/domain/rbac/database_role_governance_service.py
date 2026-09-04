@@ -67,6 +67,65 @@ class DatabaseRoleGovernanceService:
             logger.error(error_msg)
             return Result.fail([error_msg])
 
+    def get_schemas(self, database_name: str) -> Result[List[str]]:
+        """
+        Retrieve schemas within a database.
+
+        Args:
+            database_name: Name of the database
+
+        Returns:
+            Result with list of schema names or errors
+        """
+        try:
+            return Result.ok(self.repo.list_schemas(database_name))
+        except AppError as e:
+            error_msg = f"Failed to fetch schemas for {database_name}: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def get_tables(self, database_name: str, schema_name: str) -> Result[List[str]]:
+        """
+        Retrieve tables within a database schema.
+
+        Args:
+            database_name: Name of the database
+            schema_name: Name of the schema
+
+        Returns:
+            Result with list of table names or errors
+        """
+        try:
+            return Result.ok(self.repo.list_tables(database_name, schema_name))
+        except AppError as e:
+            error_msg = f"Failed to fetch tables for {database_name}.{schema_name}: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def get_columns(
+        self, database_name: str, schema_name: str, table_name: str,
+    ) -> Result[List[str]]:
+        """
+        Retrieve columns within a table.
+
+        Args:
+            database_name: Name of the database
+            schema_name: Name of the schema
+            table_name: Name of the table
+
+        Returns:
+            Result with list of column names or errors
+        """
+        try:
+            return Result.ok(self.repo.list_columns(database_name, schema_name, table_name))
+        except AppError as e:
+            error_msg = (
+                f"Failed to fetch columns for {database_name}.{schema_name}.{table_name}: "
+                f"{str(e)}"
+            )
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
     def update_managed_database(
         self,
         database_name: str,
@@ -274,6 +333,89 @@ class DatabaseRoleGovernanceService:
             return Result.ok({"role_id": role_id, "status": "DELETED"})
         except AppError as e:
             error_msg = f"Failed to delete database role: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    # ============================================================================
+    # ACCOUNT ROLE MAPPING
+    # ============================================================================
+
+    def get_account_role_mappings(self) -> Result[List[Dict[str, Any]]]:
+        """
+        Retrieve the account-role mappings configured for standardized role levels.
+
+        Returns:
+            Result with list of mappings or errors
+        """
+        try:
+            return Result.ok(self.repo.get_standardized_account_role_mappings())
+        except AppError as e:
+            error_msg = f"Failed to fetch account role mappings: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def create_account_role_mapping(
+        self, role_id: str, account_role_name: str,
+    ) -> Result[Dict[str, Any]]:
+        """
+        Map a standardized role level to an account role.
+
+        Every managed database's deployed instance of role_id (e.g.
+        TEST_DB__SCH_WRITER) is granted to this account role on the next
+        deploy, rather than granting it database-by-database.
+
+        Args:
+            role_id: Standardized role identifier (e.g. "SCH_WRITER")
+            account_role_name: Existing account role to grant it to
+
+        Returns:
+            Result with created mapping details or errors
+        """
+        try:
+            if not role_id or not account_role_name:
+                return Result.fail(["Invalid role_id or account_role_name"])
+
+            mapping_id = self.repo.save_standardized_account_role_mapping(
+                role_id, account_role_name)
+
+            if not mapping_id:
+                return Result.fail([
+                    f"Failed to map {role_id} to account role {account_role_name}"])
+
+            logger.info('Mapped role %s to account role %s', role_id, account_role_name)
+
+            return Result.ok({
+                "mapping_id": mapping_id,
+                "role_id": role_id,
+                "account_role_name": account_role_name,
+            })
+        except AppError as e:
+            error_msg = f"Failed to create account role mapping: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def delete_account_role_mapping(self, mapping_id: str) -> Result[Dict[str, str]]:
+        """
+        Remove a standardized role level -> account role mapping.
+
+        Args:
+            mapping_id: Mapping identifier
+
+        Returns:
+            Result with confirmation or errors
+        """
+        try:
+            if not mapping_id:
+                return Result.fail(["Invalid mapping_id"])
+
+            success = self.repo.delete_standardized_account_role_mapping(mapping_id)
+
+            if not success:
+                return Result.fail([f"Failed to delete mapping {mapping_id}"])
+
+            return Result.ok({"mapping_id": mapping_id, "status": "DELETED"})
+        except AppError as e:
+            error_msg = f"Failed to delete account role mapping: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
 

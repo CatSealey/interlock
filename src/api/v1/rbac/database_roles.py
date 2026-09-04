@@ -14,6 +14,7 @@ from src.api.dependencies import (
 )
 from src.api.v1.rbac.schemas import (
     AvailablePrivilegesResponse,
+    ColumnsResponse,
     DatabaseManagementRequest,
     DatabaseManagementResponse,
     DatabaseRoleRequest,
@@ -24,6 +25,8 @@ from src.api.v1.rbac.schemas import (
     OperationResponse,
     RolePermissionRequest,
     RolePermissionResponse,
+    SchemasResponse,
+    TablesResponse,
     UnmanagedDatabasesResponse,
 )
 
@@ -141,6 +144,75 @@ async def create_database_role(
     else:
         raise HTTPException(
             status_code=400, detail="; ".join(result.errors or ["Failed to create role"]))
+
+
+@router.get("/databases/{database_name}/schemas", response_model=SchemasResponse)
+async def get_schemas(
+    database_name: str,
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
+) -> SchemasResponse:
+    """
+    Get all schemas within a database.
+
+    Returns:
+        SchemasResponse with list of schema names
+    """
+    result = database_role_governance_service.get_schemas(database_name)
+
+    if result.success and result.data is not None:
+        return SchemasResponse(schemas=result.data, total_count=len(result.data))
+    else:
+        raise HTTPException(
+            status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
+
+
+@router.get("/databases/{database_name}/schemas/{schema_name}/tables", response_model=TablesResponse)
+async def get_tables(
+    database_name: str,
+    schema_name: str,
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
+) -> TablesResponse:
+    """
+    Get all tables within a database schema.
+
+    Returns:
+        TablesResponse with list of table names
+    """
+    result = database_role_governance_service.get_tables(database_name, schema_name)
+
+    if result.success and result.data is not None:
+        return TablesResponse(tables=result.data, total_count=len(result.data))
+    else:
+        raise HTTPException(
+            status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
+
+
+@router.get(
+    "/databases/{database_name}/schemas/{schema_name}/tables/{table_name}/columns",
+    response_model=ColumnsResponse,
+)
+async def get_columns(
+    database_name: str,
+    schema_name: str,
+    table_name: str,
+    database_role_governance_service: DatabaseRoleGovernanceService = Depends(
+        get_database_role_governance_service),
+) -> ColumnsResponse:
+    """
+    Get all columns within a table.
+
+    Returns:
+        ColumnsResponse with list of column names
+    """
+    result = database_role_governance_service.get_columns(database_name, schema_name, table_name)
+
+    if result.success and result.data is not None:
+        return ColumnsResponse(columns=result.data, total_count=len(result.data))
+    else:
+        raise HTTPException(
+            status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
 
 
 @router.get("/database-roles", response_model=DatabaseRolesResponse)

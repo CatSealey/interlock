@@ -174,6 +174,18 @@ class RBACExecutionGateway(Protocol):
         """
         ...
 
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Fetch schemas within a database."""
+        ...
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Fetch tables within a database schema."""
+        ...
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Fetch columns within a table."""
+        ...
+
 
 class DatabaseRoleGateway(Protocol):
     """Provider capabilities for database-scoped roles and object grants.
@@ -225,6 +237,16 @@ class DatabaseRoleGateway(Protocol):
     def sql_grant_database_role_to_role(
             self, database_name: str, child_role: str, parent_role: str) -> str:
         """Statement granting one database role to another."""
+        ...
+
+    def sql_grant_database_role_to_account_role(
+            self, database_name: str, role_name: str, account_role_name: str) -> str:
+        """Statement granting a database role to an account role.
+
+        Database roles cannot be granted directly to a user; Snowflake
+        requires them to land on an account role first, which is then granted
+        to whoever needs the access.
+        """
         ...
 
     def sql_grant_privilege_on_database(
@@ -293,6 +315,18 @@ class GovernanceRepository(Protocol):
         """Fetch standard databases not yet managed"""
         ...
 
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Fetch schemas within a database"""
+        ...
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Fetch tables within a database schema"""
+        ...
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Fetch columns within a table"""
+        ...
+
     def get_privilege_matrix(self) -> List[GovAccessPrivilege]:
         """Fetch standardized privilege mappings"""
         ...
@@ -307,6 +341,19 @@ class GovernanceRepository(Protocol):
 
     def get_standardized_roles_config(self) -> List[Dict]:
         """Fetch the account-wide standardized role configuration"""
+        ...
+
+    def get_standardized_account_role_mappings(self) -> List[Dict]:
+        """Fetch the account-role mappings configured for standardized role levels"""
+        ...
+
+    def save_standardized_account_role_mapping(
+            self, role_id: str, account_role_name: str) -> Optional[str]:
+        """Map a standardized role level to an account role. Returns the mapping id, or None."""
+        ...
+
+    def delete_standardized_account_role_mapping(self, mapping_id: str) -> bool:
+        """Remove a standardized role level -> account role mapping"""
         ...
 
     def get_standardized_grants_config(self) -> List[Dict]:
@@ -385,6 +432,15 @@ class DatabaseRoleService(Protocol):
     def deploy_database_governance_detailed(
             self, database_name: str) -> Tuple[bool, int, List[str]]:
         """Execute the deployment plan, returning (success, statements_executed, errors)"""
+        ...
+
+    def grant_database_role_to_account_role(
+            self, database_name: str, role_name: str, account_role_name: str,
+    ) -> Tuple[bool, str, Optional[str]]:
+        """Grant a deployed database role to an account role.
+
+        Returns (success, sql_statement, error_message).
+        """
         ...
 
     def get_provider_roles(self) -> List[str]:

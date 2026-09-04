@@ -236,6 +236,42 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Error fetching unmanaged databases: %s', str(e))
             return []
 
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Fetch schemas within a database via the provider gateway."""
+        if self.gateway is None:
+            logger.error("No RBAC gateway available for catalog discovery")
+            return []
+        try:
+            return self.gateway.list_schemas(database_name)
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching schemas for %s: %s', database_name, str(e))
+            return []
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Fetch tables within a database schema via the provider gateway."""
+        if self.gateway is None:
+            logger.error("No RBAC gateway available for catalog discovery")
+            return []
+        try:
+            return self.gateway.list_tables(database_name, schema_name)
+        except DRIVER_ERRORS as e:
+            logger.error(
+                'Error fetching tables for %s.%s: %s', database_name, schema_name, str(e))
+            return []
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Fetch columns within a table via the provider gateway."""
+        if self.gateway is None:
+            logger.error("No RBAC gateway available for catalog discovery")
+            return []
+        try:
+            return self.gateway.list_columns(database_name, schema_name, table_name)
+        except DRIVER_ERRORS as e:
+            logger.error(
+                'Error fetching columns for %s.%s.%s: %s',
+                database_name, schema_name, table_name, str(e))
+            return []
+
     def _active_permissions_with_layer(self) -> List[Dict]:
         """Active role permissions joined to their role's layer and level.
 
@@ -372,6 +408,73 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             return True
         except DRIVER_ERRORS as e:
             logger.error('Failed to delete role permissions: %s', str(e))
+            return False
+
+    def get_standardized_account_role_mappings(self) -> list:
+        """Fetch the account-role mappings configured for standardized role levels.
+
+        Deploy applies these to every managed database, granting the
+        database-level instance of ROLE_ID (e.g. TEST_DB__SCH_WRITER) to the
+        mapped account role - the standardized alternative to granting each
+        database's roles to account roles one at a time.
+        """
+        try:
+            return self._rows(
+                "STANDARDIZED_ACCOUNT_ROLE_MAPPING",
+                columns=("MAPPING_ID", "ROLE_ID", "ACCOUNT_ROLE_NAME", "IS_ACTIVE"),
+                where={"IS_ACTIVE": True},
+                order_by=("ROLE_ID", "ACCOUNT_ROLE_NAME"),
+            )
+        except DRIVER_ERRORS as e:
+            logger.error('Error fetching standardized account role mappings: %s', str(e))
+            return []
+
+    def save_standardized_account_role_mapping(
+            self, role_id: str, account_role_name: str) -> Optional[str]:
+        """Map a standardized role level to an account role.
+
+        Returns the generated mapping id, or None on failure.
+        """
+        try:
+            mapping_id = f"ACCTMAP_{uuid.uuid4().hex[:12].upper()}"
+
+            err = self._insert(
+                "STANDARDIZED_ACCOUNT_ROLE_MAPPING",
+                {
+                    "MAPPING_ID": mapping_id,
+                    "ROLE_ID": role_id,
+                    "ACCOUNT_ROLE_NAME": account_role_name,
+                    "IS_ACTIVE": True,
+                },
+                key_columns=("MAPPING_ID",),
+            )
+            if err:
+                logger.error('Error saving account role mapping: %s', err)
+                return None
+
+            self._audit_change(
+                "ACCOUNT_ROLE_MAPPING", mapping_id,
+                "ADD", f"Mapped {role_id} to account role {account_role_name}")
+            return mapping_id
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to save account role mapping: %s', str(e))
+            return None
+
+    def delete_standardized_account_role_mapping(self, mapping_id: str) -> bool:
+        """Remove a standardized role level -> account role mapping."""
+        try:
+            sql, params = self.dialect.delete_rows(
+                self._table("STANDARDIZED_ACCOUNT_ROLE_MAPPING"), {"MAPPING_ID": mapping_id}
+            )
+            _, err = self.client.execute(sql, params)
+            if err:
+                logger.error('Error deleting account role mapping %s: %s', mapping_id, err)
+                return False
+
+            self._audit_change("ACCOUNT_ROLE_MAPPING", mapping_id, "DELETE", None)
+            return True
+        except DRIVER_ERRORS as e:
+            logger.error('Failed to delete account role mapping: %s', str(e))
             return False
 
     def has_permission_config(self) -> bool:

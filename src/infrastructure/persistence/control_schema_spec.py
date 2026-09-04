@@ -256,6 +256,18 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             required_columns=("ROLE_PERMISSION_ID", "ROLE_ID", "PRIVILEGE",),
         ),
         TableSpec(
+            name="DB_STANDARDIZED_ACCOUNT_ROLE_MAPPING",
+            columns=(
+                ColumnSpec("MAPPING_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("ROLE_ID", ColumnType.STRING, nullable=False),
+                ColumnSpec("ACCOUNT_ROLE_NAME", ColumnType.STRING, nullable=False),
+                ColumnSpec("IS_ACTIVE", ColumnType.BOOLEAN, default=True),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("MAPPING_ID", "ROLE_ID", "ACCOUNT_ROLE_NAME",),
+        ),
+        TableSpec(
             name="DB_STANDARDIZED_AUDIT",
             columns=(
                 ColumnSpec("AUDIT_ID", ColumnType.STRING, primary_key=True),

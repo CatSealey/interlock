@@ -70,6 +70,9 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 for name in gateway.list_database_roles(database_name)
             }
             actual_role_grants = set()
+            # (account_role_lower, database_role_lower) pairs already granted,
+            # so a re-run doesn't reissue grants standardized mappings already cover.
+            actual_account_role_grants = set()
             actual_privileges = {}
             actual_future_privileges = {}
             for role_name in actual_roles:
@@ -84,6 +87,10 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                             grantee.rsplit('.', maxsplit=1)[-1].lower(),
                             granted_role.lower(),
                         ))
+                    elif granted_to.upper() == 'ROLE' and granted_role and grantee:
+                        # grantee here is an account role, not a database role,
+                        # so it carries no database-qualified prefix to strip.
+                        actual_account_role_grants.add((grantee.lower(), granted_role.lower()))
                 actual_privileges[role_name] = self._granted_privileges(
                     gateway.get_grants_to_database_role(database_name, role_name))
                 actual_future_privileges[role_name] = self._granted_privileges(
@@ -139,6 +146,17 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             # 5. Grant privileges from DB_ROLE_PERMISSIONS (configured permissions per role)
             roles_config = self.repo.get_standardized_roles_config()
 
+            # Account roles mapped per role level, so this database's roles are
+            # granted to them the same way every other managed database's are,
+            # instead of granting each database's roles one at a time.
+            account_role_mappings: Dict[str, List[str]] = {}
+            for mapping in self.repo.get_standardized_account_role_mappings():
+                mapped_role_id = mapping.get('ROLE_ID') or mapping.get('role_id')
+                account_role_name = mapping.get('ACCOUNT_ROLE_NAME') or mapping.get(
+                    'account_role_name')
+                if mapped_role_id and account_role_name:
+                    account_role_mappings.setdefault(mapped_role_id, []).append(account_role_name)
+
             # An OWNERSHIP transfer carries REVOKE CURRENT GRANTS, which strips
             # every other grant on the objects it moves. Emitted in config order
             # it wiped privileges granted earlier in the same run - the roles
@@ -166,6 +184,15 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                     # Build the role name
                     layer_abbr = 'DB' if layer == 'DATABASE' else 'SCH'
                     role_name = f"{database_name}__{layer_abbr}_{role_level}"
+
+                    # Grant this database's instance of the role to whichever
+                    # account role(s) are mapped to it in the standardized model.
+                    for account_role_name in account_role_mappings.get(role_id, []):
+                        if (account_role_name.lower(), role_name.lower()) not in (
+                                actual_account_role_grants):
+                            privilege_statements.append(
+                                gateway.sql_grant_database_role_to_account_role(
+                                    database_name, role_name, account_role_name))
 
                     # Grant each configured permission to the role
                     for perm in role_permissions:
@@ -272,6 +299,39 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         except AppError as e:
             logger.error('Failed to deploy database governance: %s', str(e))
             return False, 0, [str(e)]
+
+    def grant_database_role_to_account_role(
+        self, database_name: str, role_name: str, account_role_name: str,
+    ) -> tuple[bool, str, Optional[str]]:
+        """Grant a deployed database role to an account role.
+
+        Database roles cannot be granted directly to a user in Snowflake; the
+        account role is the bridge that a user then holds. Executed directly
+        (single statement) rather than staged into a plan, mirroring
+        ``deploy_database_governance_detailed``'s use of the raw client.
+
+        Returns (success, sql_statement, error_message).
+        """
+        try:
+            gateway = self._require_gateway()
+            sql = gateway.sql_grant_database_role_to_account_role(
+                database_name, role_name, account_role_name)
+
+            client = getattr(self.repo, 'client', None)
+            if not client:
+                return False, sql, "No client available for deployment"
+
+            _, err = client.execute(sql)
+            if err:
+                logger.error(
+                    'Failed to grant %s.%s to account role %s: %s',
+                    database_name, role_name, account_role_name, err)
+                return False, sql, err
+
+            return True, sql, None
+        except AppError as e:
+            logger.error('Failed to grant database role to account role: %s', str(e))
+            return False, "", str(e)
 
     def get_provider_roles(self) -> List[str]:
         """Fetch all account roles that currently exist in the provider"""

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from uuid import uuid4
 from src.domain.data_governance.contracts import AssetDTO, QualityMetricDTO
+from src.domain.data_governance.models import DataAsset, LineageFlow, QualityMetric
 from src.domain.data_governance.services import DataGovernanceService
 from src.domain.core.exceptions import AppError
 
@@ -97,8 +98,6 @@ class RegisterAssetUseCase:
     def execute(self, request: RegisterAssetRequest) -> RegisterAssetResponse:
         """Execute asset registration"""
         try:
-            from src.domain.data_governance.models import DataAsset
-
             # Validate request
             if not request.asset_name:
                 return RegisterAssetResponse(success=False, errors=["Asset name required"])
@@ -141,11 +140,13 @@ class RegisterAssetUseCase:
                     ),
                 )
             else:
-                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                error_list = (
+                    result.errors if result and
+                    result.errors is not None else []) or ["Unknown error"]
                 return RegisterAssetResponse(success=False, errors=error_list)
 
         except AppError:
-            return RegisterAssetResponse(success=False, errors=[f"Unexpected error occurred"])
+            return RegisterAssetResponse(success=False, errors=["Unexpected error occurred"])
 
 
 class TrackLineageUseCase:
@@ -158,8 +159,6 @@ class TrackLineageUseCase:
     def execute(self, request: TrackLineageRequest) -> TrackLineageResponse:
         """Execute lineage tracking"""
         try:
-            from src.domain.data_governance.models import LineageFlow
-
             # Validate request
             if not request.source_asset_id:
                 return TrackLineageResponse(success=False, errors=["Source asset ID required"])
@@ -186,11 +185,13 @@ class TrackLineageUseCase:
                     lineage_id=result.value.lineage_id,
                 )
             else:
-                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                error_list = (
+                    result.errors if result and
+                    result.errors is not None else []) or ["Unknown error"]
                 return TrackLineageResponse(success=False, errors=error_list)
 
         except AppError:
-            return TrackLineageResponse(success=False, errors=[f"Unexpected error occurred"])
+            return TrackLineageResponse(success=False, errors=["Unexpected error occurred"])
 
 
 class RecordQualityMetricUseCase:
@@ -203,14 +204,12 @@ class RecordQualityMetricUseCase:
     def execute(self, request: RecordQualityMetricRequest) -> RecordQualityMetricResponse:
         """Execute quality metric recording"""
         try:
-            from src.domain.data_governance.models import QualityMetric
-
             # Validate request
             if not request.asset_id:
                 return RecordQualityMetricResponse(success=False, errors=["Asset ID required"])
             if not request.metric_name:
                 return RecordQualityMetricResponse(success=False, errors=["Metric name required"])
-            if not (0 <= request.score <= 100):
+            if not 0 <= request.score <= 100:
                 return RecordQualityMetricResponse(success=False, errors=["Score must be 0-100"])
 
             # Create domain model
@@ -232,11 +231,13 @@ class RecordQualityMetricUseCase:
                     metric_id=result.value.metric_id,
                 )
             else:
-                error_list = (result.errors if result and result.errors is not None else []) or ["Unknown error"]
+                error_list = (
+                    result.errors if result and
+                    result.errors is not None else []) or ["Unknown error"]
                 return RecordQualityMetricResponse(success=False, errors=error_list)
 
         except AppError:
-            return RecordQualityMetricResponse(success=False, errors=[f"Unexpected error occurred"])
+            return RecordQualityMetricResponse(success=False, errors=["Unexpected error occurred"])
 
 
 class ListAssetsUseCase:

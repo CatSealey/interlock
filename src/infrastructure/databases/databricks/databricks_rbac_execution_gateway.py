@@ -76,6 +76,18 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         """Return list databases."""
         return []
 
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Return list schemas."""
+        return []
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Return list tables."""
+        return []
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Return list columns."""
+        return []
+
     def database_exists(self, database_name: str) -> bool:
         """Execute the database exists operation."""
         return False
@@ -107,6 +119,11 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     def sql_grant_database_role_to_role(
             self, database_name: str, child_role: str, parent_role: str) -> str:
         """Execute the sql grant database role to role operation."""
+        raise NotImplementedError(UNSUPPORTED)
+
+    def sql_grant_database_role_to_account_role(
+            self, database_name: str, role_name: str, account_role_name: str) -> str:
+        """Execute the sql grant database role to account role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_grant_privilege_on_database(

@@ -20,9 +20,12 @@ from src.api.dependencies import (
 from src.api.v1.rbac.schemas import (
     BulkDatabaseStatusRequest,
     DatabaseDiscoveryResponse,
+    DatabaseRoleNamesResponse,
     DatabaseRoleStatusRow,
     DeployResponse,
     GrantCount,
+    GrantDatabaseRoleRequest,
+    GrantDatabaseRoleResponse,
     OffboardResponse,
     PermissionCounts,
     RoleCount,
@@ -306,6 +309,87 @@ async def deploy_database_roles(
             failed_statements=len(errors),
             message=f"Deployment to {database_name} completed with errors",
             errors=errors,
+        )
+
+
+@router.get("/database-roles/{database_name}/roles", response_model=DatabaseRoleNamesResponse)
+async def get_database_role_names(
+    database_name: str,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> DatabaseRoleNamesResponse:
+    """
+    List the database roles actually deployed in a database.
+
+    Used to populate a "grant to account role" picker with real, deployed
+    roles rather than guessed names.
+
+    Args:
+        database_name: Name of the database to inspect
+
+    Returns:
+        DatabaseRoleNamesResponse with the deployed role names
+    """
+    repo = database_role_governance_service.repo
+    gateway = getattr(repo, "gateway", None)
+    if gateway is None:
+        raise HTTPException(status_code=500, detail="No provider gateway available")
+
+    roles = gateway.list_database_roles(database_name)
+    return DatabaseRoleNamesResponse(roles=roles, total_count=len(roles))
+
+
+@router.post(
+    "/database-roles/{database_name}/grant-to-account-role",
+    response_model=GrantDatabaseRoleResponse,
+)
+async def grant_database_role_to_account_role(
+    database_name: str,
+    request: GrantDatabaseRoleRequest,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> GrantDatabaseRoleResponse:
+    """
+    Grant a deployed database role to an account role.
+
+    Database roles cannot be granted directly to a user in Snowflake; they
+    must land on an account role first, which is then granted to the user
+    that needs the access.
+
+    Args:
+        database_name: Name of the database the role belongs to
+        request: The database role and the account role to grant it to
+
+    Returns:
+        GrantDatabaseRoleResponse with the executed SQL and outcome
+    """
+    repo = database_role_governance_service.repo
+    db_role_service = DatabaseRoleServiceImpl(repo, gateway=getattr(repo, "gateway", None))
+
+    success, sql, error = db_role_service.grant_database_role_to_account_role(
+        database_name, request.role_name, request.account_role_name)
+
+    if success:
+        return GrantDatabaseRoleResponse(
+            success=True,
+            database_name=database_name,
+            role_name=request.role_name,
+            account_role_name=request.account_role_name,
+            sql=sql,
+            message=(
+                f"Granted {database_name}.{request.role_name} to role "
+                f"{request.account_role_name}"
+            ),
+        )
+    else:
+        return GrantDatabaseRoleResponse(
+            success=False,
+            database_name=database_name,
+            role_name=request.role_name,
+            account_role_name=request.account_role_name,
+            sql=sql,
+            message=f"Failed to grant {request.role_name} to {request.account_role_name}",
+            errors=[error] if error else None,
         )
 
 

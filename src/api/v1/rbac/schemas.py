@@ -272,6 +272,24 @@ class UnmanagedDatabasesResponse(BaseModel):
     total_count: int
 
 
+class SchemasResponse(BaseModel):
+    """Response listing schemas within a database"""
+    schemas: List[str]
+    total_count: int
+
+
+class TablesResponse(BaseModel):
+    """Response listing tables within a database schema"""
+    tables: List[str]
+    total_count: int
+
+
+class ColumnsResponse(BaseModel):
+    """Response listing columns within a table"""
+    columns: List[str]
+    total_count: int
+
+
 class DatabaseRoleRequest(BaseModel):
     """Request to create/update a database role"""
     role_id: str
@@ -435,6 +453,49 @@ class DeployResponse(BaseModel):
     database_name: str
     statements_executed: int
     failed_statements: int
+    message: str
+    errors: Optional[List[str]] = None
+
+
+class AccountRoleMappingResponse(BaseModel):
+    """A standardized role level -> account role mapping"""
+    mapping_id: str
+    role_id: str
+    account_role_name: str
+    is_active: bool = True
+
+
+class AccountRoleMappingsResponse(BaseModel):
+    """Response listing account role mappings"""
+    mappings: List[AccountRoleMappingResponse]
+    total_count: int
+
+
+class AccountRoleMappingRequest(BaseModel):
+    """Request to map a standardized role level to an account role"""
+    role_id: str
+    account_role_name: str
+
+
+class DatabaseRoleNamesResponse(BaseModel):
+    """Response listing the database roles actually deployed in a database"""
+    roles: List[str]
+    total_count: int
+
+
+class GrantDatabaseRoleRequest(BaseModel):
+    """Request to grant a deployed database role to an account role"""
+    role_name: str
+    account_role_name: str
+
+
+class GrantDatabaseRoleResponse(BaseModel):
+    """Response for granting a database role to an account role"""
+    success: bool
+    database_name: str
+    role_name: str
+    account_role_name: str
+    sql: str
     message: str
     errors: Optional[List[str]] = None
 

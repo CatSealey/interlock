@@ -14,6 +14,9 @@ from src.api.dependencies import (
     get_database_role_governance_service,
 )
 from src.api.v1.rbac.schemas import (
+    AccountRoleMappingRequest,
+    AccountRoleMappingResponse,
+    AccountRoleMappingsResponse,
     AuditLogEntry,
     AuditTrailResponse,
     DatabaseRoleRequest,
@@ -204,6 +207,111 @@ async def delete_standardized_role(
         )
     else:
         raise HTTPException(status_code=400, detail="Failed to delete role")
+
+
+@router.get(
+    "/database-roles/standardized/account-role-mappings",
+    response_model=AccountRoleMappingsResponse,
+)
+async def get_account_role_mappings(
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> AccountRoleMappingsResponse:
+    """
+    Get the account-role mappings configured for standardized role levels.
+
+    These are applied to every managed database on deploy: each database's
+    deployed instance of ROLE_ID (e.g. TEST_DB__SCH_WRITER) is granted to the
+    mapped account role, instead of granting it database-by-database.
+
+    Returns:
+        AccountRoleMappingsResponse with list of mappings
+    """
+    result = database_role_governance_service.get_account_role_mappings()
+
+    if not result.success or result.data is None:
+        raise HTTPException(
+            status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
+
+    mappings = [
+        AccountRoleMappingResponse(
+            mapping_id=str(row.get("MAPPING_ID", "")),
+            role_id=str(row.get("ROLE_ID", "")),
+            account_role_name=str(row.get("ACCOUNT_ROLE_NAME", "")),
+            is_active=bool(row.get("IS_ACTIVE", True)),
+        )
+        for row in result.data
+    ]
+
+    return AccountRoleMappingsResponse(mappings=mappings, total_count=len(mappings))
+
+
+@router.post(
+    "/database-roles/standardized/account-role-mapping",
+    response_model=AccountRoleMappingResponse,
+)
+async def create_account_role_mapping(
+    request: AccountRoleMappingRequest,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> AccountRoleMappingResponse:
+    """
+    Map a standardized role level to an account role.
+
+    Args:
+        request: The role level and the account role to map it to
+
+    Returns:
+        AccountRoleMappingResponse with the created mapping
+    """
+    result = database_role_governance_service.create_account_role_mapping(
+        role_id=request.role_id,
+        account_role_name=request.account_role_name,
+    )
+
+    if result.success and result.data:
+        return AccountRoleMappingResponse(
+            mapping_id=str(result.data.get("mapping_id", "")),
+            role_id=request.role_id,
+            account_role_name=request.account_role_name,
+            is_active=True,
+        )
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="; ".join(result.errors or ["Failed to save account role mapping"]),
+        )
+
+
+@router.delete(
+    "/database-roles/standardized/account-role-mapping/{mapping_id}",
+    response_model=OperationResponse,
+)
+async def delete_account_role_mapping(
+    mapping_id: str,
+    database_role_governance_service: DatabaseRoleGovernanceService =
+        Depends(get_database_role_governance_service),
+) -> OperationResponse:
+    """
+    Remove a standardized role level -> account role mapping.
+
+    Args:
+        mapping_id: The mapping identifier to delete
+
+    Returns:
+        OperationResponse with operation status
+    """
+    result = database_role_governance_service.delete_account_role_mapping(mapping_id)
+
+    if result.success:
+        return OperationResponse(
+            success=True,
+            message=f"Mapping {mapping_id} deleted successfully",
+            data={"mapping_id": mapping_id},
+        )
+    else:
+        raise HTTPException(
+            status_code=400, detail="; ".join(result.errors or ["Failed to delete mapping"]))
 
 
 @router.get(

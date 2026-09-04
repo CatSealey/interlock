@@ -265,6 +265,29 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
             print(f"❌ Failed to fetch databases from Snowflake: {str(e)}")
             return []
 
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Query Snowflake for schemas within a database."""
+        rows = self._fetch_rows(f"SHOW SCHEMAS IN DATABASE {self._identifier(database_name)}")
+        return [str(name) for row in rows if (name := row.get('name') or row.get('NAME'))]
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Query Snowflake for tables within a database schema."""
+        schema = f"{self._identifier(database_name)}.{self._identifier(schema_name)}"
+        rows = self._fetch_rows(f"SHOW TABLES IN SCHEMA {schema}")
+        return [str(name) for row in rows if (name := row.get('name') or row.get('NAME'))]
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Query Snowflake for columns within a table."""
+        table = (
+            f"{self._identifier(database_name)}."
+            f"{self._identifier(schema_name)}.{self._identifier(table_name)}"
+        )
+        rows = self._fetch_rows(f"SHOW COLUMNS IN TABLE {table}")
+        return [
+            str(name) for row in rows
+            if (name := row.get('column_name') or row.get('COLUMN_NAME'))
+        ]
+
     def get_provider_roles(self) -> List[str]:
         """Query Snowflake for actual roles (used for drift detection)"""
         try:
@@ -477,6 +500,18 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         child = f"{db}.{self._identifier(child_role)}"
         parent = f"{db}.{self._identifier(parent_role)}"
         return f"GRANT DATABASE ROLE {child} TO DATABASE ROLE {parent};"
+
+    def sql_grant_database_role_to_account_role(
+            self, database_name: str, role_name: str, account_role_name: str) -> str:
+        """Statement granting a database role to an account role.
+
+        Database roles cannot be granted directly to a user; the account role
+        is the bridge between the two.
+        """
+        db = self._identifier(database_name)
+        role = f"{db}.{self._identifier(role_name)}"
+        account_role = self._identifier(account_role_name)
+        return f"GRANT DATABASE ROLE {role} TO ROLE {account_role};"
 
     def sql_grant_privilege_on_database(
             self, privilege: str, database_name: str, role_name: str) -> str:
