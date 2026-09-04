@@ -136,26 +136,29 @@ export function useDeployDatabaseRoles(databaseName: string) {
   })
 }
 
-// Standardize database roles
-export function useStandardizeDatabaseRoles(databaseName: string) {
+// Standardize database roles. Takes the database name at mutate-time (not
+// hook-instantiation-time) so a click can't fire against a stale closure
+// from the render before the caller's "which db is busy" state updated.
+export function useStandardizeDatabaseRoles() {
   const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => databaseService.standardizeDatabaseRoles(databaseName),
-    onSuccess: () => {
+    mutationFn: (databaseName: string) => databaseService.standardizeDatabaseRoles(databaseName),
+    onSuccess: (_, databaseName) => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.statusBulkAll() })
     },
   })
 }
 
-// Offboard database
-export function useOffboardDatabaseRoles(databaseName: string) {
+// Offboard database. See useStandardizeDatabaseRoles for why databaseName is
+// a mutate-time argument rather than a hook argument.
+export function useOffboardDatabaseRoles() {
   const { databaseService } = useServices()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => databaseService.offboardDatabaseRoles(databaseName),
-    onSuccess: () => {
+    mutationFn: (databaseName: string) => databaseService.offboardDatabaseRoles(databaseName),
+    onSuccess: (_, databaseName) => {
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.status(databaseName) })
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.statusBulkAll() })
       queryClient.invalidateQueries({ queryKey: databaseQueryKeys.lists() })
@@ -254,6 +257,105 @@ export function useRolePermissions(roleId: string) {
     queryKey: databaseQueryKeys.rolePermissions(roleId),
     queryFn: () => databaseService.getRolePermissions(roleId),
     enabled: !!roleId,
+  })
+}
+
+// Fetch schemas within a database, for cascading selectors
+export function useSchemas(databaseName: string | null | undefined) {
+  const { databaseService } = useServices()
+  return useQuery({
+    queryKey: databaseQueryKeys.schemas(databaseName || ''),
+    queryFn: async () => (await databaseService.getSchemas(databaseName as string)).schemas || [],
+    enabled: !!databaseName,
+    staleTime: 60000,
+  })
+}
+
+// Fetch tables within a database schema, for cascading selectors
+export function useTables(databaseName: string | null | undefined, schemaName: string | null | undefined) {
+  const { databaseService } = useServices()
+  return useQuery({
+    queryKey: databaseQueryKeys.tables(databaseName || '', schemaName || ''),
+    queryFn: async () =>
+      (await databaseService.getTables(databaseName as string, schemaName as string)).tables || [],
+    enabled: !!databaseName && !!schemaName,
+    staleTime: 60000,
+  })
+}
+
+// Fetch columns within a table, for cascading selectors
+export function useColumns(
+  databaseName: string | null | undefined,
+  schemaName: string | null | undefined,
+  tableName: string | null | undefined,
+) {
+  const { databaseService } = useServices()
+  return useQuery({
+    queryKey: databaseQueryKeys.columns(databaseName || '', schemaName || '', tableName || ''),
+    queryFn: async () =>
+      (await databaseService.getColumns(
+        databaseName as string, schemaName as string, tableName as string,
+      )).columns || [],
+    enabled: !!databaseName && !!schemaName && !!tableName,
+    staleTime: 60000,
+  })
+}
+
+// Fetch the database roles actually deployed in a database, for a
+// "grant to account role" picker.
+export function useDatabaseRoleNames(databaseName: string | null | undefined) {
+  const { databaseService } = useServices()
+  return useQuery({
+    queryKey: databaseQueryKeys.databaseRoleNames(databaseName || ''),
+    queryFn: async () => (await databaseService.getDatabaseRoleNames(databaseName as string)).roles || [],
+    enabled: !!databaseName,
+    staleTime: 60000,
+  })
+}
+
+// Grant a deployed database role to an account role. Database roles can't be
+// granted directly to a user in Snowflake; this is the bridging step.
+export function useGrantDatabaseRoleToAccountRole() {
+  const { databaseService } = useServices()
+  return useMutation({
+    mutationFn: ({ databaseName, roleName, accountRoleName }: { databaseName: string, roleName: string, accountRoleName: string }) =>
+      databaseService.grantDatabaseRoleToAccountRole(databaseName, roleName, accountRoleName),
+  })
+}
+
+// Fetch the standardized role level -> account role mappings applied on every
+// managed database's deploy.
+export function useAccountRoleMappings() {
+  const { databaseService } = useServices()
+  return useQuery({
+    queryKey: databaseQueryKeys.accountRoleMappings(),
+    queryFn: async () => (await databaseService.getAccountRoleMappings()).mappings || [],
+    staleTime: 60000,
+  })
+}
+
+// Map a standardized role level to an account role
+export function useCreateAccountRoleMapping() {
+  const { databaseService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roleId, accountRoleName }: { roleId: string, accountRoleName: string }) =>
+      databaseService.createAccountRoleMapping(roleId, accountRoleName),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.accountRoleMappings() })
+    },
+  })
+}
+
+// Remove a standardized role level -> account role mapping
+export function useDeleteAccountRoleMapping() {
+  const { databaseService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (mappingId: string) => databaseService.deleteAccountRoleMapping(mappingId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: databaseQueryKeys.accountRoleMappings() })
+    },
   })
 }
 

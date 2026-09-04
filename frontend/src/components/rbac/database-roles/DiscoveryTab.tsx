@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
-import { RefreshCw, Zap, LogOut, Plus, Loader, Copy, CheckCircle, AlertCircle } from 'lucide-react'
+import { RefreshCw, Zap, LogOut, Plus, Loader, Copy, CheckCircle, AlertCircle, KeyRound } from 'lucide-react'
 import type { Database } from '@/types/database'
+import type { DatabaseStatus } from '@/models/DatabaseStatus'
 import { StandardCard } from '@/components/ui/StandardCard'
 import { Button } from '@/components/ui/Button'
 import { Table } from '@/components/ui/Table'
 import { Modal } from '@/components/ui/Modal'
-import { useDeploymentPlan, useDeployDatabaseRoles, useGetDatabaseRoleStatusBulk } from '@/hooks/useDatabase'
+import { Select } from '@/components/ui/Select'
+import {
+  useDeploymentPlan,
+  useDeployDatabaseRoles,
+  useGetDatabaseRoleStatusBulk,
+  useDatabaseRoleNames,
+  useGrantDatabaseRoleToAccountRole,
+} from '@/hooks/useDatabase'
+import { useRoles } from '@/hooks/useRBAC'
 import { DatabaseStatusCell } from './DatabaseStatusCell'
 
 interface DiscoveryTabProps {
@@ -107,6 +116,7 @@ export default function DiscoveryTab({
               render: (_, db) => (
                 <DatabaseActions
                   db={db}
+                  status={statusByDatabase?.[db.database_name]}
                   onStandardize={onStandardize}
                   onOffboard={onOffboard}
                   onManage={onManage}
@@ -125,6 +135,7 @@ export default function DiscoveryTab({
 
 interface DatabaseActionsProps {
   db: Database
+  status: DatabaseStatus | undefined
   onStandardize: (dbName: string) => void
   onOffboard: (dbName: string) => void
   onManage: (dbName: string) => void
@@ -135,6 +146,7 @@ interface DatabaseActionsProps {
 
 function DatabaseActions({
   db,
+  status,
   onStandardize,
   onOffboard,
   onManage,
@@ -143,30 +155,50 @@ function DatabaseActions({
   managingDb
 }: DatabaseActionsProps) {
   const [deploymentOpen, setDeploymentOpen] = useState(false)
+  const [grantOpen, setGrantOpen] = useState(false)
+  // Status hasn't loaded yet: assume there may be something to do rather than
+  // hiding the actions, so the buttons don't flash in once the status query resolves.
+  const needsDeployment = status ? status.needsDeployment : true
+  const needsStandardization = status ? status.needsStandardization : true
 
   return (
     <>
       <div className="flex gap-2">
         {!db.is_managed && <Button variant="ghost" size="icon" onClick={() => onManage(db.database_name)} isLoading={managingDb === db.database_name} title="Onboard database" className="text-emerald-600 hover:text-emerald-700"><Plus size={14} /></Button>}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => setDeploymentOpen(true)}
-          title="Deploy standardized roles"
-          className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20"
-        >
-          <Zap size={14} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onStandardize(db.database_name)}
-          isLoading={standardizingDb === db.database_name}
-          title="Fix non-standard roles"
-          className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
-        >
-          <RefreshCw size={14} />
-        </Button>
+        {db.is_managed && needsDeployment && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setDeploymentOpen(true)}
+            title="Deploy standardized roles"
+            className="text-primary-600 hover:text-primary-700 hover:bg-primary-50 dark:hover:bg-primary-900/20"
+          >
+            <Zap size={14} />
+          </Button>
+        )}
+        {db.is_managed && needsStandardization && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => onStandardize(db.database_name)}
+            isLoading={standardizingDb === db.database_name}
+            title="Fix non-standard roles"
+            className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+          >
+            <RefreshCw size={14} />
+          </Button>
+        )}
+        {db.is_managed && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setGrantOpen(true)}
+            title="Grant a database role to an account role"
+            className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-900/20"
+          >
+            <KeyRound size={14} />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -181,6 +213,10 @@ function DatabaseActions({
       <DeploymentModal
         databaseName={deploymentOpen ? db.database_name : ''}
         onClose={() => setDeploymentOpen(false)}
+      />
+      <GrantRoleModal
+        databaseName={grantOpen ? db.database_name : ''}
+        onClose={() => setGrantOpen(false)}
       />
     </>
   )
@@ -311,6 +347,107 @@ function DeploymentModal({ databaseName, onClose }: DeploymentModalProps) {
           )}
         </div>
       )}
+    </Modal>
+  )
+}
+
+interface GrantRoleModalProps {
+  databaseName: string
+  onClose: () => void
+}
+
+function GrantRoleModal({ databaseName, onClose }: GrantRoleModalProps) {
+  const { data: databaseRoles = [], isLoading: rolesLoading } = useDatabaseRoleNames(databaseName)
+  const { data: accountRoles = [] } = useRoles()
+  const [roleName, setRoleName] = useState('')
+  const [accountRoleName, setAccountRoleName] = useState('')
+  const grantMutation = useGrantDatabaseRoleToAccountRole()
+
+  useEffect(() => {
+    if (!databaseName) {
+      setRoleName('')
+      setAccountRoleName('')
+      grantMutation.reset()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [databaseName])
+
+  const sqlPreview = roleName && accountRoleName
+    ? `GRANT DATABASE ROLE ${databaseName}.${roleName} TO ROLE ${accountRoleName};`
+    : ''
+
+  return (
+    <Modal
+      isOpen={Boolean(databaseName)}
+      onClose={onClose}
+      title={`Grant a database role in ${databaseName}`}
+      icon={<KeyRound size={20} className="text-indigo-600" />}
+      footer={(
+        <>
+          <Button variant="ghost" onClick={onClose}>Close</Button>
+          <Button
+            variant="success"
+            onClick={() => grantMutation.mutate({ databaseName, roleName, accountRoleName })}
+            isLoading={grantMutation.isPending}
+            disabled={!roleName || !accountRoleName}
+            icon={<KeyRound size={16} />}
+          >
+            Grant
+          </Button>
+        </>
+      )}
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-slate-500">
+          A database role can't be granted directly to a user in Snowflake — it must first be
+          granted to an account role, which is then granted to whoever needs the access.
+        </p>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Database role</label>
+          {rolesLoading ? (
+            <div className="flex items-center gap-2 text-sm text-slate-500"><Loader className="animate-spin" size={14} /> Loading deployed roles...</div>
+          ) : (
+            <Select
+              value={roleName}
+              onChange={(event) => setRoleName(event.target.value)}
+              options={[{ label: 'Select database role', value: '' }, ...databaseRoles.map((role) => ({ label: role, value: role }))]}
+            />
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account role to grant it to</label>
+          <Select
+            value={accountRoleName}
+            onChange={(event) => setAccountRoleName(event.target.value)}
+            options={[{ label: 'Select account role', value: '' }, ...accountRoles.map((role) => ({ label: role.name, value: role.name }))]}
+          />
+        </div>
+
+        {sqlPreview && (
+          <div className="bg-gray-950 p-3 rounded-lg text-xs font-mono text-gray-300 overflow-auto border border-gray-800">
+            {sqlPreview}
+          </div>
+        )}
+
+        {grantMutation.isSuccess && (
+          <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300">
+            <CheckCircle size={18} className="mt-0.5 shrink-0" />
+            <p className="text-sm">{grantMutation.data?.message}</p>
+          </div>
+        )}
+
+        {(grantMutation.isError || (grantMutation.isSuccess && grantMutation.data && !grantMutation.data.success)) && (
+          <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-300">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <p className="text-sm">
+              {grantMutation.data?.errors?.join('; ')
+                || (grantMutation.error instanceof Error ? grantMutation.error.message : 'Snowflake rejected the grant.')}
+            </p>
+          </div>
+        )}
+      </div>
     </Modal>
   )
 }

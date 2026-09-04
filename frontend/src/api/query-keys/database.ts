@@ -12,4 +12,12 @@ export const databaseQueryKeys = {
   rolePermissions: (roleId: string) => [...databaseQueryKeys.all, 'role-permissions', roleId] as const,
   standardizedRoles: () => [...databaseQueryKeys.all, 'standardized-roles'] as const,
   standardizedGrants: () => [...databaseQueryKeys.all, 'standardized-grants'] as const,
+  schemas: (databaseName: string) => [...databaseQueryKeys.all, 'schemas', databaseName] as const,
+  tables: (databaseName: string, schemaName: string) =>
+    [...databaseQueryKeys.all, 'tables', databaseName, schemaName] as const,
+  columns: (databaseName: string, schemaName: string, tableName: string) =>
+    [...databaseQueryKeys.all, 'columns', databaseName, schemaName, tableName] as const,
+  databaseRoleNames: (databaseName: string) =>
+    [...databaseQueryKeys.all, 'role-names', databaseName] as const,
+  accountRoleMappings: () => [...databaseQueryKeys.all, 'account-role-mappings'] as const,
 }

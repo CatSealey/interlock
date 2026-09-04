@@ -64,6 +64,13 @@ export interface StandardizedGrant {
   updated_at?: string
 }
 
+export interface AccountRoleMapping {
+  mapping_id: string
+  role_id: string
+  account_role_name: string
+  is_active: boolean
+}
+
 export interface RolePermission {
   role_permission_id: string
   privilege: string

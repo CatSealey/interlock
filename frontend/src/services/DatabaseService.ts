@@ -1,6 +1,7 @@
 import { BaseApiService } from './BaseApiService'
 import { DatabaseStatus } from '@/models/DatabaseStatus'
 import type {
+  AccountRoleMapping,
   DatabaseRole,
   DatabaseRoleStatus,
   StandardizedRole,
@@ -132,6 +133,69 @@ export class DatabaseService extends BaseApiService {
 
   public async getAuditTrail() {
     const response = await this.get<AuditTrail>('/database-roles/standardized/audit-trail')
+    return response.data
+  }
+
+  public async getSchemas(databaseName: string) {
+    const response = await this.get<{ schemas: string[], total_count: number }>(
+      `/databases/${databaseName}/schemas`,
+    )
+    return response.data
+  }
+
+  public async getTables(databaseName: string, schemaName: string) {
+    const response = await this.get<{ tables: string[], total_count: number }>(
+      `/databases/${databaseName}/schemas/${schemaName}/tables`,
+    )
+    return response.data
+  }
+
+  public async getColumns(databaseName: string, schemaName: string, tableName: string) {
+    const response = await this.get<{ columns: string[], total_count: number }>(
+      `/databases/${databaseName}/schemas/${schemaName}/tables/${tableName}/columns`,
+    )
+    return response.data
+  }
+
+  public async getAccountRoleMappings() {
+    const response = await this.get<{ mappings: AccountRoleMapping[], total_count: number }>(
+      '/database-roles/standardized/account-role-mappings',
+    )
+    return response.data
+  }
+
+  public async createAccountRoleMapping(roleId: string, accountRoleName: string) {
+    const response = await this.post<AccountRoleMapping>(
+      '/database-roles/standardized/account-role-mapping',
+      { role_id: roleId, account_role_name: accountRoleName },
+    )
+    return response.data
+  }
+
+  public async deleteAccountRoleMapping(mappingId: string) {
+    const response = await this.delete(
+      `/database-roles/standardized/account-role-mapping/${mappingId}`,
+    )
+    return response.data
+  }
+
+  public async getDatabaseRoleNames(databaseName: string) {
+    const response = await this.get<{ roles: string[], total_count: number }>(
+      `/database-roles/${databaseName}/roles`,
+    )
+    return response.data
+  }
+
+  public async grantDatabaseRoleToAccountRole(
+    databaseName: string, roleName: string, accountRoleName: string,
+  ) {
+    const response = await this.post<{
+      success: boolean, database_name: string, role_name: string, account_role_name: string,
+      sql: string, message: string, errors?: string[],
+    }>(`/database-roles/${databaseName}/grant-to-account-role`, {
+      role_name: roleName,
+      account_role_name: accountRoleName,
+    })
     return response.data
   }
 }
