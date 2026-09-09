@@ -17,7 +17,11 @@ class CreatePolicyRequest(BaseModel):
     """Request model for creating a CLS policy."""
     table_name: str
     policy_name: str
+    database_name: str = ""
+    schema_name: str = ""
     description: str = ""
+    owner: Optional[str] = None
+    owner_role_type: Optional[str] = None
     created_by: str = ""
 
 
@@ -59,7 +63,11 @@ class CLSPolicyResponse(BaseModel):
     policy_id: str
     policy_name: str
     table_name: str
+    database_name: str = ""
+    schema_name: str = ""
     description: str = ""
+    owner: Optional[str] = None
+    owner_role_type: Optional[str] = None
     is_enabled: bool = True
     workflow_state: str
     columns: List[Dict[str, Any]] = Field(default_factory=list)
@@ -83,7 +91,11 @@ async def create_policy(
         service.create_policy(
             table_name=request.table_name,
             policy_name=request.policy_name,
+            database_name=request.database_name,
+            schema_name=request.schema_name,
             description=request.description,
+            owner=request.owner,
+            owner_role_type=request.owner_role_type,
             created_by=request.created_by,
         )
     ).to_dict()

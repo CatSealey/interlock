@@ -3,9 +3,12 @@
 from functools import lru_cache
 
 from src.infrastructure.database_factory import DatabaseClientFactory
-from src.infrastructure.provider_config import resolve_provider
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.snowflake.snowflake_rls_execution_gateway import (
     SnowflakeRLSExecutionGateway,
+)
+from src.infrastructure.databases.snowflake.snowflake_cls_execution_gateway import (
+    SnowflakeCLSExecutionGateway,
 )
 # Repositories
 from src.infrastructure.rbac.rbac_repository import (
@@ -131,11 +134,22 @@ class ServiceContainer:
         # 1. First, set up basic infrastructure and settings (needed by other services)
         """Initialize the component."""
         self.database_client = DatabaseClientFactory.create()
+        # isinstance inline in each conditional (rather than a shared bool,
+        # or resolve_provider() == "snowflake") both narrows the type for the
+        # gateway constructors below - they take a concrete SnowflakeClient,
+        # not the provider-agnostic protocol - and checks the object
+        # DatabaseClientFactory actually built, not a second, separately
+        # derived guess at which provider that was.
         # Row access policies have no equivalent on every provider yet;
         # RLSService degrades to its governance record alone when this is None.
         self.rls_execution_gateway = (
             SnowflakeRLSExecutionGateway(self.database_client)
-            if resolve_provider() == "snowflake" else None
+            if isinstance(self.database_client, SnowflakeClient) else None
+        )
+        # Same degrade-gracefully story as rls_execution_gateway, for masking policies.
+        self.cls_execution_gateway = (
+            SnowflakeCLSExecutionGateway(self.database_client)
+            if isinstance(self.database_client, SnowflakeClient) else None
         )
         self.audit_logger = APIAuditLogger()
         self.setup_service = SetupServiceFactory.create(client=self.database_client)
@@ -265,6 +279,7 @@ class ServiceContainer:
             audit_logger=self.audit_logger,
             validator=None,
             policy_repository=self.cls_policy_repository,
+            execution_gateway=self.cls_execution_gateway,
         )
         self.security_governance_service = SecurityGovernanceService(
             tag_repository=self.tag_binding_repository,
