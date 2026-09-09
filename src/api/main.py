@@ -21,6 +21,7 @@ from src.api.v1.user import (
     service_accounts,
 )
 from src.api.container import get_container
+from src.domain.settings.rename_map import PAGE_RENAMES, TAB_RENAMES
 
 
 # ============================================================================
@@ -30,10 +31,13 @@ from src.api.container import get_container
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Lifespan context manager for startup/shutdown"""
-    # Startup
+    # Startup: carry existing page/tab visibility settings forward onto any
+    # renamed ids before anything reads them, so a rename never silently
+    # resets a saved preference back to the default.
+    container = get_container()
+    container.settings_repository.migrate_renamed_ids(PAGE_RENAMES, TAB_RENAMES)
     yield
     # Shutdown
-    container = get_container()
     if container.database_client:
         container.database_client.close()
 

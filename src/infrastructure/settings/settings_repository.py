@@ -2,7 +2,7 @@
 
 import logging
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
@@ -266,6 +266,100 @@ class SettingsRepository:
 
         logger.info("✅ Successfully reconciled dynamic pages and tabs with APP_FEATURE_SETTINGS.")
         return True
+
+    def migrate_renamed_ids(
+        self,
+        page_renames: Dict[str, str],
+        tab_renames: Sequence[Tuple[str, str, str, str]],
+    ) -> bool:
+        """Carry existing visibility settings forward onto renamed ids.
+
+        Page and tab settings are keyed by ``page_id``/``tab_name`` directly,
+        so a rename is also a settings-key change - without this, the old
+        key's record sits dead in the table and the new key starts back at
+        the default (visible). Safe to run on every startup: a record only
+        migrates if it still exists under its old id, so re-running after a
+        successful migration is a no-op.
+
+        Args:
+            page_renames: old_page_id -> new_page_id.
+            tab_renames: (old_page_id, old_tab_name, new_page_id, new_tab_name)
+                tuples. old_page_id is the id a tab's record was saved under
+                *before* any page_renames entry, so a page and its tabs can
+                rename together in one pass regardless of dict ordering.
+
+        Returns:
+            True if every migrated record was written successfully.
+        """
+        if not page_renames and not tab_renames:
+            return True
+        try:
+            tab_rename_lookup = {
+                (old_page, old_tab): (new_page, new_tab)
+                for old_page, old_tab, new_page, new_tab in tab_renames
+            }
+
+            migrated: List[Tuple[str, str]] = []
+            obsolete_ids: List[str] = []
+
+            for payload in self._load_records():
+                feature_type = payload.get("feature_type")
+                original_page_id = payload.get("page_id")
+
+                # A record without a page_id cannot be a rename candidate or
+                # re-keyed safely.
+                if not isinstance(original_page_id, str) or not original_page_id:
+                    continue
+
+                if feature_type == PAGE:
+                    new_page_id = page_renames.get(original_page_id, original_page_id)
+                    if new_page_id == original_page_id:
+                        continue
+                    obsolete_ids.append(self._page_setting_id(original_page_id))
+                    new_setting_id = self._page_setting_id(new_page_id)
+                    payload["setting_id"] = new_setting_id
+                    payload["page_id"] = new_page_id
+
+                elif feature_type == TAB:
+                    original_tab_name = payload.get("tab_name")
+                    if not isinstance(original_tab_name, str):
+                        continue
+
+                    new_page_id = page_renames.get(original_page_id, original_page_id)
+                    new_tab_name = original_tab_name
+                    tab_key = (original_page_id, original_tab_name)
+                    if tab_key in tab_rename_lookup:
+                        new_page_id, new_tab_name = tab_rename_lookup[tab_key]
+
+                    if new_page_id == original_page_id and new_tab_name == original_tab_name:
+                        continue
+
+                    obsolete_ids.append(self._tab_setting_id(original_page_id, original_tab_name))
+                    new_setting_id = self._tab_setting_id(new_page_id, new_tab_name)
+                    payload["setting_id"] = new_setting_id
+                    payload["page_id"] = new_page_id
+                    payload["tab_name"] = new_tab_name
+
+                else:
+                    continue
+                migrated.append((new_setting_id, json.dumps(payload)))
+
+            if not migrated:
+                return True
+
+            if not self._write_records(
+                migrated, preserve_existing=False, context="rename-migration"):
+                return False
+
+            for obsolete_id in obsolete_ids:
+                sql, params = self.dialect.delete_json_record(self.table, obsolete_id)
+                self.client.execute(sql, params)
+
+            logger.info("Migrated %d settings record(s) to renamed ids.", len(migrated))
+            return True
+        except DRIVER_ERRORS as e:
+            logger.error('Error migrating renamed settings ids: %s', str(e))
+            return False
 
     def reset_all_settings(self) -> bool:
         """Reset all custom settings by clearing the control table."""

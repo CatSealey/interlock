@@ -18,6 +18,7 @@ from src.utils.ui.page_discovery import discover_pages_config
 from src.utils.ui.theme_detector import detect_theme
 from src.utils.ui.theme_styler import inject_custom_theme
 from src.domain.core.exceptions import AppError
+from src.domain.settings.rename_map import PAGE_RENAMES, TAB_RENAMES
 
 # Filter extraneous warnings
 warnings.filterwarnings('ignore', message='.*urllib3.*OpenSSL.*')
@@ -74,6 +75,10 @@ try:
     settings_service = st.session_state.app_settings_service
 
     if settings_service:
+        # Carry existing settings forward onto any renamed page/tab ids
+        # before registering current ones, so a rename doesn't silently
+        # reset a saved preference back to the default.
+        settings_service.repository.migrate_renamed_ids(PAGE_RENAMES, TAB_RENAMES)
         # Single MERGE call: Registers newly added pages/tabs
         # without resetting existing user settings
         settings_service.repository.sync_and_initialize_settings(pages_config)
