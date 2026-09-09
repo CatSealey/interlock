@@ -55,7 +55,7 @@ const stripEmoji = (str: string) => {
 
 const PAGE_ICONS: Record<string, React.ReactNode> = {
   "1_RBAC_Orchestration": <Lock size={18} className="text-primary-600" />,
-  "2_RLS_and_CLS_Planner": <Shield size={18} className="text-primary-600" />,
+  "2_FGAC_Planner": <Shield size={18} className="text-primary-600" />,
   "3_SoD_Workspace": <Scale size={18} className="text-primary-600" />,
   "4_Health_Checks": <Activity size={18} className="text-primary-600" />,
   "5_User_Management": <Users size={18} className="text-primary-600" />,

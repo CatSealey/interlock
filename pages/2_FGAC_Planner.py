@@ -1,12 +1,13 @@
 """
-InterLock RLS & CLS Planner - Row-Level & Column-Level Security
+InterLock FGAC Planner - Fine-Grained Access Control
 
 Implement comprehensive data protection through:
 1. Row-Level Security (RLS) - Control which rows users can access
 2. Column-Level Security (CLS) - Control which columns users can see
-3. Tag-Based Dynamic Data Masking - Apply policies based on semantic tags
-4. Policy Preview - Review generated SQL before deployment
-5. Coverage Dashboard - Monitor protection across data assets
+3. Fine-Grained Access Control (FGAC) - Comprehensive data protection through RLS and CLS
+4. Tag-Based Dynamic Data Masking - Apply policies based on semantic tags
+5. Policy Review - Review generated SQL before deployment
+6. Coverage Dashboard - Monitor protection across data assets
 """
 
 from __future__ import annotations
@@ -22,12 +23,12 @@ from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_t
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
 PAGE_METADATA: PageMetadata = {
-    "label": "RLS & CLS Planner",
+    "label": "FGAC Planner",
     "tabs": [
         "Row Access Policies (RLS)",
-        "Masking Policies (CLS)",
+        "Column-Level Security (CLS)",
         "Tag-Based DDM",
-        "Policy Preview",
+        "Policy Review",
         "Coverage Dashboard",
     ],
 }
@@ -49,11 +50,11 @@ logger = logging.getLogger(__name__)
 # INITIALIZATION
 # ============================================================================
 
-PAGE_ID = "2_RLS_and_CLS_Planner"
+PAGE_ID = "2_FGAC_Planner"
 container = get_application_container()
 
-st.markdown("### 🔐 RLS & CLS Planner")
-st.caption("Row-Level & Column-Level Security Configuration")
+st.markdown("### 🔐 FGAC Planner")
+st.caption("Fine-Grained Access Control Configuration")
 
 # Guide toggle button (Removed invalid `width="content"` argument)
 if st.button("📖 Guide", key=f"guide_btn_{PAGE_ID}"):
@@ -102,7 +103,7 @@ if show_guide and guide_col is not None:
 st.divider()
 st.caption(
     """
-🔐 **RLS & CLS Planner** — Powered by InterLock
+🔐 **FGAC Planner** — Powered by InterLock
 Comprehensive data protection through row and column-level security policies.
 """
 )

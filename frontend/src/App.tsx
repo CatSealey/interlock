@@ -1,12 +1,12 @@
 import { Suspense, lazy } from 'react'
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import Layout from './components/ui/Layout'
 
 // Lazy load pages for better bundle size and performance
 const Home = lazy(() => import('./pages/Home'))
 const RBAC = lazy(() => import('./pages/RBAC'))
-const RLS = lazy(() => import('./pages/RLS'))
+const FGAC = lazy(() => import('./pages/FGAC'))
 const SoD = lazy(() => import('./pages/SoD'))
 const HealthChecks = lazy(() => import('./pages/HealthChecks'))
 const UserManagement = lazy(() => import('./pages/UserManagement'))
@@ -35,7 +35,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/rbac" element={<RBAC />} />
-            <Route path="/rls" element={<RLS />} />
+            <Route path="/fgac" element={<FGAC />} />
+            <Route path="/rls" element={<Navigate to="/fgac" replace />} />
             <Route path="/sod" element={<SoD />} />
             <Route path="/health-checks" element={<HealthChecks />} />
             <Route path="/user-management" element={<UserManagement />} />

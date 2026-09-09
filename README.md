@@ -72,7 +72,7 @@ pages/                    # Multi-page dashboard
   ├─ 00_Health_Check.py   # Status and diagnostics
   ├─ 01_Permission_Grants.py
   ├─ 1_RBAC_Orchestration.py
-  ├─ 2_RLS_and_CLS_Planner.py
+  ├─ 2_FGAC_Planner.py
   └─ ... (10 more pages)
 src/                      # Business logic
   ├─ domain/              # Service layer
