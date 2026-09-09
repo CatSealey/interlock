@@ -5,21 +5,15 @@ distinct Snowflake object type from database roles, with their own catalog
 reads and DDL shape.
 """
 
-import json
 from typing import Dict, List, Tuple
 
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.errors import DRIVER_ERRORS
 from src.infrastructure.sql_identifiers import validate_identifier
+from src.infrastructure.databases.snowflake.snowflake_catalog import (
+    get_column_types as _get_column_types,
+)
 from src.domain.core.exceptions import AppError
-
-# SHOW COLUMNS' data_type JSON reports Snowflake's internal type names, not
-# the SQL keywords CREATE ROW ACCESS POLICY's argument list expects.
-_SHOW_COLUMNS_TYPE_MAP = {
-    "TEXT": "VARCHAR",
-    "FIXED": "NUMBER",
-    "REAL": "FLOAT",
-}
 
 
 class SnowflakeRLSExecutionGateway:
@@ -53,37 +47,9 @@ class SnowflakeRLSExecutionGateway:
             self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
         """Column name -> a type keyword usable in a policy's argument list.
 
-        Uses the same SHOW COLUMNS catalog call the column-picker dropdown
-        already relies on (proven to work against this table/role), rather
-        than INFORMATION_SCHEMA.COLUMNS, whose visibility rules didn't behave
-        as expected here. SHOW COLUMNS' data_type is a JSON descriptor with
-        Snowflake's internal type name, which needs mapping to the SQL
-        keyword CREATE ROW ACCESS POLICY's argument list expects.
+        Shared with the CLS gateway - see snowflake_catalog.get_column_types.
         """
-        db = self._identifier(database_name)
-        schema = self._identifier(schema_name)
-        table = self._identifier(table_name)
-        qualified = f"{db}.{schema}.{table}"
-        try:
-            cursor, error = self._session.execute(f"SHOW COLUMNS IN TABLE {qualified}")
-            if error or not cursor:
-                return {}
-            types: Dict[str, str] = {}
-            for row in cursor.fetchall():
-                name = row.get('column_name') or row.get('COLUMN_NAME')
-                raw_type = row.get('data_type') or row.get('DATA_TYPE')
-                if not name or not raw_type:
-                    continue
-                try:
-                    parsed = json.loads(raw_type)
-                    type_name = str(parsed.get('type', '')) if isinstance(parsed, dict) else ''
-                except (TypeError, ValueError):
-                    type_name = ''
-                if type_name:
-                    types[str(name).upper()] = str(_SHOW_COLUMNS_TYPE_MAP.get(type_name, type_name))
-            return types
-        except (*DRIVER_ERRORS, AppError):
-            return {}
+        return _get_column_types(self._session, database_name, schema_name, table_name)
 
     def sql_create_row_access_policy(
         self, database_name: str, schema_name: str, policy_name: str,

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import RLS from './RLS'
+import FGAC from './FGAC'
 
 const dryRunMutate = vi.fn()
 
@@ -18,6 +18,14 @@ vi.mock('../hooks/useCLS', () => ({
   useCLSMutations: () => ({ addColumn: { mutate: vi.fn(), isPending: false }, createMaskingRule: { mutate: vi.fn(), isPending: false } }),
 }))
 vi.mock('../hooks/useSecurityDashboard', () => ({ useSecurityDashboard: () => ({ data: undefined }) }))
+vi.mock('../hooks/useDatabase', () => ({
+  useManagedDatabases: () => ({ data: [] }),
+  useSchemas: () => ({ data: [] }),
+  useTables: () => ({ data: [] }),
+  useColumns: () => ({ data: [] }),
+  useDatabaseRoleNames: () => ({ data: [] }),
+}))
+vi.mock('../hooks/useRBAC', () => ({ useRoles: () => ({ data: [] }) }))
 vi.mock('../hooks/useSecurityGovernance', () => ({
   useSecurityGovernance: () => ({
     taxonomy: { data: {} }, bindings: { data: [] }, reviews: { data: [] },
@@ -29,7 +37,7 @@ vi.mock('../hooks/useSecurityGovernance', () => ({
 
 describe('RLS View As sandbox', () => {
   it('submits the dry-run request and renders persona rows', () => {
-    render(<RLS />)
+    render(<FGAC />)
     fireEvent.change(screen.getByPlaceholderText('[{"REGION":"US"},{"REGION":"EU"}]'), { target: { value: '[{"REGION":"US"}]' } })
     fireEvent.change(screen.getByPlaceholderText("REGION = 'US'"), { target: { value: "REGION = 'US'" } })
     fireEvent.click(screen.getByRole('button', { name: 'Run as persona' }))
