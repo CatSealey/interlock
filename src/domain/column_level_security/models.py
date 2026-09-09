@@ -175,7 +175,11 @@ class CLSPolicy:
     policy_id: str
     policy_name: str
     table_name: str
+    database_name: str = ""
+    schema_name: str = ""
     description: str = ""
+    owner: Optional[str] = None
+    owner_role_type: Optional[str] = None
     is_enabled: bool = True
     workflow_state: str = field(default_factory=lambda: WorkflowState.DRAFT.value)
     approved_by: Optional[str] = None
@@ -237,7 +241,11 @@ class CLSPolicy:
             "policy_id": self.policy_id,
             "policy_name": self.policy_name,
             "table_name": self.table_name,
+            "database_name": self.database_name,
+            "schema_name": self.schema_name,
             "description": self.description,
+            "owner": self.owner,
+            "owner_role_type": self.owner_role_type,
             "is_enabled": self.is_enabled,
             "workflow_state": self.workflow_state,
             "approved_by": self.approved_by,
@@ -270,7 +278,11 @@ class CLSPolicy:
             policy_id=data["policy_id"],
             policy_name=data["policy_name"],
             table_name=data["table_name"],
+            database_name=data.get("database_name", ""),
+            schema_name=data.get("schema_name", ""),
             description=data.get("description", ""),
+            owner=data.get("owner"),
+            owner_role_type=data.get("owner_role_type"),
             is_enabled=data.get("is_enabled", True),
             workflow_state=data.get("workflow_state", WorkflowState.DRAFT.value),
             approved_by=data.get("approved_by"),

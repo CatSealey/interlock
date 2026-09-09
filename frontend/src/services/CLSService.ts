@@ -9,7 +9,15 @@ export class CLSService extends BaseApiService {
         return response.data
     }
 
-    public async createPolicy(request: { table_name: string; policy_name: string; description?: string }) {
+    public async createPolicy(request: {
+        table_name: string
+        policy_name: string
+        database_name?: string
+        schema_name?: string
+        description?: string
+        owner?: string
+        owner_role_type?: string
+    }) {
         const response = await this.post<CLSPolicy>('/policies', request)
         return response.data
     }

@@ -9,11 +9,16 @@ from src.domain.column_level_security.models import (
     CLSMaskingRule,
     CLSPolicy,
     CLSColumnPermission,
+    ColumnPermissionType,
     SensitivityLevel,
     MaskingStrategy,
 )
 from src.domain.core.contracts import Result, AuditLogger
-from src.domain.column_level_security.contracts import CLSPolicyRepository
+from src.domain.column_level_security.contracts import CLSExecutionGateway, CLSPolicyRepository
+from src.domain.column_level_security.masking_sql import (
+    UnsupportedMaskingStrategyError,
+    build_masking_expression,
+)
 from src.domain.core.exceptions import AppError
 
 #: Distinguishes "argument omitted" from "explicitly set to None", so callers
@@ -28,17 +33,24 @@ class CLSService:
             self,
             audit_logger: AuditLogger,
             validator: Any,
-            policy_repository: Optional[CLSPolicyRepository] = None
+            policy_repository: Optional[CLSPolicyRepository] = None,
+            execution_gateway: Optional[CLSExecutionGateway] = None,
         ) -> None:
         """Initialize CLS service.
 
         Args:
             audit_logger: Logger for audit trails
             validator: CLS validator
+            policy_repository: Governance-record persistence
+            execution_gateway: Optional: deploys masking rules to the real
+                provider on create. Without it (unsupported provider, no
+                client configured) create_masking_rule still works, saving
+                the governance record alone.
         """
         self.audit_logger = audit_logger
         self.validator = validator
         self.policy_repository = policy_repository
+        self.execution_gateway = execution_gateway
         self.policies: Dict[str, CLSPolicy] = {}
         self.masking_rules: Dict[str, CLSMaskingRule] = {}
         self.permissions: Dict[str, CLSColumnPermission] = {}
@@ -59,7 +71,11 @@ class CLSService:
         self,
         table_name: str,
         policy_name: str,
+        database_name: str = "",
+        schema_name: str = "",
         description: str = "",
+        owner: Optional[str] = None,
+        owner_role_type: Optional[str] = None,
         created_by: str = "",
     ) -> Result[CLSPolicy]:
         """Create new CLS policy.
@@ -67,7 +83,11 @@ class CLSService:
         Args:
             table_name: Name of the table
             policy_name: Name of the policy
+            database_name: Database the table belongs to, for real deployment
+            schema_name: Schema the table belongs to, for real deployment
             description: Policy description
+            owner: Account or database role that owns this policy's governance record
+            owner_role_type: "ROLE" or "DATABASE_ROLE"
             created_by: User who created the policy
 
         Returns:
@@ -79,7 +99,11 @@ class CLSService:
                 policy_id=policy_id,
                 policy_name=policy_name,
                 table_name=table_name,
+                database_name=database_name,
+                schema_name=schema_name,
                 description=description,
+                owner=owner,
+                owner_role_type=owner_role_type,
                 created_by=created_by,
                 created_at=datetime.utcnow().isoformat(),
             )
@@ -228,6 +252,93 @@ class CLSService:
     # MASKING RULE MANAGEMENT
     # =========================================================================
 
+    @staticmethod
+    def _masking_policy_name(table_name: str, column_name: str) -> str:
+        """Deterministic masking-policy name for a column.
+
+        Unlike RLS (many conditions can target the same column), a column can
+        only ever hold one masking policy at a time, so no sequence number is
+        needed to keep names unique.
+        """
+        slug = f"{table_name}_{column_name}_mask".lower()
+        return "".join(char if char.isalnum() else "_" for char in slug).strip("_")
+
+    def _deploy_masking_rule(self, policy: CLSPolicy, rule: CLSMaskingRule) -> Optional[str]:
+        """Create the real masking policy in the provider and attach it.
+
+        Returns an error message on failure, or None on success/skip. Only
+        attempted when there's a gateway and a database/schema to target -
+        a policy created before this existed, with nothing set, is left as a
+        governance record only, same as before.
+        """
+        if self.execution_gateway is None:
+            return None
+        if not policy.database_name or not policy.schema_name:
+            return None
+
+        column_types = self.execution_gateway.get_column_types(
+            policy.database_name, policy.schema_name, policy.table_name)
+        data_type = column_types.get(rule.column_id.upper())
+        if not data_type:
+            return (
+                f"Could not determine the data type for column '{rule.column_id}' on "
+                f"{policy.table_name} - does it exist in that table? Columns found: "
+                f"{', '.join(sorted(column_types)) or 'none'}"
+            )
+
+        unmask_roles = [
+            permission.grantee_name for permission in policy.permissions
+            if permission.column_id == rule.column_id
+            and permission.grantee_type == "ROLE"
+            and permission.permission_type == ColumnPermissionType.ALLOW.value
+        ]
+
+        try:
+            expression = build_masking_expression(rule.strategy, data_type, unmask_roles)
+        except UnsupportedMaskingStrategyError as e:
+            return str(e)
+
+        policy_name = self._masking_policy_name(policy.table_name, rule.column_id)
+        create_sql = self.execution_gateway.sql_create_masking_policy(
+            policy.database_name, policy.schema_name, policy_name,
+            data_type, expression, rule.description or "",
+        )
+        created, create_error = self.execution_gateway.execute(create_sql)
+        if not created:
+            return f"Snowflake rejected the masking policy: {create_error}"
+
+        already_attached = self.execution_gateway.get_masking_policy_references(
+            policy.database_name, policy.schema_name, policy.table_name
+        ).get(rule.column_id.upper()) == policy_name
+        if already_attached:
+            return None
+
+        attach_sql = self.execution_gateway.sql_set_masking_policy_on_column(
+            policy.database_name, policy.schema_name, policy.table_name,
+            rule.column_id, policy_name,
+        )
+        attached, attach_error = self.execution_gateway.execute(attach_sql)
+        if attached:
+            return None
+
+        # Half-deployed (created but unattached) is worse than not deployed at
+        # all - it looks configured but masks nothing - so roll the create back.
+        drop_sql = self.execution_gateway.sql_drop_masking_policy(
+            policy.database_name, policy.schema_name, policy_name)
+        self.execution_gateway.execute(drop_sql)
+
+        # Snowflake error 391820: the column is already a row-access-policy
+        # argument, which a masking policy can never also attach to - this is
+        # a structural conflict, not a transient failure, so say so plainly.
+        if "391820" in attach_error:
+            return (
+                f"Column '{rule.column_id}' already has a row access policy attached to it "
+                "and can't also have a masking policy - Snowflake keeps the two exclusive per "
+                "column. Choose a different column to mask, or remove the row access policy "
+                f"from '{rule.column_id}' first."
+            )
+        return f"Snowflake rejected attaching the masking policy to {rule.column_id}: {attach_error}"
+
     def create_masking_rule(
         self,
         policy_id: str,
@@ -268,6 +379,17 @@ class CLSService:
             created_by=created_by,
             created_at=datetime.utcnow().isoformat(),
         )
+
+        # Deploy to the provider first: a governance record for a rule
+        # Snowflake rejected would drift from reality immediately.
+        deploy_error = self._deploy_masking_rule(policy, rule)
+        if deploy_error:
+            self.audit_logger.log_failure(
+                action="create_masking_rule",
+                resource=f"{policy.table_name}.{column_id}",
+                reason=deploy_error,
+            )
+            return Result.fail([deploy_error])
 
         self.masking_rules[rule_id] = rule
         policy.masking_rules.append(rule)

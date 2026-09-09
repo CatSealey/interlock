@@ -15,7 +15,7 @@ export function useCreateCLSPolicy() {
     const { clsService } = useServices()
     const queryClient = useQueryClient()
     return useMutation({
-        mutationFn: (request: { table_name: string; policy_name: string; description?: string }) => clsService.createPolicy(request),
+        mutationFn: (request: Parameters<typeof clsService.createPolicy>[0]) => clsService.createPolicy(request),
         onSuccess: () => queryClient.invalidateQueries({ queryKey: clsQueryKeys.policies() }),
     })
 }
