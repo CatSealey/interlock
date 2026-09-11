@@ -1,13 +1,12 @@
 """Unit tests for CLS service - including new update/delete functionality."""
 
-from typing import Any, Optional
+from typing import Any
 
-import pytest
 from datetime import datetime, timedelta
+import pytest
 from src.domain.column_level_security.services import CLSService
 from src.domain.column_level_security.models import (
     CLSColumnDefinition,
-    CLSMaskingRule,
     MaskingStrategy,
     SensitivityLevel,
     ColumnPermissionType,
@@ -67,7 +66,8 @@ class TestCLSServicePolicies:
         assert not result.is_success()
         assert result.value is None
 
-    def test_delete_policy(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_delete_policy(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test deleting policy."""
         result = cls_service.delete_policy(cls_policy_id)
 
@@ -132,7 +132,8 @@ class TestCLSServiceColumns:
 class TestCLSServiceMaskingRules:
     """Tests for masking rule management."""
 
-    def test_create_masking_rule(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_create_masking_rule(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test creating masking rule."""
         cls_service.create_policy(
             table_name="USERS",
@@ -178,7 +179,8 @@ class TestCLSServiceMaskingRules:
     # NEW TESTS - Masking Rule Update/Delete
     # =========================================================================
 
-    def test_update_masking_rule(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_update_masking_rule(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test updating masking rule strategy."""
         cls_service.create_policy(
             table_name="USERS",
@@ -210,7 +212,8 @@ class TestCLSServiceMaskingRules:
         assert update_result.value.parameters["algorithm"] == "SHA256"
         assert audit_logger.was_called("log_success")
 
-    def test_update_masking_rule_parameters_only(self, cls_service: CLSService, cls_policy_id: str) -> None:
+    def test_update_masking_rule_parameters_only(
+            self, cls_service: CLSService, cls_policy_id: str) -> None:
         """Test updating only masking rule parameters."""
         cls_service.create_policy(
             table_name="USERS",
@@ -239,7 +242,8 @@ class TestCLSServiceMaskingRules:
         assert update_result.value.strategy == MaskingStrategy.PARTIAL_MASK.value
         assert update_result.value.parameters["show_first"] == 3
 
-    def test_delete_masking_rule(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_delete_masking_rule(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test deleting masking rule."""
         cls_service.create_policy(
             table_name="USERS",
@@ -271,7 +275,8 @@ class TestCLSServiceMaskingRules:
         rule_ids = [r.rule_id for r in policy.value.masking_rules]
         assert rule_id not in rule_ids
 
-    def test_delete_nonexistent_masking_rule_fails(self, cls_service: CLSService, cls_policy_id: str) -> None:
+    def test_delete_nonexistent_masking_rule_fails(
+            self, cls_service: CLSService, cls_policy_id: str) -> None:
         """Test deleting non-existent masking rule fails."""
         cls_service.create_policy(
             table_name="USERS",
@@ -291,7 +296,8 @@ class TestCLSServiceMaskingRules:
 class TestCLSServicePermissions:
     """Tests for permission management."""
 
-    def test_grant_column_permission(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_grant_column_permission(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test granting column permission."""
         cls_service.create_policy(
             table_name="USERS",
@@ -311,7 +317,8 @@ class TestCLSServicePermissions:
         assert result.is_success()
         assert audit_logger.was_called("log_success")
 
-    def test_revoke_column_permission(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_revoke_column_permission(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test revoking column permission."""
         cls_service.create_policy(
             table_name="USERS",
@@ -340,7 +347,8 @@ class TestCLSServicePermissions:
     # NEW TESTS - Permission Update
     # =========================================================================
 
-    def test_update_column_permission_type(self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
+    def test_update_column_permission_type(
+            self, cls_service: CLSService, audit_logger: Any, cls_policy_id: str) -> None:
         """Test updating permission type (e.g., ALLOW to MASKED)."""
         cls_service.create_policy(
             table_name="USERS",
@@ -383,7 +391,8 @@ class TestCLSServicePermissions:
         assert update_result.value.masking_rule_id == rule_id
         assert audit_logger.was_called("log_success")
 
-    def test_update_permission_expiration(self, cls_service: CLSService, cls_policy_id: str) -> None:
+    def test_update_permission_expiration(
+            self, cls_service: CLSService, cls_policy_id: str) -> None:
         """Test updating permission expiration date."""
         cls_service.create_policy(
             table_name="USERS",
@@ -413,7 +422,8 @@ class TestCLSServicePermissions:
         assert update_result.value is not None
         assert update_result.value.expires_at is not None
 
-    def test_update_permission_expiration_revocation(self, cls_service: CLSService, cls_policy_id: str) -> None:
+    def test_update_permission_expiration_revocation(
+            self, cls_service: CLSService, cls_policy_id: str) -> None:
         """Test clearing permission expiration (indefinite access)."""
         cls_service.create_policy(
             table_name="USERS",

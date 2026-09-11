@@ -96,6 +96,8 @@ def test_security_guardrails() -> None:
     rows, diff = RLSDryRunService().evaluate([
         {"REGION": "US"}, {"REGION": "EU"}], "REGION = 'US'", {})
     assert len(rows) == 1 and diff.filtered_rows == 1
+    assert RLSDryRunService().is_expression_supported("REGION = 'US' AND STATUS = 'ACTIVE'")
+    assert not RLSDryRunService().is_expression_supported("REGION IN ('US', 'EU')")
     assert QueryImpactAnalyzer().analyze("EXISTS (SELECT 1)")["warnings"]
     assert LookupHealthAnalyzer().analyze(["u1"], [
         {"user_id": "u2", "parent_user_id": "u2"}])["healthy"] is False
