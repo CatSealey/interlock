@@ -132,6 +132,12 @@ class RLSExecutionGateway(Protocol):
         """Row access policies already attached to a table."""
         ...
 
+    def sample_rows(
+        self, database_name: str, schema_name: str, table_name: str, limit: int = 50,
+    ) -> List[Dict[str, Any]]:
+        """A read-only sample of real rows, for previewing a policy's effect."""
+        ...
+
     def execute(self, sql: str) -> Tuple[bool, str]:
         """Run a statement built by this gateway. Returns (success, error)."""
         ...

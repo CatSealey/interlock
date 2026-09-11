@@ -5,7 +5,7 @@ distinct Snowflake object type from database roles, with their own catalog
 reads and DDL shape.
 """
 
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.errors import DRIVER_ERRORS
@@ -127,6 +127,27 @@ class SnowflakeRLSExecutionGateway:
                 if name:
                     names.append(str(name))
             return names
+        except (*DRIVER_ERRORS, AppError):
+            return []
+
+    def sample_rows(
+        self, database_name: str, schema_name: str, table_name: str, limit: int = 50,
+    ) -> List[Dict[str, Any]]:
+        """A read-only sample of real rows, for previewing a policy's effect.
+
+        The limit goes through a bind parameter rather than string
+        interpolation - identifiers can't be bound the same way, so those
+        still go through `_identifier`'s allow-list validation instead.
+        """
+        db = self._identifier(database_name)
+        schema = self._identifier(schema_name)
+        table = self._identifier(table_name)
+        sql = f"SELECT * FROM {db}.{schema}.{table} LIMIT %s"
+        try:
+            cursor, error = self._session.execute(sql, (int(limit),))
+            if error or not cursor:
+                return []
+            return [dict(row) for row in cursor.fetchall()]
         except (*DRIVER_ERRORS, AppError):
             return []
 

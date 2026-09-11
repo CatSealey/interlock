@@ -14,6 +14,7 @@ from src.domain.rls.contracts import (
 )
 from src.domain.core.contracts import AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.security_governance.advanced import RLSDryRunService
 
 
 class RLSService:
@@ -206,6 +207,37 @@ class RLSService:
             return Result.ok(policies)
         except AppError as e:
             return Result.fail([f"Error retrieving policies: {str(e)}"])
+
+    def preview_policy(self, policy_name: str, limit: int = 50) -> Result[dict]:
+        """Sample real rows from the policy's table and show which stay visible under it.
+
+        Requires a real ROW_ACCESS policy with database/schema/table
+        coordinates and an execution gateway that can query the provider -
+        a governance-record-only policy (no gateway, or created before
+        database/schema tracking existed) has nothing real to sample.
+        """
+        policy = self.policy_repo.find_by_id(policy_name)
+        if not policy:
+            return Result.fail([f"Policy '{policy_name}' not found"])
+        if policy.policy_type != "ROW_ACCESS":
+            return Result.fail(["Only row access policies can be previewed against real data"])
+        if not policy.database_name or not policy.schema_name:
+            return Result.fail([
+                "This policy has no database/schema recorded, so its table can't be sampled",
+            ])
+        if self.execution_gateway is None:
+            return Result.fail(["Previewing real data isn't supported for this provider"])
+
+        sample = self.execution_gateway.sample_rows(
+            policy.database_name, policy.schema_name, policy.table_name, limit)
+        dry_run = RLSDryRunService()
+        visible_rows, diff = dry_run.evaluate(sample, policy.expression, {})
+        return Result.ok({
+            "sample_rows": sample,
+            "visible_rows": visible_rows,
+            "diff": diff.__dict__,
+            "expression_supported": dry_run.is_expression_supported(policy.expression),
+        })
 
     def delete_policy(self, policy_name: str) -> Result[None]:
         """Delete policy"""

@@ -120,6 +120,24 @@ class RowDiff:
 class RLSDryRunService:
     """Evaluate the supported structured RLS expression subset without SQL execution."""
 
+    _clause_pattern = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']*)'")
+
+    def is_expression_supported(self, expression: str) -> bool:
+        """Whether every clause is a plain `COLUMN = 'literal'` this evaluator understands.
+
+        The evaluator can't parse anything richer (IN, comparisons, function
+        calls, CURRENT_ROLE()-style context lookups, parenthesised grouping),
+        and silently treats an unsupported clause as "matches nothing" - which
+        looks identical to a real zero-visibility result. Callers should
+        surface this instead of presenting an unsupported expression's
+        preview as trustworthy.
+        """
+        clauses = re.split(r"\s+(AND|OR)\s+", expression, flags=re.I)
+        return all(
+            clause.upper() in {"AND", "OR"} or self._clause_pattern.fullmatch(clause.strip())
+            for clause in clauses
+        )
+
     def evaluate(
             self,
             rows: Sequence[dict[str, object]],

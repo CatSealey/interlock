@@ -27,7 +27,6 @@ from src.domain.security_governance.advanced import (
     PerformanceEstimator,
     ProductionExecutionGuard,
     QueryImpactAnalyzer,
-    RLSDryRunService,
     GovernanceScheduler,
     SQLAstParser,
     SecurityGapScanner,
@@ -126,13 +125,6 @@ class DiscoveryRequest(BaseModel):
 class TagPriorityRequest(BaseModel):
     """Request model for tag priority ranking."""
     tag_values: List[str]
-
-
-class DryRunRequest(BaseModel):
-    """Request model for dry run of RLS."""
-    rows: List[Dict[str, Any]]
-    expression: str
-    persona: Dict[str, Any] = {}
 
 
 class LookupHealthRequest(BaseModel):
@@ -344,11 +336,14 @@ async def resolve_tag_conflict(request: ConflictRequest) -> Dict[str, Any]:
     return TagConflictResolver().resolve(request.tag_values, request.override)
 
 
-@router.post("/rls/dry-run")
-async def dry_run_rls(request: DryRunRequest) -> Dict[str, Any]:
-    """Execute the dry run rls operation."""
-    visible, diff = RLSDryRunService().evaluate(request.rows, request.expression, request.persona)
-    return {"visible_rows": visible, "diff": diff.__dict__}
+@router.get("/rls/policies/{policy_name}/preview")
+async def preview_rls_policy(
+    policy_name: str,
+    limit: int = 50,
+    rls_service: RLSService = Depends(get_rls_service),
+) -> Dict[str, Any]:
+    """Sample real rows from the policy's table and show which stay visible under it."""
+    return unwrap(rls_service.preview_policy(policy_name, limit))
 
 
 @router.post("/rls/lookup-health")
