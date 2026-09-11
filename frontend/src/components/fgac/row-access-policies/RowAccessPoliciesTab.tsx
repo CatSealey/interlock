@@ -1,3 +1,5 @@
+import { Plus, Layout } from "lucide-react";
+import { StandardCard } from "@/components/ui/StandardCard";
 import { CreateRowAccessPolicyForm } from "./CreateRowAccessPolicyForm";
 import { EntitlementAssignmentForm } from "./EntitlementAssignmentForm";
 import { ExistingRlsPolicies } from "./ExistingRlsPolicies";
@@ -7,16 +9,16 @@ import { DryRunSandbox } from "./DryRunSandbox";
 export default function RowAccessPoliciesTab() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+      <StandardCard title="Create Row Access Policy" icon={<Plus size={20} />}>
         <CreateRowAccessPolicyForm />
         <EntitlementAssignmentForm />
-      </div>
+      </StandardCard>
 
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+      <StandardCard title="Existing RLS Policies" icon={<Layout size={20} />}>
         <ExistingRlsPolicies />
         <LookupSchemasPanel />
         <DryRunSandbox />
-      </div>
+      </StandardCard>
     </div>
   );
 }

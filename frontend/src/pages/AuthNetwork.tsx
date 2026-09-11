@@ -3,6 +3,8 @@ import { Network, Shield, CheckCircle, Clock, Plus, Trash2, ShieldCheck, Globe, 
 import { useSettings } from '../hooks/useSettings';
 import { useNetworkPolicies, useAuthPolicies } from '../hooks/useAuthNetwork';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { StandardCard } from '@/components/ui/StandardCard';
+import { Button } from '@/components/ui/Button';
 import { useProviderName } from '@/hooks/useProvider'
 
 const AuthNetwork: React.FC = () => {
@@ -73,10 +75,9 @@ const AuthNetwork: React.FC = () => {
           <h2 className="text-xl font-semibold">Network Security Policies</h2>
           <p className="text-sm text-gray-500">{`Configure IP whitelisting and VPC rules for ${providerName} access.`}</p>
         </div>
-        <button className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors">
-          <Plus size={18} />
-          <span>Create Policy</span>
-        </button>
+        <Button variant="primary" icon={<Plus size={18} />}>
+          Create Policy
+        </Button>
       </div>
 
       {loading ? (
@@ -114,10 +115,8 @@ const AuthNetwork: React.FC = () => {
               </div>
 
               <div className="flex gap-2">
-                <button className="flex-1 text-sm bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 py-2 rounded-lg transition-colors">Edit</button>
-                <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                  <Trash2 size={18} className="text-primary-600" />
-                </button>
+                <Button variant="secondary" size="sm" className="flex-1">Edit</Button>
+                <Button variant="danger" size="icon" icon={<Trash2 size={18} />} />
               </div>
             </div>
           ))}
@@ -138,10 +137,9 @@ const AuthNetwork: React.FC = () => {
           <h2 className="text-xl font-semibold">Authentication Policies</h2>
           <p className="text-sm text-gray-500">Manage MFA, SSO, and authentication methods across your account.</p>
         </div>
-        <button className="flex items-center gap-2 bg-primary-600 text-white px-4 py-2 rounded-lg hover:bg-primary-700 transition-colors">
-          <Plus size={18} />
-          <span>Create Policy</span>
-        </button>
+        <Button variant="primary" icon={<Plus size={18} />}>
+          Create Policy
+        </Button>
       </div>
 
       {loading ? (
@@ -183,10 +181,8 @@ const AuthNetwork: React.FC = () => {
               </div>
 
               <div className="flex gap-2">
-                <button className="flex-1 text-sm bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 py-2 rounded-lg transition-colors">Edit</button>
-                <button className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                  <Trash2 size={18} className="text-primary-600" />
-                </button>
+                <Button variant="secondary" size="sm" className="flex-1">Edit</Button>
+                <Button variant="danger" size="icon" icon={<Trash2 size={18} />} />
               </div>
             </div>
           ))}
@@ -202,15 +198,7 @@ const AuthNetwork: React.FC = () => {
 
   const renderAuthPoliciesTab = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-            <ShieldCheck size={24} />
-          </div>
-          <h3 className="text-xl font-bold dark:text-white">
-                        Authentication Control
-          </h3>
-        </div>
+      <StandardCard title="Authentication Control" icon={<ShieldCheck size={20} />}>
         <div className="space-y-6">
           {[
             {
@@ -249,11 +237,8 @@ const AuthNetwork: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
-      <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-        <h4 className="text-lg font-bold mb-4 dark:text-white">
-                    Auth Method Distribution
-        </h4>
+      </StandardCard>
+      <StandardCard title="Auth Method Distribution" icon={<ShieldCheck size={20} />}>
         <div className="space-y-4">
           {[
             { method: "Okta / SAML", count: "382 users", percent: 92 },
@@ -278,30 +263,17 @@ const AuthNetwork: React.FC = () => {
             </div>
           ))}
         </div>
-      </div>
+      </StandardCard>
     </div>
   );
 
   const renderUserNetworkPoliciesTab = () => (
-    <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-            <Globe size={24} />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold dark:text-white">
-                            User-Specific Network Rules
-            </h3>
-            <p className="text-sm text-gray-500">
-                            Overriding account-level egress for privileged identities
-            </p>
-          </div>
-        </div>
-        <button className="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold dark:text-white hover:bg-gray-50 transition-all">
-                    Add Global Exclusion
-        </button>
-      </div>
+    <StandardCard
+      title="User-Specific Network Rules"
+      subtitle="Overriding account-level egress for privileged identities"
+      icon={<Globe size={20} />}
+      extra={<Button variant="outline" size="sm">Add Global Exclusion</Button>}
+    >
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
@@ -347,7 +319,7 @@ const AuthNetwork: React.FC = () => {
           </tbody>
         </table>
       </div>
-    </div>
+    </StandardCard>
   );
 
   return (
@@ -406,16 +378,11 @@ const AuthNetwork: React.FC = () => {
           </div>
         )}
         {activeTab === 'audit' && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Clock size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">Access & Policy Audit Trail</h3>
-                <p className="text-sm text-gray-500">History of all authentication and network policy modifications.</p>
-              </div>
-            </div>
+          <StandardCard
+            title="Access & Policy Audit Trail"
+            subtitle="History of all authentication and network policy modifications."
+            icon={<Clock size={20} />}
+          >
             <div className="space-y-4">
               {[
                 { time: 'Oct 24, 10:20 AM', user: 'ADMIN_S', action: 'Modified Network Policy: OFFICE_IP_RANGE', detail: 'Added range 192.168.1.0/24' },
@@ -432,7 +399,7 @@ const AuthNetwork: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </StandardCard>
         )}
       </div>
     </div>

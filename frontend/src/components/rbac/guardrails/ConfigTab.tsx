@@ -1,7 +1,8 @@
 import { useForm } from 'react-hook-form'
 import { AutoRevokeConfig } from '@/types/auto-revoke'
-import { Clock, Loader, AlertCircle } from 'lucide-react'
+import { Clock, AlertCircle } from 'lucide-react'
 import { useUpdateAutoRevokeConfig } from '@/hooks/useAutoRevoke'
+import { Button } from '@/components/ui/Button'
 
 interface ConfigTabProps {
   initialConfig: AutoRevokeConfig
@@ -85,21 +86,19 @@ export const ConfigTab = ({ initialConfig }: ConfigTabProps) => {
         </div>
 
         <div className="flex space-x-3 pt-4">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => configForm.reset(initialConfig)}
-            className="px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800"
           >
-                        Reset
-          </button>
-          <button
+            Reset
+          </Button>
+          <Button
             type="submit"
-            disabled={updateConfig.isPending}
-            className="px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-400 text-white rounded-lg flex items-center space-x-2"
+            isLoading={updateConfig.isPending}
           >
-            {updateConfig.isPending && <Loader size={16} className="animate-spin" />}
-            <span>Save Configuration</span>
-          </button>
+            Save Configuration
+          </Button>
         </div>
 
         {updateConfig.isError && (

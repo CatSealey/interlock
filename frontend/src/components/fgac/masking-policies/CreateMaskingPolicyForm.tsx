@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { CheckCircle, Lock } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { useCLSPolicies, useCreateCLSPolicy } from "@/hooks/useCLS";
+import { Button } from "@/components/ui/Button";
 import { DatabaseScopeSelector } from "../shared/DatabaseScopeSelector";
 import { OwnerRoleSelector } from "../shared/OwnerRoleSelector";
 import { buildClsPolicyName, buildClsPolicyComment } from "./clsPolicyNaming";
@@ -31,17 +32,6 @@ export function CreateMaskingPolicyForm() {
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-          <Lock size={24} className="text-primary-600" />
-        </div>
-        <div>
-          <h3 className="text-xl font-bold dark:text-white">
-            1. Create Masking Policy
-          </h3>
-          <p className="text-xs text-gray-500 mt-0.5">A governance grouping for one table's masked columns — creates no masking in Snowflake by itself.</p>
-        </div>
-      </div>
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -89,15 +79,16 @@ export function CreateMaskingPolicyForm() {
             className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all text-sm dark:text-white"
           ></textarea>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => createCLSPolicy.mutate({ ...clsForm, database_name: clsScope.database_name, schema_name: clsScope.schema_name }, { onSuccess: () => { setClsForm({ policy_name: "", table_name: "", description: "", owner: "", owner_role_type: "ROLE" }); setClsPolicyNameTouched(false); setClsCommentTouched(false); } })}
           disabled={createCLSPolicy.isPending || !clsForm.policy_name || !clsForm.table_name}
-          className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center justify-center gap-2"
+          isLoading={createCLSPolicy.isPending}
+          icon={<CheckCircle size={18} />}
+          className="w-full"
         >
-          <CheckCircle size={18} />
           Create Masking Policy
-        </button>
+        </Button>
       </div>
     </div>
   );

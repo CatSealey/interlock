@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { Shield, Plus, Trash2, CheckCircle } from 'lucide-react'
 import { GuardrailRule } from '@/types/auto-revoke'
 import { useCreateGuardrailRule, useDeleteGuardrailRule } from '@/hooks/useAutoRevoke'
+import { Button } from '@/components/ui/Button'
 
 interface RulesTabProps {
   rules: GuardrailRule[]
@@ -51,13 +52,9 @@ export const RulesTab = ({ rules }: RulesTabProps) => {
           <Shield size={20} />
           <span>Guardrail Rules</span>
         </h3>
-        <button
-          onClick={() => openRuleModal()}
-          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg flex items-center space-x-2"
-        >
-          <Plus size={16} />
-          <span>New Rule</span>
-        </button>
+        <Button onClick={() => openRuleModal()} icon={<Plus size={16} />}>
+          New Rule
+        </Button>
       </div>
 
       <div className="card p-0 overflow-hidden">
@@ -197,20 +194,21 @@ export const RulesTab = ({ rules }: RulesTabProps) => {
               </div>
 
               <div className="flex space-x-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  className="flex-1"
                   onClick={() => setIsRuleModalOpen(false)}
-                  className="flex-1 px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={createRule.isPending}
-                  className="flex-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-400 text-white rounded-lg transition-colors"
+                  className="flex-1"
+                  isLoading={createRule.isPending}
                 >
-                  {createRule.isPending ? 'Saving...' : 'Save Rule'}
-                </button>
+                  Save Rule
+                </Button>
               </div>
             </form>
           </div>

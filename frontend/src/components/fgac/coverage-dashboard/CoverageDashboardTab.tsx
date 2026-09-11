@@ -2,6 +2,7 @@ import { AlertTriangle, BarChart2, CheckCircle, Layout } from "lucide-react";
 import { useRLSStats } from "@/hooks/useRLS";
 import { useSecurityDashboard } from "@/hooks/useSecurityDashboard";
 import { useProviderName } from "@/hooks/useProvider";
+import { StandardCard } from "@/components/ui/StandardCard";
 
 export default function CoverageDashboardTab() {
   const providerName = useProviderName();
@@ -47,15 +48,7 @@ export default function CoverageDashboardTab() {
         </div>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-            <BarChart2 size={24} className="text-primary-600" />
-          </div>
-          <h3 className="text-xl font-bold dark:text-white">
-            Security Intelligence Overview
-          </h3>
-        </div>
+      <StandardCard title="Security Intelligence Overview" icon={<BarChart2 size={20} />}>
         <div className="aspect-[21/9] bg-gray-50/50 dark:bg-gray-900/50 rounded-2xl flex flex-col items-center justify-center text-gray-400 border-2 border-dashed border-gray-100 dark:border-gray-800">
           <div className="animate-pulse flex flex-col items-center">
             <Layout size={48} className="mb-4 opacity-20" />
@@ -127,7 +120,7 @@ export default function CoverageDashboardTab() {
             </div>
           </div>
         </div>
-      </div>
+      </StandardCard>
     </div>
   );
 }

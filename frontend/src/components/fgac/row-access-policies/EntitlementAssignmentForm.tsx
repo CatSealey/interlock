@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useRLSGovernance, useRLSPolicies } from "@/hooks/useRLS";
 import { useRoles } from "@/hooks/useRBAC";
 import { Select } from "@/components/ui/Select";
+import { Button } from "@/components/ui/Button";
 
 export function EntitlementAssignmentForm() {
   const [assignmentForm, setAssignmentForm] = useState({ policy_name: "", grantee_type: "ROLE", grantee_name: "", assignment_reason: "" });
@@ -19,13 +20,26 @@ export function EntitlementAssignmentForm() {
   return (
     <div className="border-t pt-4 space-y-3 dark:border-gray-700">
       <p className="text-sm font-semibold dark:text-white">Assign policy entitlement</p>
-      <select value={assignmentForm.policy_name} onChange={(event) => setAssignmentForm({ ...assignmentForm, policy_name: event.target.value })} className="w-full px-3 py-2 border rounded-lg dark:bg-gray-900 dark:text-white">{policies.map((policy) => <option key={policy.policy_name} value={policy.policy_name}>{policy.policy_name}</option>)}</select>
+      <Select
+        value={assignmentForm.policy_name}
+        onChange={(event) => setAssignmentForm({ ...assignmentForm, policy_name: event.target.value })}
+        options={policies.map((policy) => ({ label: policy.policy_name, value: policy.policy_name }))}
+      />
       <Select
         value={assignmentForm.grantee_name}
         onChange={(event) => setAssignmentForm({ ...assignmentForm, grantee_name: event.target.value })}
         options={[{ label: "Select role", value: "" }, ...roles.map((role) => ({ label: role.name, value: role.name }))]}
       />
-      <button type="button" disabled={!assignmentForm.policy_name || !assignmentForm.grantee_name || rlsGovernance.createAssignment.isPending} onClick={() => rlsGovernance.createAssignment.mutate(assignmentForm)} className="w-full py-2 bg-gray-800 text-white rounded-lg disabled:opacity-50">Create entitlement mapping</button>
+      <Button
+        type="button"
+        variant="secondary"
+        className="w-full"
+        disabled={!assignmentForm.policy_name || !assignmentForm.grantee_name}
+        isLoading={rlsGovernance.createAssignment.isPending}
+        onClick={() => rlsGovernance.createAssignment.mutate(assignmentForm)}
+      >
+        Create entitlement mapping
+      </Button>
     </div>
   );
 }

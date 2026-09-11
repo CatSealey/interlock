@@ -1,4 +1,4 @@
-import { Layout, Table } from "lucide-react";
+import { Table } from "lucide-react";
 import { useRLSPolicies } from "@/hooks/useRLS";
 
 export function ExistingRlsPolicies() {
@@ -7,14 +7,6 @@ export function ExistingRlsPolicies() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6">
-        <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-          <Layout size={20} className="text-primary-600" />
-        </div>
-        <h3 className="text-lg font-semibold dark:text-white">
-          Existing RLS Policies
-        </h3>
-      </div>
       {rowPolicies.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-gray-400 dark:text-gray-500 bg-gray-50/50 dark:bg-gray-900/30 rounded-xl border-2 border-dashed border-gray-100 dark:border-gray-800">
           <Table size={48} className="mb-3 opacity-20" />

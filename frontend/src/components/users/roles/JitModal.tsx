@@ -1,6 +1,7 @@
 import { Clock } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Select'
 
 interface JitModalProps {
   isOpen: boolean
@@ -52,11 +53,13 @@ export default function JitModal({
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
       Target Role
           </label>
-          <select className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 dark:text-white transition-all">
-            <option>SECURITYADMIN</option>
-            <option>USERADMIN</option>
-            <option>SYSADMIN</option>
-          </select>
+          <Select
+            options={[
+              { label: 'SECURITYADMIN', value: 'SECURITYADMIN' },
+              { label: 'USERADMIN', value: 'USERADMIN' },
+              { label: 'SYSADMIN', value: 'SYSADMIN' },
+            ]}
+          />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>

@@ -26,6 +26,8 @@ import {
 } from '../hooks/useSoD';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { StandardCard } from '@/components/ui/StandardCard';
+import { Select } from '@/components/ui/Select';
 
 const SoD: React.FC = () => {
   const { data: settings } = useSettings();
@@ -176,11 +178,7 @@ const SoD: React.FC = () => {
           {activeTab === 'matrix' && (
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
               <div className="xl:col-span-1 space-y-6">
-                <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                  <div className="flex items-center gap-2 mb-6 text-primary-600">
-                    <Plus size={24} />
-                    <h3 className="text-lg font-bold dark:text-white">Define Role Conflict</h3>
-                  </div>
+                <StandardCard title="Define Role Conflict" icon={<Plus size={20} />}>
                   <div className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Constraint Name</label>
@@ -216,42 +214,39 @@ const SoD: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Severity Level</label>
-                      <select
+                      <Select
                         value={newConstraint.severity}
                         onChange={e => setNewConstraint({ ...newConstraint, severity: e.target.value })}
-                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
-                      >
-                        <option value="CRITICAL">Critical Impact</option>
-                        <option value="HIGH">High Risk</option>
-                        <option value="MEDIUM">Medium Risk</option>
-                        <option value="LOW">Compliance Warning</option>
-                      </select>
+                        options={[
+                          { label: 'Critical Impact', value: 'CRITICAL' },
+                          { label: 'High Risk', value: 'HIGH' },
+                          { label: 'Medium Risk', value: 'MEDIUM' },
+                          { label: 'Compliance Warning', value: 'LOW' },
+                        ]}
+                      />
                     </div>
-                    <button
+                    <Button
                       onClick={handleCreateConstraint}
-                      className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 transition-all flex items-center justify-center gap-2 mt-2"
+                      variant="primary"
+                      className="w-full mt-2"
+                      icon={<CheckCircle size={20} />}
                     >
-                      <CheckCircle size={20} />
                       Add to Database
-                    </button>
+                    </Button>
                   </div>
-                </div>
+                </StandardCard>
               </div>
 
               <div className="xl:col-span-2 space-y-6">
-                <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                        <Scale size={24} />
-                      </div>
-                      <h3 className="text-lg font-bold dark:text-white">Active SoD Constraints</h3>
-                    </div>
+                <StandardCard
+                  title="Active SoD Constraints"
+                  icon={<Scale size={20} />}
+                  extra={
                     <span className="text-xs font-bold text-gray-400 uppercase bg-gray-100 dark:bg-gray-900 px-3 py-1 rounded-full border border-gray-200 dark:border-gray-700">
                       {constraints.length} Constraints Active
                     </span>
-                  </div>
-
+                  }
+                >
                   {constraints.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-gray-400 bg-gray-50/50 dark:bg-gray-900/30 rounded-2xl border-2 border-dashed border-gray-100 dark:border-gray-800">
                       <Scale size={64} className="mb-4 opacity-10" />
@@ -293,35 +288,31 @@ const SoD: React.FC = () => {
                       ))}
                     </div>
                   )}
-                </div>
+                </StandardCard>
               </div>
             </div>
           )}
 
           {activeTab === 'scanner' && (
             <div className="space-y-6">
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-orange-50 dark:bg-orange-900/30 rounded-xl text-orange-600">
-                      <ShieldAlert size={28} />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold dark:text-white">Live Violation Scanner</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">Detecting toxic privilege combinations across the RBAC graph</p>
-                    </div>
+              <StandardCard
+                title="Live Violation Scanner"
+                subtitle="Detecting toxic privilege combinations across the RBAC graph"
+                icon={<ShieldAlert size={20} />}
+                iconColor="text-orange-600"
+                extra={
+                  <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl">
+                    <Filter size={14} className="text-gray-400" />
+                    <Select
+                      className="bg-transparent border-0 !p-0 !rounded-none"
+                      options={[
+                        { label: 'All severities', value: 'all' },
+                        { label: 'Unresolved Only', value: 'unresolved' },
+                      ]}
+                    />
                   </div>
-                  <div className="flex gap-2">
-                    <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl">
-                      <Filter size={14} className="text-gray-400" />
-                      <select className="bg-transparent text-sm font-bold outline-none dark:text-white">
-                        <option>All severities</option>
-                        <option>Unresolved Only</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
+                }
+              >
                 {violations.filter(v => !v.is_resolved).length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 bg-green-50/50 dark:bg-green-900/10 rounded-2xl border-2 border-dashed border-green-100 dark:border-green-900/20">
                     <CheckCircle size={64} className="text-green-500 mb-4 opacity-20" />
@@ -353,36 +344,38 @@ const SoD: React.FC = () => {
                             </div>
                           </div>
                           <div className="flex gap-2">
-                            <button className="flex-1 md:flex-none px-4 py-2 text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors">
+                            <Button variant="ghost" size="sm" className="flex-1 md:flex-none">
                               Details
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              className="flex-1 md:flex-none"
                               onClick={() => handleResolveViolation(violation.violation_id, "Mitigated via technical controls")}
-                              className="flex-1 md:flex-none px-4 py-2 text-sm font-bold bg-gray-900 dark:bg-primary-600 text-white hover:bg-black dark:hover:bg-primary-700 rounded-xl transition-colors shadow-lg shadow-primary-500/10"
                             >
                               Grant Exception
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
-              </div>
+              </StandardCard>
             </div>
           )}
 
           {activeTab === 'audit' && (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-              <div className="p-6 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between bg-gray-50/50 dark:bg-gray-900/50">
-                <div className="flex items-center gap-2">
-                  <History size={20} className="text-primary-600" />
-                  <h3 className="font-bold dark:text-white">Historical Exception Logs</h3>
-                </div>
+            <StandardCard
+              title="Historical Exception Logs"
+              icon={<History size={20} />}
+              noPadding
+              extra={
                 <div className="text-xs font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-3 py-1 rounded-full uppercase">
                   Audited System
                 </div>
-              </div>
+              }
+            >
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead>
@@ -424,18 +417,12 @@ const SoD: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </StandardCard>
           )}
 
           {activeTab === 'exceptions' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                    <Unlock size={24} className="text-primary-600" />
-                  </div>
-                  <h3 className="text-xl font-bold dark:text-white">Active Break-Glass Sessions</h3>
-                </div>
+              <StandardCard title="Active Break-Glass Sessions" icon={<Unlock size={20} />}>
                 <div className="space-y-4">
                   <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-100 dark:border-amber-800/50">
                     <div className="flex justify-between items-start mb-2">
@@ -453,15 +440,9 @@ const SoD: React.FC = () => {
                     <span className="text-[10px] opacity-60">Justification & Multi-Factor Approval Required</span>
                   </button>
                 </div>
-              </div>
+              </StandardCard>
 
-              <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                    <Shield size={24} className="text-primary-600" />
-                  </div>
-                  <h3 className="text-xl font-bold dark:text-white">Recent Approvals</h3>
-                </div>
+              <StandardCard title="Recent Approvals" icon={<Shield size={20} />}>
                 <div className="space-y-3">
                   {[
                     { user: 'S_SMITH', role: 'SECURITYADMIN', time: '2 hours ago', status: 'Expired' },
@@ -476,7 +457,7 @@ const SoD: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              </div>
+              </StandardCard>
             </div>
           )}
         </div>

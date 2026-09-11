@@ -15,7 +15,7 @@ export function SetupWizardHeader({ status, isCollapsed, onToggle }: SetupWizard
     return (
       <button
         type="button"
-        className="group flex items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+        className="group flex h-full items-center gap-3 px-3 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
         onClick={onToggle}
         aria-label="Expand setup wizard"
       >

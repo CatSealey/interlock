@@ -4,6 +4,7 @@ import { Loader, Play, BookOpen, Package } from 'lucide-react'
 import { useProviderName } from '@/hooks/useProvider'
 import { useNavigate } from 'react-router-dom'
 import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { Button } from '@/components/ui/Button'
 
 interface QuickStartTemplatesProps {
   embedded?: boolean
@@ -163,23 +164,15 @@ export default function QuickStartTemplates({ embedded = false }: QuickStartTemp
                 </label>
               </div>
 
-              <button
+              <Button
                 onClick={handleDeploy}
-                disabled={deployMutation.isPending}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-400 text-white rounded-lg font-medium transition-colors"
+                isLoading={deployMutation.isPending}
+                icon={<Play size={18} />}
+                className="w-full"
+                size="lg"
               >
-                {deployMutation.isPending ? (
-                  <>
-                    <Loader className="animate-spin text-primary-600" size={18} />
-                    Deploying...
-                  </>
-                ) : (
-                  <>
-                    <Play size={18} className="text-primary-600" />
-                    {resolutionStrategy === 'DRY_RUN_AUDIT' ? 'Generate Audit Plan' : 'Deploy Template'}
-                  </>
-                )}
-              </button>
+                {resolutionStrategy === 'DRY_RUN_AUDIT' ? 'Generate Audit Plan' : 'Deploy Template'}
+              </Button>
 
               {/* Status Messages */}
               {(deployMutation.isSuccess || deployMutation.isPending) && (

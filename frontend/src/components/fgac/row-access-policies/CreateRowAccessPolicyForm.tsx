@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
-import { CheckCircle, Plus, Wand2, Code2 } from "lucide-react";
+import { CheckCircle, Wand2, Code2 } from "lucide-react";
 import { useCreateRLSPolicy, useRLSPolicies } from "@/hooks/useRLS";
+import { Button } from "@/components/ui/Button";
 import { DatabaseScopeSelector } from "../shared/DatabaseScopeSelector";
 import { OwnerRoleSelector } from "../shared/OwnerRoleSelector";
 import { ConditionBuilder } from "./ConditionBuilder";
@@ -60,14 +61,6 @@ export function CreateRowAccessPolicyForm() {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-6">
-        <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-          <Plus size={20} className="text-primary-600" />
-        </div>
-        <h3 className="text-lg font-semibold dark:text-white">
-          Create Row Access Policy
-        </h3>
-      </div>
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -157,15 +150,16 @@ export function CreateRowAccessPolicyForm() {
             <p className="text-[11px] text-gray-400 mt-1">Auto-generated to hold the detail the short policy name no longer carries — edit it to take over yourself.</p>
           )}
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => createRLSPolicy.mutate({ ...rlsForm, database_name: rlsForm.database_name || "", schema_name: rlsForm.schema_name || "", columns_affected: Array.from(new Set(rlsConditions.map((condition) => condition.column).filter(Boolean))) }, { onSuccess: () => { setRlsForm({ policy_name: "", database_name: "", schema_name: "", table_name: "", expression: "", description: "", owner: "", owner_role_type: "ROLE" }); setRlsConditions([{ ...RLS_EMPTY_CONDITION }]); setRlsPolicyNameTouched(false); setRlsCommentTouched(false); } })}
           disabled={createRLSPolicy.isPending || !rlsForm.policy_name || !rlsForm.table_name || !rlsForm.expression}
-          className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center justify-center gap-2"
+          isLoading={createRLSPolicy.isPending}
+          icon={<CheckCircle size={18} />}
+          className="w-full"
         >
-          <CheckCircle size={18} className="text-primary-600" />
           Create RLS Policy
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -146,7 +146,7 @@ export default function Layout({ children }: LayoutProps) {
       >
         <div className="fixed top-4 right-4 z-50 flex w-[min(92vw,560px)] flex-col items-end gap-2">
           <div className="flex items-center gap-2">
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+            <div className="flex h-10 overflow-hidden rounded-xl border border-slate-200 bg-white/95 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
               {setupStatus ? (
                 <SetupWizardHeader
                   status={setupStatus}
@@ -154,7 +154,7 @@ export default function Layout({ children }: LayoutProps) {
                   onToggle={() => setActivePanel((panel) => panel === 'setup' ? null : 'setup')}
                 />
               ) : (
-                <div className="px-3 py-2 text-xs text-slate-500">Checking setup...</div>
+                <div className="flex items-center px-3 text-xs text-slate-500">Checking setup...</div>
               )}
             </div>
             <button

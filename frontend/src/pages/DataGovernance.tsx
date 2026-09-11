@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { Database, Book, Share2, BarChart2, Tag } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StandardCard } from "@/components/ui/StandardCard";
 
 const DataGovernance: React.FC = () => {
   const { data: settings } = useSettings();
@@ -76,30 +77,18 @@ const DataGovernance: React.FC = () => {
 
       <div className="space-y-8">
         {activeTab === "catalog" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Book size={24} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold dark:text-white">
-                    Enterprise Asset Catalog
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    Mapping databases, schemas, and table lineage
-                  </p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Search catalog..."
-                  className="px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
-                />
-              </div>
-            </div>
-
+          <StandardCard
+            title="Enterprise Asset Catalog"
+            subtitle="Mapping databases, schemas, and table lineage"
+            icon={<Book size={20} />}
+            extra={
+              <input
+                type="text"
+                placeholder="Search catalog..."
+                className="px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white"
+              />
+            }
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
                 { label: "Databases", count: "14", trend: "+2 this month" },
@@ -127,27 +116,15 @@ const DataGovernance: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "lineage" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Share2 size={24} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold dark:text-white">
-                    Data Lineage & Tracking
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    Visualize data flow and dependencies across the organization
-                  </p>
-                </div>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Data Lineage & Tracking"
+            subtitle="Visualize data flow and dependencies across the organization"
+            icon={<Share2 size={20} />}
+          >
             <div className="mb-8">
               <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
                 Lineage Search
@@ -209,25 +186,15 @@ const DataGovernance: React.FC = () => {
                 tracking. Select an asset above to visualize its map.
               </p>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "quality" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <BarChart2 size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Data Quality Metrics
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Real-time health evaluation and anomaly detection
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Data Quality Metrics"
+            subtitle="Real-time health evaluation and anomaly detection"
+            icon={<BarChart2 size={20} />}
+          >
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               {[
                 {
@@ -334,20 +301,12 @@ const DataGovernance: React.FC = () => {
                 </table>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "labels" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Tag size={24} />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Sensitivity Classification
-                </h3>
-              </div>
+            <StandardCard title="Sensitivity Classification" icon={<Tag size={20} />}>
               <div className="space-y-4">
                 {[
                   {
@@ -388,7 +347,7 @@ const DataGovernance: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </StandardCard>
 
             <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
               <h4 className="text-lg font-bold mb-4 dark:text-white">

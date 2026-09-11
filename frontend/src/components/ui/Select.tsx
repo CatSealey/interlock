@@ -1,7 +1,7 @@
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string
   error?: string
-  options: { label: string; value: string | number }[]
+  options: { label: string; value: string | number; disabled?: boolean }[]
   icon?: React.ReactNode
 }
 
@@ -41,7 +41,7 @@ export function Select({
           {...props}
         >
           {options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
+            <option key={opt.value} value={opt.value} disabled={opt.disabled}>
               {opt.label}
             </option>
           ))}

@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StandardCard } from "@/components/ui/StandardCard";
+import { Button } from "@/components/ui/Button";
 
 const HealthChecks: React.FC = () => {
   const { data: settings } = useSettings();
@@ -104,15 +106,7 @@ const HealthChecks: React.FC = () => {
       <div className="space-y-8">
         {activeTab === "dormancy" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                  <Clock size={24} className="text-primary-600" />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Dormancy Configuration
-                </h3>
-              </div>
+            <StandardCard title="Dormancy Configuration" icon={<Clock size={20} />}>
               <div className="space-y-6">
                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/50">
                   <p className="font-semibold mb-1">Audit Logic:</p>
@@ -132,22 +126,13 @@ const HealthChecks: React.FC = () => {
                     className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
                   />
                 </div>
-                <button className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center justify-center gap-2">
-                  <RefreshCw size={18} />
+                <Button variant="primary" className="w-full" icon={<RefreshCw size={18} />}>
                   Scan Inactive Identities
-                </button>
+                </Button>
               </div>
-            </div>
+            </StandardCard>
 
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                  <List size={24} className="text-primary-600" />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Scan Results
-                </h3>
-              </div>
+            <StandardCard title="Scan Results" icon={<List size={20} />}>
               <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 bg-gray-50/50 dark:bg-gray-900/30 rounded-xl border-2 border-dashed border-gray-100 dark:border-gray-800">
                 <UserCheck size={48} className="mb-3 opacity-20" />
                 <p className="font-medium">No active scan results</p>
@@ -155,32 +140,21 @@ const HealthChecks: React.FC = () => {
                   Configure threshold and click scan to see dormant entities.
                 </p>
               </div>
-            </div>
+            </StandardCard>
           </div>
         )}
 
         {activeTab === "privilege" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                  <Shield size={24} className="text-primary-600" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold dark:text-white">
-                    High-Privilege Footprint Tracker
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    Monitoring ACCOUNTADMIN and SECURITYADMIN distribution
-                  </p>
-                </div>
-              </div>
-              <button className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg shadow-md shadow-primary-500/20 transition-all flex items-center gap-2">
-                <RefreshCw size={18} />
+          <StandardCard
+            title="High-Privilege Footprint Tracker"
+            subtitle="Monitoring ACCOUNTADMIN and SECURITYADMIN distribution"
+            icon={<Shield size={20} />}
+            extra={
+              <Button variant="primary" icon={<RefreshCw size={18} />}>
                 Scan Privilege Distribution
-              </button>
-            </div>
-
+              </Button>
+            }
+          >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               {[
                 {
@@ -227,24 +201,15 @@ const HealthChecks: React.FC = () => {
                 </p>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "future-grants" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                <Zap size={24} className="text-primary-600" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Future Grants Alignment
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Ensuring new database objects inherit correct permissions
-                </p>
-              </div>
-            </div>
+          <StandardCard
+            title="Future Grants Alignment"
+            subtitle="Ensuring new database objects inherit correct permissions"
+            icon={<Zap size={20} />}
+          >
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 border border-gray-100 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-900/30">
@@ -271,20 +236,12 @@ const HealthChecks: React.FC = () => {
                 Audit Grant Alignment
               </button>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "network" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                  <Globe size={24} className="text-primary-600" />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Network Perimeter Audit
-                </h3>
-              </div>
+            <StandardCard title="Network Perimeter Audit" icon={<Globe size={20} />}>
               <div className="space-y-4">
                 {[
                   { label: "Active Policies", value: "3" },
@@ -303,12 +260,11 @@ const HealthChecks: React.FC = () => {
                     </span>
                   </div>
                 ))}
-                <button className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-all flex items-center justify-center gap-2">
-                  <Shield size={18} />
+                <Button variant="primary" className="w-full" icon={<Shield size={18} />}>
                   Run External Exposure Scan
-                </button>
+                </Button>
               </div>
-            </div>
+            </StandardCard>
 
             <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
               <h4 className="text-lg font-bold mb-4 dark:text-white">
@@ -351,15 +307,7 @@ const HealthChecks: React.FC = () => {
         )}
 
         {activeTab === "resource" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                <HardDrive size={24} className="text-primary-600" />
-              </div>
-              <h3 className="text-xl font-bold dark:text-white">
-                Resource Auditor
-              </h3>
-            </div>
+          <StandardCard title="Resource Auditor" icon={<HardDrive size={20} />}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-4">
                 <h4 className="text-sm font-bold text-gray-500 uppercase">
@@ -394,7 +342,7 @@ const HealthChecks: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "dashboard" && (
@@ -448,15 +396,7 @@ const HealthChecks: React.FC = () => {
               ))}
             </div>
 
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-8">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg">
-                  <BarChart3 size={24} className="text-primary-600" />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Security Posture Timeline
-                </h3>
-              </div>
+            <StandardCard title="Security Posture Timeline" icon={<BarChart3 size={20} />}>
               <div className="h-64 flex items-end gap-2 px-4 border-b border-l border-gray-100 dark:border-gray-800">
                 {[65, 72, 68, 84, 88, 85, 92, 88].map((h, i) => (
                   <div
@@ -474,7 +414,7 @@ const HealthChecks: React.FC = () => {
                 <span>Jun 2026</span>
                 <span>Jul 2026</span>
               </div>
-            </div>
+            </StandardCard>
           </div>
         )}
       </div>

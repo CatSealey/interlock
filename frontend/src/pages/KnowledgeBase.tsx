@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { StandardCard } from "@/components/ui/StandardCard";
+import { Button } from "@/components/ui/Button";
 
 const KnowledgeBase: React.FC = () => {
   const { data: settings } = useSettings();
@@ -153,9 +155,9 @@ const KnowledgeBase: React.FC = () => {
                 <h3 className="text-xl font-bold dark:text-white">
                   Document Preview
                 </h3>
-                <button className="px-4 py-2 bg-primary-600 text-white text-xs font-bold rounded-lg shadow-lg shadow-primary-500/20">
+                <Button variant="primary" size="sm">
                   Download PDF
-                </button>
+                </Button>
               </div>
               <div className="p-8 bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 min-h-[400px]">
                 <div className="max-w-3xl prose dark:prose-invert">
@@ -265,15 +267,7 @@ const KnowledgeBase: React.FC = () => {
               ))}
             </div>
 
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-8">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Info size={24} />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Knowledge Base Health
-                </h3>
-              </div>
+            <StandardCard title="Knowledge Base Health" icon={<Info size={20} />}>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
                 <div className="space-y-6">
                   <p className="text-sm text-gray-500 font-medium">
@@ -338,16 +332,16 @@ const KnowledgeBase: React.FC = () => {
                     </p>
                   </div>
                   <div className="flex gap-4">
-                    <button className="flex-1 py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                    <Button variant="primary" className="flex-1">
                       Export Index
-                    </button>
-                    <button className="flex-1 py-3 border border-gray-200 dark:border-gray-700 font-bold dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+                    </Button>
+                    <Button variant="outline" className="flex-1">
                       Submit Feedback
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
-            </div>
+            </StandardCard>
           </div>
         )}
       </div>
