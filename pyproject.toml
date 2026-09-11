@@ -15,6 +15,12 @@ disable = [
     # every non-None-returning stub method fails reportReturnType. The `...` is
     # required here, so this pylint rule is a false positive for this codebase.
     "unnecessary-ellipsis",
+    # pytest injects a fixture into a test by matching the test function's
+    # parameter name to the fixture function's name - the same name is
+    # therefore required at both the fixture definition and every test that
+    # uses it. That's the intended mechanism, not a real shadowing bug, so
+    # this rule is a false positive for any test module using fixtures.
+    "redefined-outer-name",
 ]
 
 [tool.ruff.lint]
