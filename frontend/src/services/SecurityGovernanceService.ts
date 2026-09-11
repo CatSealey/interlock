@@ -74,8 +74,13 @@ export class SecurityGovernanceService extends BaseApiService {
         return response.data
     }
 
-    public async dryRun(request: { rows: Array<Record<string, unknown>>; expression: string; persona: Record<string, unknown> }) {
-        const response = await this.post<{ visible_rows: Array<Record<string, unknown>>; diff: { total_rows: number; visible_rows: number; filtered_rows: number; filtered_percentage: number } }>('/rls/dry-run', request)
+    public async previewPolicy(policyName: string, limit = 50) {
+        const response = await this.get<{
+            sample_rows: Array<Record<string, unknown>>
+            visible_rows: Array<Record<string, unknown>>
+            diff: { total_rows: number; visible_rows: number; filtered_rows: number; filtered_percentage: number }
+            expression_supported: boolean
+        }>(`/rls/policies/${encodeURIComponent(policyName)}/preview`, { params: { limit } })
         return response.data
     }
 }

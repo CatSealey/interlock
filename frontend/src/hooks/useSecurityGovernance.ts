@@ -23,7 +23,9 @@ export function useSecurityGovernance() {
     })
     const resolveConflict = useMutation({ mutationFn: securityGovernanceService.resolveConflict.bind(securityGovernanceService) })
     const diff = useMutation({ mutationFn: securityGovernanceService.getDiff.bind(securityGovernanceService) })
-    const dryRun = useMutation({ mutationFn: securityGovernanceService.dryRun.bind(securityGovernanceService) })
+    const previewPolicy = useMutation({
+        mutationFn: ({ policyName, limit }: { policyName: string; limit?: number }) => securityGovernanceService.previewPolicy(policyName, limit),
+    })
     const removeLineageTag = useMutation({ mutationFn: securityGovernanceService.removeLineageTag.bind(securityGovernanceService), onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.bindings }) })
-    return { taxonomy, bindings, reviews, bindTag, decideReview, resolveConflict, diff, dryRun, removeLineageTag }
+    return { taxonomy, bindings, reviews, bindTag, decideReview, resolveConflict, diff, previewPolicy, removeLineageTag }
 }
