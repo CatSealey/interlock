@@ -25,6 +25,13 @@ from src.domain.user.partner_access_service import PartnerAccessService
 from src.domain.user.service_account_service import ServiceAccountService
 from src.domain.integrations.services import IntegrationService
 from src.domain.auth_network.services import AuthNetworkSecurityService
+from src.domain.auth_network.identity_service import IdentityService
+from src.domain.auth_network.network_explorer_service import NetworkExplorerService
+from src.domain.auth_network.audit_service import AuditService
+from src.domain.auth_network.service_principal_service import ServicePrincipalService
+from src.domain.auth_network.session_security_service import SessionSecurityService
+from src.domain.auth_network.compliance_service import ComplianceService
+from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
 from src.domain.monitoring.services import MonitoringService
 from src.domain.health_checks.services import HealthCheckService
 from src.domain.data_governance.services import DataGovernanceService
@@ -162,6 +169,41 @@ async def get_integration_service() -> IntegrationService:
 async def get_auth_network_service() -> AuthNetworkSecurityService:
     """FastAPI dependency for AuthNetworkSecurityService"""
     return get_container().auth_network_service
+
+
+async def get_identity_service() -> IdentityService:
+    """FastAPI dependency for IdentityService"""
+    return get_container().identity_service
+
+
+async def get_network_explorer_service() -> NetworkExplorerService:
+    """FastAPI dependency for NetworkExplorerService"""
+    return get_container().network_explorer_service
+
+
+async def get_audit_service() -> AuditService:
+    """FastAPI dependency for AuditService (Auth/Network Security)"""
+    return get_container().audit_event_service
+
+
+async def get_auth_network_service_principal_service() -> ServicePrincipalService:
+    """FastAPI dependency for ServicePrincipalService"""
+    return get_container().auth_network_service_principal_service
+
+
+async def get_session_security_service() -> SessionSecurityService:
+    """FastAPI dependency for SessionSecurityService"""
+    return get_container().session_security_service
+
+
+async def get_auth_network_compliance_service() -> ComplianceService:
+    """FastAPI dependency for ComplianceService (Auth/Network Security)"""
+    return get_container().auth_network_compliance_service
+
+
+async def get_auth_network_execution_gateway() -> AuthNetworkExecutionGateway:
+    """FastAPI dependency for AuthNetworkExecutionGateway"""
+    return get_container().auth_network_execution_gateway
 
 
 async def get_monitoring_service() -> MonitoringService:

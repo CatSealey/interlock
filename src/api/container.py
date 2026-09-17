@@ -54,6 +54,22 @@ from src.infrastructure.integrations.integrations_repository import (
 from src.infrastructure.auth_network.auth_network_repository import (
     PolicyRepositoryImpl as NetworkPolicyRepositoryImpl,
 )
+from src.infrastructure.auth_network.identity_repository import IdentityRepositoryImpl
+from src.infrastructure.auth_network.audit_repository import (
+    AuditRepositoryImpl as AuditEventRepositoryImpl,
+)
+from src.infrastructure.auth_network.service_principal_repository import (
+    ServicePrincipalRepositoryImpl as AuthNetworkServicePrincipalRepositoryImpl,
+)
+from src.infrastructure.auth_network.session_repository import (
+    SessionRepositoryImpl as AuthNetworkSessionRepositoryImpl,
+)
+from src.infrastructure.auth_network.network_explorer_repository import (
+    NetworkExplorerRepositoryImpl,
+)
+from src.infrastructure.auth_network.auth_network_executor_factory import (
+    AuthNetworkExecutionGatewayFactory,
+)
 from src.infrastructure.monitoring.monitoring_repository import (
     MetricRepositoryImpl,
     AlertRepositoryImpl,
@@ -109,6 +125,12 @@ from src.domain.integrations.services import IntegrationService
 from src.domain.integrations.validators import IntegrationValidator
 from src.domain.auth_network.services import AuthNetworkSecurityService
 from src.domain.auth_network.validators import AuthNetworkValidator
+from src.domain.auth_network.identity_service import IdentityService
+from src.domain.auth_network.network_explorer_service import NetworkExplorerService
+from src.domain.auth_network.audit_service import AuditService
+from src.domain.auth_network.service_principal_service import ServicePrincipalService
+from src.domain.auth_network.session_security_service import SessionSecurityService
+from src.domain.auth_network.compliance_service import ComplianceService
 from src.domain.monitoring.services import MonitoringService
 from src.domain.monitoring.validators import MetricValidator
 from src.domain.health_checks.services import HealthCheckService
@@ -193,6 +215,12 @@ class ServiceContainer:
         self.integration_repository = IntegrationRepositoryImpl(self.database_client)
         self.integration_log_repository = IntegrationLogRepositoryImpl(self.database_client)
         self.network_policy_repository = NetworkPolicyRepositoryImpl(self.database_client)
+        self.identity_repository = IdentityRepositoryImpl(self.database_client)
+        self.audit_event_repository = AuditEventRepositoryImpl(self.database_client)
+        self.auth_network_service_principal_repository = AuthNetworkServicePrincipalRepositoryImpl(
+            self.database_client)
+        self.auth_network_session_repository = AuthNetworkSessionRepositoryImpl(self.database_client)
+        self.network_explorer_repository = NetworkExplorerRepositoryImpl(self.database_client)
         self.metric_repository = MetricRepositoryImpl(self.database_client)
         self.alert_repository = AlertRepositoryImpl(self.database_client)
         self.health_scan_repository = HealthScanRepositoryImpl(self.database_client)
@@ -352,6 +380,48 @@ class ServiceContainer:
         self.auth_network_service = AuthNetworkSecurityService(
             policy_repository=self.network_policy_repository,
             validator=self.auth_network_validator,
+            audit_logger=self.audit_logger,
+        )
+
+        self.auth_network_execution_gateway = AuthNetworkExecutionGatewayFactory.create(
+            session=self.database_client,
+        )
+
+        self.identity_service = IdentityService(
+            identity_repository=self.identity_repository,
+            gateway=self.auth_network_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.network_explorer_service = NetworkExplorerService(
+            explorer_repository=self.network_explorer_repository,
+            gateway=self.auth_network_execution_gateway,
+            validator=self.auth_network_validator,
+            audit_logger=self.audit_logger,
+        )
+
+        self.audit_event_service = AuditService(
+            audit_repository=self.audit_event_repository,
+            gateway=self.auth_network_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.auth_network_service_principal_service = ServicePrincipalService(
+            service_principal_repository=self.auth_network_service_principal_repository,
+            gateway=self.auth_network_execution_gateway,
+            validator=self.auth_network_validator,
+            audit_logger=self.audit_logger,
+        )
+
+        self.session_security_service = SessionSecurityService(
+            session_repository=self.auth_network_session_repository,
+            gateway=self.auth_network_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.auth_network_compliance_service = ComplianceService(
+            policy_repository=self.network_policy_repository,
+            gateway=self.auth_network_execution_gateway,
             audit_logger=self.audit_logger,
         )
 
