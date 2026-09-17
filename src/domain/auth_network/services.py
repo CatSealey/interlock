@@ -90,10 +90,9 @@ class AuthNetworkSecurityService:
             if success:
                 self.audit.log_success("DELETE_NETWORK_POLICY", policy_id)
                 return Result(success=True, value=True)
-            else:
-                error_msg = f"Policy {policy_id} not found"
-                self.audit.log_failure("DELETE_NETWORK_POLICY", policy_id, [error_msg])
-                return Result(success=False, errors=[error_msg])
+            error_msg = f"Policy {policy_id} not found"
+            self.audit.log_failure("DELETE_NETWORK_POLICY", policy_id, [error_msg])
+            return Result(success=False, errors=[error_msg])
         except AppError as e:
             error_msg = f"Failed to delete policy: {str(e)}"
             self.audit.log_failure("DELETE_NETWORK_POLICY", policy_id, [error_msg])
@@ -158,10 +157,9 @@ class AuthNetworkSecurityService:
             if success:
                 self.audit.log_success("DELETE_AUTH_POLICY", policy_id)
                 return Result(success=True, value=True)
-            else:
-                error_msg = f"Policy {policy_id} not found"
-                self.audit.log_failure("DELETE_AUTH_POLICY", policy_id, [error_msg])
-                return Result(success=False, errors=[error_msg])
+            error_msg = f"Policy {policy_id} not found"
+            self.audit.log_failure("DELETE_AUTH_POLICY", policy_id, [error_msg])
+            return Result(success=False, errors=[error_msg])
         except AppError as e:
             error_msg = f"Failed to delete policy: {str(e)}"
             self.audit.log_failure("DELETE_AUTH_POLICY", policy_id, [error_msg])
