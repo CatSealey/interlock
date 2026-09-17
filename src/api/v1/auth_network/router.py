@@ -1,82 +1,28 @@
-"""API endpoints for managing authentication and network security policies."""
+"""Auth/Network Security API router composition.
 
-from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
-from src.domain.auth_network.services import AuthNetworkSecurityService
-from src.domain.auth_network.contracts import NetworkPolicyDTO, AuthenticationPolicyDTO
-from src.api.dependencies import get_auth_network_service
+Mirrors the RBAC router's sub-router composition pattern: this module stays
+slim and simply aggregates the per-capability routers, each of which owns its
+own path prefix and request/response models.
+"""
 
-router = APIRouter(prefix="/api/v1/auth_network", tags=["auth_network"])
+from fastapi import APIRouter
 
-class CreateNetworkPolicyRequest(BaseModel):
-    """Request model for creating a network policy."""
-    policy_id: str
-    policy_name: str
-    policy_type: str = "network"
-    description: Optional[str] = None
-    ip_whitelist_entries: List[str] = []
-    vpc_rules: List[str] = []
-    created_by: Optional[str] = None
+from src.api.v1.auth_network import auth_policies as _auth_policies
+from src.api.v1.auth_network import network_policies as _network_policies
+from src.api.v1.auth_network import identities as _identities
+from src.api.v1.auth_network import network_explorer as _network_explorer
+from src.api.v1.auth_network import compliance as _compliance
+from src.api.v1.auth_network import audit as _audit
+from src.api.v1.auth_network import service_principals as _service_principals
+from src.api.v1.auth_network import sessions as _sessions
 
-class CreateAuthPolicyRequest(BaseModel):
-    """Request model for creating an authentication policy."""
-    policy_id: str
-    policy_name: str
-    description: Optional[str] = None
-    requires_mfa: bool = False
-    requires_sso: bool = False
-    ip_restricted: bool = False
-    allowed_auth_methods: List[str] = []
-    created_by: Optional[str] = None
+router = APIRouter()
 
-@router.get("/network-policies", response_model=List[NetworkPolicyDTO])
-async def list_network_policies(
-    service: AuthNetworkSecurityService = Depends(get_auth_network_service)):
-    """Return list network policies."""
-    return service.get_network_policies()
-
-@router.post("/network-policies", response_model=NetworkPolicyDTO)
-async def create_network_policy(
-    request: CreateNetworkPolicyRequest,
-    service: AuthNetworkSecurityService = Depends(get_auth_network_service)):
-    """Create or render create network policy."""
-    dto = NetworkPolicyDTO(
-        policy_id=request.policy_id,
-        policy_name=request.policy_name,
-        policy_type=request.policy_type,
-        description=request.description,
-        ip_whitelist_entries=request.ip_whitelist_entries,
-        vpc_rules=request.vpc_rules,
-        created_by=request.created_by
-    )
-    result = service.create_network_policy(dto)
-    if not result.success:
-        raise HTTPException(status_code=400, detail=", ".join(result.errors or ["Unknown error"]))
-    return result.value
-
-@router.get("/auth-policies", response_model=List[AuthenticationPolicyDTO])
-async def list_auth_policies(
-    service: AuthNetworkSecurityService = Depends(get_auth_network_service)):
-    """Return list auth policies."""
-    return service.get_authentication_policies()
-
-@router.post("/auth-policies", response_model=AuthenticationPolicyDTO)
-async def create_auth_policy(
-    request: CreateAuthPolicyRequest,
-    service: AuthNetworkSecurityService = Depends(get_auth_network_service)):
-    """Create or render create auth policy."""
-    dto = AuthenticationPolicyDTO(
-        policy_id=request.policy_id,
-        policy_name=request.policy_name,
-        description=request.description,
-        requires_mfa=request.requires_mfa,
-        requires_sso=request.requires_sso,
-        ip_restricted=request.ip_restricted,
-        allowed_auth_methods=request.allowed_auth_methods,
-        created_by=request.created_by
-    )
-    result = service.create_authentication_policy(dto)
-    if not result.success:
-        raise HTTPException(status_code=400, detail=", ".join(result.errors or ["Unknown error"]))
-    return result.value
+router.include_router(_auth_policies.router)
+router.include_router(_network_policies.router)
+router.include_router(_identities.router)
+router.include_router(_network_explorer.router)
+router.include_router(_compliance.router)
+router.include_router(_audit.router)
+router.include_router(_service_principals.router)
+router.include_router(_sessions.router)
