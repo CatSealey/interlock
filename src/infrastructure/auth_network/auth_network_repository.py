@@ -39,20 +39,26 @@ class PolicyRepositoryImpl(
                 'ip_whitelist_entries': entity.ip_whitelist_entries or [],
                 'vpc_rules': entity.vpc_rules or [],
                 'created_by': entity.created_by,
+                'scope': entity.scope,
+                'bound_entities': entity.bound_entities or [],
+                'blocked_ip_list': entity.blocked_ip_list or [],
+                'expiration_date': entity.expiration_date,
             }
-        else:
-            return {
-                'type': 'authentication',
-                'policy_id': entity.policy_id,
-                'policy_name': entity.policy_name,
-                'description': entity.description,
-                'requires_mfa': entity.requires_mfa,
-                'requires_sso': entity.requires_sso,
-                'ip_restricted': entity.ip_restricted,
-                'allowed_auth_methods': entity.allowed_auth_methods or [],
-                'created_by': entity.created_by,
-                'is_enabled': entity.is_enabled,
-            }
+        return {
+            'type': 'authentication',
+            'policy_id': entity.policy_id,
+            'policy_name': entity.policy_name,
+            'description': entity.description,
+            'requires_mfa': entity.requires_mfa,
+            'requires_sso': entity.requires_sso,
+            'ip_restricted': entity.ip_restricted,
+            'allowed_auth_methods': entity.allowed_auth_methods or [],
+            'created_by': entity.created_by,
+            'is_enabled': entity.is_enabled,
+            'enforcement_mode': entity.enforcement_mode,
+            'client_types_allowed': entity.client_types_allowed or [],
+            'attached_user_count': entity.attached_user_count,
+        }
 
     def _from_dict(self, data: Dict[str, Any]) -> Union[NetworkPolicyDTO, AuthenticationPolicyDTO]:
         """Convert dict to policy DTO"""
@@ -67,19 +73,25 @@ class PolicyRepositoryImpl(
                 ip_whitelist_entries=data.get('ip_whitelist_entries', []),
                 vpc_rules=data.get('vpc_rules', []),
                 created_by=data.get('created_by'),
+                scope=str(data.get('scope', 'ACCOUNT')),
+                bound_entities=data.get('bound_entities', []),
+                blocked_ip_list=data.get('blocked_ip_list', []),
+                expiration_date=data.get('expiration_date'),
             )
-        else:
-            return AuthenticationPolicyDTO(
-                policy_id=str(data.get('policy_id', '')),
-                policy_name=str(data.get('policy_name', '')),
-                description=data.get('description'),
-                requires_mfa=data.get('requires_mfa', False),
-                requires_sso=data.get('requires_sso', False),
-                ip_restricted=data.get('ip_restricted', False),
-                allowed_auth_methods=data.get('allowed_auth_methods', []),
-                created_by=data.get('created_by'),
-                is_enabled=data.get('is_enabled', True),
-            )
+        return AuthenticationPolicyDTO(
+            policy_id=str(data.get('policy_id', '')),
+            policy_name=str(data.get('policy_name', '')),
+            description=data.get('description'),
+            requires_mfa=data.get('requires_mfa', False),
+            requires_sso=data.get('requires_sso', False),
+            ip_restricted=data.get('ip_restricted', False),
+            allowed_auth_methods=data.get('allowed_auth_methods', []),
+            created_by=data.get('created_by'),
+            is_enabled=data.get('is_enabled', True),
+            enforcement_mode=str(data.get('enforcement_mode', 'STRICT')),
+            client_types_allowed=data.get('client_types_allowed', []),
+            attached_user_count=int(data.get('attached_user_count', 0)),
+        )
 
     def _get_id(self, entity: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> str:
         """Extract ID from policy"""
