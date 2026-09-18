@@ -1,7 +1,6 @@
 """Quality metrics tab component"""
 
 import logging
-from typing import Any, Dict
 
 import pandas as pd
 import streamlit as st
@@ -15,9 +14,11 @@ class QualityMetricsTab(StreamlitComponent):
     """Component for data quality metrics"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📊 Data Quality Metrics")
 
         col1, col2, col3, col4 = st.columns(4)

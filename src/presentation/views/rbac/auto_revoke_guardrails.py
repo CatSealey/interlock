@@ -16,6 +16,7 @@ class AutoRevokeGuardrailsTab(RBACComponent):
     """Component for autonomous auto-revoke protection with safety guardrails"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.status = GuardrailStatus(container)
         self.actions = GuardrailActions(container)

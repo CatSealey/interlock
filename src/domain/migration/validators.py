@@ -1,7 +1,7 @@
 """Migration Validators - Business rule validation"""
 
 from typing import Any, Dict, List
-from src.domain.migration.models import MigrationPlan, MigrationPhase, AssessmentResult
+from src.domain.migration.models import MigrationPhase
 
 
 class MigrationValidator:
@@ -13,11 +13,11 @@ class MigrationValidator:
         # If DTO, we might want to convert or just check fields
         # For now, let's assume it should support the Protocol's expectation
         errors = []
-        
+
         # Basic field checks if it's a DTO or model
         if hasattr(plan, 'plan_name') and not plan.plan_name:
             errors.append("Plan name is required")
-        
+
         return errors
 
     @staticmethod
@@ -32,7 +32,8 @@ class MigrationValidator:
         sorted_phases = sorted(phases, key=lambda p: p.phase_number)
         for i, phase in enumerate(sorted_phases, start=1):
             if phase.phase_number != i:
-                errors.append(f"Phase numbers must be consecutive. Expected {i}, got {phase.phase_number}")
+                errors.append(
+                    f"Phase numbers must be consecutive. Expected {i}, got {phase.phase_number}")
 
         # Check for unique phase IDs
         phase_ids = [p.phase_id for p in phases]
@@ -76,6 +77,7 @@ class MigrationValidator:
         rec_stack = set()
 
         def has_cycle(role, visited, rec_stack) -> bool:
+            """Return whether has cycle."""
             visited.add(role)
             rec_stack.add(role)
 

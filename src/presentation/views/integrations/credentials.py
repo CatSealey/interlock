@@ -1,9 +1,7 @@
 """Credentials integration tab component"""
 
 import logging
-from typing import Any, Dict, List
 
-import pandas as pd
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
@@ -15,9 +13,11 @@ class CredentialsTab(StreamlitComponent):
     """Component for credential storage and rotation"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Credential Storage & Rotation Management")
 
         col1, col2 = st.columns(2)
@@ -26,7 +26,8 @@ class CredentialsTab(StreamlitComponent):
             st.markdown("#### Active Credentials")
 
             credential_data = {
-                "CREDENTIAL_NAME": ["slack_webhook", "dbt_api_token", "tableau_api_key", "okta_token"],
+                "CREDENTIAL_NAME": [
+                    "slack_webhook", "dbt_api_token", "tableau_api_key", "okta_token"],
                 "TYPE": ["Webhook", "API Token", "API Token", "API Token"],
                 "CREATED": ["2026-04-15", "2026-03-20", "2026-05-01", "2026-02-10"],
                 "EXPIRES": ["2026-07-15", "2026-06-20", "2026-08-01", "2026-05-10"],

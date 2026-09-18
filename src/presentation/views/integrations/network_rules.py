@@ -1,7 +1,6 @@
 """Network rules and external access tab component"""
 
 import logging
-from typing import Any, List
 
 import streamlit as st
 
@@ -14,9 +13,11 @@ class NetworkRulesTab(StreamlitComponent):
     """Component for network rules and external access"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Network Rules & External Access Configuration")
 
         col1, col2 = st.columns(2)
@@ -25,12 +26,6 @@ class NetworkRulesTab(StreamlitComponent):
             st.markdown("#### External Access Rules")
 
             st.write("**Allowed Destinations**")
-
-            destinations = st.text_area(
-                "IP Ranges/Domains (one per line)",
-                value="api.slack.com\napi.dbt.com\ntableau.company.com\napi.okta.com",
-                height=100
-            )
 
             st.write("**Port Restrictions**")
 
@@ -52,13 +47,6 @@ class NetworkRulesTab(StreamlitComponent):
 
         with col2:
             st.markdown("#### Rate Limiting & Rules")
-
-            rate_limit = st.slider(
-                "Rate Limit (requests/min per destination)",
-                min_value=10,
-                max_value=1000,
-                value=100
-            )
 
             st.write("**Active Network Rules**")
 

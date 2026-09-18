@@ -23,6 +23,10 @@ import {
   Award,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StandardCard } from "@/components/ui/StandardCard";
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 
 const Templates: React.FC = () => {
   const { data: settings } = useSettings();
@@ -97,7 +101,7 @@ const Templates: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(
-      (tab) => pageSettings.tabs[tab.streamlitName] !== false,
+      (tab) => pageSettings.tabs?.[tab.streamlitName] !== false,
     );
   }, [settings]);
 
@@ -109,25 +113,20 @@ const Templates: React.FC = () => {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <FileText className="text-primary-600" size={32} />
-          Governance Templates
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400">
-          Pre-defined security blueprints and sector-specific guidance library.
-        </p>
-      </div>
+      <PageHeader
+        title="Governance Templates"
+        description="Pre-defined security blueprints and sector-specific guidance library."
+        icon={<FileText size={32} />}
+      />
 
       <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? "border-primary-600 text-primary-600"
-                : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
+            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
+              ? "border-primary-600 text-primary-600"
+              : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
             }`}
           >
             {tab.icon}
@@ -188,9 +187,9 @@ const Templates: React.FC = () => {
                       </span>
                     ))}
                   </div>
-                  <button className="w-full py-2 bg-gray-900 dark:bg-primary-600 text-white text-sm font-bold rounded-xl hover:bg-black dark:hover:bg-primary-700 transition-all">
+                  <Button variant="secondary" className="w-full bg-gray-900 dark:bg-primary-600 text-white hover:bg-black dark:hover:bg-primary-700">
                     Apply Template
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -198,20 +197,11 @@ const Templates: React.FC = () => {
         )}
 
         {activeTab === "sector" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Building size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Sector-Specific Guidance
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Compliance frameworks tailored to your industry
-                </p>
-              </div>
-            </div>
+          <StandardCard
+            title="Sector-Specific Guidance"
+            subtitle="Compliance frameworks tailored to your industry"
+            icon={<Building size={20} />}
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
@@ -256,39 +246,28 @@ const Templates: React.FC = () => {
                 </ul>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "register" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Book size={24} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold dark:text-white">
-                    InterLock Role Register
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    The authoritative source for all managed functional roles
-                  </p>
-                </div>
+          <StandardCard
+            title="InterLock Role Register"
+            subtitle="The authoritative source for all managed functional roles"
+            icon={<Book size={20} />}
+            extra={
+              <div className="relative">
+                <Search
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={16}
+                />
+                <input
+                  type="text"
+                  placeholder="Filter roles..."
+                  className="pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white text-sm"
+                />
               </div>
-              <div className="flex gap-2">
-                <div className="relative">
-                  <Search
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                    size={16}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Filter roles..."
-                    className="pl-10 pr-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white text-sm"
-                  />
-                </div>
-              </div>
-            </div>
+            }
+          >
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
@@ -357,25 +336,15 @@ const Templates: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "requests" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <PenTool size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Role Change Requests
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Submit and track modifications to the InterLock role hierarchy
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Role Change Requests"
+            subtitle="Submit and track modifications to the InterLock role hierarchy"
+            icon={<PenTool size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-4">
@@ -383,21 +352,25 @@ const Templates: React.FC = () => {
                     <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
                       Request Type
                     </label>
-                    <select className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white text-sm">
-                      <option>New Functional Role</option>
-                      <option>Modify Inheritance</option>
-                      <option>Deprecate Role</option>
-                    </select>
+                    <Select
+                      options={[
+                        { label: "New Functional Role", value: "new" },
+                        { label: "Modify Inheritance", value: "modify" },
+                        { label: "Deprecate Role", value: "deprecate" },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
                       Priority
                     </label>
-                    <select className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:ring-2 focus:ring-primary-500/20 dark:text-white text-sm">
-                      <option>Standard</option>
-                      <option>Urgent</option>
-                      <option>Critical (Production Blocked)</option>
-                    </select>
+                    <Select
+                      options={[
+                        { label: "Standard", value: "standard" },
+                        { label: "Urgent", value: "urgent" },
+                        { label: "Critical (Production Blocked)", value: "critical" },
+                      ]}
+                    />
                   </div>
                 </div>
                 <div>
@@ -410,9 +383,9 @@ const Templates: React.FC = () => {
                     placeholder="Explain the business need for this change..."
                   ></textarea>
                 </div>
-                <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                <Button variant="primary" className="w-full">
                   Submit Request
-                </button>
+                </Button>
               </div>
 
               <div className="space-y-6">
@@ -454,24 +427,15 @@ const Templates: React.FC = () => {
                 ))}
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "compliance" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <CheckCircle size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Compliance Documentation
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Auto-generated evidence for security audits
-                </p>
-              </div>
-            </div>
+          <StandardCard
+            title="Compliance Documentation"
+            subtitle="Auto-generated evidence for security audits"
+            icon={<CheckCircle size={20} />}
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
                 {
@@ -511,36 +475,28 @@ const Templates: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "review" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Search size={24} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold dark:text-white">
-                    Quarterly Access Review
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    Recertification program for all privileged access
-                  </p>
-                </div>
-              </div>
+          <StandardCard
+            title="Quarterly Access Review"
+            subtitle="Recertification program for all privileged access"
+            icon={<Search size={20} />}
+            extra={
               <div className="flex gap-3">
-                <select className="px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none text-sm dark:text-white font-medium">
-                  <option>Q4 2024 (Active)</option>
-                  <option>Q3 2024 (Completed)</option>
-                </select>
-                <button className="px-6 py-2 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all text-sm">
+                <Select
+                  options={[
+                    { label: "Q4 2024 (Active)", value: "q4-2024" },
+                    { label: "Q3 2024 (Completed)", value: "q3-2024" },
+                  ]}
+                />
+                <Button variant="primary" size="sm">
                   Generate Checklist
-                </button>
+                </Button>
               </div>
-            </div>
-
+            }
+          >
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               {[
                 {
@@ -642,25 +598,15 @@ const Templates: React.FC = () => {
                 </tbody>
               </table>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "approvals" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Lock size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Bespoke Privilege Approvals
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Form for custom role exceptions and business justification
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Bespoke Privilege Approvals"
+            subtitle="Form for custom role exceptions and business justification"
+            icon={<Lock size={20} />}
+          >
             <div className="space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -732,24 +678,15 @@ const Templates: React.FC = () => {
                 </div>
               </div>
 
-              <button className="w-full py-4 bg-primary-600 text-white font-bold rounded-2xl shadow-xl shadow-primary-500/20 hover:bg-primary-700 transition-all">
+              <Button variant="primary" className="w-full">
                 Submit Bespoke Request
-              </button>
+              </Button>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "best-practices" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <GraduationCap size={24} />
-              </div>
-              <h3 className="text-xl font-bold dark:text-white">
-                Governance Best Practices
-              </h3>
-            </div>
-
+          <StandardCard title="Governance Best Practices" icon={<GraduationCap size={20} />}>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {[
                 {
@@ -797,20 +734,11 @@ const Templates: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "training" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Award size={24} />
-              </div>
-              <h3 className="text-xl font-bold dark:text-white">
-                Governance Training & Certification
-              </h3>
-            </div>
-
+          <StandardCard title="Governance Training & Certification" icon={<Award size={20} />}>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
               <div className="space-y-6">
                 <h4 className="text-sm font-bold dark:text-white border-l-4 border-primary-600 pl-4">
@@ -880,36 +808,25 @@ const Templates: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "audit" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <History size={24} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold dark:text-white">
-                    Governance Audit Trail
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    Immutable record of all security-impacting modifications
-                  </p>
-                </div>
-              </div>
+          <StandardCard
+            title="Governance Audit Trail"
+            subtitle="Immutable record of all security-impacting modifications"
+            icon={<History size={20} />}
+            extra={
               <div className="flex gap-2">
                 <button className="p-2 text-gray-400 hover:text-gray-600 transition-all">
                   <DownloadCloud size={20} />
                 </button>
-                <button className="flex items-center gap-2 px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-xl text-sm font-bold dark:text-white">
-                  <Calendar size={16} />
+                <Button variant="outline" size="sm" icon={<Calendar size={16} />}>
                   Past 30 Days
-                </button>
+                </Button>
               </div>
-            </div>
-
+            }
+          >
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               {[
                 {
@@ -991,7 +908,7 @@ const Templates: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </StandardCard>
         )}
       </div>
     </div>

@@ -10,9 +10,11 @@ class SearchTab(StreamlitComponent):
     """Component for searching documentation"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Search Documentation")
 
         @st.cache_resource
@@ -26,14 +28,17 @@ class SearchTab(StreamlitComponent):
         if not documents:
             st.info("No documentation available to search.")
         else:
-            search_query = st.text_input("🔍 Enter search term:", placeholder="e.g., RBAC, governance, role")
+            search_query = st.text_input(
+                "🔍 Enter search term:", placeholder="e.g., RBAC, governance, role")
 
             if search_query:
                 search_query_lower = search_query.lower()
                 matching_docs = []
 
                 for doc in documents:
-                    if search_query_lower in doc.name.lower() or search_query_lower in doc.content.lower():
+                    if (
+                        search_query_lower in doc.name.lower() or
+                        search_query_lower in doc.content.lower()):
                         count = doc.content.lower().count(search_query_lower)
                         matching_docs.append((doc, count))
 
@@ -50,7 +55,9 @@ class SearchTab(StreamlitComponent):
 
                             content_preview = doc.content[:500]
                             st.markdown("**Preview:**")
-                            st.markdown(content_preview + "..." if len(doc.content) > 500 else content_preview)
+                            st.markdown(
+                                content_preview + "..." if len(
+                                    doc.content) > 500 else content_preview)
 
                             if st.button(f"View full document: {doc.name}", key=f"btn_{doc.name}"):
                                 st.session_state.selected_doc = doc.name

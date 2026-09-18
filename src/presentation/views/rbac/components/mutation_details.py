@@ -1,11 +1,11 @@
 """Role Mutation Details component for inspecting roles"""
 
-import streamlit as st
 from typing import Any, List
+import streamlit as st
 from src.presentation.views.rbac.base import RBACComponent
 
 class MutationDetails(RBACComponent):
-    """Component for role inspection in the Mutation Studio"""
+    """Component for role inspection in the Role Management tab"""
 
     def render(self, role_names: List[str]) -> None:
         """Render role details panel"""
@@ -17,8 +17,8 @@ class MutationDetails(RBACComponent):
             index = role_names.index(selected_mutation_role)
 
         selected_role = st.selectbox(
-            "Role to Inspect", 
-            options=role_names, 
+            "Role to Inspect",
+            options=role_names,
             key="role_details_select",
             index=index
         )

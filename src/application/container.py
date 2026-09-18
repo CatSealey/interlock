@@ -3,7 +3,7 @@
 from typing import Dict, Callable, Any, Optional
 import logging
 import streamlit as st
-from src.domain.rbac.contracts import RBACExecutionGateway, GovernanceRepository
+from src.domain.rbac.contracts import RBACExecutionGateway
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
 from src.domain.rbac.offboarding import OffboardingService
@@ -18,6 +18,12 @@ from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
 from src.domain.user.services import UserService
 from src.domain.user.validators import UserValidator
+from src.domain.user.provisioning_service import ProvisioningService
+from src.domain.user.role_assignment_service import RoleAssignmentService
+from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
+from src.domain.user.credential_governance_service import CredentialGovernanceService
+from src.domain.user.partner_access_service import PartnerAccessService
+from src.domain.user.service_account_service import ServiceAccountService
 from src.domain.integrations.services import IntegrationService
 from src.domain.integrations.validators import IntegrationValidator
 from src.domain.auth_network.services import AuthNetworkSecurityService
@@ -35,43 +41,104 @@ from src.domain.migration.validators import MigrationValidator
 from src.domain.audit.services import AuditService
 from src.domain.notifications.services import NotificationService
 from src.domain.settings.services import SettingsService
-from src.infrastructure.snowflake_gateway.setup_service import SetupService
-from src.infrastructure.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
-from src.infrastructure.governance_repository import GovernanceRepositoryImpl
-from src.infrastructure.settings_repository import SettingsRepository
-from src.infrastructure.rls_repository import RLSPolicyRepositoryImpl, RLSAssignmentRepositoryImpl
-from src.infrastructure.sod_repository import SoDConstraintRepositoryImpl, SoDViolationRepositoryImpl
-from src.infrastructure.user_repository import UserRepositoryImpl, AuthPolicyRepositoryImpl
-from src.infrastructure.integrations_repository import IntegrationRepositoryImpl, IntegrationLogRepositoryImpl
-from src.infrastructure.auth_network_repository import PolicyRepositoryImpl, IPWhitelistRepositoryImpl
-from src.infrastructure.templates_repository import (
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from src.infrastructure.ports.setup_service import SetupServiceProtocol
+from src.infrastructure.database_factory import DatabaseClientFactory
+from src.infrastructure.provider_config import resolve_provider
+from src.infrastructure.rbac.rbac_repository import RoleRepositoryImpl, RoleBindingRepositoryImpl
+from src.infrastructure.rbac.governance_repository import GovernanceRepositoryImpl
+from src.infrastructure.settings.settings_repository import SettingsRepository
+from src.infrastructure.rls.rls_repository import (
+    RLSPolicyRepositoryImpl,
+    RLSAssignmentRepositoryImpl,
+)
+from src.infrastructure.sod.sod_repository import (
+    SoDConstraintRepositoryImpl,
+    SoDViolationRepositoryImpl,
+)
+from src.infrastructure.user.user_repository import (
+    UserRepositoryImpl,
+    AuthPolicyRepositoryImpl,
+    PartnerAccessRepositoryImpl,
+    UserCredentialRepositoryImpl,
+    SCIMRepositoryImpl,
+)
+from src.infrastructure.user.user_governance_repository import (
+    KeyRotationRepositoryImpl,
+    OffboardingCaseRepositoryImpl,
+    ProvisioningRequestRepositoryImpl,
+    ServiceAccountRegistryRepositoryImpl,
+    SoDExceptionRequestRepositoryImpl,
+)
+from src.infrastructure.user.user_governance_gateway_factory import UserGovernanceGatewayFactory
+from src.infrastructure.integrations.integrations_repository import (
+    IntegrationRepositoryImpl,
+    IntegrationLogRepositoryImpl,
+)
+from src.infrastructure.auth_network.auth_network_repository import (
+    PolicyRepositoryImpl,
+    IPWhitelistRepositoryImpl,
+)
+from src.infrastructure.templates.templates_repository import (
     TemplateRepositoryImpl,
     ComplianceDocumentRepositoryImpl,
     AuditRepositoryImpl,
 )
-from src.infrastructure.monitoring_repository import MetricRepositoryImpl, AlertRepositoryImpl
-from src.infrastructure.health_checks_repository import HealthScanRepositoryImpl, ViolationRepositoryImpl
-from src.infrastructure.data_governance_repository import (
+from src.infrastructure.monitoring.monitoring_repository import (
+    MetricRepositoryImpl,
+    AlertRepositoryImpl,
+)
+from src.infrastructure.health_checks.health_checks_repository import (
+    HealthScanRepositoryImpl,
+    ViolationRepositoryImpl,
+)
+from src.infrastructure.data_governance.data_governance_repository import (
     AssetRepositoryImpl,
     LineageRepositoryImpl,
     ClassificationRepositoryImpl,
     QualityMetricRepositoryImpl,
 )
-from src.infrastructure.migration_repository import PlanRepositoryImpl, AssessmentRepositoryImpl
+from src.infrastructure.migration.migration_repository import (
+    PlanRepositoryImpl,
+    AssessmentRepositoryImpl,
+)
 from src.infrastructure.persistence.audit_logger import StreamlitAuditLogger
-from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.application.rbac_use_cases import CreateRoleUseCase, GrantRoleUseCase, RevokeRoleUseCase, OffboardUserUseCase, DeployTemplateUseCase
-from src.application.rls_use_cases import CreatePolicyUseCase, AssignPolicyUseCase, RevokeAssignmentUseCase
-from src.application.sod_use_cases import CreateConstraintUseCase, ReportViolationUseCase, ResolveViolationUseCase
-from src.application.user_use_cases import CreateUserUseCase, AssignAuthPolicyUseCase, DisableUserUseCase
-from src.application.integrations_use_cases import CreateIntegrationUseCase, LogIntegrationActivityUseCase, DeleteIntegrationUseCase
+from src.infrastructure.rbac.rbac_executor_factory import RBACExecutionGatewayFactory
+from src.infrastructure.setup_service_factory import SetupServiceFactory
+from src.application.rbac_use_cases import (
+    CreateRoleUseCase,
+    GrantRoleUseCase,
+    RevokeRoleUseCase,
+    OffboardUserUseCase,
+    DeployTemplateUseCase,
+)
+from src.application.rls_use_cases import (
+    CreatePolicyUseCase,
+    AssignPolicyUseCase,
+    RevokeAssignmentUseCase,
+)
+from src.application.sod_use_cases import (
+    CreateConstraintUseCase,
+    ReportViolationUseCase,
+    ResolveViolationUseCase,
+)
+from src.application.user_use_cases import (
+    CreateUserUseCase,
+    AssignAuthPolicyUseCase,
+    DisableUserUseCase,
+)
+from src.application.integrations_use_cases import (
+    CreateIntegrationUseCase,
+    LogIntegrationActivityUseCase,
+    DeleteIntegrationUseCase,
+)
 from src.application.auth_network_use_cases import (
     CreateNetworkPolicyUseCase,
     CreateAuthenticationPolicyUseCase,
     ValidateComplianceUseCase,
     GetComplianceRulesUseCase,
 )
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +152,7 @@ class ApplicationContainer:
     """
 
     def __init__(self) -> None:
+        """Initialize the component."""
         self._factories: Dict[str, tuple[Callable[[], Any], bool]] = {}
         self._singletons: Dict[str, Any] = {}
         self._register_defaults()
@@ -96,100 +164,168 @@ class ApplicationContainer:
         # INFRASTRUCTURE LAYER SINGLETONS
         # =====================================================================
 
-        def create_snowflake_client():
-            """Get cached Snowflake client (shared across all services)"""
-            return SnowflakeClient()
+        def create_database_client() -> DatabaseClientProtocol:
+            """Get cached database client for the selected provider."""
+            return DatabaseClientFactory.create()
 
         def create_audit_logger() -> StreamlitAuditLogger:
+            """Create or render create audit logger."""
             return StreamlitAuditLogger()
 
-        self.register('snowflake_client', create_snowflake_client, singleton=True)
+        def create_setup_service() -> SetupServiceProtocol:
+            """Create or render create setup service."""
+            return SetupServiceFactory.create(client=self.get('database_client'))
+
+        self.register('database_client', create_database_client, singleton=True)
         self.register('audit_logger', create_audit_logger, singleton=True)
+        self.register('setup_service', create_setup_service, singleton=True)
 
         # =====================================================================
         # PERSISTENCE LAYER SINGLETONS
         # =====================================================================
 
         def create_role_repo() -> RoleRepositoryImpl:
-            return RoleRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create role repo."""
+            return RoleRepositoryImpl(self.get('database_client'))
 
         def create_binding_repo() -> RoleBindingRepositoryImpl:
-            return RoleBindingRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create binding repo."""
+            return RoleBindingRepositoryImpl(self.get('database_client'))
 
         def create_rls_policy_repo() -> RLSPolicyRepositoryImpl:
-            return RLSPolicyRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create rls policy repo."""
+            return RLSPolicyRepositoryImpl(self.get('database_client'))
 
         def create_rls_assignment_repo() -> RLSAssignmentRepositoryImpl:
-            return RLSAssignmentRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create rls assignment repo."""
+            return RLSAssignmentRepositoryImpl(self.get('database_client'))
 
         def create_sod_constraint_repo() -> SoDConstraintRepositoryImpl:
-            return SoDConstraintRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create sod constraint repo."""
+            return SoDConstraintRepositoryImpl(self.get('database_client'))
 
         def create_sod_violation_repo() -> SoDViolationRepositoryImpl:
-            return SoDViolationRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create sod violation repo."""
+            return SoDViolationRepositoryImpl(self.get('database_client'))
 
         def create_user_repo() -> UserRepositoryImpl:
-            return UserRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create user repo."""
+            return UserRepositoryImpl(self.get('database_client'))
 
         def create_auth_policy_repo() -> AuthPolicyRepositoryImpl:
-            return AuthPolicyRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create auth policy repo."""
+            return AuthPolicyRepositoryImpl(self.get('database_client'))
+
+        def create_partner_repo() -> PartnerAccessRepositoryImpl:
+            """Create or render create partner repo."""
+            return PartnerAccessRepositoryImpl(self.get('database_client'))
+
+        def create_credential_repo() -> UserCredentialRepositoryImpl:
+            """Create or render create credential repo."""
+            return UserCredentialRepositoryImpl(self.get('database_client'))
+
+        def create_scim_repo() -> SCIMRepositoryImpl:
+            """Create or render create scim repo."""
+            return SCIMRepositoryImpl(self.get('database_client'))
 
         def create_integration_repo() -> IntegrationRepositoryImpl:
-            return IntegrationRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create integration repo."""
+            return IntegrationRepositoryImpl(self.get('database_client'))
 
         def create_integration_log_repo() -> IntegrationLogRepositoryImpl:
-            return IntegrationLogRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create integration log repo."""
+            return IntegrationLogRepositoryImpl(self.get('database_client'))
 
         def create_auth_network_policy_repo() -> PolicyRepositoryImpl:
-            return PolicyRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create auth network policy repo."""
+            return PolicyRepositoryImpl(self.get('database_client'))
 
         def create_ip_whitelist_repo() -> IPWhitelistRepositoryImpl:
-            return IPWhitelistRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create ip whitelist repo."""
+            return IPWhitelistRepositoryImpl(self.get('database_client'))
 
         def create_template_repo() -> TemplateRepositoryImpl:
-            return TemplateRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create template repo."""
+            return TemplateRepositoryImpl(self.get('database_client'))
 
         def create_document_repo() -> ComplianceDocumentRepositoryImpl:
-            return ComplianceDocumentRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create document repo."""
+            return ComplianceDocumentRepositoryImpl(self.get('database_client'))
 
         def create_audit_repo() -> AuditRepositoryImpl:
-            return AuditRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create audit repo."""
+            return AuditRepositoryImpl(self.get('database_client'))
 
         def create_metric_repo() -> MetricRepositoryImpl:
-            return MetricRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create metric repo."""
+            return MetricRepositoryImpl(self.get('database_client'))
 
         def create_alert_repo() -> AlertRepositoryImpl:
-            return AlertRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create alert repo."""
+            return AlertRepositoryImpl(self.get('database_client'))
 
         def create_health_scan_repo() -> HealthScanRepositoryImpl:
-            return HealthScanRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create health scan repo."""
+            return HealthScanRepositoryImpl(self.get('database_client'))
 
         def create_violation_repo() -> ViolationRepositoryImpl:
-            return ViolationRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create violation repo."""
+            return ViolationRepositoryImpl(self.get('database_client'))
 
         def create_asset_repo() -> AssetRepositoryImpl:
-            return AssetRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create asset repo."""
+            return AssetRepositoryImpl(self.get('database_client'))
 
         def create_lineage_repo() -> LineageRepositoryImpl:
-            return LineageRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create lineage repo."""
+            return LineageRepositoryImpl(self.get('database_client'))
 
         def create_classification_repo() -> ClassificationRepositoryImpl:
-            return ClassificationRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create classification repo."""
+            return ClassificationRepositoryImpl(self.get('database_client'))
 
         def create_quality_metric_repo() -> QualityMetricRepositoryImpl:
-            return QualityMetricRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create quality metric repo."""
+            return QualityMetricRepositoryImpl(self.get('database_client'))
 
         def create_migration_plan_repo() -> PlanRepositoryImpl:
-            return PlanRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create migration plan repo."""
+            return PlanRepositoryImpl(self.get('database_client'))
 
         def create_assessment_repo() -> AssessmentRepositoryImpl:
-            return AssessmentRepositoryImpl(self.get('snowflake_client'))
+            """Create or render create assessment repo."""
+            return AssessmentRepositoryImpl(self.get('database_client'))
 
         def create_governance_repo() -> GovernanceRepositoryImpl:
-            return GovernanceRepositoryImpl(self.get('snowflake_client'))
+            # The gateway supplies provider-specific catalog inspection
+            """Create or render create governance repo."""
+            return GovernanceRepositoryImpl(
+                self.get('database_client'), gateway=self.get('rbac_executor')
+            )
 
         def create_settings_repo() -> SettingsRepository:
-            return SettingsRepository(self.get('snowflake_client'))
+            """Create or render create settings repo."""
+            return SettingsRepository(self.get('database_client'))
+
+        def create_provisioning_request_repo() -> ProvisioningRequestRepositoryImpl:
+            """Create or render create provisioning request repo."""
+            return ProvisioningRequestRepositoryImpl(self.get('database_client'))
+
+        def create_sod_exception_repo() -> SoDExceptionRequestRepositoryImpl:
+            """Create or render create sod exception repo."""
+            return SoDExceptionRequestRepositoryImpl(self.get('database_client'))
+
+        def create_offboarding_case_repo() -> OffboardingCaseRepositoryImpl:
+            """Create or render create offboarding case repo."""
+            return OffboardingCaseRepositoryImpl(self.get('database_client'))
+
+        def create_key_rotation_repo() -> KeyRotationRepositoryImpl:
+            """Create or render create key rotation repo."""
+            return KeyRotationRepositoryImpl(self.get('database_client'))
+
+        def create_service_account_registry_repo() -> ServiceAccountRegistryRepositoryImpl:
+            """Create or render create service account registry repo."""
+            return ServiceAccountRegistryRepositoryImpl(self.get('database_client'))
 
         self.register('role_repository', create_role_repo, singleton=True)
         self.register('binding_repository', create_binding_repo, singleton=True)
@@ -199,9 +335,13 @@ class ApplicationContainer:
         self.register('sod_violation_repository', create_sod_violation_repo, singleton=True)
         self.register('user_repository', create_user_repo, singleton=True)
         self.register('auth_policy_repository', create_auth_policy_repo, singleton=True)
+        self.register('partner_repository', create_partner_repo, singleton=True)
+        self.register('credential_repository', create_credential_repo, singleton=True)
+        self.register('scim_repository', create_scim_repo, singleton=True)
         self.register('integration_repository', create_integration_repo, singleton=True)
         self.register('integration_log_repository', create_integration_log_repo, singleton=True)
-        self.register('auth_network_policy_repository', create_auth_network_policy_repo, singleton=True)
+        self.register(
+            'auth_network_policy_repository', create_auth_network_policy_repo, singleton=True)
         self.register('ip_whitelist_repository', create_ip_whitelist_repo, singleton=True)
         self.register('template_repository', create_template_repo, singleton=True)
         self.register('document_repository', create_document_repo, singleton=True)
@@ -218,42 +358,63 @@ class ApplicationContainer:
         self.register('assessment_repository', create_assessment_repo, singleton=True)
         self.register('governance_repository', create_governance_repo, singleton=True)
         self.register('settings_repository', create_settings_repo, singleton=True)
+        self.register(
+            'provisioning_request_repository', create_provisioning_request_repo, singleton=True)
+        self.register('sod_exception_repository', create_sod_exception_repo, singleton=True)
+        self.register('offboarding_case_repository', create_offboarding_case_repo, singleton=True)
+        self.register('key_rotation_repository', create_key_rotation_repo, singleton=True)
+        self.register(
+            'service_account_registry_repository',
+            create_service_account_registry_repo,
+            singleton=True,
+        )
 
         # =====================================================================
         # VALIDATORS SINGLETONS
         # =====================================================================
 
         def create_rbac_validator() -> RBACValidator:
+            """Create or render create rbac validator."""
             return RBACValidator(role_repository=self.get('role_repository'))
 
         def create_auth_network_validator() -> AuthNetworkValidator:
+            """Create or render create auth network validator."""
             return AuthNetworkValidator()
 
         def create_rls_validator() -> RLSValidator:
+            """Create or render create rls validator."""
             return RLSValidator()
 
         def create_sod_validator() -> SoDValidator:
+            """Create or render create sod validator."""
             return SoDValidator()
 
         def create_user_validator() -> UserValidator:
+            """Create or render create user validator."""
             return UserValidator()
 
         def create_integration_validator() -> IntegrationValidator:
+            """Create or render create integration validator."""
             return IntegrationValidator()
 
         def create_template_validator() -> TemplateValidator:
+            """Create or render create template validator."""
             return TemplateValidator()
 
         def create_monitoring_validator() -> MetricValidator:
+            """Create or render create monitoring validator."""
             return MetricValidator()
 
         def create_health_check_validator() -> HealthCheckValidatorImpl:
+            """Create or render create health check validator."""
             return HealthCheckValidatorImpl()
 
         def create_data_governance_validator() -> DataGovernanceValidator:
+            """Create or render create data governance validator."""
             return DataGovernanceValidator()
 
         def create_migration_validator() -> MigrationValidator:
+            """Create or render create migration validator."""
             return MigrationValidator()
 
         self.register('rbac_validator', create_rbac_validator, singleton=True)
@@ -274,44 +435,77 @@ class ApplicationContainer:
 
         def create_rbac_executor() -> RBACExecutionGateway:
             # Define MockRBACExecutor as fallback only if real connection fails
+            """Create or render create rbac executor."""
             class MockRBACExecutor:
                 """Fallback executor when Snowflake connection is unavailable"""
+                provider: str = "mock"
                 session: Optional[Any] = None
 
                 def __init__(self):
+                    """Initialize the component."""
                     self.session = None
 
+                @staticmethod
+                def _unsupported(operation: str, *arguments: Any) -> bool:
+                    """Reject mutations when no provider executor is available."""
+                    details = ", ".join(repr(argument) for argument in arguments)
+                    raise NotImplementedError(
+                        f"Cannot execute {operation}({details}) without a database connection."
+                    )
+
                 def create_account_role(self, role_name: str, comment: str = "") -> bool:
-                    return True
+                    """Create or render create account role."""
+                    return self._unsupported("create_account_role", role_name, comment)
                 def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
-                    return True
+                    """Apply the grant role to role operation."""
+                    return self._unsupported("grant_role_to_role", parent_role, child_role)
                 def grant_role_to_user(self, role_name: str, user_name: str) -> bool:
-                    return True
+                    """Apply the grant role to user operation."""
+                    return self._unsupported("grant_role_to_user", role_name, user_name)
                 def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
-                    return True
+                    """Apply the revoke role from user operation."""
+                    return self._unsupported("revoke_role_from_user", role_name, user_name)
                 def revoke_role_from_role(self, parent_role: str, child_role: str) -> bool:
-                    return True
+                    """Apply the revoke role from role operation."""
+                    return self._unsupported("revoke_role_from_role", parent_role, child_role)
                 def delete_role(self, role_name: str) -> bool:
-                    return True
-                def get_actual_snowflake_roles(self) -> list:
+                    """Apply the delete role operation."""
+                    return self._unsupported("delete_role", role_name)
+                def get_provider_roles(self) -> list:
+                    """Return get provider roles."""
                     return []
                 def get_actual_role_hierarchy(self) -> Dict[str, list]:
+                    """Return get actual role hierarchy."""
                     return {}
+                def list_databases(self) -> list:
+                    """Return list databases."""
+                    return []
+                def list_schemas(self, database_name: str) -> list:
+                    """Return list schemas."""
+                    return []
+                def list_tables(self, database_name: str, schema_name: str) -> list:
+                    """Return list tables."""
+                    return []
+                def list_columns(self, database_name: str, schema_name: str, table_name: str) -> list:
+                    """Return list columns."""
+                    return []
 
-            # Try to create a real Snowflake executor, fall back to mock only if connection fails
+            # Try to create a real provider executor, fall back to mock only if connection fails
             try:
-                snowflake_client = self.get('snowflake_client')
-                return SnowflakeRBACExecutor(
-                    session=snowflake_client,
+                return RBACExecutionGatewayFactory.create(
+                    session=self.get('database_client'),
                     role_repo=self.get('role_repository'),
                 )
-            except Exception as e:
-                # No real Snowflake connection available - use fallback executor
-                print(f"⚠️  No Snowflake connection available: {str(e)}")
-                print("    Using fallback executor - operations will not persist to Snowflake")
+            except (AppError, ValueError) as e:
+                # AppError covers a translated connection/driver failure;
+                # ValueError is the factory rejecting an unsupported provider.
+                # No real database connection available - use fallback executor
+                print(f"⚠️  No {resolve_provider()} connection available: {str(e)}")
+                print("    Using fallback executor - operations will not persist to the database")
                 return MockRBACExecutor()
 
         def create_rbac_service() -> RBACService:
+            """Create or render create rbac service."""
             return RBACService(
                 role_repository=self.get('role_repository'),
                 binding_repository=self.get('binding_repository'),
@@ -321,6 +515,7 @@ class ApplicationContainer:
             )
 
         def create_offboarding_service() -> OffboardingService:
+            """Create or render create offboarding service."""
             return OffboardingService(
                 binding_repository=self.get('binding_repository'),
                 executor=self.get('rbac_executor'),
@@ -328,12 +523,14 @@ class ApplicationContainer:
             )
 
         def create_reconciliation_service() -> ReconciliationService:
+            """Create or render create reconciliation service."""
             return ReconciliationService(
                 role_repository=self.get('role_repository'),
                 executor=self.get('rbac_executor'),
             )
 
         def create_template_service() -> TemplateService:
+            """Create or render create template service."""
             return TemplateService(
                 role_repository=self.get('role_repository'),
                 executor=self.get('rbac_executor'),
@@ -341,11 +538,14 @@ class ApplicationContainer:
             )
 
         def create_hierarchy_visualization_service() -> HierarchyVisualizationService:
+            """Create or render create hierarchy visualization service."""
             return HierarchyVisualizationService(
                 role_repository=self.get('role_repository'),
+                executor=self.get('rbac_executor'),
             )
 
         def create_expiration_service() -> ExpirationService:
+            """Create or render create expiration service."""
             return ExpirationService(
                 binding_repository=self.get('binding_repository'),
                 executor=self.get('rbac_executor'),
@@ -353,6 +553,7 @@ class ApplicationContainer:
             )
 
         def create_auth_network_service() -> AuthNetworkSecurityService:
+            """Create or render create auth network service."""
             return AuthNetworkSecurityService(
                 policy_repository=self.get('auth_network_policy_repository'),
                 validator=self.get('auth_network_validator'),
@@ -360,11 +561,13 @@ class ApplicationContainer:
             )
 
         def create_settings_service() -> SettingsService:
+            """Create or render create settings service."""
             return SettingsService(
                 repository=self.get('settings_repository'),
             )
 
         def create_rls_service() -> RLSService:
+            """Create or render create rls service."""
             return RLSService(
                 policy_repository=self.get('rls_policy_repository'),
                 assignment_repository=self.get('rls_assignment_repository'),
@@ -373,6 +576,7 @@ class ApplicationContainer:
             )
 
         def create_sod_service() -> SoDService:
+            """Create or render create sod service."""
             return SoDService(
                 constraint_repository=self.get('sod_constraint_repository'),
                 violation_repository=self.get('sod_violation_repository'),
@@ -381,14 +585,72 @@ class ApplicationContainer:
             )
 
         def create_user_service() -> UserService:
+            """Create or render create user service."""
             return UserService(
                 user_repository=self.get('user_repository'),
                 auth_policy_repository=self.get('auth_policy_repository'),
+                partner_repository=self.get('partner_repository'),
+                credential_repository=self.get('credential_repository'),
+                scim_repository=self.get('scim_repository'),
                 validator=self.get('user_validator'),
+                audit_logger=self.get('audit_logger'),
+                settings_service=self.get('settings_service'),
+            )
+
+        def create_provisioning_service() -> ProvisioningService:
+            """Create or render create provisioning service."""
+            return ProvisioningService(
+                gateway=UserGovernanceGatewayFactory.provisioning(self.get('database_client')),
+                request_repository=self.get('provisioning_request_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_role_assignment_service() -> RoleAssignmentService:
+            """Create or render create role assignment service."""
+            return RoleAssignmentService(
+                binding_repository=self.get('binding_repository'),
+                constraint_repository=self.get('sod_constraint_repository'),
+                exception_repository=self.get('sod_exception_repository'),
+                executor=self.get('rbac_executor'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_offboarding_lifecycle_service() -> OffboardingLifecycleService:
+            """Create or render create offboarding lifecycle service."""
+            return OffboardingLifecycleService(
+                gateway=UserGovernanceGatewayFactory.lifecycle(self.get('database_client')),
+                case_repository=self.get('offboarding_case_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_credential_governance_service() -> CredentialGovernanceService:
+            """Create or render create credential governance service."""
+            return CredentialGovernanceService(
+                gateway=UserGovernanceGatewayFactory.credentials(self.get('database_client')),
+                rotation_repository=self.get('key_rotation_repository'),
+                credential_repository=self.get('credential_repository'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_partner_access_service() -> PartnerAccessService:
+            """Create or render create partner access service."""
+            return PartnerAccessService(
+                partner_repository=self.get('partner_repository'),
+                user_repository=self.get('user_repository'),
+                gateway=UserGovernanceGatewayFactory.network(self.get('database_client')),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_service_account_service() -> ServiceAccountService:
+            """Create or render create service account service."""
+            return ServiceAccountService(
+                gateway=UserGovernanceGatewayFactory.service_accounts(self.get('database_client')),
+                registry_repository=self.get('service_account_registry_repository'),
                 audit_logger=self.get('audit_logger'),
             )
 
         def create_integration_service() -> IntegrationService:
+            """Create or render create integration service."""
             return IntegrationService(
                 integration_repository=self.get('integration_repository'),
                 log_repository=self.get('integration_log_repository'),
@@ -397,6 +659,7 @@ class ApplicationContainer:
             )
 
         def create_template_service_data_governance() -> TemplateServiceDataGovernance:
+            """Create or render create template service data governance."""
             return TemplateServiceDataGovernance(
                 template_repo=self.get('template_repository'),
                 document_repo=self.get('document_repository'),
@@ -406,6 +669,7 @@ class ApplicationContainer:
             )
 
         def create_monitoring_service() -> MonitoringService:
+            """Create or render create monitoring service."""
             return MonitoringService(
                 metric_repository=self.get('metric_repository'),
                 alert_repository=self.get('alert_repository'),
@@ -414,6 +678,7 @@ class ApplicationContainer:
             )
 
         def create_health_check_service() -> HealthCheckService:
+            """Create or render create health check service."""
             return HealthCheckService(
                 scan_repository=self.get('health_scan_repository'),
                 violation_repository=self.get('violation_repository'),
@@ -422,6 +687,7 @@ class ApplicationContainer:
             )
 
         def create_data_governance_service() -> DataGovernanceService:
+            """Create or render create data governance service."""
             return DataGovernanceService(
                 asset_repo=self.get('asset_repository'),
                 lineage_repo=self.get('lineage_repository'),
@@ -432,28 +698,27 @@ class ApplicationContainer:
             )
 
         def create_migration_service() -> MigrationService:
+            """Create or render create migration service."""
             return MigrationService(
                 plan_repository=self.get('migration_plan_repository'),
                 validator=self.get('migration_validator'),
                 audit_logger=self.get('audit_logger'),
             )
 
-        def create_setup_service() -> SetupService:
-            try:
-                snowflake_client = self.get('snowflake_client')
-                return SetupService(client=snowflake_client)
-            except Exception as e:
-                print(f"⚠️  Could not initialize SetupService: {str(e)}")
-                raise
-
         def create_audit_service() -> AuditService:
+            """Create or render create audit service."""
             return AuditService(audit_logger=self.get('audit_logger'))
 
         def create_notification_service() -> NotificationService:
+            """Create or render create notification service."""
             return NotificationService(audit_logger=self.get('audit_logger'))
 
         def create_database_role_service() -> DatabaseRoleServiceImpl:
-            return DatabaseRoleServiceImpl(repository=self.get('governance_repository'))
+            """Create or render create database role service."""
+            return DatabaseRoleServiceImpl(
+                repository=self.get('governance_repository'),
+                gateway=self.get('rbac_executor'),
+            )
 
         self.register('rbac_executor', create_rbac_executor, singleton=True)
         self.register('rbac_service', create_rbac_service, singleton=True)
@@ -462,14 +727,30 @@ class ApplicationContainer:
         self.register('offboarding_service', create_offboarding_service, singleton=True)
         self.register('reconciliation_service', create_reconciliation_service, singleton=True)
         self.register('template_service', create_template_service, singleton=True)
-        self.register('hierarchy_visualization_service', create_hierarchy_visualization_service, singleton=True)
+        self.register(
+            'hierarchy_visualization_service',
+            create_hierarchy_visualization_service,
+            singleton=True,
+        )
         self.register('expiration_service', create_expiration_service, singleton=True)
         self.register('rls_service', create_rls_service, singleton=True)
         self.register('sod_service', create_sod_service, singleton=True)
         self.register('user_service', create_user_service, singleton=True)
+        self.register('provisioning_service', create_provisioning_service, singleton=True)
+        self.register('role_assignment_service', create_role_assignment_service, singleton=True)
+        self.register(
+            'offboarding_lifecycle_service', create_offboarding_lifecycle_service, singleton=True)
+        self.register(
+            'credential_governance_service', create_credential_governance_service, singleton=True)
+        self.register('partner_access_service', create_partner_access_service, singleton=True)
+        self.register('service_account_service', create_service_account_service, singleton=True)
         self.register('integration_service', create_integration_service, singleton=True)
         self.register('auth_network_service', create_auth_network_service, singleton=True)
-        self.register('template_service_data_governance', create_template_service_data_governance, singleton=True)
+        self.register(
+            'template_service_data_governance',
+            create_template_service_data_governance,
+            singleton=True,
+        )
         self.register('monitoring_service', create_monitoring_service, singleton=True)
         self.register('health_check_service', create_health_check_service, singleton=True)
         self.register('data_governance_service', create_data_governance_service, singleton=True)
@@ -484,66 +765,87 @@ class ApplicationContainer:
         # =====================================================================
 
         def create_role_use_case() -> CreateRoleUseCase:
+            """Create or render create role use case."""
             return CreateRoleUseCase(self.get('rbac_service'))
 
         def create_network_policy_use_case() -> CreateNetworkPolicyUseCase:
+            """Create or render create network policy use case."""
             return CreateNetworkPolicyUseCase(self.get('auth_network_service'))
 
         def create_auth_policy_use_case() -> CreateAuthenticationPolicyUseCase:
+            """Create or render create auth policy use case."""
             return CreateAuthenticationPolicyUseCase(self.get('auth_network_service'))
 
         def validate_compliance_use_case() -> ValidateComplianceUseCase:
+            """Execute the validate compliance use case operation."""
             return ValidateComplianceUseCase(self.get('auth_network_service'))
 
         def get_compliance_rules_use_case() -> GetComplianceRulesUseCase:
+            """Return get compliance rules use case."""
             return GetComplianceRulesUseCase(self.get('auth_network_service'))
 
         def grant_role_use_case() -> GrantRoleUseCase:
+            """Apply the grant role use case operation."""
             return GrantRoleUseCase(self.get('rbac_service'))
 
         def revoke_role_use_case() -> RevokeRoleUseCase:
+            """Apply the revoke role use case operation."""
             return RevokeRoleUseCase(self.get('rbac_service'))
 
         def offboard_user_use_case() -> OffboardUserUseCase:
+            """Execute the offboard user use case operation."""
             return OffboardUserUseCase(self.get('offboarding_service'))
 
         def deploy_template_use_case() -> DeployTemplateUseCase:
+            """Execute the deploy template use case operation."""
             return DeployTemplateUseCase(self.get('template_service'))
 
         def create_policy_use_case() -> CreatePolicyUseCase:
+            """Create or render create policy use case."""
             return CreatePolicyUseCase(self.get('rls_service'))
 
         def assign_policy_use_case() -> AssignPolicyUseCase:
+            """Apply the assign policy use case operation."""
             return AssignPolicyUseCase(self.get('rls_service'))
 
         def revoke_assignment_use_case() -> RevokeAssignmentUseCase:
+            """Apply the revoke assignment use case operation."""
             return RevokeAssignmentUseCase(self.get('rls_service'))
 
         def create_constraint_use_case() -> CreateConstraintUseCase:
+            """Create or render create constraint use case."""
             return CreateConstraintUseCase(self.get('sod_service'))
 
         def report_violation_use_case() -> ReportViolationUseCase:
+            """Execute the report violation use case operation."""
             return ReportViolationUseCase(self.get('sod_service'))
 
         def resolve_violation_use_case() -> ResolveViolationUseCase:
+            """Execute the resolve violation use case operation."""
             return ResolveViolationUseCase(self.get('sod_service'))
 
         def create_user_use_case() -> CreateUserUseCase:
+            """Create or render create user use case."""
             return CreateUserUseCase(self.get('user_service'))
 
         def assign_auth_policy_use_case() -> AssignAuthPolicyUseCase:
+            """Apply the assign auth policy use case operation."""
             return AssignAuthPolicyUseCase(self.get('user_service'))
 
         def disable_user_use_case() -> DisableUserUseCase:
+            """Execute the disable user use case operation."""
             return DisableUserUseCase(self.get('user_service'))
 
         def create_integration_use_case() -> CreateIntegrationUseCase:
+            """Create or render create integration use case."""
             return CreateIntegrationUseCase(self.get('integration_service'))
 
         def log_integration_activity_use_case() -> LogIntegrationActivityUseCase:
+            """Execute the log integration activity use case operation."""
             return LogIntegrationActivityUseCase(self.get('integration_service'))
 
         def delete_integration_use_case() -> DeleteIntegrationUseCase:
+            """Apply the delete integration use case operation."""
             return DeleteIntegrationUseCase(self.get('integration_service'))
 
         self.register('create_role_use_case', create_role_use_case, singleton=True)
@@ -561,12 +863,19 @@ class ApplicationContainer:
         self.register('assign_auth_policy_use_case', assign_auth_policy_use_case, singleton=True)
         self.register('disable_user_use_case', disable_user_use_case, singleton=True)
         self.register('create_integration_use_case', create_integration_use_case, singleton=True)
-        self.register('log_integration_activity_use_case', log_integration_activity_use_case, singleton=True)
+        self.register(
+            'log_integration_activity_use_case', log_integration_activity_use_case, singleton=True)
         self.register('delete_integration_use_case', delete_integration_use_case, singleton=True)
-        self.register('create_network_policy_use_case', create_network_policy_use_case, singleton=True)
+        self.register(
+            'create_network_policy_use_case', create_network_policy_use_case, singleton=True)
         self.register('create_auth_policy_use_case', create_auth_policy_use_case, singleton=True)
-        self.register('validate_compliance_use_case', validate_compliance_use_case, singleton=True)
-        self.register('get_compliance_rules_use_case', get_compliance_rules_use_case, singleton=True)
+        self.register(
+            'validate_compliance_use_case',
+            validate_compliance_use_case,
+            singleton=True,
+        )
+        self.register(
+            'get_compliance_rules_use_case', get_compliance_rules_use_case, singleton=True)
 
     # =========================================================================
     # CONTAINER API

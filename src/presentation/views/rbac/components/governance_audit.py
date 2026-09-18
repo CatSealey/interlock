@@ -12,6 +12,7 @@ class GovernanceAudit(RBACComponent):
     """Handles the audit trail display for governance actions"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.repo = self.container.get("governance_repository")
 

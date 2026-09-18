@@ -10,9 +10,11 @@ class TemplateLibraryTab(StreamlitComponent):
     """Component for governance template library & export"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📖 Governance Template Library & Export")
 
         col1, col2 = st.columns([2, 1])
@@ -255,8 +257,9 @@ RETURNS boolean ->
             st.markdown("#### Role Definition Register (Living Documentation)")
 
             register_data = pd.DataFrame({
-                "Role Name": ["ADMIN__BESPOKE__001", "DATA__ENGINEER__PROD", "ANALYST__BESPOKE__001",
-                             "READER__BASE__001", "APP__PROD__001"],
+                "Role Name": [
+                    "ADMIN__BESPOKE__001", "DATA__ENGINEER__PROD",
+                    "ANALYST__BESPOKE__001", "READER__BASE__001", "APP__PROD__001"],
                 "Type": ["BESPOKE", "ENGINEER", "ANALYST", "READER", "APP"],
                 "Scope": ["ACCOUNT", "DATABASE", "DATABASE", "DATABASE", "ACCOUNT"],
                 "Purpose": [
@@ -269,8 +272,10 @@ RETURNS boolean ->
                 "Owner": ["compliance@company.com", "data-eng-lead@company.com",
                          "analytics-mgr@company.com", "ops@company.com", "devops@company.com"],
                 "Users": [2, 8, 5, 45, 1],
-                "Approval Date": ["2026-01-15", "2026-02-01", "2026-02-15", "2026-01-01", "2026-03-01"],
-                "Next Review": ["2026-07-15", "2026-08-01", "2026-08-15", "2026-07-01", "2026-09-01"]
+                "Approval Date": [
+                    "2026-01-15", "2026-02-01", "2026-02-15", "2026-01-01", "2026-03-01"],
+                "Next Review": [
+                    "2026-07-15", "2026-08-01", "2026-08-15", "2026-07-01", "2026-09-01"]
             })
 
             st.dataframe(register_data, width="stretch")
@@ -286,7 +291,8 @@ RETURNS boolean ->
                 if st.button("🔍 Search Roles"):
                     search_term = st.text_input("Search role name:", key="role_search")
                     if search_term:
-                        filtered = register_data[register_data["Role Name"].str.contains(search_term, case=False)]
+                        filtered = register_data[
+                            register_data["Role Name"].str.contains(search_term, case=False)]
                         st.dataframe(filtered, width="stretch")
 
         elif template_type == "Security & Risk Assurance Statement":
@@ -360,7 +366,9 @@ All issues tracked and monitored with executive oversight.
             col1, col2, col3 = st.columns(3)
             with col1:
                 if st.button(f"📥 Download as {export_format}", key="download_assurance"):
-                    st.success(f"✅ Security_Assurance_Statement.{export_format.lower()} ready for download")
+                    st.success(
+                        f"✅ Security_Assurance_Statement.{export_format.lower(
+                        )} ready for download")
             with col2:
                 if st.button("📊 View Full Dashboard"):
                     st.info("Live dashboard with real-time metrics and trends")

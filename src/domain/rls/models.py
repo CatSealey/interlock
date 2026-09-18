@@ -41,7 +41,8 @@ class RLSPolicyDefinition:
 
         # Policy type validation
         if self.policy_type not in [e.value for e in PolicyType]:
-            errors.append(f"Invalid policy type. Must be {', '.join([e.value for e in PolicyType])}")
+            errors.append(
+                f"Invalid policy type. Must be {', '.join([e.value for e in PolicyType])}")
 
         # Expression required and non-empty
         if not self.expression or not self.expression.strip():

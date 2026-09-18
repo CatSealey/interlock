@@ -1,13 +1,15 @@
+"""Re-seed APP_FEATURE_SETTINGS based on current code labels."""
+
 import os
 import sys
 import json
 import logging
 
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.utils.ui.page_discovery import discover_pages_config
+
 # Add project root to path
 sys.path.append(os.getcwd())
-
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.utils.ui.page_discovery import discover_pages_config
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -16,25 +18,25 @@ def reseed_settings():
     """Wipe and re-seed APP_FEATURE_SETTINGS based on current code labels."""
     client = SnowflakeClient()
     table = "INTERLOCK_DB.INTERLOCK_CONTROLS.APP_FEATURE_SETTINGS"
-    
-    logger.info(f"Connecting to Snowflake to re-seed {table}...")
-    
+
+    logger.info('Connecting to Snowflake to re-seed %s...', table)
+
     # 1. Clear existing settings
     logger.info("Truncating table...")
     _, err = client.execute(f"DELETE FROM {table}")
     if err:
-        logger.error(f"Failed to clear table: {err}")
+        logger.error('Failed to clear table: %s', err)
         return
 
     # 2. Discover new labels (emojis already stripped)
     logger.info("Discovering pages and tabs from source code...")
     pages_config = discover_pages_config()
-    
+
     # 3. Insert new records
     logger.info("Inserting new settings records...")
     success_count = 0
     total_count = 0
-    
+
     for page_id, config in pages_config.items():
         # Seed Page record
         page_id_safe = page_id.replace("'", "''")
@@ -47,7 +49,7 @@ def reseed_settings():
             "is_active": True
         }
         json_data = json.dumps(record_data).replace("'", "''")
-        
+
         sql = f"""
         INSERT INTO {table} (RECORD_ID, RECORD_DATA)
         SELECT '{record_id}', PARSE_JSON('{json_data}')
@@ -56,7 +58,7 @@ def reseed_settings():
         if not err:
             success_count += 1
         else:
-            logger.error(f"Error inserting {record_id}: {err}")
+            logger.error('Error inserting %s: %s', record_id, err)
         total_count += 1
 
         # Seed Tab records
@@ -72,7 +74,7 @@ def reseed_settings():
                 "is_active": True
             }
             json_data = json.dumps(record_data).replace("'", "''")
-            
+
             sql = f"""
             INSERT INTO {table} (RECORD_ID, RECORD_DATA)
             VALUES ('{record_id}', PARSE_JSON('{json_data}'))
@@ -82,7 +84,8 @@ def reseed_settings():
                 success_count += 1
             total_count += 1
 
-    logger.info(f"✅ Successfully re-seeded {success_count}/{total_count} records.")
+
+    logger.info('✅ Successfully re-seeded %s/%s records.', success_count, total_count)
 
 if __name__ == "__main__":
     reseed_settings()

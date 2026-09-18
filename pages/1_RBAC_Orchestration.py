@@ -2,45 +2,46 @@
 InterLock RBAC Orchestration - Complete Role Lifecycle Management
 
 This module handles the complete lifecycle of Role-Based Access Control (RBAC):
-1. Unified Lifecycle Provisioning - Create roles with naming rules and inheritance
+1. Role Management - Unified role provisioning and live mutation studio
 2. User-to-Role Assignment & Offboarding - Assign/revoke roles with expiration
-3. Live Role Mutation Studio - Modify existing role permissions
-4. Baseline Reconciliation & Auditing - Detect drift vs actual Snowflake state
-5. Autonomous Auto-Revoke & Guardrails - Auto-fix drift with safety guardrails
+3. Baseline Reconciliation & Auditing - Detect drift vs actual Snowflake state
+4. Autonomous Auto-Revoke & Guardrails - Auto-fix drift with safety guardrails
 """
+
+from __future__ import annotations
 
 import logging
 
+from typing import Dict
+
 import streamlit as st
+from src.application.container import get_application_container
+from src.presentation.views.rbac import (
+    AutoRevokeGuardrailsTab,
+    HierarchyDiagramTab,
+    RoleManagementTab,
+    QuickStartTemplatesTab,
+    ReconciliationDriftTab,
+    DatabaseRoleGovernanceTab,
+)
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
+from src.utils.ui.tab_visibility_helper import create_visible_tabs
+from src.utils.platform.guide_renderer import render_guide_sidebar
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "RBAC Orchestration",
     "tabs": [
         "Account Roles",
         "Quick Start Templates",
         "Database Roles",
-        "Lifecycle Provisioning",
-        "Role Mutation Studio",
+        "Role Management",
         "Reconciliation & Drift",
         "Auto-Revoke & Guardrails",
     ],
 }
-
-from src.application.container import get_application_container
-from src.presentation.views.rbac import (
-    AutoRevokeGuardrailsTab,
-    HierarchyDiagramTab,
-    LifecycleProvisioningTab,
-    QuickStartTemplatesTab,
-    ReconciliationDriftTab,
-    RoleMutationStudioTab,
-    DatabaseRoleGovernanceTab,
-)
-from src.utils.ui.tab_visibility_helper import create_visible_tabs
-from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +50,8 @@ logger = logging.getLogger(__name__)
 # ============================================================================
 
 # Use force_refresh if requested via query param (helps resolve stale container issues)
-force_refresh = (st.query_params.get("refresh_container") == "true" or 
-                 st.session_state.get("refresh_container") == True)
+force_refresh = (st.query_params.get("refresh_container") == "true" or
+                 st.session_state.get("refresh_container") is True)
 container = get_application_container(force_refresh=force_refresh)
 
 if force_refresh:
@@ -95,21 +96,17 @@ with main_col:
 # ============================================================================
 
 # Map tab names to components
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Account Roles": HierarchyDiagramTab(container),
     "Quick Start Templates": QuickStartTemplatesTab(container),
     "Database Roles": DatabaseRoleGovernanceTab(container),
-    "Lifecycle Provisioning": LifecycleProvisioningTab(container),
-    "Role Mutation Studio": RoleMutationStudioTab(container),
+    "Role Management": RoleManagementTab(container),
     "Reconciliation & Drift": ReconciliationDriftTab(container),
     "Auto-Revoke & Guardrails": AutoRevokeGuardrailsTab(container),
 }
 
 # Render visible tabs only
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # GUIDE SIDEBAR

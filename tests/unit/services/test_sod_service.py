@@ -15,19 +15,24 @@ class MockSoDConstraintRepository:
         self.constraints: dict[str, SoDConstraintDTO] = {}
 
     def save(self, entity: SoDConstraintDTO) -> SoDConstraintDTO:
+        """Save the constraint entity."""
         self.constraints[entity.constraint_name] = entity
         return entity
 
     def find_all(self) -> List[SoDConstraintDTO]:
+        """Return all constraint entities."""
         return list(self.constraints.values())
 
     def find_by_id(self, entity_id: str) -> Optional[SoDConstraintDTO]:
+        """Find a constraint entity by its ID."""
         return self.constraints.get(entity_id)
 
     def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
+        """Find all constraint entities with the given severity."""
         return [c for c in self.constraints.values() if c.severity == severity]
 
     def delete(self, entity_id: str) -> bool:
+        """Delete a constraint entity by its ID."""
         if entity_id in self.constraints:
             del self.constraints[entity_id]
             return True
@@ -41,19 +46,24 @@ class MockSoDViolationRepository:
         self.violations: dict[str, SoDViolationDTO] = {}
 
     def save(self, entity: SoDViolationDTO) -> SoDViolationDTO:
+        """Save the violation entity."""
         self.violations[entity.violation_id] = entity
         return entity
 
     def find_all(self) -> List[SoDViolationDTO]:
+        """Return all violation entities."""
         return list(self.violations.values())
 
     def find_by_constraint(self, constraint_name: str) -> List[SoDViolationDTO]:
+        """Find all violation entities for the given constraint."""
         return [v for v in self.violations.values() if v.constraint_name == constraint_name]
 
     def find_unresolved(self) -> List[SoDViolationDTO]:
+        """Find all unresolved violation entities."""
         return [v for v in self.violations.values() if not v.is_resolved]
 
     def delete(self, entity_id: str) -> bool:
+        """Delete a violation entity by its ID."""
         if entity_id in self.violations:
             del self.violations[entity_id]
             return True
@@ -77,6 +87,8 @@ class MockAuditLogger:
         reason: Optional[str] = None,
         **kwargs: Any
     ) -> None:
+        """Log an audit event."""
+        del kwargs
         self._logs.append({
             "action": action,
             "target": target,
@@ -95,7 +107,11 @@ class MockAuditLogger:
         resource: Optional[str] = None,
         **kwargs: Any
     ) -> None:
-        self._logs.append({"event": "success", "action": action, "target": target, "details": details, "resource": resource})
+        """Log a successful audit event."""
+        del kwargs
+        self._logs.append(
+            {"event": "success", "action": action, "target": target,
+             "details": details, "resource": resource})
 
     def log_failure(
         self,
@@ -106,9 +122,14 @@ class MockAuditLogger:
         reason: Optional[str] = None,
         **kwargs: Any
     ) -> None:
-        self._logs.append({"event": "failure", "action": action, "target": target, "errors": errors, "resource": resource, "reason": reason})
+        """Log a failed audit event."""
+        del kwargs
+        self._logs.append(
+            {"event": "failure", "action": action, "target": target,
+             "errors": errors, "resource": resource, "reason": reason})
 
     def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Get the most recent audit logs, up to the specified limit."""
         return self._logs[-limit:]
 
 

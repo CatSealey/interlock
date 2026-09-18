@@ -6,6 +6,10 @@ from typing import Any, Dict, Optional
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.infrastructure.provider_config import provider_display_name
+from src.domain.core.exceptions import AppError
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +18,7 @@ class SetupWizardComponent(StreamlitComponent):
     """Component for setup wizard and status"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self, status: Optional[Dict[str, Any]] = None) -> None:
@@ -64,7 +69,7 @@ class SetupWizardComponent(StreamlitComponent):
                     **Q: What does each stage do?**
                     - **Stage 1**: Verify Snowflake Native App context
                     - **Stage 2**: Create governance database and schema
-                    - **Stage 3**: Create 12 control tables (9 RBAC + 3 Database Role Governance)
+                    - **Stage 3**: Create required control tables (RBAC, Monitoring, and SCIM)
                     - **Stage 4**: Grant permissions for metadata access
 
                     **Q: Can I skip Any stages?**
@@ -99,6 +104,7 @@ class SetupWizardComponent(StreamlitComponent):
         @st.dialog("🧙 Setup Wizard", width="large")
         def wizard_dialog():
             # Progress indicator
+            """Execute the wizard dialog operation."""
             step_labels = ["1️⃣ Credentials", "2️⃣ Database", "3️⃣ Tables", "4️⃣ Permissions"]
             progress_cols = st.columns(4, gap="small")
             for i, col in enumerate(progress_cols):
@@ -118,7 +124,7 @@ class SetupWizardComponent(StreamlitComponent):
             if st.session_state.setup_step >= 1:
                 st.markdown("### 1️⃣ Credentials Configured")
                 if status['stage_1']['complete']:
-                    st.success(f"✅ Connected to Snowflake account")
+                    st.success(f"✅ Connected to {PROVIDER_NAME} account")
                 else:
                     st.error("❌ Snowflake Native App context not available")
 
@@ -134,7 +140,8 @@ class SetupWizardComponent(StreamlitComponent):
                     st.success("✅ Database and schema ready!")
                 else:
                     st.markdown("Click below to create database and schema:")
-                    if st.button("Create Database & Schema", key="wizard_create_db", width="stretch"):
+                    if st.button(
+                        "Create Database & Schema", key="wizard_create_db", width="stretch"):
                         try:
                             setup_service = self.container.get('setup_service')
                             success, message = setup_service.create_database_and_schema()
@@ -144,7 +151,7 @@ class SetupWizardComponent(StreamlitComponent):
                                 st.rerun()
                             else:
                                 st.error(f"❌ {message}")
-                        except Exception as e:
+                        except AppError as e:
                             st.error(f"❌ Error creating database: {str(e)}")
 
                 if st.session_state.setup_step == 2:
@@ -162,11 +169,27 @@ class SetupWizardComponent(StreamlitComponent):
             # Step 3: Control Tables
             if st.session_state.setup_step >= 3:
                 st.markdown("### 3️⃣ Create Control Tables")
+
+                # Show table count status
+                found = status['stage_3'].get('tables_found', 0)
+                expected = status['stage_3'].get('tables_expected', 0)
+
+                if expected > 0:
+                    delta = found - expected
+                    st.metric(
+                        "Tables Found", f"{found}/{expected}", delta=delta if delta != 0 else None)
+
                 if status['stage_3']['complete']:
-                    st.success(f"✅ All control tables ready!")
+                    st.success(f"✅ All {expected} control tables ready!")
                 else:
+                    if status['stage_3'].get('invalid_tables'):
+                        st.warning(
+                            f"⚠️ Missing/Invalid Tables: {', '.join(
+                                status['stage_3']['invalid_tables'])}")
+
                     st.markdown("Click below to create control tables:")
-                    if st.button("Create Control Tables", key="wizard_create_tables", width="stretch"):
+                    if st.button(
+                        "Create Control Tables", key="wizard_create_tables", width="stretch"):
                         try:
                             setup_service = self.container.get('setup_service')
                             success, message = setup_service.create_control_tables()
@@ -176,7 +199,7 @@ class SetupWizardComponent(StreamlitComponent):
                                 st.rerun()
                             else:
                                 st.error(f"❌ {message}")
-                        except Exception as e:
+                        except AppError as e:
                             st.error(f"❌ Error creating control tables: {str(e)}")
 
                 if st.session_state.setup_step == 3:
@@ -199,10 +222,12 @@ class SetupWizardComponent(StreamlitComponent):
                 col1, col2 = st.columns(2)
                 with col1:
                     st.markdown("**Grant Permissions**")
-                    if status['stage_4'].get('account_metadata') and status['stage_4'].get('governance_admin'):
+                    if status['stage_4'].get(
+                        'account_metadata') and status['stage_4'].get('governance_admin'):
                         st.success("✅ All permissions granted!")
                     else:
-                        if st.button("🔐 Grant Permissions", key="wizard_grant_perms", width="stretch"):
+                        if st.button(
+                            "🔐 Grant Permissions", key="wizard_grant_perms", width="stretch"):
                             try:
                                 setup_service = self.container.get('setup_service')
                                 success, message = setup_service.grant_permissions()
@@ -212,22 +237,23 @@ class SetupWizardComponent(StreamlitComponent):
                                     st.rerun()
                                 else:
                                     st.error(f"❌ {message}")
-                            except Exception as e:
+                            except AppError as e:
                                 st.error(f"❌ Error granting permissions: {str(e)}")
 
                 with col2:
                     st.markdown("**Verify Access**")
-                    if st.button("🔍 Verify Permissions", key="wizard_verify_perms", width="stretch"):
+                    if st.button(
+                        "🔍 Verify Permissions", key="wizard_verify_perms", width="stretch"):
                         try:
                             setup_service = self.container.get('setup_service')
-                            perm_status = setup_service._check_permissions()
+                            perm_status = setup_service.check_permissions()
                             if perm_status['complete']:
                                 st.success("✅ Permissions verified!")
                                 st.cache_data.clear()
                                 st.rerun()
                             else:
                                 st.error(f"❌ {perm_status['message']}")
-                        except Exception as e:
+                        except AppError as e:
                             st.error(f"❌ Error checking permissions: {str(e)}")
 
                 if st.session_state.setup_step == 4:
@@ -238,7 +264,8 @@ class SetupWizardComponent(StreamlitComponent):
                             st.rerun()
                     with col2:
                         if status['stage_4']['complete']:
-                            if st.button("✅ Setup Complete!", key="step4_complete", width="stretch"):
+                            if st.button(
+                                "✅ Setup Complete!", key="step4_complete", width="stretch"):
                                 st.session_state.setup_wizard_active = False
                                 st.rerun()
 

@@ -1,15 +1,12 @@
 """RBAC-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict, Any, TYPE_CHECKING
+from typing import Protocol, List, Optional, Dict, Any, Tuple
 from dataclasses import dataclass
 from src.domain.rbac.governance_models import (
     GovAccessPrivilege,
     GovAccessHierarchyNode,
     GovManagedDatabase
 )
-
-if TYPE_CHECKING:
-    from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
 
 
 @dataclass(frozen=True)
@@ -24,6 +21,8 @@ class RoleDefinitionDTO:
     is_bespoke: bool = False
     is_enabled: bool = True
     business_owner: Optional[str] = None
+    business_justification: Optional[str] = None
+    review_frequency_days: int = 90
 
 
 @dataclass(frozen=True)
@@ -128,20 +127,23 @@ class RoleValidator(Protocol):
 # ============================================================================
 
 class RBACExecutionGateway(Protocol):
-    """Contract for RBAC Snowflake execution"""
+    """Contract for executing RBAC changes against the configured database provider"""
 
-    session: Optional['SnowflakeClient']
+    provider: str
+    # Provider-specific client/session. Deliberately untyped here so the domain
+    # layer does not depend on any infrastructure implementation.
+    session: Optional[Any]
 
     def create_account_role(self, role_name: str, comment: str = "") -> bool:
-        """Create account-level role in Snowflake"""
+        """Create account-level role"""
         ...
 
     def grant_role_to_user(self, role_name: str, user_name: str) -> bool:
-        """Grant role to user in Snowflake"""
+        """Grant role to user"""
         ...
 
     def grant_role_to_role(self, parent_role: str, child_role: str) -> bool:
-        """Grant role to role in Snowflake"""
+        """Grant role to role"""
         ...
 
     def revoke_role_from_user(self, role_name: str, user_name: str) -> bool:
@@ -153,15 +155,147 @@ class RBACExecutionGateway(Protocol):
         ...
 
     def delete_role(self, role_name: str) -> bool:
-        """Delete role from Snowflake"""
+        """Delete role"""
         ...
-    def get_actual_snowflake_roles(self) -> List[str]:
-        """Fetch all account roles currently in Snowflake"""
+
+    def get_provider_roles(self) -> List[str]:
+        """Fetch all account roles that currently exist in the provider"""
         ...
 
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
-        """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
+        """Fetch current PARENT -> [CHILDREN] hierarchy from the provider"""
         ...
+
+    def list_databases(self) -> List[str]:
+        """Fetch databases that can hold database roles.
+
+        Catalog inspection is provider-specific, so it belongs here rather than
+        in a repository.
+        """
+        ...
+
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Fetch schemas within a database."""
+        ...
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Fetch tables within a database schema."""
+        ...
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Fetch columns within a table."""
+        ...
+
+
+class DatabaseRoleGateway(Protocol):
+    """Provider capabilities for database-scoped roles and object grants.
+
+    Kept separate from RBACExecutionGateway so services depend only on the
+    capabilities they use. Implementations map these to provider SQL; the domain
+    never writes SQL itself.
+
+    The sql_* methods return statements rather than executing them, because the
+    deployment plan is shown to users as a preview before being applied.
+    """
+
+    provider: str
+
+    # -- catalog and metadata reads ------------------------------------
+
+    def database_exists(self, database_name: str) -> bool:
+        """Whether a database is present and visible to the current role."""
+        ...
+
+    def list_database_roles(self, database_name: str) -> List[str]:
+        """Names of database roles defined in a database."""
+        ...
+
+    def get_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Privileges held by a database role."""
+        ...
+
+    def get_grants_on_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Grants made *of* a database role, i.e. its place in the hierarchy."""
+        ...
+
+    def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
+        """Object-level privileges granted to an account role."""
+        ...
+
+    def get_provider_roles(self) -> List[str]:
+        """Account roles that currently exist in the provider."""
+        ...
+
+    # -- statement construction ---------------------------------------
+
+    def sql_create_database_role(self, database_name: str, role_name: str) -> str:
+        """Statement creating a database role if it does not exist."""
+        ...
+
+    def sql_grant_database_role_to_role(
+            self, database_name: str, child_role: str, parent_role: str) -> str:
+        """Statement granting one database role to another."""
+        ...
+
+    def sql_grant_database_role_to_account_role(
+            self, database_name: str, role_name: str, account_role_name: str) -> str:
+        """Statement granting a database role to an account role.
+
+        Database roles cannot be granted directly to a user; Snowflake
+        requires them to land on an account role first, which is then granted
+        to whoever needs the access.
+        """
+        ...
+
+    def sql_grant_privilege_on_database(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Statement granting a privilege on the database itself."""
+        ...
+
+    def sql_grant_privilege_on_all_schemas(
+        self, privilege: str, database_name: str, role_name: str,
+        revoke_current_grants: bool = False
+    ) -> str:
+        """Statement granting a privilege on all schemas in a database."""
+        ...
+
+    def sql_grant_privilege_on_all_objects(
+        self, privilege: str, object_type: str, database_name: str, role_name: str,
+        revoke_current_grants: bool = False
+    ) -> str:
+        """Statement granting a privilege on all objects of a type in a database."""
+        ...
+
+    def sql_grant_privilege_on_future_schemas(
+            self, privilege: str, database_name: str, role_name: str) -> str:
+        """Statement granting a privilege on schemas created in a database later."""
+        ...
+
+    def sql_grant_privilege_on_future_objects(
+            self, privilege: str, object_type: str, database_name: str, role_name: str) -> str:
+        """Statement granting a privilege on objects of a type created later."""
+        ...
+
+    def get_future_grants_to_database_role(
+            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+        """Future grants held by a database role."""
+        ...
+
+    def sql_grant_privilege_to_role(
+        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+    ) -> str:
+        """Statement granting an object privilege to an account role."""
+        ...
+
+    def sql_revoke_privilege_from_role(
+        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+    ) -> str:
+        """Statement revoking an object privilege from an account role."""
+        ...
+
+
 # ============================================================================
 # DATABASE ROLE GOVERNANCE CONTRACTS
 # ============================================================================
@@ -181,6 +315,18 @@ class GovernanceRepository(Protocol):
         """Fetch standard databases not yet managed"""
         ...
 
+    def list_schemas(self, database_name: str) -> List[str]:
+        """Fetch schemas within a database"""
+        ...
+
+    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+        """Fetch tables within a database schema"""
+        ...
+
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+        """Fetch columns within a table"""
+        ...
+
     def get_privilege_matrix(self) -> List[GovAccessPrivilege]:
         """Fetch standardized privilege mappings"""
         ...
@@ -197,19 +343,39 @@ class GovernanceRepository(Protocol):
         """Fetch the account-wide standardized role configuration"""
         ...
 
+    def get_standardized_account_role_mappings(self) -> List[Dict]:
+        """Fetch the account-role mappings configured for standardized role levels"""
+        ...
+
+    def save_standardized_account_role_mapping(
+            self, role_id: str, account_role_name: str) -> Optional[str]:
+        """Map a standardized role level to an account role. Returns the mapping id, or None."""
+        ...
+
+    def delete_standardized_account_role_mapping(self, mapping_id: str) -> bool:
+        """Remove a standardized role level -> account role mapping"""
+        ...
+
     def get_standardized_grants_config(self) -> List[Dict]:
         """Fetch the account-wide standardized grant configuration"""
         ...
 
-    def save_standardized_role(self, role_id: str, layer: str, role_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+    def save_standardized_role(
+            self, role_id: str, layer: str, role_level: str,
+            description: Optional[str] = None, is_active: bool = True,
+            reason: Optional[str] = None) -> bool:
         """Save or update a standardized role with audit trail"""
         ...
 
-    def save_standardized_grant(self, grant_id: str, layer: str, child_level: str, parent_level: str, description: Optional[str] = None, is_active: bool = True, reason: Optional[str] = None) -> bool:
+    def save_standardized_grant(
+            self, grant_id: str, layer: str, child_level: str,
+            parent_level: str, description: Optional[str] = None, is_active: bool = True,
+            reason: Optional[str] = None) -> bool:
         """Save or update a standardized grant with audit trail"""
         ...
 
-    def toggle_standardized_role_active(self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
+    def toggle_standardized_role_active(
+            self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
         """Toggle a standardized role's active status with audit trail"""
         ...
 
@@ -263,10 +429,24 @@ class DatabaseRoleService(Protocol):
         """Execute the deployment plan for a specific database"""
         ...
 
-    def get_actual_snowflake_roles(self) -> List[str]:
-        """Fetch all account roles currently in Snowflake"""
+    def deploy_database_governance_detailed(
+            self, database_name: str) -> Tuple[bool, int, List[str]]:
+        """Execute the deployment plan, returning (success, statements_executed, errors)"""
+        ...
+
+    def grant_database_role_to_account_role(
+            self, database_name: str, role_name: str, account_role_name: str,
+    ) -> Tuple[bool, str, Optional[str]]:
+        """Grant a deployed database role to an account role.
+
+        Returns (success, sql_statement, error_message).
+        """
+        ...
+
+    def get_provider_roles(self) -> List[str]:
+        """Fetch all account roles that currently exist in the provider"""
         ...
 
     def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
-        """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
+        """Fetch current PARENT -> [CHILDREN] hierarchy from the provider"""
         ...

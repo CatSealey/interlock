@@ -1,10 +1,9 @@
 """Tests for RoleGrantsService - Grant inspection and mutation operations"""
 
+from unittest.mock import Mock
 import pytest
-from unittest.mock import Mock, MagicMock, patch
-from src.domain.rbac.role_grants_service import RoleGrantsService, GrantInfo, RoleGrants
+from src.domain.rbac.role_grants_service import RoleGrantsService, RoleGrants
 from src.domain.rbac.contracts import RoleDefinitionDTO
-from src.domain.core.contracts import Result
 
 
 class TestRoleGrantsService:
@@ -75,6 +74,18 @@ class TestRoleGrantsService:
         assert len(result.errors) > 0
         assert "not found" in result.errors[0].lower()
 
+    def test_get_role_grants_accepts_live_provider_role(
+            self, service, mock_role_repository, mock_executor):
+        """Live provider roles can be inspected before they are managed."""
+        mock_role_repository.find_by_name.return_value = None
+        mock_executor.get_provider_roles.return_value = ["SNOWFLAKE_LEARNING_ROLE"]
+
+        result = service.get_role_grants("SNOWFLAKE_LEARNING_ROLE")
+
+        assert result.success
+        assert result.data.role_name == "SNOWFLAKE_LEARNING_ROLE"
+        mock_executor.get_provider_roles.assert_called_once_with()
+
     def test_get_role_grants_with_hierarchy(self, service, mock_executor):
         """Test get_role_grants includes parent/child roles"""
         mock_executor.get_actual_role_hierarchy.return_value = {
@@ -87,6 +98,41 @@ class TestRoleGrantsService:
         assert result.success
         assert len(result.data.parents) > 0
         assert len(result.data.children) > 0
+
+    def test_preview_privilege_changes_uses_current_provider_grants(self, service, mock_executor):
+        """Test preview_privilege_changes uses current provider grants"""
+        mock_executor.get_role_object_grants.return_value = [
+            {"PRIVILEGE": "USAGE", "GRANTED_ON": "SCHEMA", "NAME": "ANALYTICS.RAW"},
+            {"PRIVILEGE": "SELECT", "GRANTED_ON": "SCHEMA", "NAME": "ANALYTICS.RAW"},
+        ]
+
+        result = service.preview_privilege_changes(
+            role_name="ANALYTICS__READ",
+            object_type="SCHEMA",
+            object_name="ANALYTICS.RAW",
+            desired_privileges=["SELECT", "INSERT"],
+        )
+
+        assert result.success
+        assert result.data["grants_to_add"] == ["INSERT"]
+        assert result.data["grants_to_revoke"] == ["USAGE"]
+
+    def test_get_role_grants_handles_snowflake_grant_option_alias(self, service, mock_executor):
+        """Snowflake exposes GRANT_OPTION, not WITH_GRANT_OPTION, in ACCOUNT_USAGE."""
+        mock_executor.get_role_object_grants.return_value = [
+            {
+                "PRIVILEGE": "SELECT",
+                "GRANTED_ON": "TABLE",
+                "NAME": "PUBLIC.USERS",
+                "GRANT_OPTION": True,
+            }
+        ]
+
+        result = service.get_role_grants("ANALYTICS__READ")
+
+        assert result.success
+        assert len(result.data.grants) == 1
+        assert result.data.grants[0].with_grant_option is True
 
     # ========================================================================
     # GRANT_PRIVILEGE_TO_ROLE TESTS
@@ -241,6 +287,7 @@ class TestRoleGrantsService:
         call_count = 0
 
         def mock_execute(sql):
+            del sql
             nonlocal call_count
             call_count += 1
             if call_count == 2:
@@ -348,28 +395,36 @@ class TestRoleGrantsService:
         assert not result.success
 
     # ========================================================================
-    # VALIDATION HELPER TESTS
+    # VALIDATION BEHAVIOR TESTS
     # ========================================================================
 
     def test_validate_privilege_grant_valid(self, service):
         """Test validation of valid privilege grant"""
-        errors = service._validate_privilege_grant("SELECT", "TABLE", "PUBLIC.USERS")
-        assert len(errors) == 0
+        result = service.grant_privilege_to_role(
+            "ANALYTICS__READ", "SELECT", "TABLE", "PUBLIC.USERS"
+        )
+        assert result.success
 
     def test_validate_privilege_grant_empty_privilege(self, service):
         """Test validation with empty privilege"""
-        errors = service._validate_privilege_grant("", "TABLE", "PUBLIC.USERS")
-        assert len(errors) > 0
+        result = service.grant_privilege_to_role(
+            "ANALYTICS__READ", "", "TABLE", "PUBLIC.USERS"
+        )
+        assert not result.success
 
     def test_validate_privilege_grant_empty_object_type(self, service):
         """Test validation with empty object_type"""
-        errors = service._validate_privilege_grant("SELECT", "", "PUBLIC.USERS")
-        assert len(errors) > 0
+        result = service.grant_privilege_to_role(
+            "ANALYTICS__READ", "SELECT", "", "PUBLIC.USERS"
+        )
+        assert not result.success
 
     def test_validate_privilege_grant_invalid_object_type(self, service):
         """Test validation with invalid object type"""
-        errors = service._validate_privilege_grant("SELECT", "INVALID_TYPE", "PUBLIC.USERS")
-        assert len(errors) > 0
+        result = service.grant_privilege_to_role(
+            "ANALYTICS__READ", "SELECT", "INVALID_TYPE", "PUBLIC.USERS"
+        )
+        assert not result.success
 
     def test_validate_privilege_grant_all_valid_types(self, service):
         """Test validation with all valid object types"""
@@ -393,32 +448,36 @@ class TestRoleGrantsService:
         ]
 
         for object_type in valid_types:
-            errors = service._validate_privilege_grant("SELECT", object_type)
-            assert len(errors) == 0, f"Should accept {object_type}"
+            result = service.grant_privilege_to_role(
+                "ANALYTICS__READ", "SELECT", object_type, None
+            )
+            assert result.success, f"Should accept {object_type}"
 
     def test_validate_bulk_grants_not_list(self, service):
         """Test validation of non-list grants"""
-        errors = service._validate_bulk_grants("not_a_list")
-        assert len(errors) > 0
+        result = service.add_grants_bulk("ANALYTICS__READ", "not_a_list")
+        assert not result.success
 
     def test_validate_bulk_grants_not_dict(self, service):
         """Test validation with non-dict grant item"""
-        errors = service._validate_bulk_grants(["not_a_dict"])
-        assert len(errors) > 0
+        result = service.add_grants_bulk("ANALYTICS__READ", ["not_a_dict"])
+        assert not result.success
 
     def test_validate_bulk_grants_missing_privilege(self, service):
         """Test validation with missing privilege"""
-        errors = service._validate_bulk_grants(
-            [{"object_type": "TABLE", "object_name": "PUBLIC.USERS"}]
+        result = service.add_grants_bulk(
+            "ANALYTICS__READ",
+            [{"object_type": "TABLE", "object_name": "PUBLIC.USERS"}],
         )
-        assert len(errors) > 0
+        assert not result.success
 
     def test_validate_bulk_grants_missing_object_type(self, service):
         """Test validation with missing object_type"""
-        errors = service._validate_bulk_grants(
-            [{"privilege": "SELECT", "object_name": "PUBLIC.USERS"}]
+        result = service.add_grants_bulk(
+            "ANALYTICS__READ",
+            [{"privilege": "SELECT", "object_name": "PUBLIC.USERS"}],
         )
-        assert len(errors) > 0
+        assert not result.success
 
     # ========================================================================
     # AUDIT LOGGING TESTS

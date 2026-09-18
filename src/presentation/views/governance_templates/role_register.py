@@ -10,9 +10,11 @@ class RoleRegisterTab(StreamlitComponent):
     """Component for role definition register & repository"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📖 Role Definition Register & Repository")
 
         col1, col2, col3 = st.columns(3)
@@ -23,9 +25,16 @@ class RoleRegisterTab(StreamlitComponent):
         with col2:
             search_role = st.text_input("Search role name:", key="register_search_role")
 
+        # Display active filters
+        st.caption(
+            f"Filtering: Type={role_filter}, Search={search_role or '(all)'}"
+        )
+
         with col3:
             if st.button("🔄 Auto-Update from System"):
-                st.info("Register synchronized with RBAC_ROLE_DEFINITIONS (current as of 2026-06-21 12:00 UTC)")
+                st.info(
+                    "Register synchronized with RBAC_ROLE_DEFINITIONS (" \
+                    "current as of 2026-06-21 12:00 UTC)")
 
         st.markdown("---")
 

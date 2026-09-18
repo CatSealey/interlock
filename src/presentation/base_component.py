@@ -16,12 +16,6 @@ class BaseComponent(ABC):
         """Generate unique session state key"""
         return f"{self.key_prefix}_{field_name}"
 
-    @abstractmethod
-    def render(self, *args: Any, **kwargs: Any) -> Any:
-        """Render component - subclasses define their own signatures"""
-        pass
-
-
 class BaseForm(BaseComponent):
     """Abstract base class for form components"""
 
@@ -33,7 +27,6 @@ class BaseForm(BaseComponent):
     @abstractmethod
     def _render_fields(self) -> Any:
         """Render form fields - implement in subclass"""
-        pass
 
     def render(self) -> Any:
         """Render the form"""
@@ -44,13 +37,13 @@ class BaseTable(BaseComponent):
     """Abstract base class for table components"""
 
     def __init__(self, key_prefix: str = "table"):
+        """Initialize the component."""
         super().__init__(key_prefix)
         self.selected_rows = []
 
     @abstractmethod
     def _render_table(self) -> Any:
         """Render table - implement in subclass"""
-        pass
 
     def render(self) -> Any:
         """Render the table"""
@@ -65,6 +58,7 @@ class BaseDialog(BaseComponent):
     """Abstract base class for dialog/modal components"""
 
     def __init__(self, key_prefix: str = "dialog"):
+        """Initialize the component."""
         super().__init__(key_prefix)
         self.is_open = False
 
@@ -79,7 +73,6 @@ class BaseDialog(BaseComponent):
     @abstractmethod
     def _render_content(self) -> Any:
         """Render dialog content - implement in subclass"""
-        pass
 
     def render(self) -> Any:
         """Render the dialog if open"""
@@ -91,7 +84,9 @@ class BaseDialog(BaseComponent):
 
 class ContainerProtocol(Protocol):
     """Protocol for container objects that can hold components"""
-    def get(self, key: str) -> Any: ...
+    def get(self, key: str) -> Any:
+        """Execute the get operation."""
+        ...
 
 
 class StreamlitComponent(ABC):
@@ -100,8 +95,3 @@ class StreamlitComponent(ABC):
     def __init__(self, container: Any = None):
         """Initialize component with optional container"""
         self.container = container
-
-    @abstractmethod
-    def render(self, *args: Any, **kwargs: Any) -> Any:
-        """Render the component"""
-        pass

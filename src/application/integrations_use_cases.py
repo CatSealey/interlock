@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.integrations.contracts import IntegrationDTO, IntegrationLogDTO
 from src.domain.integrations.services import IntegrationService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -30,6 +31,7 @@ class CreateIntegrationResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -52,6 +54,7 @@ class LogActivityResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -63,6 +66,7 @@ class CreateIntegrationUseCase:
     """Use case for creating integration"""
 
     def __init__(self, integration_service: IntegrationService) -> None:
+        """Initialize the component."""
         self.integration_service = integration_service
 
     def execute(self, request: CreateIntegrationRequest) -> CreateIntegrationResponse:
@@ -105,7 +109,7 @@ class CreateIntegrationUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateIntegrationResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -116,6 +120,7 @@ class LogIntegrationActivityUseCase:
     """Use case for logging integration activity"""
 
     def __init__(self, integration_service: IntegrationService) -> None:
+        """Initialize the component."""
         self.integration_service = integration_service
 
     def execute(self, request: LogActivityRequest) -> LogActivityResponse:
@@ -152,7 +157,7 @@ class LogIntegrationActivityUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return LogActivityResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -163,6 +168,7 @@ class DeleteIntegrationUseCase:
     """Use case for deleting integration"""
 
     def __init__(self, integration_service: IntegrationService) -> None:
+        """Initialize the component."""
         self.integration_service = integration_service
 
     def execute(self, integration_name: str) -> CreateIntegrationResponse:
@@ -184,7 +190,7 @@ class DeleteIntegrationUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateIntegrationResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

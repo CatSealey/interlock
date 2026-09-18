@@ -1,65 +1,56 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { settingsAPI } from '@/lib/api'
-
-export const settingsQueryKeys = {
-    all: ['settings'] as const,
-}
+import { useServices } from '@/contexts/ServiceContext'
+import { settingsQueryKeys } from '@/api/query-keys'
+import type { AppSettings } from '@/services/SettingsService'
 
 export function useSettings() {
-    return useQuery({
-        queryKey: settingsQueryKeys.all,
-        queryFn: async () => {
-            const { data } = await settingsAPI.getSettings()
-            return data
-        },
-    })
+  const { settingsService } = useServices()
+  return useQuery<AppSettings>({
+  queryKey: settingsQueryKeys.all,
+  queryFn: () => settingsService.getSettings(),
+  staleTime: 300000, // Settings rarely change, keep for 5 mins
+  })
 }
 
 export function usePagesConfig() {
-    return useQuery({
-        queryKey: [...settingsQueryKeys.all, 'config'],
-        queryFn: async () => {
-            const { data } = await settingsAPI.getConfig()
-            return data
-        },
-    })
+  const { settingsService } = useServices()
+  return useQuery({
+  queryKey: settingsQueryKeys.config(),
+  queryFn: () => settingsService.getConfig(),
+  staleTime: 300000, // Config is very stable
+  })
 }
 
 export function useUpdatePageSetting() {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: async ({ pageId, visible, tabs }: { pageId: string; visible: boolean; tabs?: Record<string, boolean> }) => {
-            const { data } = await settingsAPI.updatePageSetting(pageId, visible)
-            return data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: settingsQueryKeys.all })
-        },
-    })
+  const { settingsService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+  mutationFn: ({ pageId, visible }: { pageId: string; visible: boolean; tabs?: Record<string, boolean> }) =>
+      settingsService.updatePageSetting(pageId, visible),
+  onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsQueryKeys.all })
+  },
+  })
 }
 
 export function useSaveBatchSettings() {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: async (settings: Record<string, any>) => {
-            const { data } = await settingsAPI.saveBatchSettings(settings)
-            return data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: settingsQueryKeys.all })
-        },
-    })
+  const { settingsService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+  mutationFn: (settings: Record<string, any>) => settingsService.saveBatchSettings(settings),
+  onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsQueryKeys.all })
+  },
+  })
 }
 
 export function useShowAllPages() {
-    const queryClient = useQueryClient()
-    return useMutation({
-        mutationFn: async () => {
-            const { data } = await settingsAPI.showAllPages()
-            return data
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: settingsQueryKeys.all })
-        },
-    })
+  const { settingsService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+  mutationFn: () => settingsService.showAllPages(),
+  onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsQueryKeys.all })
+  },
+  })
 }

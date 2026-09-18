@@ -1,7 +1,6 @@
 """Sensitivity labels tab component"""
 
 import logging
-from typing import Any, Dict
 
 import pandas as pd
 import streamlit as st
@@ -15,9 +14,11 @@ class SensitivityLabelsTab(StreamlitComponent):
     """Component for data sensitivity classification"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 🏷️ Data Classification & Sensitivity Labels")
 
         st.markdown("Classify data assets by sensitivity level")
@@ -44,7 +45,8 @@ class SensitivityLabelsTab(StreamlitComponent):
 
         st.markdown("### Label Assets")
         asset = st.selectbox("Select asset to label", ["CUSTOMERS", "TRANSACTIONS", "PRODUCTS"])
-        label = st.selectbox("Sensitivity level", ["Public", "Internal", "Confidential", "Restricted"])
+        label = st.selectbox(
+            "Sensitivity level", ["Public", "Internal", "Confidential", "Restricted"])
 
         if st.button("🏷️ Apply Label", width="stretch"):
             st.success(f"✅ Labeled {asset} as {label}")

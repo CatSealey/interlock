@@ -1,9 +1,15 @@
+"""Settings View Component for managing page visibility and developer settings."""
+
 import logging
 from typing import Dict, Any
 
 import streamlit as st
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.utils.ui.page_discovery import discover_pages_config
+from src.infrastructure.provider_config import provider_display_name
+from src.domain.core.exceptions import AppError
+
+PROVIDER_NAME = provider_display_name()
 
 logger = logging.getLogger(__name__)
 
@@ -12,6 +18,7 @@ class SettingsComponent(StreamlitComponent):
     """Compact Tree View Component with tightened layout spacing."""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
         self.settings_service = self.container.get('settings_service')
 
@@ -55,9 +62,10 @@ class SettingsComponent(StreamlitComponent):
 
     def render(self) -> None:
         # Apply CSS overrides for compact layout
+        """Execute the render operation."""
         self._inject_compact_css()
 
-        cache = self.settings_service._get_cache() or {}
+        cache = self.settings_service.get_all_settings() or {}
         pages_config = discover_pages_config()
 
         # Initialize session state only once per session/cache update
@@ -70,7 +78,9 @@ class SettingsComponent(StreamlitComponent):
                 self._bulk_toggle(pages_config, True)
                 st.rerun()
         with col2:
-            if st.button("💾 Save Settings", type="primary", use_container_width=True, key="btn_save_settings"):
+            if st.button(
+                "💾 Save Settings", type="primary",
+                use_container_width=True, key="btn_save_settings"):
                 updated_settings = self._collect_form_state(pages_config)
                 self._save_changes_batch(updated_settings)
 
@@ -92,14 +102,14 @@ class SettingsComponent(StreamlitComponent):
             # ------------------------------------------------------------------
             if tabs:
                 col_chevron, col_cb, col_lbl = st.columns([0.03, 0.03, 0.94])
-                
+
                 with col_chevron:
                     is_expanded = st.session_state.get(expand_key, False)
                     icon = "▼" if is_expanded else "❯"
-                    
+
                     # Using on_click callback instead of manually triggering st.rerun()
                     st.button(
-                        icon, 
+                        icon,
                         key=f"btn_expand_toggle_{page_id}",
                         on_click=self._toggle_expansion,
                         args=(expand_key,)
@@ -123,10 +133,10 @@ class SettingsComponent(StreamlitComponent):
                 if st.session_state.get(expand_key, False):
                     for tab_name in tabs:
                         tab_key = f"tab_val_{page_id}_{tab_name}"
-                        
+
                         # Indented columns: [ Blank Spacer | Checkbox | Tab Label ]
-                        col_indent, col_cb_child, col_lbl_child = st.columns([0.05, 0.03, 0.92])
-                        
+                        _, col_cb_child, col_lbl_child = st.columns([0.05, 0.03, 0.92])
+
                         with col_cb_child:
                             st.checkbox(
                                 "T",
@@ -140,7 +150,7 @@ class SettingsComponent(StreamlitComponent):
 
             else:
                 # Flat row layout for pages without child tabs
-                col_spacer, col_cb, col_lbl = st.columns([0.03, 0.03, 0.94])
+                _, col_cb, col_lbl = st.columns([0.03, 0.03, 0.94])
                 with col_cb:
                     st.checkbox(
                         "P",
@@ -149,6 +159,22 @@ class SettingsComponent(StreamlitComponent):
                     )
                 with col_lbl:
                     st.markdown(f"**{page_label}**")
+
+        # Developer Settings Section
+        st.divider()
+        with st.expander("🛠️ Developer & Mocking Settings", expanded=False):
+            st.caption("Testing utilities for feature development")
+
+            mock_scim = st.toggle(
+                "Simulate SCIM Environment",
+                value=st.session_state.get('mock_scim_enabled', False),
+                help=f"When enabled, the app behaves as if a "
+                     f"SCIM Security Integration is present in {PROVIDER_NAME}."
+            )
+
+            if mock_scim != st.session_state.get('mock_scim_enabled', False):
+                st.session_state['mock_scim_enabled'] = mock_scim
+                st.rerun()
 
     # ------------------------------------------------------------------
     # Helper & Callback Methods
@@ -231,9 +257,6 @@ class SettingsComponent(StreamlitComponent):
             else:
                 self.settings_service.repository.save_batch(updated_settings)
 
-            if hasattr(self.settings_service, '_invalidate_cache'):
-                self.settings_service._invalidate_cache()
-
             # Clear session state cache flags so fresh settings reload on next run
             st.session_state.pop("_settings_initialized", None)
             if "_settings_service_cache" in st.session_state:
@@ -242,7 +265,6 @@ class SettingsComponent(StreamlitComponent):
                 del st.session_state["app_settings_service"]
 
             st.success("✅ Settings saved successfully!")
-        except Exception as e:
-            logger.error(f"Error saving settings: {str(e)}")
+        except AppError as e:
+            logger.error('Error saving settings: %s', str(e))
             st.error(f"❌ Error saving settings: {str(e)}")
-            

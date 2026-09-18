@@ -147,6 +147,14 @@ CREATE TABLE IF NOT EXISTS interlock_core.monitoring_configuration (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- SCIM_ACTIVITY: Track identity sync events
+CREATE TABLE IF NOT EXISTS interlock_core.scim_activity (
+    record_id VARCHAR PRIMARY KEY,
+    record_data VARIANT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================================
 -- 4. ADD CONSTRAINTS FOR DATA INTEGRITY
 -- ============================================================================

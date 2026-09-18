@@ -16,8 +16,14 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { useProviderName } from '@/hooks/useProvider'
+import { StandardCard } from "@/components/ui/StandardCard";
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 
 const Migration: React.FC = () => {
+  const providerName = useProviderName()
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("assessment");
 
@@ -72,7 +78,7 @@ const Migration: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(
-      (tab) => pageSettings.tabs[tab.streamlitName] !== false,
+      (tab) => pageSettings.tabs?.[tab.streamlitName] !== false,
     );
   }, [settings]);
 
@@ -84,26 +90,20 @@ const Migration: React.FC = () => {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Rocket className="text-primary-600" size={32} />
-          Migration Studio
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400">
-          Automated tools for RBAC normalization and migration from legacy
-          structures.
-        </p>
-      </div>
+      <PageHeader
+        title="Migration Studio"
+        description="Automated tools for RBAC normalization and migration from legacy structures."
+        icon={<Rocket size={32} />}
+      />
 
       <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? "border-primary-600 text-primary-600"
-                : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
+            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
+              ? "border-primary-600 text-primary-600"
+              : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
             }`}
           >
             {tab.icon}
@@ -114,22 +114,11 @@ const Migration: React.FC = () => {
 
       <div className="space-y-8">
         {activeTab === "assessment" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <ClipboardList size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Legacy RBAC Assessment
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Scan existing Snowflake environment for normalization
-                  opportunities
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Legacy RBAC Assessment"
+            subtitle={`Scan existing ${providerName} environment for normalization opportunities`}
+            icon={<ClipboardList size={20} />}
+          >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               {[
                 {
@@ -188,25 +177,15 @@ const Migration: React.FC = () => {
                 ))}
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "import" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Download size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Import & Normalize
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Map legacy roles to InterLock functional standards
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Import & Normalize"
+            subtitle="Map legacy roles to InterLock functional standards"
+            icon={<Download size={20} />}
+          >
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="p-6 border border-gray-100 dark:border-gray-700 rounded-2xl">
@@ -243,37 +222,29 @@ const Migration: React.FC = () => {
                     <label className="text-[10px] font-bold text-gray-400 uppercase">
                       Target Hierarchy
                     </label>
-                    <select className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none text-sm dark:text-white">
-                      <option>Functional (FR_)</option>
-                      <option>Access (AR_)</option>
-                      <option>Service (SR_)</option>
-                    </select>
+                    <Select
+                      options={[
+                        { label: "Functional (FR_)", value: "FR_" },
+                        { label: "Access (AR_)", value: "AR_" },
+                        { label: "Service (SR_)", value: "SR_" },
+                      ]}
+                    />
                   </div>
-                  <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                  <Button variant="primary" className="w-full">
                     Map Role
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "plan" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <FileText size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Migration Plan & Dry Run
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Conflict detection and impact analysis
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Migration Plan & Dry Run"
+            subtitle="Conflict detection and impact analysis"
+            icon={<FileText size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2 space-y-6">
                 <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-6 border border-slate-100 dark:border-slate-800 font-mono text-xs overflow-x-auto">
@@ -340,30 +311,20 @@ const Migration: React.FC = () => {
                     ))}
                   </ul>
                 </div>
-                <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                <Button variant="primary" className="w-full">
                   Commit Plan
-                </button>
+                </Button>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "execution" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Play size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Staged Execution
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Live migration progress tracking
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Staged Execution"
+            subtitle="Live migration progress tracking"
+            icon={<Play size={20} />}
+          >
             <div className="space-y-8">
               {[
                 {
@@ -406,20 +367,15 @@ const Migration: React.FC = () => {
                 </div>
               ))}
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "cleanup" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-rose-50 dark:bg-rose-900/30 rounded-lg text-rose-600">
-                <Trash2 size={24} />
-              </div>
-              <h3 className="text-xl font-bold dark:text-white">
-                Post-Migration Cleanup
-              </h3>
-            </div>
-
+          <StandardCard
+            title="Post-Migration Cleanup"
+            icon={<Trash2 size={20} />}
+            iconColor="text-rose-600"
+          >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <p className="text-gray-500 text-sm">
@@ -460,10 +416,9 @@ const Migration: React.FC = () => {
                     </div>
                   ))}
                 </div>
-                <button className="w-full py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl shadow-lg shadow-rose-500/20 transition-all flex items-center justify-center gap-2">
-                  <Trash2 size={18} />
+                <Button variant="danger" className="w-full" icon={<Trash2 size={18} />}>
                   Execute Cleanup
-                </button>
+                </Button>
               </div>
 
               <div className="p-8 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center">
@@ -477,37 +432,29 @@ const Migration: React.FC = () => {
                 </p>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "sector" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Building size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Sector-Specific Migration
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Apply industry-standard RBAC blue prints and guardrails
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Sector-Specific Migration"
+            subtitle="Apply industry-standard RBAC blue prints and guardrails"
+            icon={<Building size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-1 space-y-6">
                 <div>
                   <label className="block text-xs font-bold text-gray-400 uppercase mb-2">
                     Target Industry Sector
                   </label>
-                  <select className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
-                    <option>Financial Services (FSI)</option>
-                    <option>Healthcare & Life Sciences</option>
-                    <option>Technology & SaaS</option>
-                    <option>Retail & E-commerce</option>
-                  </select>
+                  <Select
+                    options={[
+                      { label: "Financial Services (FSI)", value: "fsi" },
+                      { label: "Healthcare & Life Sciences", value: "healthcare" },
+                      { label: "Technology & SaaS", value: "tech" },
+                      { label: "Retail & E-commerce", value: "retail" },
+                    ]}
+                  />
                 </div>
 
                 <div className="p-6 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-100 dark:border-blue-800/50">
@@ -521,9 +468,9 @@ const Migration: React.FC = () => {
                   </p>
                 </div>
 
-                <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                <Button variant="primary" className="w-full">
                   Apply Sector Standards
-                </button>
+                </Button>
               </div>
 
               <div className="lg:col-span-2">
@@ -564,25 +511,16 @@ const Migration: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "post-migration" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-lg text-emerald-600">
-                <CheckCircle size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Post-Migration Validation
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Verify integrity and adoption across the Snowflake landscape
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Post-Migration Validation"
+            subtitle={`Verify integrity and adoption across the ${providerName} landscape`}
+            icon={<CheckCircle size={20} />}
+            iconColor="text-emerald-600"
+          >
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               {[
                 {
@@ -676,7 +614,7 @@ const Migration: React.FC = () => {
                 </p>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
       </div>
     </div>

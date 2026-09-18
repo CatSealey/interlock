@@ -22,8 +22,14 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StandardCard } from "@/components/ui/StandardCard";
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
+import { useProviderName } from '@/hooks/useProvider'
 
 const Integrations: React.FC = () => {
+  const providerName = useProviderName()
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("notifications");
 
@@ -96,7 +102,7 @@ const Integrations: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(
-      (tab) => pageSettings.tabs[tab.streamlitName] !== false,
+      (tab) => pageSettings.tabs?.[tab.streamlitName] !== false,
     );
   }, [settings]);
 
@@ -108,26 +114,20 @@ const Integrations: React.FC = () => {
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <Link2 className="text-primary-600" size={32} />
-          External Integrations
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400">
-          Connect InterLock to external tools, notifications, and identity
-          providers.
-        </p>
-      </div>
+      <PageHeader
+        title="External Integrations"
+        description="Connect InterLock to external tools, notifications, and identity providers."
+        icon={<Link2 size={32} />}
+      />
 
       <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? "border-primary-600 text-primary-600"
-                : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
+            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
+              ? "border-primary-600 text-primary-600"
+              : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
             }`}
           >
             {tab.icon}
@@ -139,15 +139,7 @@ const Integrations: React.FC = () => {
       <div className="space-y-8">
         {activeTab === "notifications" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Bell size={24} />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Notification Channels
-                </h3>
-              </div>
+            <StandardCard title="Notification Channels" icon={<Bell size={20} />}>
               <div className="space-y-4">
                 {[
                   {
@@ -184,7 +176,7 @@ const Integrations: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </StandardCard>
 
             <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
               <h3 className="text-lg font-bold mb-4 dark:text-white">
@@ -217,9 +209,9 @@ const Integrations: React.FC = () => {
                     <div className="h-full bg-primary-500 w-[60%]" />
                   </div>
                 </div>
-                <button className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 transition-all">
+                <Button variant="primary" size="lg" className="w-full">
                   Update Preferences
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -227,25 +219,19 @@ const Integrations: React.FC = () => {
 
         {activeTab === "notifications" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                  <Bell size={24} />
-                </div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Notification Channels
-                </h3>
-              </div>
-
+            <StandardCard title="Notification Channels" icon={<Bell size={20} />}>
               <div className="mb-6">
                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
                   Primary Integration
                 </label>
-                <select className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-white">
-                  <option>Slack</option>
-                  <option>Microsoft Teams</option>
-                  <option>Email (SMTP)</option>
-                </select>
+                <Select
+                  defaultValue="Slack"
+                  options={[
+                    { label: "Slack", value: "Slack" },
+                    { label: "Microsoft Teams", value: "Microsoft Teams" },
+                    { label: "Email (SMTP)", value: "Email (SMTP)" },
+                  ]}
+                />
               </div>
 
               <div className="space-y-4">
@@ -271,11 +257,11 @@ const Integrations: React.FC = () => {
                     />
                   </div>
                 </div>
-                <button className="w-full py-2 bg-primary-50 dark:bg-primary-900/20 text-primary-600 font-bold rounded-lg text-xs hover:bg-primary-100 transition-all">
+                <Button variant="secondary" size="sm" className="w-full">
                   Test Connection
-                </button>
+                </Button>
               </div>
-            </div>
+            </StandardCard>
 
             <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
               <h3 className="text-lg font-bold mb-4 dark:text-white">
@@ -312,42 +298,34 @@ const Integrations: React.FC = () => {
                   </div>
                 ))}
               </div>
-              <button className="w-full py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 transition-all">
+              <Button variant="primary" size="lg" className="w-full">
                 Save Notification Config
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         {activeTab === "data-tools" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <BarChart2 size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Data Tool Integrations
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Sync roles and metadata with external transformation and BI
-                  tools
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Data Tool Integrations"
+            subtitle="Sync roles and metadata with external transformation and BI tools"
+            icon={<BarChart2 size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div>
                   <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
                     Select Tool
                   </label>
-                  <select className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 dark:text-white">
-                    <option>dbt Cloud</option>
-                    <option>Tableau</option>
-                    <option>Matillion</option>
-                    <option>Looker</option>
-                  </select>
+                  <Select
+                    defaultValue="dbt Cloud"
+                    options={[
+                      { label: "dbt Cloud", value: "dbt Cloud" },
+                      { label: "Tableau", value: "Tableau" },
+                      { label: "Matillion", value: "Matillion" },
+                      { label: "Looker", value: "Looker" },
+                    ]}
+                  />
                 </div>
 
                 <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
@@ -363,9 +341,9 @@ const Integrations: React.FC = () => {
                         <div className="absolute right-1 top-1 w-2 h-2 bg-white rounded-full" />
                       </div>
                     </div>
-                    <button className="w-full py-2 bg-primary-600 text-white font-bold rounded-lg text-xs hover:bg-primary-700 transition-all">
+                    <Button variant="primary" size="sm" className="w-full">
                       Trigger Manual Job Run
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -396,31 +374,21 @@ const Integrations: React.FC = () => {
                   <div className="h-2 w-full bg-white dark:bg-gray-800 rounded-full overflow-hidden">
                     <div className="h-full bg-emerald-500 w-full" />
                   </div>
-                  <button className="w-full py-3 border-2 border-primary-600 text-primary-600 font-bold rounded-xl hover:bg-primary-50 transition-all">
+                  <Button variant="outline" size="lg" className="w-full">
                     View Sync Logs
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "idp" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Shield size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Identity Provider (IdP)
-                </h3>
-                <p className="text-sm text-gray-500">
-                  SSO management and automated SCIM provisioning
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Identity Provider (IdP)"
+            subtitle="SSO management and automated SCIM provisioning"
+            icon={<Shield size={20} />}
+          >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               {[
                 { label: "Azure Entra ID", status: "Active", icon: "🔵" },
@@ -464,38 +432,27 @@ const Integrations: React.FC = () => {
                         ✓
                       </div>
                       <span className="text-xs dark:text-gray-300">
-                        Map groups to Snowflake functional roles
+                        {`Map groups to ${providerName} functional roles`}
                       </span>
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center">
-                  <button className="px-8 py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center gap-2">
-                    <Shield size={18} />
+                  <Button variant="primary" size="lg" icon={<Shield size={18} />}>
                     Sync Azure Directory
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "webhooks" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Anchor size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Custom Webhooks
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Configure event-driven triggers and integration endpoints
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Custom Webhooks"
+            subtitle="Configure event-driven triggers and integration endpoints"
+            icon={<Anchor size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
@@ -513,23 +470,26 @@ const Integrations: React.FC = () => {
                       placeholder="Target URL (https://api.company.com/webhooks)"
                       className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500/20"
                     />
-                    <select className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-primary-500/20">
-                      <option>Bearer Token</option>
-                      <option>API Key</option>
-                      <option>OAuth 2.0</option>
-                      <option>None</option>
-                    </select>
+                    <Select
+                      defaultValue="Bearer Token"
+                      options={[
+                        { label: "Bearer Token", value: "Bearer Token" },
+                        { label: "API Key", value: "API Key" },
+                        { label: "OAuth 2.0", value: "OAuth 2.0" },
+                        { label: "None", value: "None" },
+                      ]}
+                    />
                     <textarea
                       placeholder="JSON Body Template..."
                       className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-xs font-mono h-24 outline-none focus:ring-2 focus:ring-primary-500/20"
                       defaultValue='{"role":+"{{role}}",+"user":+"{{user}}",+"timestamp":+"{{timestamp}}"}'
                     />
-                    <button className="w-full py-2 bg-primary-50 dark:bg-primary-900/20 text-primary-600 font-bold rounded-lg text-xs hover:bg-primary-100 transition-all">
+                    <Button variant="secondary" size="sm" className="w-full">
                       Test Webhook Delivery
-                    </button>
-                    <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                    </Button>
+                    <Button variant="primary" size="lg" className="w-full">
                       Save Webhook
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -565,25 +525,15 @@ const Integrations: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "credentials" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Key size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Credential Management
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Secure storage and automated rotation for integration secrets
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Credential Management"
+            subtitle="Secure storage and automated rotation for integration secrets"
+            icon={<Key size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
                 <h4 className="p-6 text-xs font-bold dark:text-white uppercase border-b border-gray-100 dark:border-gray-800">
@@ -654,37 +604,30 @@ const Integrations: React.FC = () => {
                   <h4 className="text-xs font-bold dark:text-white uppercase mb-4">
                     Rotate Secret
                   </h4>
-                  <select className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-sm outline-none mb-4">
-                    <option>okta_token</option>
-                    <option>tableau_api_key</option>
-                  </select>
-                  <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center justify-center gap-2">
-                    <RefreshCcw size={16} />
+                  <div className="mb-4">
+                    <Select
+                      defaultValue="okta_token"
+                      options={[
+                        { label: "okta_token", value: "okta_token" },
+                        { label: "tableau_api_key", value: "tableau_api_key" },
+                      ]}
+                    />
+                  </div>
+                  <Button variant="primary" size="lg" className="w-full" icon={<RefreshCcw size={16} />}>
                     Rotate Selected Credential
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "audit" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <ClipboardList size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Integration Audit Log
-                </h3>
-                <p className="text-sm text-gray-500">
-                  History of all secret access, API calls, and configuration
-                  changes
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Integration Audit Log"
+            subtitle="History of all secret access, API calls, and configuration changes"
+            icon={<ClipboardList size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
               <div className="lg:col-span-3">
                 <div className="bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
@@ -755,12 +698,15 @@ const Integrations: React.FC = () => {
                     Filters
                   </h4>
                   <div className="space-y-4">
-                    <select className="w-full bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-xs focus:outline-none">
-                      <option>All Events</option>
-                      <option>Credential Access</option>
-                      <option>API Calls</option>
-                      <option>Rotations</option>
-                    </select>
+                    <Select
+                      defaultValue="All Events"
+                      options={[
+                        { label: "All Events", value: "All Events" },
+                        { label: "Credential Access", value: "Credential Access" },
+                        { label: "API Calls", value: "API Calls" },
+                        { label: "Rotations", value: "Rotations" },
+                      ]}
+                    />
                     <div className="space-y-2">
                       <p className="text-[10px] text-gray-400 font-bold uppercase">
                         Date Range
@@ -800,25 +746,15 @@ const Integrations: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "network-rules" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Globe size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Network Rules
-                </h3>
-                <p className="text-sm text-gray-500">
-                  External access configuration and egress traffic policies
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Network Rules"
+            subtitle="External access configuration and egress traffic policies"
+            icon={<Globe size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
@@ -864,9 +800,9 @@ const Integrations: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all">
+                <Button variant="primary" size="lg" className="w-full">
                   Apply Network Rules
-                </button>
+                </Button>
               </div>
 
               <div className="space-y-6">
@@ -917,35 +853,24 @@ const Integrations: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "certificates" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <ShieldCheck size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Keys & Certificates
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Manage private keys, RSA key pairs, and TLS certificates
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Keys & Certificates"
+            subtitle="Manage private keys, RSA key pairs, and TLS certificates"
+            icon={<ShieldCheck size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
                   <h4 className="text-xs font-bold dark:text-white mb-4 uppercase tracking-widest">
                     Key Pair Management
                   </h4>
-                  <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center justify-center gap-2 mb-6">
-                    <Lock size={18} />
+                  <Button variant="primary" size="lg" className="w-full mb-6" icon={<Lock size={18} />}>
                     Generate RSA 2048 Key Pair
-                  </button>
+                  </Button>
 
                   <div className="space-y-4">
                     <p className="text-[10px] font-bold text-gray-400 uppercase">
@@ -1046,48 +971,41 @@ const Integrations: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  <button className="w-full py-2 bg-primary-50 dark:bg-primary-900/20 text-primary-600 font-bold rounded-lg text-xs hover:bg-primary-100 transition-all flex items-center justify-center gap-2">
-                    <RefreshCw size={14} />
+                  <Button variant="secondary" size="sm" className="w-full" icon={<RefreshCw size={14} />}>
                     Auto-Renew Expired Certificates
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "testing" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Activity size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Integration Testing
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Validate connectivity and verify endpoint configuration
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Integration Testing"
+            subtitle="Validate connectivity and verify endpoint configuration"
+            icon={<Activity size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
               <div className="lg:col-span-1 space-y-6">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
                   <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">
                     Integration
                   </label>
-                  <select className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-sm outline-none mb-4">
-                    <option>Slack</option>
-                    <option>dbt Cloud</option>
-                    <option>Tableau</option>
-                    <option>Azure Entra</option>
-                  </select>
-                  <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center justify-center gap-2">
-                    <Play size={16} />
+                  <div className="mb-4">
+                    <Select
+                      defaultValue="Slack"
+                      options={[
+                        { label: "Slack", value: "Slack" },
+                        { label: "dbt Cloud", value: "dbt Cloud" },
+                        { label: "Tableau", value: "Tableau" },
+                        { label: "Azure Entra", value: "Azure Entra" },
+                      ]}
+                    />
+                  </div>
+                  <Button variant="primary" size="lg" className="w-full" icon={<Play size={16} />}>
                     Run Connectivity Test
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="space-y-4">
@@ -1184,25 +1102,15 @@ const Integrations: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
 
         {activeTab === "config" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                <Settings2 size={24} />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold dark:text-white">
-                  Wizard Configuration
-                </h3>
-                <p className="text-sm text-gray-500">
-                  Step-by-step setup for new integration types
-                </p>
-              </div>
-            </div>
-
+          <StandardCard
+            title="Wizard Configuration"
+            subtitle="Step-by-step setup for new integration types"
+            icon={<Settings2 size={20} />}
+          >
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-1 space-y-6">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-2xl border border-gray-100 dark:border-gray-800">
@@ -1233,21 +1141,23 @@ const Integrations: React.FC = () => {
                     <label className="block text-[10px] font-bold text-gray-400 uppercase">
                       Integration Type
                     </label>
-                    <select className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-sm outline-none">
-                      <option>Slack</option>
-                      <option>Microsoft Teams</option>
-                      <option>dbt Cloud</option>
-                      <option>Azure Entra ID</option>
-                    </select>
+                    <Select
+                      defaultValue="Slack"
+                      options={[
+                        { label: "Slack", value: "Slack" },
+                        { label: "Microsoft Teams", value: "Microsoft Teams" },
+                        { label: "dbt Cloud", value: "dbt Cloud" },
+                        { label: "Azure Entra ID", value: "Azure Entra ID" },
+                      ]}
+                    />
                     <input
                       type="password"
                       placeholder="API Token / Connection URL"
                       className="w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-2 text-sm outline-none"
                     />
-                    <button className="w-full py-3 bg-primary-600 text-white font-bold rounded-xl shadow-lg shadow-primary-500/20 hover:bg-primary-700 transition-all flex items-center justify-center gap-2">
+                    <Button variant="primary" size="lg" className="w-full" icon={<ChevronRight size={16} />} iconPlacement="right">
                       Save & Continue
-                      <ChevronRight size={16} />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -1318,7 +1228,7 @@ const Integrations: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </StandardCard>
         )}
       </div>
     </div>

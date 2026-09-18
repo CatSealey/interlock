@@ -1,8 +1,12 @@
 """Settings Service - Business logic for app feature visibility"""
 
-import logging
 from typing import Dict, Any, Optional
-from src.infrastructure.settings_repository import SettingsRepository
+import logging
+import streamlit.runtime
+import streamlit as st
+from src.domain.settings.contracts import SettingsRepository
+from src.utils.ui.page_discovery import discover_pages_config
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -11,6 +15,7 @@ class SettingsService:
     """Service for managing app feature visibility settings"""
 
     def __init__(self, repository: SettingsRepository) -> None:
+        """Initialize the component."""
         self.repository = repository
         self._cache_key = "settings_cache"
         self._local_cache: Optional[Dict[str, Dict]] = None
@@ -19,9 +24,7 @@ class SettingsService:
         """Get cached settings from session state or local cache, or load from database."""
         # Try Streamlit session state first (for the Streamlit app)
         try:
-            import streamlit.runtime
             if streamlit.runtime.exists():
-                import streamlit as st
                 if self._cache_key not in st.session_state:
                     st.session_state[self._cache_key] = self.repository.get_all_settings()
                 return st.session_state[self._cache_key]
@@ -37,9 +40,7 @@ class SettingsService:
         """Invalidate both session and local caches."""
         self._local_cache = None
         try:
-            import streamlit.runtime
             if streamlit.runtime.exists():
-                import streamlit as st
                 if self._cache_key in st.session_state:
                     del st.session_state[self._cache_key]
         except (ImportError, RuntimeError, AttributeError):
@@ -91,8 +92,8 @@ class SettingsService:
             if success:
                 self._invalidate_cache()
             return success
-        except Exception as e:
-            logger.error(f"Error executing batch save: {str(e)}")
+        except AppError as e:
+            logger.error('Error executing batch save: %s', str(e))
             return False
 
     def reset_all_settings(self) -> bool:
@@ -105,16 +106,16 @@ class SettingsService:
     def show_all_pages(self) -> bool:
         """Show all pages and tabs using a single batch payload."""
         try:
-            all_settings = self.repository.get_all_settings()
+            pages_config = discover_pages_config()
             payload = {}
-            for page_id, data in all_settings.items():
+            for page_id, data in pages_config.items():
                 payload[page_id] = {
                     "visible": True,
-                    "tabs": {tab_name: True for tab_name in data.get("tabs", {}).keys()}
+                    "tabs": {tab_name: True for tab_name in data.get("tabs", [])}
                 }
             return self.save_batch_settings(payload)
-        except Exception as e:
-            logger.error(f"Error showing all pages: {str(e)}")
+        except AppError as e:
+            logger.error('Error showing all pages: %s', str(e))
             return False
 
     def hide_all_pages(self) -> bool:
@@ -128,6 +129,6 @@ class SettingsService:
                     "tabs": {tab_name: False for tab_name in data.get("tabs", {}).keys()}
                 }
             return self.save_batch_settings(payload)
-        except Exception as e:
-            logger.error(f"Error hiding all pages: {str(e)}")
+        except AppError as e:
+            logger.error('Error hiding all pages: %s', str(e))
             return False

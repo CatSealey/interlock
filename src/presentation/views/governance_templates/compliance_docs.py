@@ -9,9 +9,11 @@ class ComplianceDocsTab(StreamlitComponent):
     """Component for compliance & audit documentation"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### ✅ Compliance & Audit Documentation")
 
         framework = st.selectbox(
@@ -142,7 +144,9 @@ for protecting electronically protected health information (ePHI).
 
         with col2:
             if st.button("📦 Export Full Compliance Package"):
-                st.info("Compliance package (PDF bundle) with all framework reports and evidence artifacts")
+                st.info(
+                    "Compliance package (PDF bundle) with all framework reports "
+                    "and evidence artifacts")
 
         with col3:
             if st.button("📧 Email to Auditors"):

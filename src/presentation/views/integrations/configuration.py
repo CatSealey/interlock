@@ -1,7 +1,6 @@
 """Integration configuration setup tab component"""
 
 import logging
-from typing import Any, List
 
 import streamlit as st
 
@@ -17,9 +16,11 @@ class ConfigurationTab(StreamlitComponent):
     """Component for integration configuration setup wizards"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Integration Setup Wizards")
 
         st.info("""
@@ -34,7 +35,9 @@ class ConfigurationTab(StreamlitComponent):
 
         step = st.radio(
             "Setup Step",
-            options=["1️⃣ Select Type", "2️⃣ Configure", "3️⃣ Test", "4️⃣ Optional Settings", "5️⃣ Enable"]
+            options=[
+                "1️⃣ Select Type", "2️⃣ Configure",
+                "3️⃣ Test", "4️⃣ Optional Settings", "5️⃣ Enable"]
         )
 
         if step == "1️⃣ Select Type":
@@ -64,7 +67,9 @@ class ConfigurationTab(StreamlitComponent):
 
         status_data = {
             "INTEGRATION": ["Slack", "dbt Cloud", "Tableau", "Azure Entra", "Okta"],
-            "STATUS": ["🟢 Connected", "🟢 Connected", "🟡 Configured", "🔴 Not Configured", "🟢 Connected"],
+            "STATUS": [
+                "🟢 Connected", "🟢 Connected", "🟡 Configured",
+                "🔴 Not Configured", "🟢 Connected"],
             "LAST_SUCCESS": ["2 min ago", "1 hour ago", "4 hours ago", "N/A", "30 min ago"],
             "ACTIONS": ["View", "View", "Configure", "Configure", "View"]
         }

@@ -1,5 +1,4 @@
-import SetupWizardModal from "@/components/SetupWizardModal";
-import FeaturesGrid from "@/components/FeaturesGrid";
+import FeaturesGrid from "@/components/home/FeaturesGrid";
 
 export default function Home() {
   return (
@@ -18,13 +17,6 @@ export default function Home() {
           />
         </div>
       </div>
-
-      <section className="relative">
-        <div className="absolute -inset-1 bg-gradient-to-r from-primary-600 to-indigo-600 rounded-2xl blur opacity-10"></div>
-        <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-          <SetupWizardModal />
-        </div>
-      </section>
 
       <section>
         <FeaturesGrid />

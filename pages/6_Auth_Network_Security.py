@@ -10,17 +10,23 @@ Manages authentication and network policies as composable security controls:
 6. MFA Management & Enforcement - MFA enrollment and compliance
 """
 
+from __future__ import annotations
+
+from typing import Dict
+
 import logging
 import streamlit as st
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "Auth & Network Security",
     "tabs": [
-        "Network Policies",
+        "Network Explorer",
         "Authentication",
+        "Auth Policies",
+        "Network Policies",
         "Compliance",
         "Audit",
     ],
@@ -32,8 +38,10 @@ from src.presentation.views.auth_network import (
     AuthenticationTab,
     ComplianceTab,
     NetworkPoliciesTab,
+    UserAuthPoliciesTab,
+    UserNetworkPoliciesTab,
 )
-from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
@@ -58,18 +66,17 @@ with main_col:
     tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
 # Map metadata tab names to component instances
-tab_components = {
-    "Network Policies": NetworkPoliciesTab(container),
+tab_components: Dict[str, TabComponent] = {
+    "Network Explorer": NetworkPoliciesTab(container),
     "Authentication": AuthenticationTab(container),
+    "Auth Policies": UserAuthPoliciesTab(container),
+    "Network Policies": UserNetworkPoliciesTab(container),
     "Compliance": ComplianceTab(container),
     "Audit": AuditTab(container),
 }
 
 # Dynamic rendering loop avoiding index out-of-range errors when tabs are hidden in settings
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # FOOTER

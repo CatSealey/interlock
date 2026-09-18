@@ -4,8 +4,10 @@ from dataclasses import dataclass, field
 from typing import Any, List, Optional, Dict
 from enum import Enum
 from datetime import datetime
+import fnmatch
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.rbac.contracts import RoleRepository
+from src.domain.core.exceptions import AppError
 
 
 class RuleOperator(str, Enum):
@@ -113,6 +115,7 @@ class GuardrailService:
         role_repository: RoleRepository,
         audit_logger: Optional[AuditLogger] = None,
     ):
+        """Initialize the component."""
         self.role_repo = role_repository
         self.audit = audit_logger
         self.rules: Dict[str, GuardrailRule] = {}
@@ -155,7 +158,7 @@ class GuardrailService:
 
             return Result.ok(rule)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to create guardrail rule: {str(e)}"
             if self.audit:
                 self.audit.log_failure("CREATE_GUARDRAIL_RULE", rule.rule_id, [msg])
@@ -212,7 +215,7 @@ class GuardrailService:
 
             return Result.ok(updated_rule)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to update guardrail rule: {str(e)}"
             if self.audit:
                 self.audit.log_failure("UPDATE_GUARDRAIL_RULE", rule_id, [msg])
@@ -234,7 +237,7 @@ class GuardrailService:
 
             return Result.ok(True)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to delete guardrail rule: {str(e)}"
             if self.audit:
                 self.audit.log_failure("DELETE_GUARDRAIL_RULE", rule_id, [msg])
@@ -261,7 +264,7 @@ class GuardrailService:
 
             return violations
 
-        except Exception as e:
+        except AppError as e:
             print(f"Error validating role {role_name}: {str(e)}")
             return []
 
@@ -282,7 +285,7 @@ class GuardrailService:
 
             return sorted(violations, key=lambda v: v.created_at, reverse=True)
 
-        except Exception as e:
+        except AppError as e:
             print(f"Error validating all roles: {str(e)}")
             return []
 
@@ -302,7 +305,7 @@ class GuardrailService:
             elif rule.rule_type == "custom":
                 violations = self._check_custom_rule(rule, role)
 
-        except Exception as e:
+        except AppError as e:
             print(f"Error evaluating rule {rule.rule_id}: {str(e)}")
 
         return violations
@@ -334,7 +337,37 @@ class GuardrailService:
     def _check_privilege_rule(self, rule: GuardrailRule, role: Any) -> List[RuleViolation]:
         """Check privilege guardrail rule"""
         violations: List[RuleViolation] = []
-        # Placeholder for privilege checking logic
+        configured_privileges = getattr(role, "privileges", None)
+        if configured_privileges is None:
+            configured_privileges = getattr(role, "grants", [])
+
+        privileges = {
+            item.get("privilege", item.get("PRIVILEGE", ""))
+            if isinstance(item, dict) else str(item)
+            for item in configured_privileges
+        }
+        privileges = {privilege.upper() for privilege in privileges if privilege}
+        condition = rule.condition
+        required = {str(p).upper() for p in condition.get("required_privileges", [])}
+        forbidden = {str(p).upper() for p in condition.get("forbidden_privileges", [])}
+        missing = required - privileges
+        prohibited = forbidden & privileges
+
+        if missing or prohibited:
+            violations.append(RuleViolation(
+                violation_id=f"{rule.rule_id}:{role.role_name}",
+                rule_id=rule.rule_id,
+                rule_name=rule.name,
+                severity=rule.severity,
+                subject=role.role_name,
+                subject_type="role",
+                description="Role privileges do not satisfy the guardrail",
+                details={
+                    "missing_privileges": sorted(missing),
+                    "forbidden_privileges": sorted(prohibited),
+                    "current_privileges": sorted(privileges),
+                },
+            ))
         return violations
 
     def _check_user_pattern_rule(self, rule: GuardrailRule, role: Any) -> List[RuleViolation]:
@@ -352,7 +385,9 @@ class GuardrailService:
                 severity=rule.severity,
                 subject=role.role_name,
                 subject_type="role",
-                description=f"Role name '{role.role_name}' does not match required pattern: {pattern}",
+                description=(
+                    f"Role name '{role.role_name}' does not match required pattern: {pattern}"
+                ),
                 details={
                     "current_name": role.role_name,
                     "required_pattern": pattern,
@@ -389,12 +424,37 @@ class GuardrailService:
     def _check_custom_rule(self, rule: GuardrailRule, role: Any) -> List[RuleViolation]:
         """Check custom guardrail rule"""
         violations: List[RuleViolation] = []
-        # Placeholder for custom rule evaluation
+        condition = rule.condition
+        attribute = condition.get("attribute")
+        if not attribute or "expected" not in condition:
+            return violations
+
+        actual = getattr(role, attribute, None)
+        expected = condition["expected"]
+        operator = condition.get("operator", "equals")
+        checks = {
+            "equals": actual == expected,
+            "not_equals": actual != expected,
+            "in": actual in expected,
+            "not_in": actual not in expected,
+            "contains": expected in actual,
+        }
+        matches = checks.get(operator)
+        if matches is False:
+            violations.append(RuleViolation(
+                violation_id=f"{rule.rule_id}:{role.role_name}",
+                rule_id=rule.rule_id,
+                rule_name=rule.name,
+                severity=rule.severity,
+                subject=role.role_name,
+                subject_type="role",
+                description=f"Role attribute '{attribute}' does not satisfy the guardrail",
+                details={"attribute": attribute, "actual": actual, "expected": expected},
+            ))
         return violations
 
     def _matches_pattern(self, text: str, pattern: str) -> bool:
         """Simple pattern matching (wildcard support)"""
-        import fnmatch
         return fnmatch.fnmatch(text, pattern)
 
     def _validate_rule(self, rule: GuardrailRule) -> List[str]:
@@ -419,7 +479,11 @@ class GuardrailService:
 
         return errors
 
-    def get_violations(self, rule_id: Optional[str] = None, unresolved_only: bool = True) -> List[RuleViolation]:
+    def get_violations(
+        self,
+        rule_id: Optional[str] = None,
+        unresolved_only: bool = True,
+    ) -> List[RuleViolation]:
         """Get violations, optionally filtered by rule or resolution status"""
         violations = list(self.violations.values())
 
@@ -453,7 +517,7 @@ class GuardrailService:
 
             return Result.ok(violation)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to resolve violation: {str(e)}"
             if self.audit:
                 self.audit.log_failure("RESOLVE_VIOLATION", violation_id, [msg])

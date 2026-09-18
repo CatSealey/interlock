@@ -1,7 +1,6 @@
 """Integration testing and validation tab component"""
 
 import logging
-from typing import Any
 
 import streamlit as st
 
@@ -14,9 +13,11 @@ class TestingTab(StreamlitComponent):
     """Component for integration testing and validation"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Integration Testing & Validation")
 
         integration_to_test = st.selectbox(
@@ -57,7 +58,11 @@ class TestingTab(StreamlitComponent):
 
         test_history = {
             "INTEGRATION": ["Slack", "dbt Cloud", "Tableau", "Azure Entra"],
-            "LAST_TEST": ["2026-06-05 10:30", "2026-06-05 09:15", "2026-06-04 14:30", "2026-06-04 08:00"],
+            "LAST_TEST": [
+                "2026-06-05 10:30",
+                "2026-06-05 09:15",
+                "2026-06-04 14:30",
+                "2026-06-04 08:00"],
             "STATUS": ["✅ Pass", "✅ Pass", "✅ Pass", "✅ Pass"],
             "RESPONSE_TIME": ["245ms", "420ms", "380ms", "310ms"]
         }

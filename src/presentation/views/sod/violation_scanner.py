@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class ViolationScannerTab(StreamlitComponent):
     """Component for scanning and detecting SoD violations"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -48,6 +50,6 @@ class ViolationScannerTab(StreamlitComponent):
                 else:
                     st.success("✅ No SoD violations detected")
 
-        except Exception as e:
+        except AppError as e:
             st.error(f"❌ Error scanning violations: {str(e)}")
             logger.exception("Violation scan error")

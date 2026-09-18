@@ -1,7 +1,7 @@
 """Tests for GuardrailService with rule validation and transaction safety"""
 
-import pytest
 from unittest.mock import Mock
+import pytest
 from src.domain.rbac.guardrail_service import (
     GuardrailService,
     GuardrailRule,
@@ -35,6 +35,7 @@ class TestGuardrailService:
 
     def test_create_rule_valid(self, guardrail_service, mock_audit_logger):
         """Test creating a valid guardrail rule"""
+        assert mock_audit_logger is not None
         rule = GuardrailRule(
             rule_id="rule_001",
             name="Enforce Role Naming",
@@ -54,6 +55,7 @@ class TestGuardrailService:
 
     def test_create_rule_invalid_missing_id(self, guardrail_service, mock_audit_logger):
         """Test creating rule without ID fails validation"""
+        assert mock_audit_logger is not None
         rule = GuardrailRule(
             rule_id="",  # Invalid: empty ID
             name="Test Rule",
@@ -69,6 +71,7 @@ class TestGuardrailService:
 
     def test_create_rule_invalid_type(self, guardrail_service, mock_audit_logger):
         """Test creating rule with invalid rule type"""
+        assert mock_audit_logger is not None
         rule = GuardrailRule(
             rule_id="rule_001",
             name="Test Rule",
@@ -83,6 +86,7 @@ class TestGuardrailService:
 
     def test_create_rule_duplicate_id(self, guardrail_service, mock_audit_logger):
         """Test creating rule with duplicate ID fails"""
+        assert mock_audit_logger is not None
         rule1 = GuardrailRule(
             rule_id="rule_001",
             name="Rule 1",
@@ -149,6 +153,7 @@ class TestGuardrailService:
 
     def test_update_rule_valid(self, guardrail_service, mock_audit_logger):
         """Test updating a rule with valid changes"""
+        assert mock_audit_logger is not None
         rule = GuardrailRule(
             rule_id="rule_001",
             name="Original Name",
@@ -171,6 +176,7 @@ class TestGuardrailService:
 
     def test_update_rule_nonexistent(self, guardrail_service, mock_audit_logger):
         """Test updating nonexistent rule"""
+        assert mock_audit_logger is not None
         result = guardrail_service.update_rule("nonexistent", {"name": "New"})
 
         assert result.success is False
@@ -178,6 +184,7 @@ class TestGuardrailService:
 
     def test_delete_rule(self, guardrail_service, mock_audit_logger):
         """Test deleting a rule"""
+        assert mock_audit_logger is not None
         rule = GuardrailRule(
             rule_id="rule_001",
             name="Test Rule",
@@ -218,7 +225,7 @@ class TestGuardrailService:
 
         violations = guardrail_service.validate_role("INVALID_SCOPE_ROLE")
 
-        # Without proper mocking of evaluate_rule, we just verify the method exists
+        assert isinstance(violations, list)
         assert hasattr(guardrail_service, 'validate_role')
 
     def test_validate_all_roles(self, guardrail_service, mock_role_repo):
@@ -270,6 +277,7 @@ class TestGuardrailService:
 
     def test_resolve_violation(self, guardrail_service, mock_audit_logger):
         """Test resolving a rule violation"""
+        assert mock_audit_logger is not None
         violation = RuleViolation(
             violation_id="v_001",
             rule_id="rule_001",

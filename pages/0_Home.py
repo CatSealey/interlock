@@ -4,23 +4,25 @@ InterLock Home Page - Real Snowflake Status
 Shows actual setup status and allows real operations.
 """
 
+from __future__ import annotations
+
 import logging
 from typing import Any, Dict
 
 import streamlit as st
+from src.domain.core.exceptions import AppError
+from src.application.container import get_application_container
+from src.presentation.shared import FeaturesNavigationComponent, SetupWizardComponent
+from src.utils.platform.environment_detector import get_environment_detector
+from src.utils.ui.page_types import PageMetadata
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "Home",
     "tabs": [],
 }
-
-from src.application.container import get_application_container
-from src.presentation.shared import FeaturesNavigationComponent, SetupWizardComponent
-from src.utils.platform.environment_detector import get_environment_detector
-from src.utils.platform.guide_renderer import render_guide_sidebar
 
 logger = logging.getLogger(__name__)
 
@@ -39,18 +41,18 @@ def get_setup_service() -> Any:
     try:
         # Service is cached globally so it's only instantiated once
         return container.get("setup_service")
-    except Exception:
+    except AppError:
         return None
 
 
-@st.cache_data
+@st.cache_data(ttl=60)
 def get_status() -> Dict[str, Any]:
     """Get current setup status (cached)."""
     try:
         setup_service = get_setup_service()
         if setup_service:
             return setup_service.check_all_stages()
-    except Exception:
+    except AppError:
         logger.exception("Error getting setup status")
 
     # Return default status if service unavailable

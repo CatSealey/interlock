@@ -10,9 +10,11 @@ class SectorGuidanceTab(StreamlitComponent):
     """Component for sector-specific guidance & customization"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 🏢 Sector-Specific Guidance & Customization")
 
         sector = st.selectbox(
@@ -23,12 +25,14 @@ class SectorGuidanceTab(StreamlitComponent):
 
         col1, col2 = st.columns([2, 1])
 
-        with col1:
-            if st.button(f"📋 Generate {sector} RBAC Guide"):
-                st.success(f"✅ Custom RBAC guide generated for {sector}")
-
         with col2:
             export_fmt = st.selectbox("Format:", ["PDF", "Word", "Markdown"], key="sector_export")
+            st.caption(f"Export format selected: {export_fmt}")
+
+        with col1:
+            if st.button(f"📋 Generate {sector} RBAC Guide"):
+                st.session_state["sector_export_format"] = export_fmt
+                st.success(f"✅ Custom RBAC guide generated for {sector} ({export_fmt})")
 
         st.markdown("---")
 

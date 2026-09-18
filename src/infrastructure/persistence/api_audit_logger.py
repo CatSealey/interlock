@@ -12,6 +12,7 @@ class APIAuditLogger(AuditLogger):
     """Audit logger for FastAPI that logs to stdout and can be extended to database"""
 
     def __init__(self, namespace: str = "interlock") -> None:
+        """Initialize the component."""
         self.namespace = namespace
         self.logger = logger
         self._recent_events: List[Dict[str, Any]] = []
@@ -49,7 +50,7 @@ class APIAuditLogger(AuditLogger):
             self._recent_events = self._recent_events[-1000:]
 
         self.logger.info(
-            f"[AUDIT] Action: {action}, Target: {final_target}, Status: UNKNOWN",
+            '[AUDIT] Action: %s, Target: %s, Status: UNKNOWN', action, final_target,
             extra=event
         )
 
@@ -79,7 +80,7 @@ class APIAuditLogger(AuditLogger):
             self._recent_events = self._recent_events[-1000:]
 
         self.logger.info(
-            f"[AUDIT] Action: {action}, Target: {final_target}, Status: SUCCESS",
+            '[AUDIT] Action: %s, Target: %s, Status: SUCCESS', action, final_target,
             extra=event
         )
 
@@ -114,7 +115,7 @@ class APIAuditLogger(AuditLogger):
             self._recent_events = self._recent_events[-1000:]
 
         self.logger.error(
-            f"[AUDIT] Action: {action}, Target: {final_target}, Status: FAILURE",
+            '[AUDIT] Action: %s, Target: %s, Status: FAILURE', action, final_target,
             extra=event
         )
 

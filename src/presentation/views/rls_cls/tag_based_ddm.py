@@ -6,6 +6,7 @@ import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 from src.presentation.views.rls_cls.shared import TAG_SCOPES
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ class TagBasedDDMTab(StreamlitComponent):
     """Component for tag-based dynamic data masking"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -41,7 +43,8 @@ class TagBasedDDMTab(StreamlitComponent):
 
             masking_rule = st.text_area(
                 "Masking Rule SQL",
-                placeholder="CASE WHEN CURRENT_ROLE() = 'ANALYST' THEN MASKED_VALUE ELSE ACTUAL_VALUE END",
+                placeholder="CASE WHEN CURRENT_ROLE() = 'ANALYST' THEN " \
+                "MASKED_VALUE ELSE ACTUAL_VALUE END",
                 key="tag_ddm_rule_input",
             )
 
@@ -66,8 +69,8 @@ class TagBasedDDMTab(StreamlitComponent):
                 st.success(f"✅ Tag rule for '{tag_name}' created successfully")
                 st.rerun()
             else:
-                st.error(f"❌ Error: {result.error_message}")
 
-        except Exception as e:
-            st.error(f"❌ Error creating tag rule: {str(e)}")
+                st.error(f"❌ Error: {result.error_message}")
+        except AppError as e:
             logger.exception("Tag DDM rule creation error")
+            st.error(f"❌ Error creating tag rule: {str(e)}")

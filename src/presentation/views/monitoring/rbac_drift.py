@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class RBACDriftTab(StreamlitComponent):
     """Component for monitoring RBAC drift"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -44,6 +46,6 @@ class RBACDriftTab(StreamlitComponent):
                 if result.drift_items:
                     st.warning(f"⚠️ Found {len(result.drift_items)} drift items")
 
-        except Exception as e:
+        except AppError as e:
             st.error(f"❌ Error detecting drift: {str(e)}")
             logger.exception("RBAC drift detection error")

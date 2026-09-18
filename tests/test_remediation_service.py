@@ -47,10 +47,13 @@ class MockExecutor:
         self.created_roles = []
         self.deleted_roles = []
 
-    def get_actual_snowflake_roles(self):
+    def get_provider_roles(self):
         return list(self.actual_roles)
 
-    def create_role(self, role_name, role_scope, parent_role, business_owner, reason=None):
+    def create_account_role(self, role_name, comment=""):
+        """Matches RBACExecutionGateway.create_account_role, which is what the
+        service calls. The previous create_role() never matched, so every
+        remediation action silently failed."""
         self.created_roles.append(role_name)
         self.actual_roles.add(role_name)
         return True

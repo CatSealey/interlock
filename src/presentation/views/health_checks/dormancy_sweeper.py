@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class DormancySweeperTab(StreamlitComponent):
     """Component for identifying inactive identities and dormant roles"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -50,15 +52,17 @@ class DormancySweeperTab(StreamlitComponent):
             inactivity_threshold = st.session_state.get("health_inactivity_threshold_input", 90)
 
             with st.spinner("Scanning for inactive users..."):
-                result = health_service.scan_inactive_users(scan_id="dormancy_check", threshold_days=inactivity_threshold)
+                result = health_service.scan_inactive_users(
+                    scan_id="dormancy_check", threshold_days=inactivity_threshold)
 
                 if result.is_success() and result.value:
                     st.warning(f"⚠️ Found {len(result.value)} inactive users")
                     for violation in result.value:
-                        st.write(f"  • {violation.user_name if hasattr(violation, 'user_name') else violation}")
+                        st.write(f"  • {violation.user_name if hasattr(
+                            violation, 'user_name') else violation}")
                 else:
                     st.success("✅ No inactive users found")
 
-        except Exception:
+        except AppError:
             st.error("❌ Error scanning for inactive users")
             logger.exception("Dormancy scan error")

@@ -11,7 +11,6 @@ from src.domain.rbac.contracts import (
     RoleRepository,
     RoleValidator,
     RBACExecutionGateway,
-    RoleBindingDTO,
 )
 
 
@@ -49,6 +48,7 @@ class RoleGrantsService:
         audit_logger: AuditLogger,
         executor: Optional[RBACExecutionGateway] = None,
     ) -> None:
+        """Initialize the component."""
         self.role_repo = role_repository
         self.validator = validator
         self.audit = audit_logger
@@ -71,7 +71,18 @@ class RoleGrantsService:
         try:
             # Step 1: Validate role exists
             role = self.role_repo.find_by_name(role_name)
-            if not role:
+            provider_role = False
+            if not role and self.executor:
+                try:
+                    provider_roles = self.executor.get_provider_roles()
+                    provider_role = any(
+                        str(provider_role_name).upper() == role_name.upper()
+                        for provider_role_name in provider_roles
+                    )
+                except (OSError, RuntimeError, ValueError, TypeError):
+                    provider_role = False
+
+            if not role and not provider_role:
                 msg = f"Role '{role_name}' not found"
                 self.audit.log_failure("GET_ROLE_GRANTS", role_name, [msg])
                 return Result.fail([msg])
@@ -88,12 +99,12 @@ class RoleGrantsService:
 
                     # Get role hierarchy for this role
                     parents, children = self._query_role_hierarchy(role_name)
-                except Exception as e:
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
                     # If query fails, continue with empty lists
                     self.audit.log_failure(
                         "QUERY_ROLE_GRANTS",
                         role_name,
-                        [f"Failed to query grants: {str(e)}"],
+                        [f"Failed to query grants: {error}"],
                     )
 
             # Step 3: Audit and return
@@ -116,8 +127,8 @@ class RoleGrantsService:
 
             return Result.ok(result)
 
-        except Exception as e:
-            msg = f"Error retrieving role grants: {str(e)}"
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            msg = f"Error retrieving role grants: {error}"
             self.audit.log_failure("GET_ROLE_GRANTS", role_name, [msg])
             return Result.fail([msg])
 
@@ -127,51 +138,44 @@ class RoleGrantsService:
             return []
 
         try:
-            # Query GRANTS_TO_ROLES to get all grants on this role
-            sql = f"""
-            SELECT
-                PRIVILEGE,
-                GRANTED_ON,
-                NAME,
-                WITH_GRANT_OPTION
-            FROM SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_ROLES
-            WHERE GRANTEE_NAME = '{role_name}'
-              AND DELETED_ON IS NULL
-            ORDER BY GRANTED_ON, NAME, PRIVILEGE
-            """
-
-            session = cast(Any, self.executor.session)
-            if session is None:
-                return []
-            cursor, error = session.execute(sql)
-            if error:
-                return []
+            gateway = cast(Any, self.executor)
+            rows = gateway.get_role_object_grants(role_name)
 
             grants = []
-            if cursor:
-                for row_obj in cursor.fetchall():
-                    row = dict(row_obj)
-                    privilege = row.get("PRIVILEGE") or row.get("privilege", "")
-                    object_type = row.get("GRANTED_ON") or row.get("granted_on", "")
-                    object_name = row.get("NAME") or row.get("name")
-                    with_grant_option = (
-                        row.get("WITH_GRANT_OPTION")
-                        or row.get("with_grant_option", False)
-                    )
+            for row_obj in rows:
+                row = dict(row_obj)
+                privilege = row.get("PRIVILEGE") or row.get("privilege", "")
+                object_type = row.get("GRANTED_ON") or row.get("granted_on", "")
+                object_name = row.get("NAME") or row.get("name")
 
-                    grants.append(
-                        GrantInfo(
-                            privilege=privilege,
-                            object_type=object_type,
-                            object_name=object_name,
-                            with_grant_option=with_grant_option,
-                        )
+                with_grant_option = (
+                    row.get("WITH_GRANT_OPTION")
+                    or row.get("with_grant_option")
+                    or row.get("GRANT_OPTION")
+                    or row.get("grant_option")
+                    or row.get("IS_GRANT_OPTION")
+                    or row.get("is_grant_option")
+                    or False
+                )
+
+                if isinstance(with_grant_option, str):
+                    with_grant_option = with_grant_option.strip().lower() in {
+                        "true", "1", "yes", "y"
+                    }
+
+                grants.append(
+                    GrantInfo(
+                        privilege=privilege,
+                        object_type=object_type,
+                        object_name=object_name,
+                        with_grant_option=with_grant_option,
                     )
+                )
 
             return grants
 
-        except Exception as e:
-            print(f"❌ Failed to query grants for {role_name}: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            print(f"❌ Failed to query grants for {role_name}: {error}")
             return []
 
     def _query_role_hierarchy(self, role_name: str) -> Tuple[List[str], List[str]]:
@@ -197,13 +201,52 @@ class RoleGrantsService:
 
             return parents, children
 
-        except Exception as e:
-            print(f"❌ Failed to query role hierarchy for {role_name}: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            print(f"❌ Failed to query role hierarchy for {role_name}: {error}")
             return [], []
 
     # ============================================================================
     # GRANT MUTATIONS - SINGLE OPERATIONS
     # ============================================================================
+
+    def preview_privilege_changes(
+        self,
+        role_name: str,
+        object_type: str,
+        object_name: Optional[str],
+        desired_privileges: List[str],
+    ) -> Result[Dict[str, Any]]:
+        """Compare a desired object privilege set with the current provider state."""
+        validation_errors = [
+            error
+            for privilege in desired_privileges
+            for error in self._validate_privilege_grant(privilege, object_type, object_name)
+        ]
+        if validation_errors:
+            return Result.fail(validation_errors)
+
+        grants_result = self.get_role_grants(role_name)
+        if not grants_result.success or grants_result.value is None:
+            return Result.fail(grants_result.errors or ["Failed to inspect role grants"])
+
+        normalized_name = (object_name or "").upper()
+        current_privileges = {
+            grant.privilege.upper()
+            for grant in grants_result.value.grants
+            if grant.object_type.upper() == object_type.upper()
+            and (grant.object_name or "").upper() == normalized_name
+        }
+        desired = {privilege.upper() for privilege in desired_privileges}
+
+        return Result.ok(
+            {
+                "role_name": role_name,
+                "object_type": object_type.upper(),
+                "object_name": object_name,
+                "grants_to_add": sorted(desired - current_privileges),
+                "grants_to_revoke": sorted(current_privileges - desired),
+            }
+        )
 
     def grant_privilege_to_role(
         self,
@@ -250,8 +293,8 @@ class RoleGrantsService:
                         msg = "Failed to grant privilege in Snowflake"
                         self.audit.log_failure("GRANT_PRIVILEGE", role_name, [msg])
                         return Result.fail([msg])
-                except Exception as e:
-                    msg = f"Failed to execute privilege grant: {str(e)}"
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+                    msg = f"Failed to execute privilege grant: {error}"
                     self.audit.log_failure("GRANT_PRIVILEGE", role_name, [msg])
                     return Result.fail([msg])
 
@@ -269,8 +312,8 @@ class RoleGrantsService:
 
             return Result.ok(True)
 
-        except Exception as e:
-            msg = f"Error granting privilege: {str(e)}"
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            msg = f"Error granting privilege: {error}"
             self.audit.log_failure("GRANT_PRIVILEGE", role_name, [msg])
             return Result.fail([msg])
 
@@ -319,8 +362,8 @@ class RoleGrantsService:
                         msg = "Failed to revoke privilege in Snowflake"
                         self.audit.log_failure("REVOKE_PRIVILEGE", role_name, [msg])
                         return Result.fail([msg])
-                except Exception as e:
-                    msg = f"Failed to execute privilege revoke: {str(e)}"
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+                    msg = f"Failed to execute privilege revoke: {error}"
                     self.audit.log_failure("REVOKE_PRIVILEGE", role_name, [msg])
                     return Result.fail([msg])
 
@@ -338,8 +381,8 @@ class RoleGrantsService:
 
             return Result.ok(True)
 
-        except Exception as e:
-            msg = f"Error revoking privilege: {str(e)}"
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            msg = f"Error revoking privilege: {error}"
             self.audit.log_failure("REVOKE_PRIVILEGE", role_name, [msg])
             return Result.fail([msg])
 
@@ -440,9 +483,9 @@ class RoleGrantsService:
                             }
                         )
 
-                except Exception as e:
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
                     failed_count += 1
-                    error_msg = str(e)
+                    error_msg = str(error)
                     error_list.append(error_msg)
                     results.append(
                         {
@@ -477,8 +520,8 @@ class RoleGrantsService:
                 }
             )
 
-        except Exception as e:
-            msg = f"Error in bulk grant operation: {str(e)}"
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            msg = f"Error in bulk grant operation: {error}"
             self.audit.log_failure("ADD_GRANTS_BULK", role_name, [msg])
             return Result.fail([msg])
 
@@ -570,9 +613,9 @@ class RoleGrantsService:
                             }
                         )
 
-                except Exception as e:
+                except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
                     failed_count += 1
-                    error_msg = str(e)
+                    error_msg = str(error)
                     error_list.append(error_msg)
                     results.append(
                         {
@@ -607,8 +650,8 @@ class RoleGrantsService:
                 }
             )
 
-        except Exception as e:
-            msg = f"Error in bulk revoke operation: {str(e)}"
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            msg = f"Error in bulk revoke operation: {error}"
             self.audit.log_failure("REVOKE_GRANTS_BULK", role_name, [msg])
             return Result.fail([msg])
 
@@ -620,6 +663,7 @@ class RoleGrantsService:
         self, privilege: str, object_type: str, object_name: Optional[str]
     ) -> List[str]:
         """Validate a single privilege grant"""
+        del object_name  # Some providers allow unnamed database-level grants.
         errors = []
 
         if not privilege or not isinstance(privilege, str):
@@ -710,21 +754,20 @@ class RoleGrantsService:
 
         try:
             session = cast(Any, self.executor.session)
-            # Build GRANT statement
-            if object_name:
-                grant_sql = f"GRANT {privilege} ON {object_type} {object_name} TO ROLE {role_name}"
-            else:
-                grant_sql = f"GRANT {privilege} ON {object_type} TO ROLE {role_name}"
+            gateway = cast(Any, self.executor)
+            grant_sql = gateway.sql_grant_privilege_to_role(
+                privilege, object_type, object_name, role_name
+            )
 
-            cursor, error = session.execute(grant_sql)
+            _, error = session.execute(grant_sql)
             if error:
                 print(f"❌ Failed to grant {privilege}: {error}")
                 return False
 
             return True
 
-        except Exception as e:
-            print(f"❌ Failed to execute grant: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            print(f"❌ Failed to execute grant: {error}")
             return False
 
     def _execute_privilege_revoke(
@@ -740,19 +783,18 @@ class RoleGrantsService:
 
         try:
             session = cast(Any, self.executor.session)
-            # Build REVOKE statement
-            if object_name:
-                revoke_sql = f"REVOKE {privilege} ON {object_type} {object_name} FROM ROLE {role_name}"
-            else:
-                revoke_sql = f"REVOKE {privilege} ON {object_type} FROM ROLE {role_name}"
+            gateway = cast(Any, self.executor)
+            revoke_sql = gateway.sql_revoke_privilege_from_role(
+                privilege, object_type, object_name, role_name
+            )
 
-            cursor, error = session.execute(revoke_sql)
+            _, error = session.execute(revoke_sql)
             if error:
                 print(f"❌ Failed to revoke {privilege}: {error}")
                 return False
 
             return True
 
-        except Exception as e:
-            print(f"❌ Failed to execute revoke: {str(e)}")
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            print(f"❌ Failed to execute revoke: {error}")
             return False

@@ -11,6 +11,7 @@ from src.domain.templates.contracts import (
     AuditRepository,
 )
 from src.domain.templates.validators import TemplateValidator
+from src.domain.core.exceptions import AppError
 
 
 class TemplateService:
@@ -29,6 +30,7 @@ class TemplateService:
         validator: TemplateValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.template_repo = template_repo
         self.document_repo = document_repo
         self.audit_repo = audit_repo
@@ -59,7 +61,7 @@ class TemplateService:
             )
 
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to create template: {str(e)}"])
 
     def update_template(self, template_id: str, template_dto: TemplateDTO) -> Result[TemplateDTO]:
@@ -87,7 +89,7 @@ class TemplateService:
             )
 
             return Result.ok(updated)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to update template: {str(e)}"])
 
     def get_template(self, template_id: str) -> Result[Optional[TemplateDTO]]:
@@ -97,7 +99,7 @@ class TemplateService:
             if not template:
                 return Result.failure([f"Template '{template_id}' not found"])
             return Result.ok(template)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve template: {str(e)}"])
 
     def get_all_templates(self) -> Result[List[TemplateDTO]]:
@@ -105,7 +107,7 @@ class TemplateService:
         try:
             templates = self.template_repo.find_all()
             return Result.ok(templates)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve templates: {str(e)}"])
 
     def get_templates_by_type(self, template_type: str) -> Result[List[TemplateDTO]]:
@@ -114,7 +116,7 @@ class TemplateService:
             templates = self.template_repo.find_all()
             filtered = [t for t in templates if t.template_type == template_type]
             return Result.ok(filtered)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve templates: {str(e)}"])
 
     def get_templates_by_sector(self, sector: str) -> Result[List[TemplateDTO]]:
@@ -123,7 +125,7 @@ class TemplateService:
             templates = self.template_repo.find_all()
             filtered = [t for t in templates if sector in t.sectors]
             return Result.ok(filtered)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve templates: {str(e)}"])
 
     def delete_template(self, template_id: str) -> Result[Dict[str, str]]:
@@ -145,7 +147,7 @@ class TemplateService:
             )
 
             return Result.ok({"deleted": template_id})
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to delete template: {str(e)}"])
 
     # ============================================================================
@@ -191,7 +193,7 @@ class TemplateService:
             )
 
             return Result.ok(saved_doc)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to generate document: {str(e)}"])
 
     def get_document(self, document_id: str) -> Result[Optional[ComplianceDocumentDTO]]:
@@ -201,7 +203,7 @@ class TemplateService:
             if not document:
                 return Result.failure([f"Document '{document_id}' not found"])
             return Result.ok(document)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve document: {str(e)}"])
 
     def get_documents_for_template(self, template_id: str) -> Result[List[ComplianceDocumentDTO]]:
@@ -210,7 +212,7 @@ class TemplateService:
             documents = self.document_repo.find_all()
             filtered = [d for d in documents if d.template_id == template_id]
             return Result.ok(filtered)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve documents: {str(e)}"])
 
     # ============================================================================
@@ -225,14 +227,14 @@ class TemplateService:
             else:
                 entries = self.audit_repo.find_all()
             return Result.ok(entries)
-        except Exception as e:
+        except AppError as e:
             return Result.failure([f"Failed to retrieve audit trail: {str(e)}"])
 
-    def export_audit_trail(self, format: str = "JSON") -> Result[Dict[str, Any]]:
+    def export_audit_trail(self, export_format: str = "JSON") -> Result[Dict[str, Any]]:
         """Export audit trail in specified format"""
         try:
             entries = self.audit_repo.find_all()
             # Format would be handled by use case/infrastructure
-            return Result.ok({"entries": entries, "format": format})
-        except Exception as e:
+            return Result.ok({"entries": entries, "format": export_format})
+        except AppError as e:
             return Result.failure([f"Failed to export audit trail: {str(e)}"])

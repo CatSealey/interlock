@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.presentation.shared.custom_navigation import CustomNavigation
 
 logger = logging.getLogger(__name__)
 
@@ -13,12 +14,11 @@ class FeaturesNavigationComponent(StreamlitComponent):
     """Component for features index and navigation"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
         """Render features and navigation"""
-        # Import here to avoid circular imports
-        from src.presentation.shared.custom_navigation import CustomNavigation
 
         st.markdown("## 📚 Features & Navigation")
 

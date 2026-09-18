@@ -4,6 +4,7 @@ import logging
 from typing import List, Optional, Dict, Any
 from src.domain.rbac.contracts import GovernanceRepository
 from src.domain.core.contracts import Result
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -42,10 +43,11 @@ class DatabaseRoleGovernanceService:
                 {
                     "database_name": db.database_name,
                     "is_managed": db.is_managed,
+                    "is_imported_share": db.is_imported_share,
                 }
                 for db in managed_dbs
             ])
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch managed databases: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -60,8 +62,67 @@ class DatabaseRoleGovernanceService:
         try:
             unmanaged_dbs = self.repo.get_unmanaged_databases()
             return Result.ok(unmanaged_dbs)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch unmanaged databases: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def get_schemas(self, database_name: str) -> Result[List[str]]:
+        """
+        Retrieve schemas within a database.
+
+        Args:
+            database_name: Name of the database
+
+        Returns:
+            Result with list of schema names or errors
+        """
+        try:
+            return Result.ok(self.repo.list_schemas(database_name))
+        except AppError as e:
+            error_msg = f"Failed to fetch schemas for {database_name}: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def get_tables(self, database_name: str, schema_name: str) -> Result[List[str]]:
+        """
+        Retrieve tables within a database schema.
+
+        Args:
+            database_name: Name of the database
+            schema_name: Name of the schema
+
+        Returns:
+            Result with list of table names or errors
+        """
+        try:
+            return Result.ok(self.repo.list_tables(database_name, schema_name))
+        except AppError as e:
+            error_msg = f"Failed to fetch tables for {database_name}.{schema_name}: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def get_columns(
+        self, database_name: str, schema_name: str, table_name: str,
+    ) -> Result[List[str]]:
+        """
+        Retrieve columns within a table.
+
+        Args:
+            database_name: Name of the database
+            schema_name: Name of the schema
+            table_name: Name of the table
+
+        Returns:
+            Result with list of column names or errors
+        """
+        try:
+            return Result.ok(self.repo.list_columns(database_name, schema_name, table_name))
+        except AppError as e:
+            error_msg = (
+                f"Failed to fetch columns for {database_name}.{schema_name}.{table_name}: "
+                f"{str(e)}"
+            )
             logger.error(error_msg)
             return Result.fail([error_msg])
 
@@ -93,14 +154,14 @@ class DatabaseRoleGovernanceService:
                 return Result.fail([error_msg])
 
             action = "added to" if is_managed else "removed from"
-            logger.info(f"Database {database_name} {action} governance management")
+            logger.info('Database %s %s governance management', database_name, action)
 
             return Result.ok({
                 "database_name": database_name,
                 "is_managed": is_managed,
                 "action": "ADD" if is_managed else "REMOVE",
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to update database management: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -148,7 +209,7 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to create role {role_id}"])
 
-            logger.info(f"Created database role: {role_id} ({layer}/{role_level})")
+            logger.info('Created database role: %s (%s/%s)', role_id, layer, role_level)
 
             return Result.ok({
                 "role_id": role_id,
@@ -157,7 +218,7 @@ class DatabaseRoleGovernanceService:
                 "description": description,
                 "is_active": True,
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to create database role: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -185,7 +246,7 @@ class DatabaseRoleGovernanceService:
                 filtered_roles = all_roles
 
             return Result.ok(filtered_roles)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch database roles: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -229,7 +290,7 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to update role {role_id}"])
 
-            logger.info(f"Updated database role: {role_id}")
+            logger.info('Updated database role: %s', role_id)
 
             return Result.ok({
                 "role_id": role_id,
@@ -238,7 +299,7 @@ class DatabaseRoleGovernanceService:
                 "description": description,
                 "is_active": True,
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to update database role: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -267,11 +328,94 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to delete role {role_id}"])
 
-            logger.info(f"Deleted database role: {role_id}")
+            logger.info('Deleted database role: %s', role_id)
 
             return Result.ok({"role_id": role_id, "status": "DELETED"})
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to delete database role: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    # ============================================================================
+    # ACCOUNT ROLE MAPPING
+    # ============================================================================
+
+    def get_account_role_mappings(self) -> Result[List[Dict[str, Any]]]:
+        """
+        Retrieve the account-role mappings configured for standardized role levels.
+
+        Returns:
+            Result with list of mappings or errors
+        """
+        try:
+            return Result.ok(self.repo.get_standardized_account_role_mappings())
+        except AppError as e:
+            error_msg = f"Failed to fetch account role mappings: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def create_account_role_mapping(
+        self, role_id: str, account_role_name: str,
+    ) -> Result[Dict[str, Any]]:
+        """
+        Map a standardized role level to an account role.
+
+        Every managed database's deployed instance of role_id (e.g.
+        TEST_DB__SCH_WRITER) is granted to this account role on the next
+        deploy, rather than granting it database-by-database.
+
+        Args:
+            role_id: Standardized role identifier (e.g. "SCH_WRITER")
+            account_role_name: Existing account role to grant it to
+
+        Returns:
+            Result with created mapping details or errors
+        """
+        try:
+            if not role_id or not account_role_name:
+                return Result.fail(["Invalid role_id or account_role_name"])
+
+            mapping_id = self.repo.save_standardized_account_role_mapping(
+                role_id, account_role_name)
+
+            if not mapping_id:
+                return Result.fail([
+                    f"Failed to map {role_id} to account role {account_role_name}"])
+
+            logger.info('Mapped role %s to account role %s', role_id, account_role_name)
+
+            return Result.ok({
+                "mapping_id": mapping_id,
+                "role_id": role_id,
+                "account_role_name": account_role_name,
+            })
+        except AppError as e:
+            error_msg = f"Failed to create account role mapping: {str(e)}"
+            logger.error(error_msg)
+            return Result.fail([error_msg])
+
+    def delete_account_role_mapping(self, mapping_id: str) -> Result[Dict[str, str]]:
+        """
+        Remove a standardized role level -> account role mapping.
+
+        Args:
+            mapping_id: Mapping identifier
+
+        Returns:
+            Result with confirmation or errors
+        """
+        try:
+            if not mapping_id:
+                return Result.fail(["Invalid mapping_id"])
+
+            success = self.repo.delete_standardized_account_role_mapping(mapping_id)
+
+            if not success:
+                return Result.fail([f"Failed to delete mapping {mapping_id}"])
+
+            return Result.ok({"mapping_id": mapping_id, "status": "DELETED"})
+        except AppError as e:
+            error_msg = f"Failed to delete account role mapping: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
 
@@ -295,7 +439,7 @@ class DatabaseRoleGovernanceService:
 
             perms = self.repo.get_role_permissions(role_id)
             return Result.ok(perms)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch role permissions: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -334,7 +478,7 @@ class DatabaseRoleGovernanceService:
             if not success:
                 return Result.fail([f"Failed to add permission to role {role_id}"])
 
-            logger.info(f"Added permission {privilege} to role {role_id}")
+            logger.info('Added permission %s to role %s', privilege, role_id)
 
             return Result.ok({
                 "role_id": role_id,
@@ -343,7 +487,7 @@ class DatabaseRoleGovernanceService:
                 "privilege_type": privilege_type,
                 "status": "ADDED",
             })
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to add role permission: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])
@@ -369,7 +513,7 @@ class DatabaseRoleGovernanceService:
 
             privileges = self.repo.get_privileges_for_level(layer, access_level)
             return Result.ok(privileges)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to fetch available privileges: {str(e)}"
             logger.error(error_msg)
             return Result.fail([error_msg])

@@ -13,6 +13,7 @@ class ExceptionAuditTab(StreamlitComponent):
     """Component for auditing SoD exceptions"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:

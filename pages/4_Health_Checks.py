@@ -9,13 +9,16 @@ This module continuously audits governance health across 5 dimensions:
 5. Compute Resource & Wastage Auditor - Identify over-provisioned warehouses
 """
 
+from __future__ import annotations
+from typing import Dict
+
 import logging
 import streamlit as st
 
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "Health Checks",
     "tabs": [
         "Dormancy Sweeper",
@@ -36,6 +39,7 @@ from src.presentation.views.health_checks import (
     PrivilegeFootprintTab,
     ResourceAuditorTab,
 )
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
@@ -57,7 +61,7 @@ st.caption("Continuous Posture Auditing & Configuration Health Monitoring")
 tabs, visible_tabs = create_visible_tabs("4_Health_Checks", PAGE_METADATA["tabs"])
 
 # Map tab names to component instances
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Dormancy Sweeper": DormancySweeperTab(container),
     "Privilege Footprint": PrivilegeFootprintTab(container),
     "Future Grants": FutureGrantsTab(container),
@@ -67,10 +71,7 @@ tab_components = {
 }
 
 # Render visible tabs
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # FOOTER

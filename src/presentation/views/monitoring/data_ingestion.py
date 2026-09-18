@@ -13,9 +13,11 @@ class DataIngestionTab(StreamlitComponent):
     """Component for data ingestion monitoring"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### 📥 Data Ingestion & Processing")
 
         col1, col2, col3 = st.columns(3)
@@ -36,4 +38,4 @@ class DataIngestionTab(StreamlitComponent):
             "Records": ["450K", "125K", "3.2K"],
             "Time": ["15 min ago", "1 hour ago", "in progress"]
         }
-        st.dataframe(jobs, width="stretch", hide_index=True)  
+        st.dataframe(jobs, width="stretch", hide_index=True)

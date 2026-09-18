@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class NetworkPerimeterTab(StreamlitComponent):
     """Component for monitoring network perimeter and data sharing"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -47,6 +49,6 @@ class NetworkPerimeterTab(StreamlitComponent):
                 else:
                     st.success("✅ Network exposure is secure")
 
-        except Exception:
+        except AppError:
             st.error("❌ Error auditing network exposure")
             logger.exception("Network perimeter audit error")

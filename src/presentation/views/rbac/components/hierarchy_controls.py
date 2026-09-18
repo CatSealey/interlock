@@ -1,8 +1,9 @@
 """Role Hierarchy Controls component for filtering and searching"""
 
-import streamlit as st
 from typing import Any, Dict, List
+import streamlit as st
 from src.presentation.views.rbac.base import RBACComponent
+from src.domain.core.exceptions import AppError
 
 class HierarchyControls(RBACComponent):
     """Component for filter bar and session state management"""
@@ -24,7 +25,7 @@ class HierarchyControls(RBACComponent):
         """Render the top canvas filter bar"""
         with st.container():
             col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
-            
+
             with col1:
                 search_term = st.selectbox(
                     "📋 Focus on Role",
@@ -33,11 +34,15 @@ class HierarchyControls(RBACComponent):
                     key="role_search_select",
                     on_change=lambda: self._on_filter_change("role_search_select")
                 )
-            
+
             with col2:
                 overlay = st.selectbox(
                     "🎨 Visual Overlay",
-                    options=["Standard Tree", "Drift Overlay", "Activity Heatmap", "Temporary Grants"],
+                    options=[
+                        "Standard Tree",
+                        "Drift Overlay",
+                        "Activity Heatmap",
+                        "Temporary Grants"],
                     key="hierarchy_overlay"
                 )
 
@@ -56,7 +61,10 @@ class HierarchyControls(RBACComponent):
                     result = user_service.get_all_users()
                     if result.success and result.value:
                         user_names = [u.user_name for u in result.value]
-                except Exception: pass
+                except AppError:
+                    # The user list only populates an optional filter; leaving
+                    # it empty degrades the control without breaking the page.
+                    pass
 
                 user_term = st.selectbox(
                     "👥 Path for User",
@@ -83,7 +91,11 @@ class HierarchyControls(RBACComponent):
     def _clear_focused_state(self) -> None:
         """Clear all active focus states except the one currently triggering"""
         triggered_key = st.session_state.get("last_triggered_filter")
-        target_keys = ["role_search_select", "user_search_select", "object_search_select", "active_node_id"]
+        target_keys = [
+            "role_search_select",
+            "user_search_select",
+            "object_search_select",
+            "active_node_id"]
         for key in target_keys:
             if key != triggered_key:
                 st.session_state[key] = "" if key != "active_node_id" else None

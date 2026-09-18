@@ -5,6 +5,7 @@ import logging
 import streamlit as st
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
+from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class HealthDashboardTab(StreamlitComponent):
     """Component for overall health status dashboard"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
@@ -54,6 +56,6 @@ class HealthDashboardTab(StreamlitComponent):
             for recommendation in health_status.recommendations:
                 st.info(recommendation)
 
-        except Exception as e:
+        except AppError as e:
             st.warning(f"Error loading health status: {str(e)}")
             logger.exception("Health dashboard error")

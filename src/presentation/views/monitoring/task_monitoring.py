@@ -13,9 +13,11 @@ class TaskMonitoringTab(StreamlitComponent):
     """Component for Snowflake task execution monitoring"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### ⚙️ Task Monitoring & Execution")
 
         col1, col2 = st.columns(2)
@@ -28,7 +30,7 @@ class TaskMonitoringTab(StreamlitComponent):
                 "Next Run": ["5 min", "30 min", "2 hours"],
                 "Last Run": ["Success", "Success", "Failed"]
             }
-            st.dataframe(active_tasks, width="stretch", hide_index=True)  
+            st.dataframe(active_tasks, width="stretch", hide_index=True)
 
         with col2:
             st.markdown("### Task Statistics")

@@ -21,6 +21,10 @@ import {
   Phone,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StandardCard } from "@/components/ui/StandardCard";
+import { Button } from "@/components/ui/Button";
+import { Select } from "@/components/ui/Select";
 
 const Monitoring: React.FC = () => {
   const { data: settings } = useSettings();
@@ -95,7 +99,7 @@ const Monitoring: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(
-      (tab) => pageSettings.tabs[tab.streamlitName] !== false,
+      (tab) => pageSettings.tabs?.[tab.streamlitName] !== false,
     );
   }, [settings]);
 
@@ -110,23 +114,16 @@ const Monitoring: React.FC = () => {
       case "drift":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <RefreshCcw className="text-primary-600" size={24} />
-                    RBAC Drift Detection
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Comparing current state against security baseline
-                  </p>
-                </div>
-                <button className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-primary-200 dark:shadow-none">
-                  <RefreshCcw size={16} />
+            <StandardCard
+              title="RBAC Drift Detection"
+              subtitle="Comparing current state against security baseline"
+              icon={<RefreshCcw size={20} />}
+              extra={
+                <Button variant="primary" size="sm" icon={<RefreshCcw size={16} />}>
                   Run Scan Now
-                </button>
-              </div>
-
+                </Button>
+              }
+            >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                 <div className="bg-amber-50 dark:bg-amber-900/20 p-6 rounded-2xl border border-amber-100 dark:border-amber-900/30">
                   <div className="flex items-center gap-3 text-amber-600 mb-2">
@@ -240,26 +237,18 @@ const Monitoring: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "tasks":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Play className="text-primary-600" size={24} />
-                    Task Monitoring
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Status and performance of scheduled background tasks
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Task Monitoring"
+              subtitle="Status and performance of scheduled background tasks"
+              icon={<Play size={20} />}
+            >
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800">
                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
@@ -345,33 +334,24 @@ const Monitoring: React.FC = () => {
                         </p>
                       </div>
                     </div>
-                    <button className="text-primary-600 hover:text-primary-700 font-bold text-xs px-3 py-1 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg transition-colors">
+                    <Button variant="ghost" size="sm">
                       Logs
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "alerts":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Bell className="text-primary-600" size={24} />
-                    Security Alerting
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Managed notifications for policy violations and anomalous
-                    activity
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Security Alerting"
+              subtitle="Managed notifications for policy violations and anomalous activity"
+              icon={<Bell size={20} />}
+            >
               <div className="space-y-4">
                 {[
                   {
@@ -429,33 +409,25 @@ const Monitoring: React.FC = () => {
                       >
                         {alert.severity}
                       </span>
-                      <button className="text-[10px] font-bold px-3 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm hover:shadow-md transition-all">
+                      <Button variant="outline" size="sm">
                         Investigate
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "ingestion":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Download className="text-primary-600" size={24} />
-                    Data Ingestion & Processing
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Status of synchronization tasks and metadata ingestion
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Data Ingestion & Processing"
+              subtitle="Status of synchronization tasks and metadata ingestion"
+              icon={<Download size={20} />}
+            >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800">
                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
@@ -548,31 +520,23 @@ const Monitoring: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "trust":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Shield className="text-primary-600" size={24} />
-                    Snowflake Trust Center
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Aggregated compliance findings and security posture
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest px-3 py-1 bg-emerald-100 rounded-full">
-                    Secure
-                  </span>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Snowflake Trust Center"
+              subtitle="Aggregated compliance findings and security posture"
+              icon={<Shield size={20} />}
+              extra={
+                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest px-3 py-1 bg-emerald-100 rounded-full">
+                  Secure
+                </span>
+              }
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
                 <div className="p-8 bg-gradient-to-br from-primary-600 to-indigo-600 rounded-2xl text-white shadow-sm">
                   <p className="text-primary-100 text-[10px] font-bold uppercase tracking-[0.2em] mb-4">
@@ -688,26 +652,18 @@ const Monitoring: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "access":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <User className="text-primary-600" size={24} />
-                    Access History & Changes
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Audit log of role assignments and privilege grants
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Access History & Changes"
+              subtitle="Audit log of role assignments and privilege grants"
+              icon={<User size={20} />}
+            >
               <div className="overflow-hidden border border-gray-100 dark:border-gray-700 rounded-xl">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -768,26 +724,18 @@ const Monitoring: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "login":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Lock className="text-primary-600" size={24} />
-                    Login History & Sessions
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Real-time authentication tracking and session management
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Login History & Sessions"
+              subtitle="Real-time authentication tracking and session management"
+              icon={<Lock size={20} />}
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
                 <div className="p-6 bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 flex items-center justify-between">
                   <div>
@@ -872,26 +820,18 @@ const Monitoring: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "notifications":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Mail className="text-primary-600" size={24} />
-                    Alert Notifications
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Configure your preferred notification channels
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Alert Notifications"
+              subtitle="Configure your preferred notification channels"
+              icon={<Mail size={20} />}
+            >
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {[
                   {
@@ -953,26 +893,18 @@ const Monitoring: React.FC = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
       case "config":
         return (
           <div className="space-y-6">
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-8">
-                <div>
-                  <h2 className="text-xl font-bold dark:text-white flex items-center gap-2">
-                    <Sliders className="text-primary-600" size={24} />
-                    Monitoring & Scan Settings
-                  </h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    Fine-tune scan frequency and data retention
-                  </p>
-                </div>
-              </div>
-
+            <StandardCard
+              title="Monitoring & Scan Settings"
+              subtitle="Fine-tune scan frequency and data retention"
+              icon={<Sliders size={20} />}
+            >
               <div className="space-y-8 max-w-2xl">
                 <div>
                   <div className="flex justify-between items-center mb-4">
@@ -1026,7 +958,7 @@ const Monitoring: React.FC = () => {
                   </div>
                 </div>
               </div>
-            </div>
+            </StandardCard>
           </div>
         );
 
@@ -1083,10 +1015,16 @@ const Monitoring: React.FC = () => {
                   <h3 className="text-lg font-bold dark:text-white">
                     Security Alerts Over Time
                   </h3>
-                  <select className="text-[10px] font-bold uppercase tracking-widest border-none bg-gray-50 dark:bg-gray-900 rounded-lg focus:ring-0 px-4 py-2">
-                    <option>Last 7 Days</option>
-                    <option>Last 30 Days</option>
-                  </select>
+                  <div className="w-40">
+                    <Select
+                      defaultValue="Last 7 Days"
+                      className="text-[10px] font-bold uppercase tracking-widest border-none py-2"
+                      options={[
+                        { label: "Last 7 Days", value: "Last 7 Days" },
+                        { label: "Last 30 Days", value: "Last 30 Days" },
+                      ]}
+                    />
+                  </div>
                 </div>
                 <div className="h-64 flex items-end gap-2 px-4">
                   {[40, 65, 30, 85, 45, 75, 50].map((h, i) => (
@@ -1198,26 +1136,20 @@ const Monitoring: React.FC = () => {
 
   return (
     <div className="pb-12">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-3">
-          <PieChart className="text-primary-600" size={32} />
-          Monitoring & Observability
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400">
-          Real-time security drift detection, automated health scoring, and
-          critical governance auditing.
-        </p>
-      </div>
+      <PageHeader
+        title="Monitoring & Observability"
+        description="Real-time security drift detection, automated health scoring, and critical governance auditing."
+        icon={<PieChart size={32} />}
+      />
 
       <div className="flex border-b border-gray-200 dark:border-gray-700 mb-8 font-medium overflow-x-auto scrollbar-hide">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${
-              activeTab === tab.id
-                ? "border-primary-600 text-primary-600"
-                : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
+            className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
+              ? "border-primary-600 text-primary-600"
+              : "border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300"
             }`}
           >
             {tab.icon}

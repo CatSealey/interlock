@@ -1,8 +1,20 @@
 """RBAC Service - Business logic orchestration"""
 
+# Provider and repository boundaries intentionally normalize heterogeneous
+# failures into Result values for the API layer.
+
+
 from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
-from src.domain.rbac.contracts import RoleRepository, RoleBindingRepository, RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RBACExecutionGateway
+from src.domain.rbac.contracts import (
+    RoleRepository,
+    RoleBindingRepository,
+    RoleValidator,
+    RoleDefinitionDTO,
+    RoleBindingDTO,
+    RBACExecutionGateway,
+)
+from src.domain.core.exceptions import AppError
 
 
 class RBACService:
@@ -20,6 +32,7 @@ class RBACService:
         audit_logger: AuditLogger,
         executor: Optional[RBACExecutionGateway] = None,
     ) -> None:
+        """Initialize the component."""
         self.role_repo = role_repository
         self.binding_repo = binding_repository
         self.validator = validator
@@ -39,7 +52,7 @@ class RBACService:
         suffix_clean = suffix.strip()
         if suffix_clean.startswith("_"):
             suffix_clean = suffix_clean[1:]
-        
+
         return f"{prefix_clean}__{suffix_clean}"
 
     def create_role(self, role_def: RoleDefinitionDTO) -> Result[RoleDefinitionDTO]:
@@ -60,7 +73,7 @@ class RBACService:
         # Step 2: Persist
         try:
             saved = self.role_repo.save(role_def)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to save role: {str(e)}"
             self.audit.log_failure("CREATE_ROLE", role_def.role_name, [error_msg])
             return Result.fail([error_msg])
@@ -73,10 +86,10 @@ class RBACService:
                     comment=f"InterLock managed role - {role_def.role_scope}"
                 )
                 if not success:
-                    error_msg = f"Failed to create role in Snowflake"
+                    error_msg = "Failed to create role in Snowflake"
                     self.audit.log_failure("CREATE_ROLE_SNOWFLAKE", role_def.role_name, [error_msg])
                     return Result.fail([error_msg])
-            except Exception as e:
+            except AppError as e:
                 error_msg = f"Failed to execute role creation in Snowflake: {str(e)}"
                 self.audit.log_failure("CREATE_ROLE_SNOWFLAKE", role_def.role_name, [error_msg])
                 return Result.fail([error_msg])
@@ -117,7 +130,7 @@ class RBACService:
         # Step 3: Persist
         try:
             saved = self.role_repo.save(updated)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Failed to update role: {str(e)}"])
 
         # Step 4: Audit
@@ -125,12 +138,25 @@ class RBACService:
 
         return Result.ok(saved)
 
+    def archive_role(self, role_name: str) -> Result[RoleDefinitionDTO]:
+        """Disable a managed role without dropping it from the provider."""
+        current = self.role_repo.find_by_name(role_name)
+        if not current:
+            return Result.fail([f"Role '{role_name}' not found"])
+        if not current.is_enabled:
+            return Result.ok(current)
+
+        archived = self.update_role(role_name, {"is_enabled": False})
+        if archived.is_success():
+            self.audit.log_success("ARCHIVE_ROLE", role_name, {"provider_role_dropped": False})
+        return archived
+
     def get_all_roles(self) -> Result[List[RoleDefinitionDTO]]:
         """Retrieve all roles"""
         try:
             roles = self.role_repo.find_all()
             return Result.ok(roles)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving roles: {str(e)}"])
 
     def get_role(self, role_name: str) -> Result[Optional[RoleDefinitionDTO]]:
@@ -138,7 +164,7 @@ class RBACService:
         try:
             role = self.role_repo.find_by_name(role_name)
             return Result.ok(role)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving role: {str(e)}"])
 
     def get_all_role_names(self) -> Result[List[str]]:
@@ -146,7 +172,7 @@ class RBACService:
         try:
             names = self.role_repo.find_all_names()
             return Result.ok(names)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving role names: {str(e)}"])
 
     # ============================================================================
@@ -183,13 +209,17 @@ class RBACService:
                 child_role=binding_def.role_name,
             )
             if hierarchy_errors:
-                self.audit.log_failure("GRANT_ROLE_HIERARCHY", binding_def.role_name, hierarchy_errors)
+                self.audit.log_failure(
+                    "GRANT_ROLE_HIERARCHY",
+                    binding_def.role_name,
+                    hierarchy_errors,
+                )
                 return Result.fail(hierarchy_errors)
 
         # Step 3: Persist
         try:
             saved = self.binding_repo.save(binding_def)
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to grant role: {str(e)}"
             self.audit.log_failure("GRANT_ROLE", binding_def.role_name, [msg])
             return Result.fail([msg])
@@ -211,10 +241,10 @@ class RBACService:
                     success = False
 
                 if not success:
-                    msg = f"Failed to grant role in Snowflake"
+                    msg = "Failed to grant role in Snowflake"
                     self.audit.log_failure("GRANT_ROLE_SNOWFLAKE", binding_def.role_name, [msg])
                     return Result.fail([msg])
-            except Exception as e:
+            except AppError as e:
                 msg = f"Failed to execute role grant in Snowflake: {str(e)}"
                 self.audit.log_failure("GRANT_ROLE_SNOWFLAKE", binding_def.role_name, [msg])
                 return Result.fail([msg])
@@ -242,10 +272,10 @@ class RBACService:
                             user_name=grantee_name,
                         )
                         if not success:
-                            msg = f"Failed to revoke role in Snowflake"
+                            msg = "Failed to revoke role in Snowflake"
                             self.audit.log_failure("REVOKE_ROLE_SNOWFLAKE", role_name, [msg])
                             return Result.fail([msg])
-                    except Exception as e:
+                    except AppError as e:
                         msg = f"Failed to execute role revocation in Snowflake: {str(e)}"
                         self.audit.log_failure("REVOKE_ROLE_SNOWFLAKE", role_name, [msg])
                         return Result.fail([msg])
@@ -257,7 +287,7 @@ class RBACService:
                 msg = f"Role binding not found: {role_name} → {grantee_name}"
                 return Result.fail([msg])
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to revoke role: {str(e)}"
             self.audit.log_failure("REVOKE_ROLE", role_name, [msg])
             return Result.fail([msg])
@@ -267,7 +297,7 @@ class RBACService:
         try:
             bindings = self.binding_repo.find_by_role(role_name)
             return Result.ok(bindings)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving role bindings: {str(e)}"])
 
     def get_grantee_roles(self, grantee_name: str) -> Result[List[RoleBindingDTO]]:
@@ -275,7 +305,7 @@ class RBACService:
         try:
             bindings = self.binding_repo.find_by_grantee(grantee_name)
             return Result.ok(bindings)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving grantee roles: {str(e)}"])
 
     def get_all_role_bindings(self) -> Result[List[RoleBindingDTO]]:
@@ -283,7 +313,7 @@ class RBACService:
         try:
             bindings = self.binding_repo.find_all()
             return Result.ok(bindings)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving role bindings: {str(e)}"])
 
     # ============================================================================
@@ -294,7 +324,11 @@ class RBACService:
         """Check if role is system-protected"""
         return self.validator.is_protected_role(role_name)
 
-    def update_role_parent(self, role_name: str, new_parent_name: Optional[str]) -> Result[RoleDefinitionDTO]:
+    def update_role_parent(
+        self,
+        role_name: str,
+        new_parent_name: Optional[str],
+    ) -> Result[RoleDefinitionDTO]:
         """Update a role's parent (for hierarchy changes)"""
         try:
             # Retrieve current role
@@ -311,7 +345,11 @@ class RBACService:
                     child_role=role_name,
                 )
                 if hierarchy_errors:
-                    self.audit.log_failure("UPDATE_ROLE_PARENT_HIERARCHY", role_name, hierarchy_errors)
+                    self.audit.log_failure(
+                        "UPDATE_ROLE_PARENT_HIERARCHY",
+                        role_name,
+                        hierarchy_errors,
+                    )
                     return Result.fail(hierarchy_errors)
 
             # Update the role
@@ -334,7 +372,7 @@ class RBACService:
             })
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to update role parent: {str(e)}"
             self.audit.log_failure("UPDATE_ROLE_PARENT", role_name, [msg])
             return Result.fail([msg])
@@ -369,7 +407,7 @@ class RBACService:
             })
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to update role owner: {str(e)}"
             self.audit.log_failure("UPDATE_ROLE_OWNER", role_name, [msg])
             return Result.fail([msg])

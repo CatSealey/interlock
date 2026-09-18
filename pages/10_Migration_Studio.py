@@ -1,8 +1,13 @@
 """
 InterLock Migration Studio & Legacy Environment Conversion
 
-Complete legacy environment assessment, import, migration planning, execution, cleanup, and post-migration validation.
+Complete legacy environment assessment, import, migration planning,
+execution, cleanup, and post-migration validation.
 """
+
+from __future__ import annotations
+
+from typing import Dict
 
 import logging
 import streamlit as st
@@ -10,7 +15,7 @@ import streamlit as st
 # ============================================================================
 # PAGE METADATA (Used by dynamic discovery engine)
 # ============================================================================
-PAGE_METADATA = {
+PAGE_METADATA: PageMetadata = {
     "label": "Migration Studio",
     "tabs": [
         "Assessment",
@@ -33,7 +38,7 @@ from src.presentation.views.migration import (
     SectorSpecificTab,
     StagedExecutionTab,
 )
-from src.utils.platform.guide_renderer import render_guide_sidebar
+from src.utils.ui.page_types import PageMetadata, TabComponent, render_visible_tabs
 from src.utils.ui.tab_visibility_helper import create_visible_tabs
 
 logger = logging.getLogger(__name__)
@@ -58,7 +63,7 @@ with main_col:
     tabs, visible_tabs = create_visible_tabs(PAGE_ID, PAGE_METADATA["tabs"])
 
 # Map metadata tab names to component instances
-tab_components = {
+tab_components: Dict[str, TabComponent] = {
     "Assessment": AssessmentTab(container),
     "Import & Normalize": ImportNormalizeTab(container),
     "Plan & Dry Run": PlanDryRunTab(container),
@@ -69,10 +74,7 @@ tab_components = {
 }
 
 # Dynamic rendering loop preventing index errors when tabs are hidden in settings
-for tab_container, tab_name in zip(tabs, visible_tabs):
-    with tab_container:
-        if tab_name in tab_components:
-            tab_components[tab_name].render()
+render_visible_tabs(tabs, visible_tabs, tab_components)
 
 # ============================================================================
 # FOOTER

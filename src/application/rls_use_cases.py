@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, List
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 from src.domain.rls.services import RLSService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -32,6 +33,7 @@ class CreatePolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -55,6 +57,7 @@ class AssignPolicyResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -66,6 +69,7 @@ class CreatePolicyUseCase:
     """Use case for creating RLS policy"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, request: CreatePolicyRequest) -> CreatePolicyResponse:
@@ -104,7 +108,7 @@ class CreatePolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreatePolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -115,6 +119,7 @@ class AssignPolicyUseCase:
     """Use case for assigning RLS policy"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, request: AssignPolicyRequest) -> AssignPolicyResponse:
@@ -152,7 +157,7 @@ class AssignPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -163,6 +168,7 @@ class RevokeAssignmentUseCase:
     """Use case for revoking RLS assignment"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, assignment_id: str) -> AssignPolicyResponse:
@@ -184,7 +190,7 @@ class RevokeAssignmentUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

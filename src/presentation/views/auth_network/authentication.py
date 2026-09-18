@@ -3,6 +3,7 @@
 import logging
 
 import streamlit as st
+import pandas as pd
 
 from src.presentation.base_component import ContainerProtocol, StreamlitComponent
 
@@ -25,9 +26,11 @@ class AuthenticationTab(StreamlitComponent):
     """Component for authentication policy orchestration"""
 
     def __init__(self, container: ContainerProtocol) -> None:
+        """Initialize the component."""
         super().__init__(container)
 
     def render(self) -> None:
+        """Execute the render operation."""
         st.markdown("#### Authentication Policy Creation")
 
         policy_type = st.selectbox(
@@ -111,7 +114,8 @@ class AuthenticationTab(StreamlitComponent):
 
             {'**IP Restriction**: VPN only' if policy_type == "Human Admin" else ''}
 
-            {'**Key Rotation**: ' + str(key_rotation_days) + ' days' if policy_type == "Service Principals" else ''}
+            {'**Key Rotation**: ' + str(
+                key_rotation_days) + ' days' if policy_type == "Service Principals" else ''}
 
             **Status**: 🟢 Ready to Deploy
             """)
@@ -125,8 +129,6 @@ class AuthenticationTab(StreamlitComponent):
         st.divider()
         st.markdown("#### Active Authentication Policies")
 
-        import pandas as pd
-
         policy_df: pd.DataFrame = pd.DataFrame({
             "POLICY_NAME": ["Standard_Employee_SSO", "Admin_Break_Glass", "Service_Account_OAuth"],
             "TYPE": ["Human Standard", "Human Admin", "Service Principals"],
@@ -136,4 +138,4 @@ class AuthenticationTab(StreamlitComponent):
             "STATUS": ["✅ Active", "✅ Active", "✅ Active"]
         })
 
-        st.dataframe(policy_df, width="stretch", hide_index=True)  
+        st.dataframe(policy_df, width="stretch", hide_index=True)

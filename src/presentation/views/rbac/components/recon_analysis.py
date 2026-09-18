@@ -3,6 +3,9 @@
 import streamlit as st
 from typing import Any
 from src.presentation.views.rbac.base import RBACComponent
+from src.infrastructure.provider_config import provider_display_name
+
+PROVIDER_NAME = provider_display_name()
 
 class ReconAnalysis(RBACComponent):
     """Component for detailed drift breakdown with tabs"""
@@ -15,16 +18,16 @@ class ReconAnalysis(RBACComponent):
 
         with tab1:
             if result.rogue_roles:
-                st.error(f"Found {len(result.rogue_roles)} roles in Snowflake not found in the control layer.")
+                st.error(f"Found {len(result.rogue_roles)} roles in {PROVIDER_NAME} not found in the control layer.")
                 st.dataframe(result.rogue_roles, use_container_width=True, column_config={"value": "Role Name"})
-                if st.button("🗑️ Purge Rogue Roles", help="Dangerous: Deletes roles from Snowflake"):
+                if st.button("🗑️ Purge Rogue Roles", help=f"Dangerous: Deletes roles from {PROVIDER_NAME}"):
                     st.warning("Bulk purge logic coming soon.")
             else:
                 st.success("No rogue roles detected. Environment is clean.")
 
         with tab2:
             if result.missing_roles:
-                st.warning(f"Found {len(result.missing_roles)} roles in the control table that do not exist in Snowflake.")
+                st.warning(f"Found {len(result.missing_roles)} roles in the control table that do not exist in {PROVIDER_NAME}.")
                 st.dataframe(result.missing_roles, use_container_width=True, column_config={"value": "Role Name"})
                 if st.button("🚀 Re-Provision Missing Roles"):
                     st.info("Re-provisioning logic sequence initiated.")

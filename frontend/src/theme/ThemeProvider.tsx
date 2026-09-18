@@ -7,7 +7,7 @@ interface ThemeProviderProps {
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
-    // Initialize theme on mount
+  // Initialize theme on mount
     initializeTheme()
 
     // Listen for theme changes and update CSS variables
