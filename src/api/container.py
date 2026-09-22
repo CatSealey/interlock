@@ -70,9 +70,27 @@ from src.infrastructure.auth_network.network_explorer_repository import (
 from src.infrastructure.auth_network.auth_network_executor_factory import (
     AuthNetworkExecutionGatewayFactory,
 )
-from src.infrastructure.monitoring.monitoring_repository import (
-    MetricRepositoryImpl,
-    AlertRepositoryImpl,
+from src.infrastructure.monitoring.rbac_drift_repository import RbacDriftRepositoryImpl
+from src.infrastructure.monitoring.task_repository import TaskRepositoryImpl
+from src.infrastructure.monitoring.alert_repository import (
+    AlertRepositoryImpl as MonitoringAlertRepositoryImpl,
+)
+from src.infrastructure.monitoring.ingestion_repository import IngestionRepositoryImpl
+from src.infrastructure.monitoring.trust_center_repository import TrustCenterRepositoryImpl
+from src.infrastructure.monitoring.access_history_repository import (
+    AccessHistoryRepositoryImpl,
+)
+from src.infrastructure.monitoring.login_anomaly_repository import (
+    LoginAnomalyRepositoryImpl,
+)
+from src.infrastructure.monitoring.notification_channel_repository import (
+    NotificationChannelRepositoryImpl,
+)
+from src.infrastructure.monitoring.monitoring_config_repository import (
+    MonitoringConfigRepositoryImpl,
+)
+from src.infrastructure.monitoring.monitoring_executor_factory import (
+    MonitoringExecutorFactory,
 )
 from src.infrastructure.health_checks.health_checks_repository import (
     HealthScanRepositoryImpl,
@@ -131,8 +149,16 @@ from src.domain.auth_network.audit_service import AuditService
 from src.domain.auth_network.service_principal_service import ServicePrincipalService
 from src.domain.auth_network.session_security_service import SessionSecurityService
 from src.domain.auth_network.compliance_service import ComplianceService
-from src.domain.monitoring.services import MonitoringService
-from src.domain.monitoring.validators import MetricValidator
+from src.domain.monitoring.rbac_drift_service import RbacDriftService
+from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
+from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
+from src.domain.monitoring.data_ingestion_service import DataIngestionService
+from src.domain.monitoring.trust_center_service import TrustCenterService
+from src.domain.monitoring.access_history_service import AccessHistoryService
+from src.domain.monitoring.login_history_service import LoginHistoryService
+from src.domain.monitoring.notification_service import NotificationService
+from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.webhook_sender import WebhookSender
 from src.domain.health_checks.services import HealthCheckService
 from src.domain.health_checks.validators import HealthCheckValidatorImpl
 from src.domain.data_governance.services import DataGovernanceService
@@ -219,10 +245,21 @@ class ServiceContainer:
         self.audit_event_repository = AuditEventRepositoryImpl(self.database_client)
         self.auth_network_service_principal_repository = AuthNetworkServicePrincipalRepositoryImpl(
             self.database_client)
-        self.auth_network_session_repository = AuthNetworkSessionRepositoryImpl(self.database_client)
+        self.auth_network_session_repository = AuthNetworkSessionRepositoryImpl(
+            self.database_client)
         self.network_explorer_repository = NetworkExplorerRepositoryImpl(self.database_client)
-        self.metric_repository = MetricRepositoryImpl(self.database_client)
-        self.alert_repository = AlertRepositoryImpl(self.database_client)
+        self.monitoring_drift_repository = RbacDriftRepositoryImpl(self.database_client)
+        self.monitoring_task_repository = TaskRepositoryImpl(self.database_client)
+        self.monitoring_alert_repository = MonitoringAlertRepositoryImpl(self.database_client)
+        self.monitoring_ingestion_repository = IngestionRepositoryImpl(self.database_client)
+        self.monitoring_trust_center_repository = TrustCenterRepositoryImpl(self.database_client)
+        self.monitoring_access_history_repository = AccessHistoryRepositoryImpl(
+            self.database_client)
+        self.monitoring_login_anomaly_repository = LoginAnomalyRepositoryImpl(
+            self.database_client)
+        self.monitoring_notification_repository = NotificationChannelRepositoryImpl(
+            self.database_client)
+        self.monitoring_config_repository = MonitoringConfigRepositoryImpl(self.database_client)
         self.health_scan_repository = HealthScanRepositoryImpl(self.database_client)
         self.violation_repository = ViolationRepositoryImpl(self.database_client)
         self.asset_repository = AssetRepositoryImpl(self.database_client)
@@ -241,7 +278,6 @@ class ServiceContainer:
         self.user_validator = UserValidator()
         self.integration_validator = IntegrationValidator()
         self.auth_network_validator = AuthNetworkValidator()
-        self.metric_validator = MetricValidator()
         self.health_check_validator = HealthCheckValidatorImpl()
         self.data_governance_validator = DataGovernanceValidator()
         self.migration_validator = MigrationValidator()
@@ -425,10 +461,70 @@ class ServiceContainer:
             audit_logger=self.audit_logger,
         )
 
-        self.monitoring_service = MonitoringService(
-            metric_repository=self.metric_repository,
-            alert_repository=self.alert_repository,
-            anomaly_repository=self.alert_repository,
+        self.monitoring_execution_gateway = MonitoringExecutorFactory.create(
+            session=self.database_client,
+        )
+
+        self.rbac_drift_service = RbacDriftService(
+            finding_repository=self.monitoring_drift_repository,
+            role_repository=self.role_repository,
+            reconciliation_service=self.reconciliation_service,
+            gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.task_monitoring_service = TaskMonitoringService(
+            task_repository=self.monitoring_task_repository,
+            gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.alert_monitoring_service = AlertMonitoringService(
+            alert_repository=self.monitoring_alert_repository,
+            gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.data_ingestion_service = DataIngestionService(
+            ingestion_repository=self.monitoring_ingestion_repository,
+            gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.trust_center_service = TrustCenterService(
+            trust_center_repository=self.monitoring_trust_center_repository,
+            gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.access_history_service = AccessHistoryService(
+            access_history_repository=self.monitoring_access_history_repository,
+            gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.login_history_service = LoginHistoryService(
+            anomaly_repository=self.monitoring_login_anomaly_repository,
+            auth_network_gateway=self.auth_network_execution_gateway,
+            monitoring_gateway=self.monitoring_execution_gateway,
+            audit_logger=self.audit_logger,
+        )
+
+        self.notification_service = NotificationService(
+            channel_repository=self.monitoring_notification_repository,
+            webhook_sender=WebhookSender(),
+            audit_logger=self.audit_logger,
+        )
+
+        self.monitoring_config_service = MonitoringConfigService(
+            config_repository=self.monitoring_config_repository,
+            drift_repository=self.monitoring_drift_repository,
+            task_repository=self.monitoring_task_repository,
+            alert_repository=self.monitoring_alert_repository,
+            ingestion_repository=self.monitoring_ingestion_repository,
+            notification_repository=self.monitoring_notification_repository,
+            trust_center_service=self.trust_center_service,
+            login_history_service=self.login_history_service,
             audit_logger=self.audit_logger,
         )
 

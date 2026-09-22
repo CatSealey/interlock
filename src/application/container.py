@@ -30,8 +30,19 @@ from src.domain.auth_network.services import AuthNetworkSecurityService
 from src.domain.auth_network.validators import AuthNetworkValidator
 from src.domain.templates.services import TemplateService as TemplateServiceDataGovernance
 from src.domain.templates.validators import TemplateValidator
-from src.domain.monitoring.services import MonitoringService
-from src.domain.monitoring.validators import MetricValidator
+from src.domain.monitoring.rbac_drift_service import RbacDriftService
+from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
+from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
+from src.domain.monitoring.data_ingestion_service import DataIngestionService
+from src.domain.monitoring.trust_center_service import TrustCenterService
+from src.domain.monitoring.access_history_service import AccessHistoryService
+from src.domain.monitoring.login_history_service import LoginHistoryService
+from src.domain.monitoring.notification_service import (
+    NotificationService as MonitoringNotificationService,
+)
+from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.webhook_sender import WebhookSender
+from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
 from src.domain.health_checks.services import HealthCheckService
 from src.domain.health_checks.validators import HealthCheckValidatorImpl
 from src.domain.data_governance.services import DataGovernanceService
@@ -84,9 +95,30 @@ from src.infrastructure.templates.templates_repository import (
     ComplianceDocumentRepositoryImpl,
     AuditRepositoryImpl,
 )
-from src.infrastructure.monitoring.monitoring_repository import (
-    MetricRepositoryImpl,
-    AlertRepositoryImpl,
+from src.infrastructure.monitoring.rbac_drift_repository import RbacDriftRepositoryImpl
+from src.infrastructure.monitoring.task_repository import TaskRepositoryImpl
+from src.infrastructure.monitoring.alert_repository import (
+    AlertRepositoryImpl as MonitoringAlertRepositoryImpl,
+)
+from src.infrastructure.monitoring.ingestion_repository import IngestionRepositoryImpl
+from src.infrastructure.monitoring.trust_center_repository import TrustCenterRepositoryImpl
+from src.infrastructure.monitoring.access_history_repository import (
+    AccessHistoryRepositoryImpl,
+)
+from src.infrastructure.monitoring.login_anomaly_repository import (
+    LoginAnomalyRepositoryImpl,
+)
+from src.infrastructure.monitoring.notification_channel_repository import (
+    NotificationChannelRepositoryImpl,
+)
+from src.infrastructure.monitoring.monitoring_config_repository import (
+    MonitoringConfigRepositoryImpl,
+)
+from src.infrastructure.monitoring.monitoring_executor_factory import (
+    MonitoringExecutorFactory,
+)
+from src.infrastructure.auth_network.auth_network_executor_factory import (
+    AuthNetworkExecutionGatewayFactory,
 )
 from src.infrastructure.health_checks.health_checks_repository import (
     HealthScanRepositoryImpl,
@@ -141,6 +173,169 @@ from src.application.auth_network_use_cases import (
 from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
+
+
+class _NullMonitoringExecutionGateway:
+    # pylint: disable=too-many-public-methods,unused-argument
+    """Fallback Monitoring gateway when no database connection is available.
+
+    Reads return empty telemetry and controls report failure rather than
+    silently pretending success, mirroring ``MockRBACExecutor``'s contract.
+    """
+
+    provider: str = "none"
+    session: Optional[Any] = None
+
+    def get_task_history(self, hours: int = 24) -> list:
+        """Return no task telemetry when disconnected."""
+        return []
+
+    def get_alert_history(self, hours: int = 24) -> list:
+        """Return no alert telemetry when disconnected."""
+        return []
+
+    def get_pipe_usage_history(self, hours: int = 24) -> list:
+        """Return no pipe usage telemetry when disconnected."""
+        return []
+
+    def get_copy_history(self, hours: int = 24) -> list:
+        """Return no copy telemetry when disconnected."""
+        return []
+
+    def get_access_history(self, hours: int = 24) -> list:
+        """Return no access telemetry when disconnected."""
+        return []
+
+    def get_trust_center_findings(self) -> list:
+        """Return no Trust Center findings when disconnected."""
+        return []
+
+    def resume_task(self, task_name: str) -> bool:
+        """Reject task control when disconnected."""
+        return False
+
+    def suspend_task(self, task_name: str) -> bool:
+        """Reject task control when disconnected."""
+        return False
+
+    def execute_task(self, task_name: str) -> bool:
+        """Reject task control when disconnected."""
+        return False
+
+    def resume_alert(self, alert_name: str) -> bool:
+        """Reject alert control when disconnected."""
+        return False
+
+    def suspend_alert(self, alert_name: str) -> bool:
+        """Reject alert control when disconnected."""
+        return False
+
+    def modify_alert_condition(self, alert_name: str, condition_sql: str) -> bool:
+        """Reject alert control when disconnected."""
+        return False
+
+    def test_alert_condition(self, condition_sql: str) -> Dict[str, Any]:
+        """Return an empty dry-run result when disconnected."""
+        return {}
+
+    def refresh_pipe(self, pipe_name: str) -> bool:
+        """Reject pipe control when disconnected."""
+        return False
+
+    def pause_pipe(self, pipe_name: str) -> bool:
+        """Reject pipe control when disconnected."""
+        return False
+
+    def resume_pipe(self, pipe_name: str) -> bool:
+        """Reject pipe control when disconnected."""
+        return False
+
+    def get_managed_databases(self) -> list:
+        """Return no managed databases when disconnected."""
+        return []
+
+    def get_database_roles(self) -> list:
+        """Return no database roles when disconnected."""
+        return []
+
+    def get_account_role_grants(self) -> list:
+        """Return no account role grants when disconnected."""
+        return []
+
+    def get_grant_revoke_ddl_history(self, hours: int = 24) -> list:
+        """Return no manual-activity history when disconnected."""
+        return []
+
+    def get_sensitive_objects(self) -> list:
+        """Return no sensitive objects when disconnected."""
+        return []
+
+    def block_ip_address(self, ip_address: str) -> bool:
+        """Reject IP blocking when disconnected."""
+        return False
+
+    def execute_ddl(self, ddl: str) -> bool:
+        """Reject DDL execution when disconnected."""
+        return False
+
+
+class _NullAuthNetworkExecutionGateway:  # pylint: disable=unused-argument
+    """Fallback Auth/Network gateway when no database connection is available."""
+
+    provider: str = "none"
+    session: Optional[Any] = None
+
+    def create_authentication_policy(self, ddl: str) -> bool:
+        """Reject policy DDL when disconnected."""
+        return False
+
+    def attach_authentication_policy(self, ddl: str) -> bool:
+        """Reject policy DDL when disconnected."""
+        return False
+
+    def create_network_policy(self, ddl: str) -> bool:
+        """Reject policy DDL when disconnected."""
+        return False
+
+    def attach_network_policy(self, ddl: str) -> bool:
+        """Reject policy DDL when disconnected."""
+        return False
+
+    def drop_network_policy(self, ddl: str) -> bool:
+        """Reject policy DDL when disconnected."""
+        return False
+
+    def abort_session(self, ddl: str) -> bool:
+        """Reject session control when disconnected."""
+        return False
+
+    def rotate_key_pair(self, ddl: str) -> bool:
+        """Reject key rotation when disconnected."""
+        return False
+
+    def list_users(self) -> list:
+        """Return no users when disconnected."""
+        return []
+
+    def list_network_policies(self) -> list:
+        """Return no network policies when disconnected."""
+        return []
+
+    def list_authentication_policies(self) -> list:
+        """Return no authentication policies when disconnected."""
+        return []
+
+    def get_login_history(self, hours: int = 24) -> list:
+        """Return no login history when disconnected."""
+        return []
+
+    def get_active_sessions(self) -> list:
+        """Return no active sessions when disconnected."""
+        return []
+
+    def get_query_history_ddl(self, hours: int = 24) -> list:
+        """Return no DDL history when disconnected."""
+        return []
 
 
 class ApplicationContainer:
@@ -256,13 +451,41 @@ class ApplicationContainer:
             """Create or render create audit repo."""
             return AuditRepositoryImpl(self.get('database_client'))
 
-        def create_metric_repo() -> MetricRepositoryImpl:
-            """Create or render create metric repo."""
-            return MetricRepositoryImpl(self.get('database_client'))
+        def create_monitoring_drift_repo() -> RbacDriftRepositoryImpl:
+            """Create or render create monitoring drift repo."""
+            return RbacDriftRepositoryImpl(self.get('database_client'))
 
-        def create_alert_repo() -> AlertRepositoryImpl:
-            """Create or render create alert repo."""
-            return AlertRepositoryImpl(self.get('database_client'))
+        def create_monitoring_task_repo() -> TaskRepositoryImpl:
+            """Create or render create monitoring task repo."""
+            return TaskRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_alert_repo() -> MonitoringAlertRepositoryImpl:
+            """Create or render create monitoring alert repo."""
+            return MonitoringAlertRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_ingestion_repo() -> IngestionRepositoryImpl:
+            """Create or render create monitoring ingestion repo."""
+            return IngestionRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_trust_center_repo() -> TrustCenterRepositoryImpl:
+            """Create or render create monitoring trust center repo."""
+            return TrustCenterRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_access_history_repo() -> AccessHistoryRepositoryImpl:
+            """Create or render create monitoring access history repo."""
+            return AccessHistoryRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_login_anomaly_repo() -> LoginAnomalyRepositoryImpl:
+            """Create or render create monitoring login anomaly repo."""
+            return LoginAnomalyRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_notification_repo() -> NotificationChannelRepositoryImpl:
+            """Create or render create monitoring notification repo."""
+            return NotificationChannelRepositoryImpl(self.get('database_client'))
+
+        def create_monitoring_config_repo() -> MonitoringConfigRepositoryImpl:
+            """Create or render create monitoring config repo."""
+            return MonitoringConfigRepositoryImpl(self.get('database_client'))
 
         def create_health_scan_repo() -> HealthScanRepositoryImpl:
             """Create or render create health scan repo."""
@@ -346,8 +569,35 @@ class ApplicationContainer:
         self.register('template_repository', create_template_repo, singleton=True)
         self.register('document_repository', create_document_repo, singleton=True)
         self.register('audit_repository', create_audit_repo, singleton=True)
-        self.register('metric_repository', create_metric_repo, singleton=True)
-        self.register('alert_repository', create_alert_repo, singleton=True)
+        self.register(
+            'monitoring_drift_repository', create_monitoring_drift_repo, singleton=True)
+        self.register('monitoring_task_repository', create_monitoring_task_repo, singleton=True)
+        self.register(
+            'monitoring_alert_repository', create_monitoring_alert_repo, singleton=True)
+        self.register(
+            'monitoring_ingestion_repository', create_monitoring_ingestion_repo, singleton=True)
+        self.register(
+            'monitoring_trust_center_repository',
+            create_monitoring_trust_center_repo,
+            singleton=True,
+        )
+        self.register(
+            'monitoring_access_history_repository',
+            create_monitoring_access_history_repo,
+            singleton=True,
+        )
+        self.register(
+            'monitoring_login_anomaly_repository',
+            create_monitoring_login_anomaly_repo,
+            singleton=True,
+        )
+        self.register(
+            'monitoring_notification_repository',
+            create_monitoring_notification_repo,
+            singleton=True,
+        )
+        self.register(
+            'monitoring_config_repository', create_monitoring_config_repo, singleton=True)
         self.register('health_scan_repository', create_health_scan_repo, singleton=True)
         self.register('violation_repository', create_violation_repo, singleton=True)
         self.register('asset_repository', create_asset_repo, singleton=True)
@@ -401,10 +651,6 @@ class ApplicationContainer:
             """Create or render create template validator."""
             return TemplateValidator()
 
-        def create_monitoring_validator() -> MetricValidator:
-            """Create or render create monitoring validator."""
-            return MetricValidator()
-
         def create_health_check_validator() -> HealthCheckValidatorImpl:
             """Create or render create health check validator."""
             return HealthCheckValidatorImpl()
@@ -424,7 +670,6 @@ class ApplicationContainer:
         self.register('integration_validator', create_integration_validator, singleton=True)
         self.register('auth_network_validator', create_auth_network_validator, singleton=True)
         self.register('template_validator', create_template_validator, singleton=True)
-        self.register('monitoring_validator', create_monitoring_validator, singleton=True)
         self.register('health_check_validator', create_health_check_validator, singleton=True)
         self.register('data_governance_validator', create_data_governance_validator, singleton=True)
         self.register('migration_validator', create_migration_validator, singleton=True)
@@ -486,7 +731,8 @@ class ApplicationContainer:
                 def list_tables(self, database_name: str, schema_name: str) -> list:
                     """Return list tables."""
                     return []
-                def list_columns(self, database_name: str, schema_name: str, table_name: str) -> list:
+                def list_columns(
+                        self, database_name: str, schema_name: str, table_name: str) -> list:
                     """Return list columns."""
                     return []
 
@@ -668,12 +914,102 @@ class ApplicationContainer:
                 audit_logger=self.get('audit_logger'),
             )
 
-        def create_monitoring_service() -> MonitoringService:
-            """Create or render create monitoring service."""
-            return MonitoringService(
-                metric_repository=self.get('metric_repository'),
-                alert_repository=self.get('alert_repository'),
-                anomaly_repository=self.get('alert_repository'),
+        def create_monitoring_execution_gateway() -> Any:
+            """Create the Monitoring execution gateway, falling back if unavailable."""
+            try:
+                return MonitoringExecutorFactory.create(session=self.get('database_client'))
+            except (AppError, ValueError) as e:
+                print(f"⚠️  No monitoring gateway connection available: {str(e)}")
+                return _NullMonitoringExecutionGateway()
+
+        def create_monitoring_auth_network_gateway() -> AuthNetworkExecutionGateway:
+            """Create the Auth/Network gateway Login History reuses, with a fallback."""
+            try:
+                return AuthNetworkExecutionGatewayFactory.create(
+                    session=self.get('database_client'),
+                )
+            except (AppError, ValueError) as e:
+                print(f"⚠️  No auth/network gateway connection available: {str(e)}")
+                return _NullAuthNetworkExecutionGateway()
+
+        def create_rbac_drift_service() -> RbacDriftService:
+            """Create or render create RBAC drift service."""
+            return RbacDriftService(
+                finding_repository=self.get('monitoring_drift_repository'),
+                role_repository=self.get('role_repository'),
+                reconciliation_service=self.get('reconciliation_service'),
+                gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_task_monitoring_service() -> TaskMonitoringService:
+            """Create or render create task monitoring service."""
+            return TaskMonitoringService(
+                task_repository=self.get('monitoring_task_repository'),
+                gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_alert_monitoring_service() -> AlertMonitoringService:
+            """Create or render create alert monitoring service."""
+            return AlertMonitoringService(
+                alert_repository=self.get('monitoring_alert_repository'),
+                gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_data_ingestion_service() -> DataIngestionService:
+            """Create or render create data ingestion service."""
+            return DataIngestionService(
+                ingestion_repository=self.get('monitoring_ingestion_repository'),
+                gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_trust_center_service() -> TrustCenterService:
+            """Create or render create trust center service."""
+            return TrustCenterService(
+                trust_center_repository=self.get('monitoring_trust_center_repository'),
+                gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_access_history_service() -> AccessHistoryService:
+            """Create or render create access history service."""
+            return AccessHistoryService(
+                access_history_repository=self.get('monitoring_access_history_repository'),
+                gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_login_history_service() -> LoginHistoryService:
+            """Create or render create login history service."""
+            return LoginHistoryService(
+                anomaly_repository=self.get('monitoring_login_anomaly_repository'),
+                auth_network_gateway=self.get('monitoring_auth_network_gateway'),
+                monitoring_gateway=self.get('monitoring_execution_gateway'),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_monitoring_notification_service() -> MonitoringNotificationService:
+            """Create or render create notification service (Monitoring)."""
+            return MonitoringNotificationService(
+                channel_repository=self.get('monitoring_notification_repository'),
+                webhook_sender=WebhookSender(),
+                audit_logger=self.get('audit_logger'),
+            )
+
+        def create_monitoring_config_service() -> MonitoringConfigService:
+            """Create or render create monitoring config service."""
+            return MonitoringConfigService(
+                config_repository=self.get('monitoring_config_repository'),
+                drift_repository=self.get('monitoring_drift_repository'),
+                task_repository=self.get('monitoring_task_repository'),
+                alert_repository=self.get('monitoring_alert_repository'),
+                ingestion_repository=self.get('monitoring_ingestion_repository'),
+                notification_repository=self.get('monitoring_notification_repository'),
+                trust_center_service=self.get('trust_center_service'),
+                login_history_service=self.get('login_history_service'),
                 audit_logger=self.get('audit_logger'),
             )
 
@@ -751,7 +1087,31 @@ class ApplicationContainer:
             create_template_service_data_governance,
             singleton=True,
         )
-        self.register('monitoring_service', create_monitoring_service, singleton=True)
+        self.register(
+            'monitoring_execution_gateway', create_monitoring_execution_gateway, singleton=True)
+        self.register(
+            'monitoring_auth_network_gateway',
+            create_monitoring_auth_network_gateway,
+            singleton=True,
+        )
+        self.register('rbac_drift_service', create_rbac_drift_service, singleton=True)
+        self.register(
+            'task_monitoring_service', create_task_monitoring_service, singleton=True)
+        self.register(
+            'alert_monitoring_service', create_alert_monitoring_service, singleton=True)
+        self.register(
+            'data_ingestion_service', create_data_ingestion_service, singleton=True)
+        self.register('trust_center_service', create_trust_center_service, singleton=True)
+        self.register(
+            'access_history_service', create_access_history_service, singleton=True)
+        self.register('login_history_service', create_login_history_service, singleton=True)
+        self.register(
+            'monitoring_notification_service',
+            create_monitoring_notification_service,
+            singleton=True,
+        )
+        self.register(
+            'monitoring_config_service', create_monitoring_config_service, singleton=True)
         self.register('health_check_service', create_health_check_service, singleton=True)
         self.register('data_governance_service', create_data_governance_service, singleton=True)
         self.register('governance_service', create_data_governance_service, singleton=True)

@@ -32,7 +32,15 @@ from src.domain.auth_network.service_principal_service import ServicePrincipalSe
 from src.domain.auth_network.session_security_service import SessionSecurityService
 from src.domain.auth_network.compliance_service import ComplianceService
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
-from src.domain.monitoring.services import MonitoringService
+from src.domain.monitoring.rbac_drift_service import RbacDriftService
+from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
+from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
+from src.domain.monitoring.data_ingestion_service import DataIngestionService
+from src.domain.monitoring.trust_center_service import TrustCenterService
+from src.domain.monitoring.access_history_service import AccessHistoryService
+from src.domain.monitoring.login_history_service import LoginHistoryService
+from src.domain.monitoring.notification_service import NotificationService
+from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
 from src.domain.health_checks.services import HealthCheckService
 from src.domain.data_governance.services import DataGovernanceService
 from src.domain.migration.services import MigrationService
@@ -206,9 +214,49 @@ async def get_auth_network_execution_gateway() -> AuthNetworkExecutionGateway:
     return get_container().auth_network_execution_gateway
 
 
-async def get_monitoring_service() -> MonitoringService:
-    """FastAPI dependency for MonitoringService"""
-    return get_container().monitoring_service
+async def get_rbac_drift_service() -> RbacDriftService:
+    """FastAPI dependency for RbacDriftService"""
+    return get_container().rbac_drift_service
+
+
+async def get_task_monitoring_service() -> TaskMonitoringService:
+    """FastAPI dependency for TaskMonitoringService"""
+    return get_container().task_monitoring_service
+
+
+async def get_alert_monitoring_service() -> AlertMonitoringService:
+    """FastAPI dependency for AlertMonitoringService"""
+    return get_container().alert_monitoring_service
+
+
+async def get_data_ingestion_service() -> DataIngestionService:
+    """FastAPI dependency for DataIngestionService"""
+    return get_container().data_ingestion_service
+
+
+async def get_trust_center_service() -> TrustCenterService:
+    """FastAPI dependency for TrustCenterService"""
+    return get_container().trust_center_service
+
+
+async def get_access_history_service() -> AccessHistoryService:
+    """FastAPI dependency for AccessHistoryService"""
+    return get_container().access_history_service
+
+
+async def get_login_history_service() -> LoginHistoryService:
+    """FastAPI dependency for LoginHistoryService"""
+    return get_container().login_history_service
+
+
+async def get_notification_service() -> NotificationService:
+    """FastAPI dependency for NotificationService"""
+    return get_container().notification_service
+
+
+async def get_monitoring_config_service() -> MonitoringConfigService:
+    """FastAPI dependency for MonitoringConfigService"""
+    return get_container().monitoring_config_service
 
 
 async def get_health_check_service() -> HealthCheckService:

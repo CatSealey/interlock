@@ -1,313 +1,670 @@
-"""Monitoring Use Cases - Application-level orchestration"""
+"""Monitoring Use Cases - Application-level orchestration.
+
+Mirrors ``src.application.auth_network_use_cases``: a Request/Response
+dataclass pair and a thin use-case class per operation, each delegating all
+business logic to its domain service and translating ``Result[T]`` into a
+response DTO.
+"""
+# pylint: disable=too-few-public-methods
+# Each use case is a single-command object with one `execute` entry point by
+# design (Command pattern); adding a second public method would blur that
+# single responsibility rather than clarify it.
 
 from dataclasses import dataclass
-from typing import Optional, List, Dict, Any
-from uuid import uuid4
-from datetime import datetime  # noqa: F401 - used in execute methods
+from typing import Any, Dict, List, Optional
 
-from src.domain.monitoring.contracts import MetricDTO, AlertDTO
-from src.domain.monitoring.services import MonitoringService
-from src.domain.core.exceptions import AppError
+from src.domain.monitoring.contracts import (
+    AccessEventDTO,
+    AlertExecutionDTO,
+    DashboardSummaryDTO,
+    DeliveryAttemptDTO,
+    DriftFindingDTO,
+    LoginAnomalyDTO,
+    MonitoringConfigDTO,
+    NotificationChannelDTO,
+    PipeStatusDTO,
+    TaskExecutionDTO,
+    TrustFindingDTO,
+)
+from src.domain.monitoring.service_contracts import (
+    AccessHistoryServiceProtocol,
+    AlertMonitoringServiceProtocol,
+    DataIngestionServiceProtocol,
+    LoginHistoryServiceProtocol,
+    MonitoringConfigServiceProtocol,
+    NotificationServiceProtocol,
+    RbacDriftServiceProtocol,
+    TaskMonitoringServiceProtocol,
+    TrustCenterServiceProtocol,
+)
 
 
 # ============================================================================
-# DATA TRANSFER OBJECTS (DTOs)
+# RBAC DRIFT
 # ============================================================================
 
 @dataclass
-class CollectMetricsRequest:
-    """Request to collect monitoring metrics"""
-    metric_name: str
-    metric_type: str
-    value: float
-    unit: Optional[str] = None
-    description: Optional[str] = None
+class RunDriftScanRequest:
+    """DTO for run drift scan request."""
 
 
 @dataclass
-class CollectMetricsResponse:
-    """Response from metric collection"""
+class RunDriftScanResponse:
+    """DTO for run drift scan response."""
     success: bool
-    metric: Optional[MetricDTO] = None
+    findings: Optional[List[DriftFindingDTO]] = None
     errors: Optional[List[str]] = None
 
-    @property
-    def error_message(self) -> str:
-        """Execute the error message operation."""
-        return " | ".join(self.errors or [])
+
+class RunDriftScanUseCase:
+    """Use case for running all 9 RBAC drift detection categories."""
+
+    def __init__(self, service: RbacDriftServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, _request: RunDriftScanRequest) -> RunDriftScanResponse:
+        """Execute the RBAC drift scan."""
+        result = self.service.run_drift_scan()
+        if result.is_success():
+            return RunDriftScanResponse(success=True, findings=result.value)
+        return RunDriftScanResponse(success=False, errors=result.errors)
 
 
 @dataclass
-class CreateAlertRequest:
-    """Request to create alert"""
+class RemediateDriftRequest:
+    """DTO for remediate drift request."""
+    finding_id: str
+    acknowledge_as_baseline: bool = False
+
+
+@dataclass
+class RemediateDriftResponse:
+    """DTO for remediate drift response."""
+    success: bool
+    errors: Optional[List[str]] = None
+
+
+class RemediateDriftUseCase:
+    """Use case for remediating (or acknowledging) an RBAC drift finding."""
+
+    def __init__(self, service: RbacDriftServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, request: RemediateDriftRequest) -> RemediateDriftResponse:
+        """Execute drift remediation or baseline acknowledgement."""
+        if request.acknowledge_as_baseline:
+            result = self.service.acknowledge_as_baseline(request.finding_id)
+        else:
+            result = self.service.remediate_finding(request.finding_id)
+        return RemediateDriftResponse(success=result.is_success(), errors=result.errors)
+
+
+# ============================================================================
+# TASK MONITORING
+# ============================================================================
+
+@dataclass
+class GetTaskFleetRequest:
+    """DTO for get task fleet request."""
+    hours: int = 24
+
+
+@dataclass
+class GetTaskFleetResponse:
+    """DTO for get task fleet response."""
+    success: bool
+    tasks: Optional[List[TaskExecutionDTO]] = None
+    errors: Optional[List[str]] = None
+
+
+class GetTaskFleetUseCase:
+    """Use case for fetching the account-wide task fleet."""
+
+    def __init__(self, service: TaskMonitoringServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, request: GetTaskFleetRequest) -> GetTaskFleetResponse:
+        """Execute task fleet retrieval."""
+        result = self.service.get_fleet(hours=request.hours)
+        if result.is_success():
+            return GetTaskFleetResponse(success=True, tasks=result.value)
+        return GetTaskFleetResponse(success=False, errors=result.errors)
+
+
+@dataclass
+class ControlTaskRequest:
+    """DTO for control task request."""
+    task_name: str
+    action: str  # RESUME | SUSPEND | EXECUTE
+
+
+@dataclass
+class ControlTaskResponse:
+    """DTO for control task response."""
+    success: bool
+    errors: Optional[List[str]] = None
+
+
+class ControlTaskUseCase:
+    """Use case for resuming, suspending, or force-executing a task."""
+
+    _ACTIONS = {"RESUME", "SUSPEND", "EXECUTE"}
+
+    def __init__(self, service: TaskMonitoringServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, request: ControlTaskRequest) -> ControlTaskResponse:
+        """Execute the requested task control action."""
+        action = request.action.upper()
+        if action not in self._ACTIONS:
+            return ControlTaskResponse(
+                success=False, errors=[f"Unsupported task action: {request.action}"]
+            )
+        if action == "RESUME":
+            result = self.service.resume_task(request.task_name)
+        elif action == "SUSPEND":
+            result = self.service.suspend_task(request.task_name)
+        else:
+            result = self.service.execute_task_now(request.task_name)
+        return ControlTaskResponse(success=result.is_success(), errors=result.errors)
+
+
+# ============================================================================
+# ALERT MONITORING
+# ============================================================================
+
+@dataclass
+class GetAlertFleetRequest:
+    """DTO for get alert fleet request."""
+    hours: int = 24
+
+
+@dataclass
+class GetAlertFleetResponse:
+    """DTO for get alert fleet response."""
+    success: bool
+    alerts: Optional[List[AlertExecutionDTO]] = None
+    errors: Optional[List[str]] = None
+
+
+class GetAlertFleetUseCase:
+    """Use case for fetching the account-wide alert fleet."""
+
+    def __init__(self, service: AlertMonitoringServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, request: GetAlertFleetRequest) -> GetAlertFleetResponse:
+        """Execute alert fleet retrieval."""
+        result = self.service.get_fleet(hours=request.hours)
+        if result.is_success():
+            return GetAlertFleetResponse(success=True, alerts=result.value)
+        return GetAlertFleetResponse(success=False, errors=result.errors)
+
+
+@dataclass
+class ControlAlertRequest:
+    """DTO for control alert request."""
     alert_name: str
-    metric_id: str
-    severity: str
-    threshold: Optional[float] = None
-    current_value: Optional[float] = None
-    description: Optional[str] = None
+    action: str  # RESUME | SUSPEND | MODIFY_CONDITION | TEST_CONDITION
+    condition_sql: Optional[str] = None
 
 
 @dataclass
-class CreateAlertResponse:
-    """Response from alert creation"""
+class ControlAlertResponse:
+    """DTO for control alert response."""
     success: bool
-    alert: Optional[AlertDTO] = None
-    errors: Optional[List[str]] = None
-
-    @property
-    def error_message(self) -> str:
-        """Execute the error message operation."""
-        return " | ".join(self.errors or [])
-
-
-@dataclass
-class AcknowledgeAlertRequest:
-    """Request to acknowledge alert"""
-    alert_id: str
-    acknowledged_by: str
-
-
-@dataclass
-class AcknowledgeAlertResponse:
-    """Response from alert acknowledgement"""
-    success: bool
-    alert: Optional[AlertDTO] = None
+    condition_result: Optional[Dict[str, Any]] = None
     errors: Optional[List[str]] = None
 
 
-@dataclass
-class ResolveAlertRequest:
-    """Request to resolve alert"""
-    alert_id: str
-    resolved_by: str
+class ControlAlertUseCase:
+    """Use case for alert lifecycle control and condition dry-run testing."""
 
+    _ACTIONS = {"RESUME", "SUSPEND", "MODIFY_CONDITION", "TEST_CONDITION"}
 
-@dataclass
-class ResolveAlertResponse:
-    """Response from alert resolution"""
-    success: bool
-    alert: Optional[AlertDTO] = None
-    errors: Optional[List[str]] = None
+    def __init__(self, service: AlertMonitoringServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
 
-
-@dataclass
-class GetHealthScoreRequest:
-    """Request to get governance health score"""
-
-
-@dataclass
-class GetHealthScoreResponse:
-    """Response with health score"""
-    success: bool
-    health_score: Optional[float] = None
-    health_status: Optional[str] = None
-    critical_issues: Optional[Dict[str, Any]] = None
-    errors: Optional[List[str]] = None
+    def execute(self, request: ControlAlertRequest) -> ControlAlertResponse:
+        """Execute the requested alert control or test action."""
+        action = request.action.upper()
+        if action not in self._ACTIONS:
+            return ControlAlertResponse(
+                success=False, errors=[f"Unsupported alert action: {request.action}"]
+            )
+        if action == "RESUME":
+            result = self.service.resume_alert(request.alert_name)
+            return ControlAlertResponse(success=result.is_success(), errors=result.errors)
+        if action == "SUSPEND":
+            result = self.service.suspend_alert(request.alert_name)
+            return ControlAlertResponse(success=result.is_success(), errors=result.errors)
+        if not request.condition_sql:
+            return ControlAlertResponse(success=False, errors=["condition_sql is required"])
+        if action == "MODIFY_CONDITION":
+            result = self.service.modify_condition(request.alert_name, request.condition_sql)
+            return ControlAlertResponse(success=result.is_success(), errors=result.errors)
+        test_result = self.service.test_condition(request.condition_sql)
+        return ControlAlertResponse(
+            success=test_result.is_success(),
+            condition_result=test_result.value,
+            errors=test_result.errors,
+        )
 
 
 # ============================================================================
-# USE CASES
+# DATA INGESTION
 # ============================================================================
 
-class CollectMetricsUseCase:
-    """Use case for collecting monitoring metrics"""
+@dataclass
+class GetIngestionFleetRequest:
+    """DTO for get ingestion fleet request."""
+    hours: int = 24
 
-    def __init__(self, monitoring_service: MonitoringService) -> None:
+
+@dataclass
+class GetIngestionFleetResponse:
+    """DTO for get ingestion fleet response."""
+    success: bool
+    pipes: Optional[List[PipeStatusDTO]] = None
+    errors: Optional[List[str]] = None
+
+
+class GetIngestionFleetUseCase:
+    """Use case for fetching Snowpipe fleet status."""
+
+    def __init__(self, service: DataIngestionServiceProtocol) -> None:
         """Initialize the component."""
-        self.monitoring_service = monitoring_service
+        self.service = service
 
-    def execute(self, request: CollectMetricsRequest) -> CollectMetricsResponse:
-        """Execute metric collection"""
-        try:
-            # Generate metric ID
-            metric_id = str(uuid4())
-
-            # Create metric DTO
-            metric_dto = MetricDTO(
-                metric_id=metric_id,
-                metric_name=request.metric_name,
-                metric_type=request.metric_type,
-                value=request.value,
-                unit=request.unit,
-                description=request.description,
-                measured_at=datetime.now().isoformat(),
-                is_enabled=True,
-            )
-
-            # Execute business logic
-            result = self.monitoring_service.record_metric(metric_dto)
-
-            if result.is_success():
-                return CollectMetricsResponse(
-                    success=True,
-                    metric=result.value,
-                )
-            else:
-                return CollectMetricsResponse(
-                    success=False,
-                    errors=result.errors,
-                )
-
-        except AppError as e:
-            return CollectMetricsResponse(
-                success=False,
-                errors=[f"Failed to collect metric: {str(e)}"],
-            )
+    def execute(self, request: GetIngestionFleetRequest) -> GetIngestionFleetResponse:
+        """Execute ingestion fleet retrieval."""
+        result = self.service.get_fleet(hours=request.hours)
+        if result.is_success():
+            return GetIngestionFleetResponse(success=True, pipes=result.value)
+        return GetIngestionFleetResponse(success=False, errors=result.errors)
 
 
-class CreateAlertUseCase:
-    """Use case for creating alerts"""
+@dataclass
+class ControlPipeRequest:
+    """DTO for control pipe request."""
+    pipe_name: str
+    action: str  # REFRESH | PAUSE | RESUME
 
-    def __init__(self, monitoring_service: MonitoringService) -> None:
+
+@dataclass
+class ControlPipeResponse:
+    """DTO for control pipe response."""
+    success: bool
+    errors: Optional[List[str]] = None
+
+
+class ControlPipeUseCase:
+    """Use case for refreshing, pausing, or resuming a Snowpipe."""
+
+    _ACTIONS = {"REFRESH", "PAUSE", "RESUME"}
+
+    def __init__(self, service: DataIngestionServiceProtocol) -> None:
         """Initialize the component."""
-        self.monitoring_service = monitoring_service
+        self.service = service
 
-    def execute(self, request: CreateAlertRequest) -> CreateAlertResponse:
-        """Execute alert creation"""
-        try:
-            # Generate alert ID
-            alert_id = str(uuid4())
-
-            # Create alert DTO
-            alert_dto = AlertDTO(
-                alert_id=alert_id,
-                alert_name=request.alert_name,
-                metric_id=request.metric_id,
-                severity=request.severity,
-                status="ACTIVE",
-                threshold=request.threshold,
-                current_value=request.current_value,
-                description=request.description,
-                triggered_at=datetime.now().isoformat(),
+    def execute(self, request: ControlPipeRequest) -> ControlPipeResponse:
+        """Execute the requested pipe control action."""
+        action = request.action.upper()
+        if action not in self._ACTIONS:
+            return ControlPipeResponse(
+                success=False, errors=[f"Unsupported pipe action: {request.action}"]
             )
-
-            # Execute business logic
-            result = self.monitoring_service.create_alert(alert_dto)
-
-            if result.is_success():
-                return CreateAlertResponse(
-                    success=True,
-                    alert=result.value,
-                )
-            else:
-                return CreateAlertResponse(
-                    success=False,
-                    errors=result.errors,
-                )
-
-        except AppError as e:
-            return CreateAlertResponse(
-                success=False,
-                errors=[f"Failed to create alert: {str(e)}"],
-            )
+        if action == "REFRESH":
+            result = self.service.refresh_pipe(request.pipe_name)
+        elif action == "PAUSE":
+            result = self.service.pause_pipe(request.pipe_name)
+        else:
+            result = self.service.resume_pipe(request.pipe_name)
+        return ControlPipeResponse(success=result.is_success(), errors=result.errors)
 
 
-class AcknowledgeAlertUseCase:
-    """Use case for acknowledging alerts"""
+# ============================================================================
+# TRUST CENTER
+# ============================================================================
 
-    def __init__(self, monitoring_service: MonitoringService) -> None:
+@dataclass
+class GetTrustFindingsRequest:
+    """DTO for get trust findings request."""
+
+
+@dataclass
+class GetTrustFindingsResponse:
+    """DTO for get trust findings response."""
+    success: bool
+    findings: Optional[List[TrustFindingDTO]] = None
+    errors: Optional[List[str]] = None
+
+
+class GetTrustFindingsUseCase:
+    """Use case for fetching Trust Center findings."""
+
+    def __init__(self, service: TrustCenterServiceProtocol) -> None:
         """Initialize the component."""
-        self.monitoring_service = monitoring_service
+        self.service = service
 
-    def execute(self, request: AcknowledgeAlertRequest) -> AcknowledgeAlertResponse:
-        """Execute alert acknowledgement"""
-        try:
-            result = self.monitoring_service.acknowledge_alert(
-                request.alert_id,
-                request.acknowledged_by,
-            )
-
-            if result.is_success():
-                return AcknowledgeAlertResponse(
-                    success=True,
-                    alert=result.value,
-                )
-            else:
-                return AcknowledgeAlertResponse(
-                    success=False,
-                    errors=result.errors,
-                )
-
-        except AppError as e:
-            return AcknowledgeAlertResponse(
-                success=False,
-                errors=[f"Failed to acknowledge alert: {str(e)}"],
-            )
+    def execute(self, _request: GetTrustFindingsRequest) -> GetTrustFindingsResponse:
+        """Execute Trust Center findings retrieval."""
+        result = self.service.get_findings()
+        if result.is_success():
+            return GetTrustFindingsResponse(success=True, findings=result.value)
+        return GetTrustFindingsResponse(success=False, errors=result.errors)
 
 
-class ResolveAlertUseCase:
-    """Use case for resolving alerts"""
+@dataclass
+class ApproveTrustExceptionRequest:
+    """DTO for approve trust exception request."""
+    finding_id: str
+    justification: str
+    expires_at: str
+    apply_remediation_instead: bool = False
 
-    def __init__(self, monitoring_service: MonitoringService) -> None:
+
+@dataclass
+class ApproveTrustExceptionResponse:
+    """DTO for approve trust exception response."""
+    success: bool
+    finding: Optional[TrustFindingDTO] = None
+    errors: Optional[List[str]] = None
+
+
+class ApproveTrustExceptionUseCase:
+    """Use case for approving a Trust Center exception or applying its remediation."""
+
+    def __init__(self, service: TrustCenterServiceProtocol) -> None:
         """Initialize the component."""
-        self.monitoring_service = monitoring_service
+        self.service = service
 
-    def execute(self, request: ResolveAlertRequest) -> ResolveAlertResponse:
-        """Execute alert resolution"""
-        try:
-            result = self.monitoring_service.resolve_alert(
-                request.alert_id,
-                request.resolved_by,
+    def execute(self, request: ApproveTrustExceptionRequest) -> ApproveTrustExceptionResponse:
+        """Execute exception approval, or 1-click remediation when requested."""
+        if request.apply_remediation_instead:
+            remediation_result = self.service.apply_remediation(request.finding_id)
+            return ApproveTrustExceptionResponse(
+                success=remediation_result.is_success(), errors=remediation_result.errors
             )
-
-            if result.is_success():
-                return ResolveAlertResponse(
-                    success=True,
-                    alert=result.value,
-                )
-            else:
-                return ResolveAlertResponse(
-                    success=False,
-                    errors=result.errors,
-                )
-
-        except AppError as e:
-            return ResolveAlertResponse(
-                success=False,
-                errors=[f"Failed to resolve alert: {str(e)}"],
-            )
+        result = self.service.approve_exception(
+            request.finding_id, request.justification, request.expires_at
+        )
+        if result.is_success():
+            return ApproveTrustExceptionResponse(success=True, finding=result.value)
+        return ApproveTrustExceptionResponse(success=False, errors=result.errors)
 
 
-class GetHealthScoreUseCase:
-    """Use case for getting governance health score"""
+# ============================================================================
+# ACCESS HISTORY
+# ============================================================================
 
-    def __init__(self, monitoring_service: MonitoringService) -> None:
+@dataclass
+class GetAccessHistoryRequest:
+    """DTO for get access history request."""
+    hours: int = 24
+    column_filter: Optional[str] = None
+
+
+@dataclass
+class GetAccessHistoryResponse:
+    """DTO for get access history response."""
+    success: bool
+    events: Optional[List[AccessEventDTO]] = None
+    errors: Optional[List[str]] = None
+
+
+class GetAccessHistoryUseCase:
+    """Use case for fetching (and optionally column-filtering) access history events."""
+
+    def __init__(self, service: AccessHistoryServiceProtocol) -> None:
         """Initialize the component."""
-        self.monitoring_service = monitoring_service
+        self.service = service
 
-    def execute(self, _request: GetHealthScoreRequest) -> GetHealthScoreResponse:
-        """Execute health score calculation.
+    def execute(self, request: GetAccessHistoryRequest) -> GetAccessHistoryResponse:
+        """Execute access history retrieval."""
+        result = self.service.get_events(hours=request.hours)
+        if not result.is_success():
+            return GetAccessHistoryResponse(success=False, errors=result.errors)
+        events = result.value or []
+        if request.column_filter:
+            search_result = self.service.search_by_column(request.column_filter)
+            events = search_result.value or []
+        return GetAccessHistoryResponse(success=True, events=events)
 
-        Takes a request argument for the same execute(request) shape as the
-        other use cases in this module, even though this one has nothing to read.
-        """
-        try:
-            # Calculate health score
-            health_score = self.monitoring_service.calculate_governance_health_score()
 
-            # Determine status
-            if health_score >= 90:
-                health_status = "EXCELLENT"
-            elif health_score >= 80:
-                health_status = "GOOD"
-            elif health_score >= 70:
-                health_status = "FAIR"
-            else:
-                health_status = "POOR"
+# ============================================================================
+# LOGIN HISTORY
+# ============================================================================
 
-            # Get critical issues
-            critical_issues = self.monitoring_service.get_critical_health_issues()
+@dataclass
+class GetLoginAnomaliesRequest:
+    """DTO for get login anomalies request."""
+    hours: int = 24
 
-            return GetHealthScoreResponse(
-                success=True,
-                health_score=health_score,
-                health_status=health_status,
-                critical_issues=critical_issues,
-            )
 
-        except AppError as e:
-            return GetHealthScoreResponse(
-                success=False,
-                errors=[f"Failed to calculate health score: {str(e)}"],
-            )
+@dataclass
+class GetLoginAnomaliesResponse:
+    """DTO for get login anomalies response."""
+    success: bool
+    anomalies: Optional[List[LoginAnomalyDTO]] = None
+    errors: Optional[List[str]] = None
+
+
+class GetLoginAnomaliesUseCase:
+    """Use case for fetching login anomalies with brute-force flagging."""
+
+    def __init__(self, service: LoginHistoryServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, request: GetLoginAnomaliesRequest) -> GetLoginAnomaliesResponse:
+        """Execute login anomaly retrieval."""
+        result = self.service.get_anomalies(hours=request.hours)
+        if result.is_success():
+            return GetLoginAnomaliesResponse(success=True, anomalies=result.value)
+        return GetLoginAnomaliesResponse(success=False, errors=result.errors)
+
+
+@dataclass
+class BlockIpRequest:
+    """DTO for block IP request."""
+    ip_address: str
+
+
+@dataclass
+class BlockIpResponse:
+    """DTO for block IP response."""
+    success: bool
+    errors: Optional[List[str]] = None
+
+
+class BlockIpUseCase:
+    """Use case for 1-click blocking a suspicious source IP."""
+
+    def __init__(self, service: LoginHistoryServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, request: BlockIpRequest) -> BlockIpResponse:
+        """Execute the IP block action."""
+        result = self.service.block_ip(request.ip_address)
+        return BlockIpResponse(success=result.is_success(), errors=result.errors)
+
+
+# ============================================================================
+# NOTIFICATIONS
+# ============================================================================
+
+@dataclass
+class RegisterNotificationChannelRequest:
+    """DTO for register notification channel request."""
+    channel_type: str
+    endpoint_url: str
+    min_severity: str
+    subscribed_categories: List[str]
+
+
+@dataclass
+class RegisterNotificationChannelResponse:
+    """DTO for register notification channel response."""
+    success: bool
+    channel: Optional[NotificationChannelDTO] = None
+    errors: Optional[List[str]] = None
+
+
+class RegisterNotificationChannelUseCase:
+    """Use case for registering a new notification channel."""
+
+    def __init__(self, service: NotificationServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(
+        self, request: RegisterNotificationChannelRequest
+    ) -> RegisterNotificationChannelResponse:
+        """Execute notification channel registration."""
+        result = self.service.register_channel(
+            request.channel_type,
+            request.endpoint_url,
+            request.min_severity,
+            request.subscribed_categories,
+        )
+        if result.is_success():
+            return RegisterNotificationChannelResponse(success=True, channel=result.value)
+        return RegisterNotificationChannelResponse(success=False, errors=result.errors)
+
+
+@dataclass
+class TestNotificationChannelRequest:
+    """DTO for test notification channel request."""
+    channel_id: str
+
+
+@dataclass
+class TestNotificationChannelResponse:
+    """DTO for test notification channel response."""
+    success: bool
+    attempt: Optional[DeliveryAttemptDTO] = None
+    errors: Optional[List[str]] = None
+
+
+class TestNotificationChannelUseCase:
+    """Use case for sending a one-off test message to a channel."""
+
+    def __init__(self, service: NotificationServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(
+        self, request: TestNotificationChannelRequest
+    ) -> TestNotificationChannelResponse:
+        """Execute the notification channel test."""
+        result = self.service.test_channel(request.channel_id)
+        return TestNotificationChannelResponse(
+            success=result.is_success(), attempt=result.value, errors=result.errors
+        )
+
+
+# ============================================================================
+# CONFIG / DASHBOARD
+# ============================================================================
+
+@dataclass
+class GetMonitoringConfigRequest:
+    """DTO for get monitoring config request."""
+
+
+@dataclass
+class GetMonitoringConfigResponse:
+    """DTO for get monitoring config response."""
+    success: bool
+    config: Optional[MonitoringConfigDTO] = None
+    errors: Optional[List[str]] = None
+
+
+class GetMonitoringConfigUseCase:
+    """Use case for fetching the current monitoring configuration."""
+
+    def __init__(self, service: MonitoringConfigServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, _request: GetMonitoringConfigRequest) -> GetMonitoringConfigResponse:
+        """Execute monitoring configuration retrieval."""
+        result = self.service.get_config()
+        if result.is_success():
+            return GetMonitoringConfigResponse(success=True, config=result.value)
+        return GetMonitoringConfigResponse(success=False, errors=result.errors)
+
+
+@dataclass
+class UpdateMonitoringConfigRequest:
+    """DTO for update monitoring config request."""
+    assigned_warehouse: str
+    monthly_credit_cap: int
+    schedules: Dict[str, str]
+    log_retention_days: int
+
+
+@dataclass
+class UpdateMonitoringConfigResponse:
+    """DTO for update monitoring config response."""
+    success: bool
+    config: Optional[MonitoringConfigDTO] = None
+    errors: Optional[List[str]] = None
+
+
+class UpdateMonitoringConfigUseCase:
+    """Use case for updating the monitoring configuration."""
+
+    def __init__(self, service: MonitoringConfigServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(
+        self, request: UpdateMonitoringConfigRequest
+    ) -> UpdateMonitoringConfigResponse:
+        """Execute monitoring configuration update."""
+        result = self.service.update_config(
+            request.assigned_warehouse,
+            request.monthly_credit_cap,
+            request.schedules,
+            request.log_retention_days,
+        )
+        if result.is_success():
+            return UpdateMonitoringConfigResponse(success=True, config=result.value)
+        return UpdateMonitoringConfigResponse(success=False, errors=result.errors)
+
+
+@dataclass
+class GetDashboardSummaryRequest:
+    """DTO for get dashboard summary request."""
+
+
+@dataclass
+class GetDashboardSummaryResponse:
+    """DTO for get dashboard summary response."""
+    success: bool
+    summary: Optional[DashboardSummaryDTO] = None
+    errors: Optional[List[str]] = None
+
+
+class GetDashboardSummaryUseCase:
+    """Use case for aggregating the executive observability dashboard."""
+
+    def __init__(self, service: MonitoringConfigServiceProtocol) -> None:
+        """Initialize the component."""
+        self.service = service
+
+    def execute(self, _request: GetDashboardSummaryRequest) -> GetDashboardSummaryResponse:
+        """Execute dashboard summary aggregation."""
+        result = self.service.get_dashboard_summary()
+        if result.is_success():
+            return GetDashboardSummaryResponse(success=True, summary=result.value)
+        return GetDashboardSummaryResponse(success=False, errors=result.errors)
