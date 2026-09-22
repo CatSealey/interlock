@@ -1,116 +1,142 @@
-"""Monitoring Validators - Encapsulate validation logic"""
+"""Monitoring validators - shared business-rule guards.
 
-from typing import Any, List
-from src.domain.monitoring.models import (
-    MonitoringMetric, Alert, AnomalyDetection, MetricType, Severity, AlertStatus
-)
-from src.domain.monitoring.contracts import MonitoringValidator, MetricDTO, AlertDTO
+Each guard is a pure function/staticmethod so services compose them without
+duplicating threshold logic (DRY), mirroring
+``src.domain.auth_network.validators``.
+"""
+
+from datetime import datetime, timezone
+from typing import Iterable, List, Optional, Sequence
+
+#: Temporary "show everything" default lookback window for monitoring reads,
+#: used in place of a real 24-hour default until per-tab lookback UX lands.
+#: 2 years covers the practical retention window of most ACCOUNT_USAGE views.
+DEFAULT_LOOKBACK_HOURS_ALL = 24 * 365 * 2
+
+#: Login History 3.2: flag an IP with more than this many failed attempts
+#: inside the rolling window below.
+BRUTE_FORCE_FAILURE_THRESHOLD = 10
+BRUTE_FORCE_WINDOW_MINUTES = 15
+
+#: Access History 3.3: flag a single query reading more than this many rows
+#: of sensitive/PII columns, or using an unload/export command.
+EXFILTRATION_ROW_THRESHOLD = 100_000
+EXFILTRATION_COMMAND_MARKERS = ("COPY INTO", "UNLOAD")
+
+#: Task Monitoring 6.1: flag a serverless task whose credit consumption
+#: exceeds this multiple of the account-wide per-task serverless baseline.
+SERVERLESS_CREDIT_SPIKE_MULTIPLIER = 3.0
+
+#: Trust Center severity triage ordering, high to low.
+TRUST_SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFORMATIONAL")
+
+#: Config 3.2 / edge case: pause non-critical heavy monitoring queries once
+#: the monthly credit cap is fully consumed. Categories below are always
+#: kept active regardless of cap exhaustion.
+CRITICAL_MONITORING_CATEGORIES = frozenset({"LOGIN_BRUTE_FORCE", "RBAC_DRIFT_CRITICAL"})
 
 
-class MetricValidator(MonitoringValidator):
-    """Monitoring metric validation logic"""
+class MonitoringValidator:
+    """Business-rule guards for the Monitoring domain."""
 
-    def validate_metric(self, metric: MetricDTO) -> List[str]:
-        """Validate metric DTO"""
-        model = MonitoringMetric(
-            metric_id=metric.metric_id,
-            metric_name=metric.metric_name,
-            metric_type=MetricType(metric.metric_type),
-            value=metric.value,
-            unit=metric.unit,
-            description=metric.description,
-            measured_at=metric.measured_at,
-            is_enabled=metric.is_enabled,
-            threshold_warning=metric.threshold_warning,
-            threshold_critical=metric.threshold_critical,
+    @staticmethod
+    def is_brute_force(failed_attempts_in_window: int) -> bool:
+        """RBAC/Login History 3.2: >10 failed attempts within the 15-minute window."""
+        return failed_attempts_in_window > BRUTE_FORCE_FAILURE_THRESHOLD
+
+    @staticmethod
+    def count_recent_failures(
+        failure_timestamps: Sequence[datetime], *, reference: Optional[datetime] = None
+    ) -> int:
+        """Count failures within the brute-force rolling window ending at ``reference``."""
+        now = reference or datetime.now(timezone.utc)
+        cutoff_seconds = BRUTE_FORCE_WINDOW_MINUTES * 60
+        return sum(
+            1
+            for ts in failure_timestamps
+            if 0 <= (now - ts).total_seconds() <= cutoff_seconds
         )
-        return model.validate()
 
-    def validate_metric_value(self, metric_type: str, value: float) -> List[str]:
-        """Validate metric value for specific type"""
-        errors = []
+    @staticmethod
+    def is_exfiltration_risk(
+        rows_produced: int, query_text: Optional[str] = None
+    ) -> bool:
+        """Access History 3.3: bulk PII read (>100k rows) or COPY INTO/UNLOAD usage."""
+        if rows_produced > EXFILTRATION_ROW_THRESHOLD:
+            return True
+        if not query_text:
+            return False
+        upper_text = query_text.upper()
+        return any(marker in upper_text for marker in EXFILTRATION_COMMAND_MARKERS)
 
-        try:
-            m_type = MetricType(metric_type)
+    @staticmethod
+    def is_credit_spike(task_credits: float, baseline_credits: float) -> bool:
+        """Task Monitoring 6.1: flag a serverless task exceeding the credit baseline."""
+        if baseline_credits <= 0:
+            return False
+        return task_credits > baseline_credits * SERVERLESS_CREDIT_SPIKE_MULTIPLIER
 
-            # Percentage metrics must be 0-100
-            if m_type in [MetricType.COMPLIANCE_PERCENTAGE, MetricType.POLICY_ADHERENCE]:
-                if value < 0 or value > 100:
-                    errors.append(f"{metric_type} must be between 0 and 100")
+    @staticmethod
+    def triage_severity(severity: str) -> int:
+        """Rank a Trust Center/CIS severity for sort order (0 = most severe)."""
+        normalized = severity.upper()
+        if normalized in TRUST_SEVERITY_ORDER:
+            return TRUST_SEVERITY_ORDER.index(normalized)
+        return len(TRUST_SEVERITY_ORDER)
 
-            # Query execution time must be positive
-            if m_type == MetricType.QUERY_EXECUTION and value < 0:
-                errors.append("Query execution time cannot be negative")
+    @staticmethod
+    def sort_by_severity(severities: Iterable[str]) -> List[str]:
+        """Sort a collection of severities from most to least critical."""
+        return sorted(severities, key=MonitoringValidator.triage_severity)
 
-        except ValueError:
-            errors.append(f"Invalid metric type: {metric_type}")
+    @staticmethod
+    def should_pause_for_credit_cap(
+        current_usage: float, monthly_credit_cap: float, category: str
+    ) -> bool:
+        """Config 3.2/edge case: pause a non-critical query once the credit cap is hit.
 
+        Critical categories (login brute-force detection, critical RBAC
+        drift) remain active even at 100% of the cap.
+        """
+        if category in CRITICAL_MONITORING_CATEGORIES:
+            return False
+        if monthly_credit_cap <= 0:
+            return False
+        return current_usage >= monthly_credit_cap
+
+    @staticmethod
+    def is_within_maintenance_window(
+        detected_at: datetime,
+        window_start: Optional[datetime],
+        window_end: Optional[datetime],
+    ) -> bool:
+        """RBAC Drift 6.1 edge case: suppress drift alerts during a maintenance window."""
+        if window_start is None or window_end is None:
+            return False
+        return window_start <= detected_at <= window_end
+
+    @staticmethod
+    def validate_notification_channel(
+        endpoint_url: str, min_severity: str, subscribed_categories: Sequence[str]
+    ) -> List[str]:
+        """Validate a notification channel registration before persistence."""
+        errors: List[str] = []
+        if not endpoint_url or not endpoint_url.startswith(("http://", "https://")):
+            errors.append("endpoint_url must be a valid http(s) URL")
+        if min_severity.upper() not in TRUST_SEVERITY_ORDER:
+            errors.append(f"min_severity must be one of {TRUST_SEVERITY_ORDER}")
+        if not subscribed_categories:
+            errors.append("subscribed_categories must not be empty")
         return errors
 
-    def is_valid_threshold(self, threshold: float, metric_type: str) -> bool:
-        """Check if threshold is valid for metric type"""
-        try:
-            m_type = MetricType(metric_type)
-
-            # Percentage thresholds must be 0-100
-            if m_type in [MetricType.COMPLIANCE_PERCENTAGE, MetricType.POLICY_ADHERENCE]:
-                return 0 <= threshold <= 100
-
-            return threshold >= 0
-
-        except ValueError:
-            return False
-
-
-class AlertValidator:
-    """Alert validation logic"""
-
-    def validate_alert(self, alert: AlertDTO) -> List[str]:
-        """Validate alert DTO"""
-        model = Alert(
-            alert_id=alert.alert_id,
-            alert_name=alert.alert_name,
-            metric_id=alert.metric_id,
-            severity=Severity(alert.severity),
-            status=AlertStatus(alert.status),
-            description=alert.description,
-            threshold=alert.threshold,
-            current_value=alert.current_value,
-            triggered_at=alert.triggered_at,
-            acknowledged_by=alert.acknowledged_by,
-            resolved_by=alert.resolved_by,
-        )
-        return model.validate()
-
-    def validate_severity(self, severity: str) -> bool:
-        """Check if severity is valid"""
-        try:
-            Severity(severity)
-            return True
-        except ValueError:
-            return False
-
-    def can_acknowledge(self, alert: AlertDTO) -> bool:
-        """Check if alert can be acknowledged"""
-        return alert.status in ["ACTIVE", "ACKNOWLEDGED"]
-
-    def can_resolve(self, alert: AlertDTO) -> bool:
-        """Check if alert can be resolved"""
-        return alert.status != "RESOLVED"
-
-
-class AnomalyValidator:
-    """Anomaly detection validation logic"""
-
-    def validate_anomaly(self, anomaly: AnomalyDetection) -> List[str]:
-        """Validate anomaly"""
-        return anomaly.validate()
-
-    def is_high_confidence(self, anomaly_score: float) -> bool:
-        """Check if anomaly has high confidence"""
-        return anomaly_score >= 0.75
-
-    def requires_immediate_action(self, anomaly: AnomalyDetection) -> bool:
-        """Check if anomaly requires immediate action"""
-        critical_severities = [Severity.CRITICAL, Severity.HIGH]
-        return anomaly.severity in critical_severities and not anomaly.is_investigated
+    @staticmethod
+    def validate_monitoring_config(
+        monthly_credit_cap: int, log_retention_days: int
+    ) -> List[str]:
+        """Validate monitoring configuration values before persistence."""
+        errors: List[str] = []
+        if monthly_credit_cap <= 0:
+            errors.append("monthly_credit_cap must be a positive integer")
+        if log_retention_days <= 0:
+            errors.append("log_retention_days must be a positive integer")
+        return errors
