@@ -216,6 +216,21 @@ class AuthNetworkSecurityRepository(Protocol):
         ...
 
 
+class NetworkPolicyDiscoveryRepository(Protocol):
+    """Narrower read-only contract for managed network-policy lookup.
+
+    ``AuthNetworkSecurityRepository`` also satisfies this Protocol
+    structurally, but ``ComplianceService`` only ever reads managed network
+    policies to compare against the live provider state -- it never
+    persists/mutates policies -- so depending on this smaller interface
+    (Interface Segregation) keeps its test doubles minimal.
+    """
+
+    def find_all_network_policies(self) -> List[NetworkPolicyDTO]:
+        """Retrieve all network policies"""
+        ...
+
+
 class IPWhitelistRepository(Protocol):
     """Repository protocol for IP whitelist entries"""
 

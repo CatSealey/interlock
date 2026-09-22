@@ -9,7 +9,7 @@ from src.domain.auth_network.contracts import (
     DriftEventDTO,
     EvidencePackDTO,
     NetworkPolicyDTO,
-    AuthNetworkSecurityRepository,
+    NetworkPolicyDiscoveryRepository,
 )
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
 from src.domain.core.exceptions import AppError
@@ -35,7 +35,7 @@ class ComplianceService:
 
     def __init__(
         self,
-        policy_repository: AuthNetworkSecurityRepository,
+        policy_repository: NetworkPolicyDiscoveryRepository,
         gateway: AuthNetworkExecutionGateway,
         audit_logger: AuditLogger,
     ) -> None:
