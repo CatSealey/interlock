@@ -1,7 +1,7 @@
 """API endpoints for Alert Monitoring."""
 
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from src.application.monitoring_use_cases import (
@@ -14,6 +14,7 @@ from src.domain.monitoring.contracts import AlertExecutionDTO
 from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
 from src.domain.monitoring.validators import DEFAULT_LOOKBACK_HOURS_ALL
 from src.api.dependencies import get_alert_monitoring_service
+from src.api.pagination import PageParams, set_has_more_header
 
 router = APIRouter(prefix="/api/v1/monitoring/alerts", tags=["monitoring"])
 
@@ -30,15 +31,20 @@ class TestConditionRequest(BaseModel):
 
 @router.get("", response_model=List[AlertExecutionDTO])
 async def list_alerts(
+    response: Response,
     hours: int = DEFAULT_LOOKBACK_HOURS_ALL,
+    page_params: PageParams = Depends(),
     service: AlertMonitoringService = Depends(get_alert_monitoring_service),
 ) -> List[AlertExecutionDTO]:
     """Return the account-wide alert fleet."""
     use_case = GetAlertFleetUseCase(service)
-    result = use_case.execute(GetAlertFleetRequest(hours=hours))
+    result = use_case.execute(GetAlertFleetRequest(
+        hours=hours, page=page_params.page, page_size=page_params.page_size
+    ))
     if not result.success:
         raise HTTPException(status_code=502, detail=", ".join(result.errors or ["Failed"]))
-    return result.alerts or []
+    set_has_more_header(response, result.has_more)
+    return result.items or []
 
 
 @router.post("/{alert_name}/resume")

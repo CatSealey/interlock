@@ -1,7 +1,7 @@
 """API endpoints for Data Ingestion monitoring."""
 
 from typing import Dict, List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from src.application.monitoring_use_cases import (
     ControlPipeRequest,
@@ -13,21 +13,27 @@ from src.domain.monitoring.contracts import PipeStatusDTO
 from src.domain.monitoring.data_ingestion_service import DataIngestionService
 from src.domain.monitoring.validators import DEFAULT_LOOKBACK_HOURS_ALL
 from src.api.dependencies import get_data_ingestion_service
+from src.api.pagination import PageParams, set_has_more_header
 
 router = APIRouter(prefix="/api/v1/monitoring/ingestion", tags=["monitoring"])
 
 
 @router.get("/pipes", response_model=List[PipeStatusDTO])
 async def list_pipes(
+    response: Response,
     hours: int = DEFAULT_LOOKBACK_HOURS_ALL,
+    page_params: PageParams = Depends(),
     service: DataIngestionService = Depends(get_data_ingestion_service),
 ) -> List[PipeStatusDTO]:
     """Return Snowpipe fleet status."""
     use_case = GetIngestionFleetUseCase(service)
-    result = use_case.execute(GetIngestionFleetRequest(hours=hours))
+    result = use_case.execute(GetIngestionFleetRequest(
+        hours=hours, page=page_params.page, page_size=page_params.page_size
+    ))
     if not result.success:
         raise HTTPException(status_code=502, detail=", ".join(result.errors or ["Failed"]))
-    return result.pipes or []
+    set_has_more_header(response, result.has_more)
+    return result.items or []
 
 
 @router.post("/pipes/{pipe_name}/refresh")

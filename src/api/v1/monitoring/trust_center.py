@@ -1,7 +1,7 @@
 """API endpoints for Trust Center monitoring."""
 
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
 from src.application.monitoring_use_cases import (
@@ -13,6 +13,7 @@ from src.application.monitoring_use_cases import (
 from src.domain.monitoring.contracts import TrustFindingDTO
 from src.domain.monitoring.trust_center_service import TrustCenterService
 from src.api.dependencies import get_trust_center_service
+from src.api.pagination import PageParams, set_has_more_header
 
 router = APIRouter(prefix="/api/v1/monitoring/trust-center", tags=["monitoring"])
 
@@ -26,14 +27,19 @@ class ExceptionRequest(BaseModel):
 
 @router.get("/findings", response_model=List[TrustFindingDTO])
 async def list_findings(
+    response: Response,
+    page_params: PageParams = Depends(),
     service: TrustCenterService = Depends(get_trust_center_service),
 ) -> List[TrustFindingDTO]:
     """Return Trust Center security findings, sorted by severity."""
     use_case = GetTrustFindingsUseCase(service)
-    result = use_case.execute(GetTrustFindingsRequest())
+    result = use_case.execute(
+        GetTrustFindingsRequest(page=page_params.page, page_size=page_params.page_size)
+    )
     if not result.success:
         raise HTTPException(status_code=502, detail=", ".join(result.errors or ["Failed"]))
-    return result.findings or []
+    set_has_more_header(response, result.has_more)
+    return result.items or []
 
 
 @router.get("/score")
@@ -44,7 +50,7 @@ async def get_posture_score(
     result = service.get_findings()
     if not result.success:
         raise HTTPException(status_code=502, detail=", ".join(result.errors or ["Failed"]))
-    score = service.compute_posture_score(result.value or [])
+    score = service.compute_posture_score(result.value.items if result.value else [])
     return {"score": score}
 
 

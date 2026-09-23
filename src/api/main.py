@@ -78,6 +78,10 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # X-Has-More (pagination) is otherwise invisible to browser JS on a
+        # cross-origin response -- browsers hide all but a small default
+        # allowlist of response headers unless explicitly exposed.
+        expose_headers=["X-Has-More"],
     )
 
     # ========================================================================
