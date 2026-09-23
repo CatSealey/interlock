@@ -6,6 +6,7 @@ See ``Documentation/Features/tabs/Monitoring/DATA_INGESTION.md``.
 from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import IngestionRepository, PipeStatusDTO
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 
@@ -32,14 +33,18 @@ class DataIngestionService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def get_fleet(self, hours: int = 24) -> Result[List[PipeStatusDTO]]:
+    def get_fleet(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[PipeStatusDTO]]:
         """Fetch pipe fleet status from the live pipe roster, enriched with history/execution state.
 
         The roster is sourced from ``list_pipes()`` (object metadata), not
         usage/error history, so a pipe that has never successfully run --
         e.g. one stuck on a missing table or an insufficient-privilege
         error -- still appears in the fleet instead of being silently
-        invisible to monitoring.
+        invisible to monitoring. ``page`` is applied in-memory to the built
+        fleet, since each pipe's status is enriched from usage/copy history
+        gathered across the whole window.
         """
         try:
             roster_rows = self.gateway.list_pipes()
@@ -48,7 +53,7 @@ class DataIngestionService:
         except AppError as e:
             error_msg = f"Failed to fetch ingestion fleet: {str(e)}"
             self.audit.log_failure("GET_INGESTION_FLEET", "all", [error_msg])
-            return Result[List[PipeStatusDTO]](success=False, errors=[error_msg])
+            return Result[Page[PipeStatusDTO]](success=False, errors=[error_msg])
 
         errors_by_pipe: Dict[str, List[Dict[str, Any]]] = {}
         for row in copy_rows:
@@ -64,11 +69,13 @@ class DataIngestionService:
             for row in roster_rows
             if row.get("PIPE_NAME") or row.get("pipe_name")
         ]
-        for pipe in pipes:
-            self.ingestion_repo.save(pipe)
+        self.ingestion_repo.save_many(pipes)
 
-        self.audit.log_success("GET_INGESTION_FLEET", "all", {"pipe_count": len(pipes)})
-        return Result[List[PipeStatusDTO]](success=True, value=pipes)
+        result_page = Page.of(pipes, page)
+        self.audit.log_success(
+            "GET_INGESTION_FLEET", "all", {"pipe_count": len(result_page.items)}
+        )
+        return Result[Page[PipeStatusDTO]](success=True, value=result_page)
 
     def _build_pipe_dto(
         self,

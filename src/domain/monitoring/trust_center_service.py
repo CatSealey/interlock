@@ -4,9 +4,10 @@ See ``Documentation/Features/tabs/Monitoring/TRUST_CENTER.md``.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import TrustCenterRepository, TrustFindingDTO
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 from src.domain.monitoring.validators import MonitoringValidator
@@ -30,36 +31,64 @@ class TrustCenterService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def get_findings(self) -> Result[List[TrustFindingDTO]]:
-        """Ingest Trust Center findings, sort by severity, and cache them."""
+    def get_findings(self, page: Optional[PageRequest] = None) -> Result[Page[TrustFindingDTO]]:
+        """Ingest Trust Center findings, sort by severity, and cache them.
+
+        ``page`` is pushed down to SQL LIMIT/OFFSET: the QUALIFY dedup and
+        the severity ORDER BY (matching MonitoringValidator.TRUST_SEVERITY_ORDER)
+        both happen before LIMIT, so each page is a stable, correctly-ordered
+        slice rather than a fragment of an in-memory aggregation.
+        """
         try:
-            rows = self.gateway.get_trust_center_findings()
+            rows = self.gateway.get_trust_center_findings(page=page)
         except AppError as e:
             error_msg = f"Failed to fetch Trust Center findings: {str(e)}"
             self.audit.log_failure("GET_TRUST_FINDINGS", "all", [error_msg])
-            return Result[List[TrustFindingDTO]](success=False, errors=[error_msg])
+            return Result[Page[TrustFindingDTO]](success=False, errors=[error_msg])
 
         findings = [self._row_to_finding(row) for row in rows]
         findings.sort(key=lambda f: MonitoringValidator.triage_severity(f.severity))
-        for finding in findings:
-            self.trust_repo.save(finding)
+        result_page = Page.of(findings, page)
+        self.trust_repo.save_many(result_page.items)
 
-        self.audit.log_success("GET_TRUST_FINDINGS", "all", {"finding_count": len(findings)})
-        return Result[List[TrustFindingDTO]](success=True, value=findings)
+        self.audit.log_success(
+            "GET_TRUST_FINDINGS", "all", {"finding_count": len(result_page.items)}
+        )
+        return Result[Page[TrustFindingDTO]](success=True, value=result_page)
 
     @staticmethod
     def _row_to_finding(row: Dict[str, Any]) -> TrustFindingDTO:
-        """Map a raw Trust Center scanner row into a TrustFindingDTO."""
+        """Map a raw SNOWFLAKE.TRUST_CENTER.FINDINGS row into a TrustFindingDTO.
+
+        Field names match that view's real columns (EVENT_ID, SCANNER_ID,
+        SCANNER_PACKAGE_NAME, SCANNER_SHORT_DESCRIPTION, SEVERITY, ...) --
+        it has no FINDING_ID/RULE_ID/DESCRIPTION/STATUS columns, those were
+        invented names that never matched, leaving Rule/Scanner blank in
+        the UI. The view carries no open/resolved lifecycle either, so
+        every ingested row is treated as OPEN until InterLock's own
+        remediation/exception workflow marks it otherwise.
+        """
         return TrustFindingDTO(
-            finding_id=str(row.get("FINDING_ID") or row.get("finding_id") or ""),
+            finding_id=str(row.get("EVENT_ID") or row.get("event_id") or ""),
             scanner_package=str(
-                row.get("SCANNER_PACKAGE") or row.get("scanner_package") or ""
+                row.get("SCANNER_PACKAGE_NAME") or row.get("scanner_package_name") or ""
             ),
-            rule_id=str(row.get("RULE_ID") or row.get("rule_id") or ""),
-            description=str(row.get("DESCRIPTION") or row.get("description") or ""),
+            rule_id=str(row.get("SCANNER_ID") or row.get("scanner_id") or ""),
+            description=str(
+                row.get("SCANNER_SHORT_DESCRIPTION")
+                or row.get("scanner_short_description")
+                or row.get("SCANNER_NAME")
+                or row.get("scanner_name")
+                or ""
+            ),
             severity=str(row.get("SEVERITY") or row.get("severity") or "MEDIUM"),
-            status=str(row.get("STATUS") or row.get("status") or "OPEN"),
-            remediation_ddl=row.get("REMEDIATION_DDL") or row.get("remediation_ddl"),
+            status="OPEN",
+            # SUGGESTED_ACTION on the raw view is human-readable prose, not
+            # executable SQL -- never wire it into remediation_ddl, which
+            # apply_remediation() runs verbatim via gateway.execute_ddl().
+            # Findings without a real DDL remediation must go through the
+            # exception workflow instead.
+            remediation_ddl=None,
         )
 
     def compute_posture_score(self, findings: List[TrustFindingDTO]) -> int:

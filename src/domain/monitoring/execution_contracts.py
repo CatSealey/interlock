@@ -12,6 +12,7 @@ mirroring ``src.domain.auth_network.execution_contracts``.
 
 from typing import Any, Dict, List, Optional, Protocol
 
+from src.domain.core.pagination import PageRequest
 from src.domain.monitoring.contracts import GatewayRow
 
 
@@ -53,11 +54,13 @@ class MonitoringExecutionGateway(Protocol):
         """SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY for the given lookback window."""
         ...
 
-    def get_access_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_access_history(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> List[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY for the given lookback window."""
         ...
 
-    def get_trust_center_findings(self) -> List[GatewayRow]:
+    def get_trust_center_findings(self, page: Optional[PageRequest] = None) -> List[GatewayRow]:
         """SNOWFLAKE.TRUST_CENTER findings/scanner evaluation views."""
         ...
 
@@ -110,7 +113,7 @@ class MonitoringExecutionGateway(Protocol):
     # -- RBAC drift discovery (beyond ReconciliationService's role/hierarchy) -
 
     def get_managed_databases(self) -> List[GatewayRow]:
-        """ACCOUNT_ADMIN.ACCESS_CONTROL.MANAGED_DATABASES registry."""
+        """INTERLOCK_DB.INTERLOCK_CONTROLS.MANAGED_DATABASES registry."""
         ...
 
     def get_database_roles(self) -> List[GatewayRow]:
@@ -126,7 +129,7 @@ class MonitoringExecutionGateway(Protocol):
         ...
 
     def get_sensitive_objects(self) -> List[GatewayRow]:
-        """ACCOUNT_ADMIN.ACCESS_CONTROL.SENSITIVE_OBJECTS registry."""
+        """INTERLOCK_DB.INTERLOCK_CONTROLS.SENSITIVE_OBJECTS registry."""
         ...
 
     # -- network policy control (login-history 1-click IP block) -------------

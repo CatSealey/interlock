@@ -173,6 +173,12 @@ class RbacDriftRepository(Protocol):
         """Persist a drift finding."""
         ...
 
+    def save_many(
+        self, entities: List[DriftFindingDTO], update_on_match: bool = True
+    ) -> List[DriftFindingDTO]:
+        """Persist many drift findings in a single round-trip."""
+        ...
+
     def find_all(self) -> List[DriftFindingDTO]:
         """Retrieve all drift findings."""
         ...
@@ -191,6 +197,12 @@ class TaskRepository(Protocol):
 
     def save(self, entity: TaskExecutionDTO) -> TaskExecutionDTO:
         """Persist a task execution snapshot."""
+        ...
+
+    def save_many(
+        self, entities: List[TaskExecutionDTO], update_on_match: bool = True
+    ) -> List[TaskExecutionDTO]:
+        """Persist many task execution snapshots in a single round-trip."""
         ...
 
     def find_all(self) -> List[TaskExecutionDTO]:
@@ -213,6 +225,12 @@ class AlertRepository(Protocol):
         """Persist an alert execution snapshot."""
         ...
 
+    def save_many(
+        self, entities: List[AlertExecutionDTO], update_on_match: bool = True
+    ) -> List[AlertExecutionDTO]:
+        """Persist many alert execution snapshots in a single round-trip."""
+        ...
+
     def find_all(self) -> List[AlertExecutionDTO]:
         """Retrieve all cached alert execution snapshots."""
         ...
@@ -231,6 +249,12 @@ class IngestionRepository(Protocol):
 
     def save(self, entity: PipeStatusDTO) -> PipeStatusDTO:
         """Persist a pipe status snapshot."""
+        ...
+
+    def save_many(
+        self, entities: List[PipeStatusDTO], update_on_match: bool = True
+    ) -> List[PipeStatusDTO]:
+        """Persist many pipe status snapshots in a single round-trip."""
         ...
 
     def find_all(self) -> List[PipeStatusDTO]:
@@ -253,6 +277,12 @@ class TrustCenterRepository(Protocol):
         """Persist a Trust Center finding."""
         ...
 
+    def save_many(
+        self, entities: List[TrustFindingDTO], update_on_match: bool = True
+    ) -> List[TrustFindingDTO]:
+        """Persist many Trust Center findings in a single round-trip."""
+        ...
+
     def find_all(self) -> List[TrustFindingDTO]:
         """Retrieve all Trust Center findings."""
         ...
@@ -273,6 +303,12 @@ class AccessHistoryRepository(Protocol):
         """Persist an access history event."""
         ...
 
+    def save_many(
+        self, entities: List[AccessEventDTO], update_on_match: bool = True
+    ) -> List[AccessEventDTO]:
+        """Persist many access history events in a single round-trip."""
+        ...
+
     def find_all(self) -> List[AccessEventDTO]:
         """Retrieve all cached access history events."""
         ...
@@ -291,6 +327,12 @@ class LoginAnomalyRepository(Protocol):
 
     def save(self, entity: LoginAnomalyDTO) -> LoginAnomalyDTO:
         """Persist a login anomaly."""
+        ...
+
+    def save_many(
+        self, entities: List[LoginAnomalyDTO], update_on_match: bool = True
+    ) -> List[LoginAnomalyDTO]:
+        """Persist many login anomalies in a single round-trip."""
         ...
 
     def find_all(self) -> List[LoginAnomalyDTO]:

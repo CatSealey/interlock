@@ -69,8 +69,7 @@ class RbacDriftService:
             findings.extend(self._orphaned_config_findings())
             findings.extend(self._invalid_access_level_findings())
 
-            for finding in findings:
-                self.finding_repo.save(finding)
+            self.finding_repo.save_many(findings)
         except AppError as e:
             error_msg = f"RBAC drift scan failed: {str(e)}"
             self.audit.log_failure("RUN_DRIFT_SCAN", "all", [error_msg])
@@ -202,7 +201,7 @@ class RbacDriftService:
                     detected_grant=database_name,
                     risk_severity="MEDIUM",
                     remediation_ddl=(
-                        f"INSERT INTO ACCOUNT_ADMIN.ACCESS_CONTROL.MANAGED_DATABASES "
+                        f"INSERT INTO INTERLOCK_DB.INTERLOCK_CONTROLS.MANAGED_DATABASES "
                         f"(DATABASE_NAME) VALUES ('{database_name}');"
                     ),
                 ))

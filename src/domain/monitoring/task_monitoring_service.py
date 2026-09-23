@@ -3,9 +3,10 @@
 See ``Documentation/Features/tabs/Monitoring/TASK_MONITORING.md``.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import TaskExecutionDTO, TaskRepository
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 from src.domain.monitoring.validators import MonitoringValidator
@@ -29,14 +30,23 @@ class TaskMonitoringService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def get_fleet(self, hours: int = 24) -> Result[List[TaskExecutionDTO]]:
-        """Fetch the account-wide task fleet from TASK_HISTORY and cache it."""
+    def get_fleet(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[TaskExecutionDTO]]:
+        """Fetch the account-wide task fleet from TASK_HISTORY and cache it.
+
+        ``page`` is applied in-memory to the deduped fleet, not pushed down
+        to the raw TASK_HISTORY fetch: the fleet is one row per task, built
+        by deduping/merging raw history rows across the whole window, so
+        LIMIT-ing the raw rows first would corrupt that aggregation (a task
+        could lose its most-recent row to a page boundary).
+        """
         try:
             rows = self.gateway.get_task_history(hours=hours)
         except AppError as e:
             error_msg = f"Failed to fetch task fleet: {str(e)}"
             self.audit.log_failure("GET_TASK_FLEET", "all", [error_msg])
-            return Result[List[TaskExecutionDTO]](success=False, errors=[error_msg])
+            return Result[Page[TaskExecutionDTO]](success=False, errors=[error_msg])
 
         by_task: Dict[str, List[Dict[str, Any]]] = {}
         for row in rows:
@@ -49,17 +59,15 @@ class TaskMonitoringService:
             self._build_task_dto(name, task_rows, rows, credits_by_task)
             for name, task_rows in by_task.items()
         ]
-        for task in tasks:
-            try:
-                self.task_repo.save(task)
-            except AppError as e:
-                self.audit.log_failure(
-                    "GET_TASK_FLEET", task.task_name, [f"Cache write failed: {e}"]
-                )
+        try:
+            self.task_repo.save_many(tasks)
+        except AppError as e:
+            self.audit.log_failure("GET_TASK_FLEET", "all", [f"Cache write failed: {e}"])
 
         fleet = self._merge_unresolved_failures(tasks)
-        self.audit.log_success("GET_TASK_FLEET", "all", {"task_count": len(fleet)})
-        return Result[List[TaskExecutionDTO]](success=True, value=fleet)
+        result_page = Page.of(fleet, page)
+        self.audit.log_success("GET_TASK_FLEET", "all", {"task_count": len(result_page.items)})
+        return Result[Page[TaskExecutionDTO]](success=True, value=result_page)
 
     def _merge_unresolved_failures(
         self, fresh_tasks: List[TaskExecutionDTO]
@@ -129,7 +137,7 @@ class TaskMonitoringService:
         return TaskExecutionDTO(
             task_name=task_name,
             state=state,
-            error_code=latest.get("ERROR_CODE") or latest.get("error_code"),
+            error_code=self._stringify(latest.get("ERROR_CODE") or latest.get("error_code")),
             error_message=latest.get("ERROR_MESSAGE") or latest.get("error_message"),
             duration_seconds=self._duration_seconds(latest),
             child_tasks_affected=child_tasks_affected,
@@ -137,6 +145,11 @@ class TaskMonitoringService:
             database_name=str(latest.get("DATABASE_NAME") or latest.get("database_name") or ""),
             schema_name=str(latest.get("SCHEMA_NAME") or latest.get("schema_name") or ""),
         )
+
+    @staticmethod
+    def _stringify(value: Any) -> Optional[str]:
+        """Coerce a raw Snowflake value (e.g. a NUMBER error code) to str, or None."""
+        return None if value is None else str(value)
 
     @staticmethod
     def _cancelled_siblings(

@@ -8,9 +8,10 @@ plan. Layers brute-force detection and 1-click IP blocking on top.
 
 from collections import defaultdict
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import LoginAnomalyDTO, LoginAnomalyRepository
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 from src.domain.monitoring.validators import MonitoringValidator
@@ -38,14 +39,21 @@ class LoginHistoryService:
         self.monitoring_gateway = monitoring_gateway
         self.audit = audit_logger
 
-    def get_anomalies(self, hours: int = 24) -> Result[List[LoginAnomalyDTO]]:
-        """Fetch login history, classify failures, and flag brute-force sources."""
+    def get_anomalies(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[LoginAnomalyDTO]]:
+        """Fetch login history, classify failures, and flag brute-force sources.
+
+        ``page`` is applied in-memory, after brute-force counting: that
+        classification needs every failed row across the whole window, so
+        paging the raw fetch would under-count failures per IP.
+        """
         try:
             rows = self.auth_network_gateway.get_login_history(hours=hours)
         except AppError as e:
             error_msg = f"Failed to fetch login history: {str(e)}"
             self.audit.log_failure("GET_LOGIN_ANOMALIES", "all", [error_msg])
-            return Result[List[LoginAnomalyDTO]](success=False, errors=[error_msg])
+            return Result[Page[LoginAnomalyDTO]](success=False, errors=[error_msg])
 
         failed_rows = [
             row for row in rows
@@ -61,15 +69,17 @@ class LoginHistoryService:
                 failures_by_ip[ip_address].append(timestamp)
 
         anomalies = [self._build_anomaly(row, failures_by_ip) for row in failed_rows]
-        for anomaly in anomalies:
-            self.anomaly_repo.save(anomaly)
+        # A login event that already happened never changes, so skip
+        # re-writing rows that are already stored.
+        self.anomaly_repo.save_many(anomalies, update_on_match=False)
 
-        brute_force_count = sum(1 for a in anomalies if a.brute_force_flag)
+        result_page = Page.of(anomalies, page)
+        brute_force_count = sum(1 for a in result_page.items if a.brute_force_flag)
         self.audit.log_success(
             "GET_LOGIN_ANOMALIES", "all",
-            {"anomaly_count": len(anomalies), "brute_force_count": brute_force_count},
+            {"anomaly_count": len(result_page.items), "brute_force_count": brute_force_count},
         )
-        return Result[List[LoginAnomalyDTO]](success=True, value=anomalies)
+        return Result[Page[LoginAnomalyDTO]](success=True, value=result_page)
 
     def _build_anomaly(
         self, row: Dict[str, Any], failures_by_ip: Dict[str, List[datetime]]
@@ -86,11 +96,16 @@ class LoginHistoryService:
                 row.get("FIRST_AUTHENTICATION_FACTOR")
                 or row.get("first_authentication_factor") or "PASSWORD"
             ),
-            error_code=row.get("ERROR_CODE") or row.get("error_code"),
+            error_code=self._stringify(row.get("ERROR_CODE") or row.get("error_code")),
             error_message=row.get("ERROR_MESSAGE") or row.get("error_message"),
             timestamp=str(row.get("EVENT_TIMESTAMP") or row.get("event_timestamp") or ""),
             brute_force_flag=MonitoringValidator.is_brute_force(failure_count),
         )
+
+    @staticmethod
+    def _stringify(value: Any) -> Optional[str]:
+        """Coerce a raw Snowflake value (e.g. a NUMBER error code) to str, or None."""
+        return None if value is None else str(value)
 
     @staticmethod
     def _parse_timestamp(value: Any) -> Any:

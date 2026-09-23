@@ -124,9 +124,9 @@ class MonitoringConfigService:
         active_channels = sum(1 for c in channels if c.status == "ACTIVE")
 
         trust_score = self.trust_center_service.compute_posture_score(
-            trust_findings.value or []
+            trust_findings.value.items if trust_findings.value else []
         )
-        anomalies = login_anomalies.value or []
+        anomalies = login_anomalies.value.items if login_anomalies.value else []
         login_success_rate = self._login_success_rate(anomalies)
 
         overall_health = self._overall_health(

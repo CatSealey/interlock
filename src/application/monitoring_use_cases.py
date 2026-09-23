@@ -11,8 +11,9 @@ response DTO.
 # single responsibility rather than clarify it.
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Generic, List, Optional, TypeVar
 
+from src.domain.core.pagination import DEFAULT_PAGE_SIZE, Page, PageRequest
 from src.domain.monitoring.contracts import (
     AccessEventDTO,
     AlertExecutionDTO,
@@ -37,6 +38,28 @@ from src.domain.monitoring.service_contracts import (
     TaskMonitoringServiceProtocol,
     TrustCenterServiceProtocol,
 )
+
+T = TypeVar("T")
+
+
+@dataclass
+class PagedResponse(Generic[T]):
+    """Generic response envelope for a paginated monitoring list endpoint.
+
+    Shared by every list-retrieval use case (tasks, alerts, pipes, trust
+    findings, access events, login anomalies) instead of six near-identical
+    Response dataclasses -- ``has_more`` is the only thing paging adds to
+    the existing success/errors shape.
+    """
+    success: bool
+    items: Optional[List[T]] = None
+    has_more: bool = False
+    errors: Optional[List[str]] = None
+
+
+def _page_request(page: int, page_size: int) -> PageRequest:
+    """Build the PageRequest a paginated use case passes to its service."""
+    return PageRequest.of(page=page, page_size=page_size)
 
 
 # ============================================================================
@@ -109,14 +132,11 @@ class RemediateDriftUseCase:
 class GetTaskFleetRequest:
     """DTO for get task fleet request."""
     hours: int = 24
+    page: int = 1
+    page_size: int = DEFAULT_PAGE_SIZE
 
 
-@dataclass
-class GetTaskFleetResponse:
-    """DTO for get task fleet response."""
-    success: bool
-    tasks: Optional[List[TaskExecutionDTO]] = None
-    errors: Optional[List[str]] = None
+GetTaskFleetResponse = PagedResponse[TaskExecutionDTO]
 
 
 class GetTaskFleetUseCase:
@@ -128,9 +148,13 @@ class GetTaskFleetUseCase:
 
     def execute(self, request: GetTaskFleetRequest) -> GetTaskFleetResponse:
         """Execute task fleet retrieval."""
-        result = self.service.get_fleet(hours=request.hours)
-        if result.is_success():
-            return GetTaskFleetResponse(success=True, tasks=result.value)
+        result = self.service.get_fleet(
+            hours=request.hours, page=_page_request(request.page, request.page_size)
+        )
+        if result.is_success() and result.value is not None:
+            return GetTaskFleetResponse(
+                success=True, items=result.value.items, has_more=result.value.has_more
+            )
         return GetTaskFleetResponse(success=False, errors=result.errors)
 
 
@@ -181,14 +205,11 @@ class ControlTaskUseCase:
 class GetAlertFleetRequest:
     """DTO for get alert fleet request."""
     hours: int = 24
+    page: int = 1
+    page_size: int = DEFAULT_PAGE_SIZE
 
 
-@dataclass
-class GetAlertFleetResponse:
-    """DTO for get alert fleet response."""
-    success: bool
-    alerts: Optional[List[AlertExecutionDTO]] = None
-    errors: Optional[List[str]] = None
+GetAlertFleetResponse = PagedResponse[AlertExecutionDTO]
 
 
 class GetAlertFleetUseCase:
@@ -200,9 +221,13 @@ class GetAlertFleetUseCase:
 
     def execute(self, request: GetAlertFleetRequest) -> GetAlertFleetResponse:
         """Execute alert fleet retrieval."""
-        result = self.service.get_fleet(hours=request.hours)
-        if result.is_success():
-            return GetAlertFleetResponse(success=True, alerts=result.value)
+        result = self.service.get_fleet(
+            hours=request.hours, page=_page_request(request.page, request.page_size)
+        )
+        if result.is_success() and result.value is not None:
+            return GetAlertFleetResponse(
+                success=True, items=result.value.items, has_more=result.value.has_more
+            )
         return GetAlertFleetResponse(success=False, errors=result.errors)
 
 
@@ -265,14 +290,11 @@ class ControlAlertUseCase:
 class GetIngestionFleetRequest:
     """DTO for get ingestion fleet request."""
     hours: int = 24
+    page: int = 1
+    page_size: int = DEFAULT_PAGE_SIZE
 
 
-@dataclass
-class GetIngestionFleetResponse:
-    """DTO for get ingestion fleet response."""
-    success: bool
-    pipes: Optional[List[PipeStatusDTO]] = None
-    errors: Optional[List[str]] = None
+GetIngestionFleetResponse = PagedResponse[PipeStatusDTO]
 
 
 class GetIngestionFleetUseCase:
@@ -284,9 +306,13 @@ class GetIngestionFleetUseCase:
 
     def execute(self, request: GetIngestionFleetRequest) -> GetIngestionFleetResponse:
         """Execute ingestion fleet retrieval."""
-        result = self.service.get_fleet(hours=request.hours)
-        if result.is_success():
-            return GetIngestionFleetResponse(success=True, pipes=result.value)
+        result = self.service.get_fleet(
+            hours=request.hours, page=_page_request(request.page, request.page_size)
+        )
+        if result.is_success() and result.value is not None:
+            return GetIngestionFleetResponse(
+                success=True, items=result.value.items, has_more=result.value.has_more
+            )
         return GetIngestionFleetResponse(success=False, errors=result.errors)
 
 
@@ -336,14 +362,11 @@ class ControlPipeUseCase:
 @dataclass
 class GetTrustFindingsRequest:
     """DTO for get trust findings request."""
+    page: int = 1
+    page_size: int = DEFAULT_PAGE_SIZE
 
 
-@dataclass
-class GetTrustFindingsResponse:
-    """DTO for get trust findings response."""
-    success: bool
-    findings: Optional[List[TrustFindingDTO]] = None
-    errors: Optional[List[str]] = None
+GetTrustFindingsResponse = PagedResponse[TrustFindingDTO]
 
 
 class GetTrustFindingsUseCase:
@@ -353,11 +376,15 @@ class GetTrustFindingsUseCase:
         """Initialize the component."""
         self.service = service
 
-    def execute(self, _request: GetTrustFindingsRequest) -> GetTrustFindingsResponse:
+    def execute(self, request: GetTrustFindingsRequest) -> GetTrustFindingsResponse:
         """Execute Trust Center findings retrieval."""
-        result = self.service.get_findings()
-        if result.is_success():
-            return GetTrustFindingsResponse(success=True, findings=result.value)
+        result = self.service.get_findings(
+            page=_page_request(request.page, request.page_size)
+        )
+        if result.is_success() and result.value is not None:
+            return GetTrustFindingsResponse(
+                success=True, items=result.value.items, has_more=result.value.has_more
+            )
         return GetTrustFindingsResponse(success=False, errors=result.errors)
 
 
@@ -409,14 +436,11 @@ class GetAccessHistoryRequest:
     """DTO for get access history request."""
     hours: int = 24
     column_filter: Optional[str] = None
+    page: int = 1
+    page_size: int = DEFAULT_PAGE_SIZE
 
 
-@dataclass
-class GetAccessHistoryResponse:
-    """DTO for get access history response."""
-    success: bool
-    events: Optional[List[AccessEventDTO]] = None
-    errors: Optional[List[str]] = None
+GetAccessHistoryResponse = PagedResponse[AccessEventDTO]
 
 
 class GetAccessHistoryUseCase:
@@ -428,14 +452,23 @@ class GetAccessHistoryUseCase:
 
     def execute(self, request: GetAccessHistoryRequest) -> GetAccessHistoryResponse:
         """Execute access history retrieval."""
-        result = self.service.get_events(hours=request.hours)
-        if not result.is_success():
-            return GetAccessHistoryResponse(success=False, errors=result.errors)
-        events = result.value or []
+        page_request = _page_request(request.page, request.page_size)
         if request.column_filter:
+            # search_by_column scans the (unpaginated) cache, so the page is
+            # sliced in-memory over the filtered set rather than pushed to SQL.
             search_result = self.service.search_by_column(request.column_filter)
-            events = search_result.value or []
-        return GetAccessHistoryResponse(success=True, events=events)
+            if not search_result.is_success():
+                return GetAccessHistoryResponse(success=False, errors=search_result.errors)
+            result_page = Page.of(search_result.value or [], page_request)
+            return GetAccessHistoryResponse(
+                success=True, items=result_page.items, has_more=result_page.has_more
+            )
+        result = self.service.get_events(hours=request.hours, page=page_request)
+        if not result.is_success() or result.value is None:
+            return GetAccessHistoryResponse(success=False, errors=result.errors)
+        return GetAccessHistoryResponse(
+            success=True, items=result.value.items, has_more=result.value.has_more
+        )
 
 
 # ============================================================================
@@ -446,14 +479,11 @@ class GetAccessHistoryUseCase:
 class GetLoginAnomaliesRequest:
     """DTO for get login anomalies request."""
     hours: int = 24
+    page: int = 1
+    page_size: int = DEFAULT_PAGE_SIZE
 
 
-@dataclass
-class GetLoginAnomaliesResponse:
-    """DTO for get login anomalies response."""
-    success: bool
-    anomalies: Optional[List[LoginAnomalyDTO]] = None
-    errors: Optional[List[str]] = None
+GetLoginAnomaliesResponse = PagedResponse[LoginAnomalyDTO]
 
 
 class GetLoginAnomaliesUseCase:
@@ -465,9 +495,13 @@ class GetLoginAnomaliesUseCase:
 
     def execute(self, request: GetLoginAnomaliesRequest) -> GetLoginAnomaliesResponse:
         """Execute login anomaly retrieval."""
-        result = self.service.get_anomalies(hours=request.hours)
-        if result.is_success():
-            return GetLoginAnomaliesResponse(success=True, anomalies=result.value)
+        result = self.service.get_anomalies(
+            hours=request.hours, page=_page_request(request.page, request.page_size)
+        )
+        if result.is_success() and result.value is not None:
+            return GetLoginAnomaliesResponse(
+                success=True, items=result.value.items, has_more=result.value.has_more
+            )
         return GetLoginAnomaliesResponse(success=False, errors=result.errors)
 
 

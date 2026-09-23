@@ -7,6 +7,7 @@ import json
 from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import AccessEventDTO, AccessHistoryRepository
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 from src.domain.monitoring.validators import MonitoringValidator
@@ -31,22 +32,36 @@ class AccessHistoryService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def get_events(self, hours: int = 24) -> Result[List[AccessEventDTO]]:
-        """Fetch and parse ACCESS_HISTORY rows into column-level access events."""
+    def get_events(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[AccessEventDTO]]:
+        """Fetch and parse ACCESS_HISTORY rows into column-level access events.
+
+        ``page`` is pushed all the way down to the SQL LIMIT/OFFSET: each row
+        is an independent event (no cross-row aggregation), so paging the raw
+        query is safe and avoids scanning/transferring rows beyond the page.
+        """
         try:
-            rows = self.gateway.get_access_history(hours=hours)
+            rows = self.gateway.get_access_history(hours=hours, page=page)
         except AppError as e:
             error_msg = f"Failed to fetch access history: {str(e)}"
             self.audit.log_failure("GET_ACCESS_EVENTS", "all", [error_msg])
-            return Result[List[AccessEventDTO]](success=False, errors=[error_msg])
+            return Result[Page[AccessEventDTO]](success=False, errors=[error_msg])
 
         events = [self._row_to_event(row) for row in rows]
+        result_page = Page.of(events, page)
 
-        for event in events:
-            self.access_repo.save(event)
+        # Access history events are immutable facts (a query that already
+        # happened never changes), and this batches every write into a
+        # single round-trip instead of one MERGE per event -- N MERGEs per
+        # poll was itself expensive telemetry that ACCESS_HISTORY would
+        # capture on the next poll, keeping the warehouse hot continuously.
+        self.access_repo.save_many(result_page.items, update_on_match=False)
 
-        self.audit.log_success("GET_ACCESS_EVENTS", "all", {"event_count": len(events)})
-        return Result[List[AccessEventDTO]](success=True, value=events)
+        self.audit.log_success(
+            "GET_ACCESS_EVENTS", "all", {"event_count": len(result_page.items)}
+        )
+        return Result[Page[AccessEventDTO]](success=True, value=result_page)
 
     def _row_to_event(self, row: Dict[str, Any]) -> AccessEventDTO:
         """Parse one ACCESS_HISTORY row's JSON payloads into an AccessEventDTO."""

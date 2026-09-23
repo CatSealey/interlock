@@ -11,6 +11,7 @@ to subclass the real service (structural typing), mirroring the existing
 from typing import Any, Dict, List, Optional, Protocol
 
 from src.domain.core.contracts import Result
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.webhook_sender import WebhookDeliveryOutcome
 from src.domain.monitoring.contracts import (
     AccessEventDTO,
@@ -60,7 +61,9 @@ class RbacDriftServiceProtocol(Protocol):
 class TaskMonitoringServiceProtocol(Protocol):
     """Contract for Task Monitoring use cases."""
 
-    def get_fleet(self, hours: int = 24) -> Result[List[TaskExecutionDTO]]:
+    def get_fleet(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[TaskExecutionDTO]]:
         """Fetch the account-wide task fleet."""
         ...
 
@@ -84,7 +87,9 @@ class TaskMonitoringServiceProtocol(Protocol):
 class AlertMonitoringServiceProtocol(Protocol):
     """Contract for Alert Monitoring use cases."""
 
-    def get_fleet(self, hours: int = 24) -> Result[List[AlertExecutionDTO]]:
+    def get_fleet(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[AlertExecutionDTO]]:
         """Fetch the account-wide alert fleet."""
         ...
 
@@ -108,7 +113,9 @@ class AlertMonitoringServiceProtocol(Protocol):
 class DataIngestionServiceProtocol(Protocol):
     """Contract for Data Ingestion use cases."""
 
-    def get_fleet(self, hours: int = 24) -> Result[List[PipeStatusDTO]]:
+    def get_fleet(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[PipeStatusDTO]]:
         """Fetch pipe fleet status."""
         ...
 
@@ -128,7 +135,7 @@ class DataIngestionServiceProtocol(Protocol):
 class TrustCenterServiceProtocol(Protocol):
     """Contract for Trust Center use cases."""
 
-    def get_findings(self) -> Result[List[TrustFindingDTO]]:
+    def get_findings(self, page: Optional[PageRequest] = None) -> Result[Page[TrustFindingDTO]]:
         """Return Trust Center findings sorted by severity."""
         ...
 
@@ -150,7 +157,9 @@ class TrustCenterServiceProtocol(Protocol):
 class AccessHistoryServiceProtocol(Protocol):
     """Contract for Access History use cases."""
 
-    def get_events(self, hours: int = 24) -> Result[List[AccessEventDTO]]:
+    def get_events(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[AccessEventDTO]]:
         """Fetch column-level access events."""
         ...
 
@@ -170,7 +179,9 @@ class AccessHistoryServiceProtocol(Protocol):
 class LoginHistoryServiceProtocol(Protocol):
     """Contract for Login History use cases."""
 
-    def get_anomalies(self, hours: int = 24) -> Result[List[LoginAnomalyDTO]]:
+    def get_anomalies(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[LoginAnomalyDTO]]:
         """Fetch login history and flag brute-force sources."""
         ...
 

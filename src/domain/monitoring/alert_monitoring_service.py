@@ -3,9 +3,10 @@
 See ``Documentation/Features/tabs/Monitoring/ALERT_MONITORING.md``.
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.core.exceptions import AppError
+from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import AlertExecutionDTO, AlertRepository
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 
@@ -28,14 +29,21 @@ class AlertMonitoringService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def get_fleet(self, hours: int = 24) -> Result[List[AlertExecutionDTO]]:
-        """Fetch the account-wide alert fleet from ALERT_HISTORY and cache it."""
+    def get_fleet(
+        self, hours: int = 24, page: Optional[PageRequest] = None
+    ) -> Result[Page[AlertExecutionDTO]]:
+        """Fetch the account-wide alert fleet from ALERT_HISTORY and cache it.
+
+        ``page`` is applied in-memory to the deduped fleet (one row per
+        alert), not pushed down to the raw ALERT_HISTORY fetch, since the
+        dedup-to-latest-run happens after the raw fetch.
+        """
         try:
             rows = self.gateway.get_alert_history(hours=hours)
         except AppError as e:
             error_msg = f"Failed to fetch alert fleet: {str(e)}"
             self.audit.log_failure("GET_ALERT_FLEET", "all", [error_msg])
-            return Result[List[AlertExecutionDTO]](success=False, errors=[error_msg])
+            return Result[Page[AlertExecutionDTO]](success=False, errors=[error_msg])
 
         by_alert: Dict[str, Dict[str, Any]] = {}
         for row in rows:
@@ -49,11 +57,13 @@ class AlertMonitoringService:
                 by_alert[name] = row
 
         alerts = [self._build_alert_dto(name, row) for name, row in by_alert.items()]
-        for alert in alerts:
-            self.alert_repo.save(alert)
+        self.alert_repo.save_many(alerts)
 
-        self.audit.log_success("GET_ALERT_FLEET", "all", {"alert_count": len(alerts)})
-        return Result[List[AlertExecutionDTO]](success=True, value=alerts)
+        result_page = Page.of(alerts, page)
+        self.audit.log_success(
+            "GET_ALERT_FLEET", "all", {"alert_count": len(result_page.items)}
+        )
+        return Result[Page[AlertExecutionDTO]](success=True, value=result_page)
 
     @staticmethod
     def _build_alert_dto(alert_name: str, row: Dict[str, Any]) -> AlertExecutionDTO:

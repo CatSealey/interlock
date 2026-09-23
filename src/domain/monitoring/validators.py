@@ -13,6 +13,13 @@ from typing import Iterable, List, Optional, Sequence
 #: 2 years covers the practical retention window of most ACCOUNT_USAGE views.
 DEFAULT_LOOKBACK_HOURS_ALL = 24 * 365 * 2
 
+#: Access History's event feed joins ACCESS_HISTORY to QUERY_HISTORY (for
+#: ROWS_PRODUCED/QUERY_TEXT/ROLE_NAME, which ACCESS_HISTORY doesn't carry).
+#: QUERY_HISTORY is large enough that a 2-year windowed join is impractically
+#: slow for an interactive page load, so this feed gets its own, tighter
+#: default instead of DEFAULT_LOOKBACK_HOURS_ALL.
+DEFAULT_LOOKBACK_HOURS_ACCESS_HISTORY = 24 * 30
+
 #: Login History 3.2: flag an IP with more than this many failed attempts
 #: inside the rolling window below.
 BRUTE_FORCE_FAILURE_THRESHOLD = 10
