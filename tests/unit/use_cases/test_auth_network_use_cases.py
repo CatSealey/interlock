@@ -55,6 +55,7 @@ class StubIdentityService:
     def remediate_identity_drift(self, user_name: str, action: str) -> Result:
         """Return canned remediate result"""
         del user_name, action
+        assert self._remediate_result is not None
         return self._remediate_result
 
 
@@ -101,6 +102,7 @@ class StubNetworkExplorerService:
     def purge_stale_ip(self, cidr: str, **kwargs) -> Result:
         """Return canned purge result"""
         del cidr, kwargs
+        assert self._purge_result is not None
         return self._purge_result
 
 
@@ -144,6 +146,7 @@ class StubAuditService:
     def export_to_siem(self, destination: str, events: List[AuditEventDTO]) -> Result:
         """Return canned export result"""
         del destination, events
+        assert self._export_result is not None
         return self._export_result
 
 
@@ -188,10 +191,12 @@ class StubServicePrincipalService:
         list_result: Result,
         register_result: Optional[Result] = None,
         rotate_result: Optional[Result] = None,
+        clear_result: Optional[Result] = None,
     ) -> None:
         self._list_result = list_result
         self._register_result = register_result
         self._rotate_result = rotate_result
+        self._clear_result = clear_result
 
     def list_service_principals(self) -> Result:
         """Return canned list result"""
@@ -200,12 +205,20 @@ class StubServicePrincipalService:
     def register(self, service_principal: ServicePrincipalDTO) -> Result:
         """Return canned register result"""
         del service_principal
+        assert self._register_result is not None
         return self._register_result
 
     def rotate_key_pair(self, account_id: str, public_key_pem: str) -> Result:
         """Return canned rotate result"""
         del account_id, public_key_pem
+        assert self._rotate_result is not None
         return self._rotate_result
+
+    def clear_primary_key(self, account_id: str) -> Result:
+        """Return canned clear-primary-key result"""
+        del account_id
+        assert self._clear_result is not None
+        return self._clear_result
 
 
 def test_list_service_principals_use_case_success() -> None:
@@ -262,6 +275,7 @@ class StubSessionSecurityService:
     def kill_session(self, session_id: str) -> Result:
         """Return canned kill result"""
         del session_id
+        assert self._kill_result is not None
         return self._kill_result
 
 
@@ -306,6 +320,7 @@ class StubComplianceService:
     ) -> Result:
         """Return canned evidence pack result"""
         del framework, generated_by, events
+        assert self._evidence_result is not None
         return self._evidence_result
 
 
