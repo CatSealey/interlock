@@ -2,7 +2,7 @@
 
 from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
-from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from src.domain.rbac.contracts import RoleHierarchyDiscoveryGateway, RoleRepository
 from src.domain.core.exceptions import AppError
 
 
@@ -34,7 +34,7 @@ class ReconciliationService:
     def __init__(
         self,
         role_repository: RoleRepository,
-        executor: Optional[RBACExecutionGateway] = None,
+        executor: Optional[RoleHierarchyDiscoveryGateway] = None,
     ):
         """Initialize the component."""
         self.role_repo = role_repository

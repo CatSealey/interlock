@@ -99,6 +99,34 @@ class JsonRepository(ABC, Generic[T]):
         except DRIVER_ERRORS as err:
             raise_translated(err, f"save to {self.table_name}")
 
+    def save_many(self, entities: List[T], update_on_match: bool = True) -> List[T]:
+        """Persist many entities in a single round-trip instead of one per entity.
+
+        ``update_on_match=False`` skips re-writing rows that already exist,
+        which is the right default for immutable, high-volume event feeds
+        (e.g. access-history/audit events) where a query that already
+        happened never changes -- avoiding N MERGE statements per poll,
+        each of which is itself a write the app's own telemetry can pick up.
+        """
+        if not entities:
+            return entities
+        try:
+            records = [
+                (str(self._get_id(entity)), json.dumps(self._to_dict(entity), default=str))
+                for entity in entities
+            ]
+            sql, params = (
+                self.dialect.upsert_json_records(self.table_name, records)
+                if update_on_match
+                else self.dialect.insert_json_records_if_absent(self.table_name, records)
+            )
+            _, error = self.client.execute(sql, params)
+            if error:
+                raise_for_execute_error(error, f"save_many to {self.table_name}")
+            return entities
+        except DRIVER_ERRORS as err:
+            raise_translated(err, f"save_many to {self.table_name}")
+
     def find_all(self) -> List[T]:
         """Retrieve all entities from the configured database"""
         try:

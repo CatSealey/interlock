@@ -30,21 +30,29 @@ class RBACDriftTab(StreamlitComponent):
     def _detect_drift(self) -> None:
         """Detect RBAC drift"""
         try:
-            monitoring_service = self.container.get("monitoring_service")
+            drift_service = self.container.get("rbac_drift_service")
 
             with st.spinner("Detecting drift..."):
-                result = monitoring_service.detect_rbac_drift()
+                result = drift_service.run_drift_scan()
 
+                if not result.success:
+                    st.error(f"❌ Drift scan failed: {result.error_message}")
+                    return
+
+                findings = result.value or []
                 col1, col2 = st.columns(2)
 
                 with col1:
-                    st.metric("Unauthorized Assignments", result.drift_count)
+                    st.metric("Drift Findings", len(findings))
 
                 with col2:
-                    st.metric("Last Scan", result.last_scan_time)
+                    critical_count = sum(
+                        1 for f in findings if f.risk_severity == "CRITICAL"
+                    )
+                    st.metric("Critical Findings", critical_count)
 
-                if result.drift_items:
-                    st.warning(f"⚠️ Found {len(result.drift_items)} drift items")
+                if findings:
+                    st.warning(f"⚠️ Found {len(findings)} drift findings")
 
         except AppError as e:
             st.error(f"❌ Error detecting drift: {str(e)}")

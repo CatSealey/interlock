@@ -189,7 +189,7 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
         TableSpec(
-            name="MONITORING_CONFIGURATION",
+            name="MONITORING_CONFIG",
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
@@ -426,7 +426,7 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
         TableSpec(
-            name="MONITORING_METRICS",
+            name="MONITORING_RBAC_DRIFT_FINDINGS",
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
@@ -438,7 +438,7 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
         TableSpec(
-            name="MONITORING_ALERTS",
+            name="MONITORING_TASK_EXECUTIONS",
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
@@ -450,7 +450,79 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
         TableSpec(
-            name="MONITORING_ANOMALIES",
+            name="MONITORING_ALERT_EXECUTIONS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="MONITORING_INGESTION_PIPES",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="MONITORING_TRUST_CENTER_FINDINGS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="MONITORING_ACCESS_HISTORY_EVENTS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="MONITORING_LOGIN_ANOMALIES",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="MONITORING_NOTIFICATION_CHANNELS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+                ColumnSpec(
+                    "UPDATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "RECORD_DATA",),
+        ),
+        TableSpec(
+            name="MONITORING_NOTIFICATION_DELIVERY_ATTEMPTS",
             columns=(
                 ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
                 ColumnSpec("RECORD_DATA", ColumnType.JSON, nullable=False),
@@ -510,11 +582,30 @@ CONTROL_SCHEMA_SPEC = SchemaSpec(
             required_columns=("RECORD_ID", "RECORD_DATA",),
         ),
         TableSpec(
-            name="DB_MANAGED_DATABASES",
+            name="MANAGED_DATABASES",
             columns=(
                 ColumnSpec("DATABASE_NAME", ColumnType.STRING, primary_key=True, nullable=False),
             ),
             required_columns=("DATABASE_NAME",),
+        ),
+        # SENSITIVE_OBJECTS - objects/columns flagged sensitive for Access
+        # History / exfiltration monitoring and RBAC's sensitive-object
+        # access reporting.
+        TableSpec(
+            name="SENSITIVE_OBJECTS",
+            columns=(
+                ColumnSpec("RECORD_ID", ColumnType.STRING, primary_key=True),
+                ColumnSpec("DATABASE_NAME", ColumnType.STRING, nullable=False),
+                ColumnSpec("SCHEMA_NAME", ColumnType.STRING, nullable=False),
+                ColumnSpec("OBJECT_NAME", ColumnType.STRING),
+                ColumnSpec("COLUMN_NAME", ColumnType.STRING),
+                ColumnSpec("OBJECT_TYPE", ColumnType.STRING, default="TABLE"),
+                ColumnSpec("SENSITIVITY", ColumnType.STRING),
+                ColumnSpec("REASON", ColumnType.STRING),
+                ColumnSpec(
+                    "CREATED_AT", ColumnType.TIMESTAMP, default=SqlDefault.CURRENT_TIMESTAMP),
+            ),
+            required_columns=("RECORD_ID", "DATABASE_NAME", "SCHEMA_NAME",),
         ),
         # APP_FEATURE_SETTINGS - Manage page and tab visibility
 
