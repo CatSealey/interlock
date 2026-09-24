@@ -29,7 +29,10 @@
   and the src/infrastructure/databases/snowflake/*execution_gateway*.py
   files -- these are NOT invented, they are what the app's SQL literally
   references):
-    - Control database/schema : ACCOUNT_ADMIN.ACCESS_CONTROL / ACCOUNT_ADMIN.MONITORING
+    - Control database/schema : INTERLOCK_DB.INTERLOCK_CONTROLS (all InterLock
+      control tables -- see control_schema_spec.py). ACCOUNT_ADMIN.ACCESS_CONTROL
+      / ACCOUNT_ADMIN.MONITORING hold demo fixture objects only, never control
+      tables.
     - Alert log tables        : "<DOMAIN>__ALERT_LOG"
     - Views                   : "<DOMAIN>__<NOUN>"
     - Alerts                  : "<DOMAIN>__ALERT__<TYPE>"
@@ -39,9 +42,9 @@
     - Network policy referenced by the 1-click "block IP" feature in
       snowflake_auth_network_execution_gateway.py : INTERLOCK_ACCOUNT_POLICY
     - Sensitive-objects control table expected by the monitoring gateway:
-      ACCOUNT_ADMIN.ACCESS_CONTROL.SENSITIVE_OBJECTS (OBJECT_NAME, COLUMN_NAME, ...)
+      INTERLOCK_DB.INTERLOCK_CONTROLS.SENSITIVE_OBJECTS (OBJECT_NAME, COLUMN_NAME, ...)
     - Managed-databases control table:
-      ACCOUNT_ADMIN.ACCESS_CONTROL.MANAGED_DATABASES (DATABASE_NAME)
+      INTERLOCK_DB.INTERLOCK_CONTROLS.MANAGED_DATABASES (DATABASE_NAME)
 
   EXECUTION ORDER SUMMARY
   ------------------------
@@ -188,21 +191,31 @@ use warehouse DEV_TEST_WH;
 /*=============================================================================
   SECTION 1 -- CONTROL SCHEMAS & TABLES THE APP EXPECTS TO EXIST
 
-  The RBAC and Monitoring execution gateways read/write specific control
-  tables under ACCOUNT_ADMIN.ACCESS_CONTROL and ACCOUNT_ADMIN.MONITORING.
-  Create them here so the app has somewhere real to read from.
+  MANAGED_DATABASES and SENSITIVE_OBJECTS are InterLock's own control-layer
+  tables and live under INTERLOCK_DB.INTERLOCK_CONTROLS, alongside every
+  other control table declared in
+  src/infrastructure/persistence/control_schema_spec.py (the single source
+  of truth for this schema -- kept here in sync, not duplicated ad hoc).
+  ACCOUNT_ADMIN.MONITORING remains for the demo alert-log sink tables below,
+  which are DEV_TEST_ fixtures only, not control tables the app depends on.
 =============================================================================*/
 
+create database if not exists INTERLOCK_DB
+    comment = 'InterLock control database -- see src/infrastructure/persistence/control_schema.py.';
+
+create schema if not exists INTERLOCK_DB.INTERLOCK_CONTROLS
+    comment = 'Control-layer tables read/written by InterLock repositories and gateways. Schema declared in control_schema_spec.py.';
+
 create database if not exists ACCOUNT_ADMIN
-    comment = 'InterLock control database expected by the RBAC/Monitoring execution gateways.';
+    comment = 'InterLock DEVELOPMENT_OBJECTS.sql - demo fixture namespace (auth/network policy demo objects, alert-log sinks). Not used for control tables.';
 
 create schema if not exists ACCOUNT_ADMIN.ACCESS_CONTROL
-    comment = 'RBAC / sensitive-object control tables read by snowflake_rbac_execution_gateway.py and snowflake_monitoring_execution_gateway.py.';
+    comment = 'Demo fixture namespace for RBAC auth/network objects (e.g. the stale-role marker tag, weak password policy demo).';
 
 create schema if not exists ACCOUNT_ADMIN.MONITORING
     comment = 'Alert logs, views, tasks, and alerts consumed by the Monitoring tabs.';
 
-use schema ACCOUNT_ADMIN.ACCESS_CONTROL;
+use schema INTERLOCK_DB.INTERLOCK_CONTROLS;
 
 -- 1.1 MANAGED_DATABASES -- the set of databases InterLock is allowed to
 --     reconcile RBAC against. The gateway selects DATABASE_NAME from here.
@@ -217,21 +230,19 @@ insert into "MANAGED_DATABASES" ("DATABASE_NAME") values
 
 -- 1.2 SENSITIVE_OBJECTS -- feeds the exfiltration / sensitive-access
 --     heuristics (Access History monitoring) and RBAC's "sensitive object
---     access" reporting. NOTE: the archived reference DDL (Documentation/
---     Archive/Monitoring) does not include COLUMN_NAME, but the live
---     monitoring gateway selects OBJECT_NAME, COLUMN_NAME -- so this table
---     includes COLUMN_NAME to satisfy the code path. If your account's
---     table differs, reconcile before running the app against it.
+--     access" reporting. Column layout matches the SENSITIVE_OBJECTS
+--     TableSpec in control_schema_spec.py -- the live monitoring gateway
+--     selects OBJECT_NAME, COLUMN_NAME, so both are included.
 create or replace table "SENSITIVE_OBJECTS" (
-    "DATABASE_NAME" varchar not null,
+    "RECORD_ID"      varchar not null default uuid_string(),
+    "DATABASE_NAME"  varchar not null,
     "SCHEMA_NAME"    varchar not null,
     "OBJECT_NAME"    varchar,              -- null = whole schema is sensitive
     "COLUMN_NAME"    varchar,              -- null = whole object is sensitive
     "OBJECT_TYPE"    varchar default 'TABLE',
     "SENSITIVITY"    varchar,              -- 'PII' | 'CONFIDENTIAL' | 'FINANCIAL' | 'RESTRICTED'
     "REASON"         varchar,
-    "ADDED_AT"       timestamp_ntz default current_timestamp(),
-    "ADDED_BY"       varchar default current_user()
+    "CREATED_AT"     timestamp_ntz default current_timestamp()
 )
 comment = 'Objects/columns flagged sensitive for Access History / exfiltration monitoring.';
 
@@ -749,8 +760,8 @@ execute task DEV_TEST_DB.SALES."TASK__DAG_ROOT";
 -- seed data above), logs to RBAC__ALERT_LOG as a stand-in sink.
 create or replace alert DEV_TEST_DB.SALES."DEV_TEST__ALERT__WORKING"
     warehouse = DEV_TEST_WH
-    schedule  = '5 MINUTE'
-    comment   = 'Working alert fixture -- condition always true, used as a healthy comparison in Alert Monitoring.'
+    schedule  = 'USING CRON 0 0 1 * * UTC'
+    comment   = 'Working alert fixture -- condition always true, used as a healthy comparison in Alert Monitoring. Runs monthly (1st, 00:00 UTC) to avoid unnecessary warehouse spend -- use EXECUTE ALERT to fire on demand.'
 if (exists (select 1 from DEV_TEST_DB.SALES.PAYOUTS))
 then
     insert into ACCOUNT_ADMIN.MONITORING."RBAC__ALERT_LOG"
@@ -762,8 +773,8 @@ then
 -- ACCOUNT_USAGE.ALERT_HISTORY -- exercising Alert Monitoring's error path.
 create or replace alert DEV_TEST_DB.SALES."DEV_TEST__ALERT__BROKEN"
     warehouse = DEV_TEST_WH
-    schedule  = '5 MINUTE'
-    comment   = 'Broken alert fixture -- condition references a non-existent table to force a CONDITION_STATE error.'
+    schedule  = 'USING CRON 0 0 1 * * UTC'
+    comment   = 'Broken alert fixture -- condition references a non-existent table to force a CONDITION_STATE error. Runs monthly (1st, 00:00 UTC) to avoid unnecessary warehouse spend -- use EXECUTE ALERT to fire on demand.'
 if (exists (select 1 from DEV_TEST_DB.SALES.THIS_TABLE_DOES_NOT_EXIST))
 then
     select 1;
@@ -907,7 +918,7 @@ from table(generator(rowcount => 1000));
 create or replace view DEV_TEST_DB.SALES.DEV_TEST_PII_CUSTOMERS_V as
     select customer_id, full_name, email from DEV_TEST_DB.SALES.DEV_TEST_PII_CUSTOMERS;
 
-insert into ACCOUNT_ADMIN.ACCESS_CONTROL."SENSITIVE_OBJECTS"
+insert into INTERLOCK_DB.INTERLOCK_CONTROLS."SENSITIVE_OBJECTS"
     ("DATABASE_NAME","SCHEMA_NAME","OBJECT_NAME","COLUMN_NAME","OBJECT_TYPE","SENSITIVITY","REASON")
 values
     ('DEV_TEST_DB','SALES','DEV_TEST_PII_CUSTOMERS', null, 'TABLE', 'PII', 'Fixture PII table for Access History monitoring.'),
@@ -1072,8 +1083,8 @@ select * from table(information_schema.copy_history(
 -- The broken pipe never reaches COPY_HISTORY -- check its execution state instead.
 select system$pipe_status('DEV_TEST_DB.SALES.DEV_TEST__PIPE__BROKEN');
 
-select * from ACCOUNT_ADMIN.ACCESS_CONTROL."SENSITIVE_OBJECTS";
-select * from ACCOUNT_ADMIN.ACCESS_CONTROL."MANAGED_DATABASES";
+select * from INTERLOCK_DB.INTERLOCK_CONTROLS."SENSITIVE_OBJECTS";
+select * from INTERLOCK_DB.INTERLOCK_CONTROLS."MANAGED_DATABASES";
 
 
 /*=============================================================================
