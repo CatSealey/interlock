@@ -8,7 +8,7 @@ import {
 } from '@/hooks/useDatabase'
 import { Loader, Search, Database as DatabaseIcon, Scroll, ShieldCheck, KeyRound } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 import DiscoveryTab from './DiscoveryTab'
 import RoleCatalogTab from './RoleCatalogTab'
 import AccountRoleMappingTab from './AccountRoleMappingTab'
@@ -64,7 +64,7 @@ export default function DatabaseRoleGovernance() {
 
   return (
     <div className="space-y-6">
-      <RbacTabHeader
+      <TabHeader
         title="Database Role Governance"
         description="Discover, standardize, and deploy managed database roles across your account."
         icon={<ShieldCheck size={24} />}

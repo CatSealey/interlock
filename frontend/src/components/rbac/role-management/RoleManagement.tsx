@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { UserCog, Wrench, UserCheck, ShieldCheck, Clock3, Loader } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 import { useStagedMutations } from '@/hooks/useRBAC'
 import { CreateManagedRoleForm } from './CreateManagedRoleForm'
 import { GrantRoleForm } from './GrantRoleForm'
@@ -27,7 +27,7 @@ export default function RoleManagement({ selectedRole, parentRole, cloneSource }
 
   return (
     <div className="space-y-4">
-      <RbacTabHeader
+      <TabHeader
         title="Role Management"
         description="Create and provision managed roles, grant access, and mutate live permissions using governed workflows."
         icon={<UserCog className="text-primary-600" size={24} />}

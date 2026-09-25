@@ -5,7 +5,7 @@ import { useArchiveRole, useAutoRevokeStatus, useRoleDetails, useRoleHierarchy, 
 import { Loader, Settings, Users, GitBranch, Eye, Copy, X, Shield, Search, Zap, Lightbulb, Package, ChevronDown, ChevronUp } from 'lucide-react'
 import { getLayoutedElements } from '@/utils/layout'
 import RoleDetailsModal from './RoleDetailsModal'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 import QuickStartTemplates from './QuickStartTemplates'
 import { Modal } from '@/components/ui/Modal'
 import { PrivilegeManager } from '../role-management/PrivilegeManager'
@@ -216,7 +216,7 @@ export default function AccountRolesTree({ onNavigateToTab }: AccountRolesTreePr
 
   return (
     <div className="space-y-4">
-      <RbacTabHeader
+      <TabHeader
         title="Role Explorer & Control Hub"
         description="Click on any node in the tree to manage its hierarchy, mutate permissions, or assign users."
         icon={<GitBranch className="text-primary-600" size={24} />}

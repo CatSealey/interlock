@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Loader, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useGovernanceReadiness } from '@/hooks/useRBAC'
 import { Button } from '@/components/ui/Button'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 
 export function GovernanceSetup() {
   const { data, isLoading, isError, refetch, isFetching } = useGovernanceReadiness()
@@ -28,7 +28,7 @@ export function GovernanceSetup() {
 
   return (
     <div className="space-y-6">
-      <RbacTabHeader
+      <TabHeader
         title="Governance Setup"
         description="Prepare security integrations and provider adapters before enabling protected RBAC workflows."
         icon={<ShieldCheck className="text-primary-600" size={24} />}

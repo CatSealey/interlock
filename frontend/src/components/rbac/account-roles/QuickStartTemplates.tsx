@@ -3,7 +3,7 @@ import { useTemplates, useDeployTemplate } from '@/hooks/useRBAC'
 import { Loader, Play, BookOpen, Package } from 'lucide-react'
 import { useProviderName } from '@/hooks/useProvider'
 import { useNavigate } from 'react-router-dom'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 import { Button } from '@/components/ui/Button'
 
 interface QuickStartTemplatesProps {
@@ -68,7 +68,7 @@ export default function QuickStartTemplates({ embedded = false }: QuickStartTemp
   return (
     <div className="space-y-6">
       {!embedded && (
-        <RbacTabHeader
+        <TabHeader
           title="Quick Start Templates"
           description="Deploy pre-built role structures in seconds. Choose a template, review, and deploy."
           icon={<Package className="text-primary-600" size={24} />}
