@@ -17,6 +17,7 @@ import { OffboardingLifecycleService } from '@/services/OffboardingLifecycleServ
 import { CredentialGovernanceService } from '@/services/CredentialGovernanceService';
 import { PartnerAccessService } from '@/services/PartnerAccessService';
 import { ServiceAccountService } from '@/services/ServiceAccountService';
+import { MonitoringService } from '@/services/MonitoringService';
 
 interface ServiceRegistry {
   userService: UserService;
@@ -37,6 +38,7 @@ interface ServiceRegistry {
   credentialGovernanceService: CredentialGovernanceService;
   partnerAccessService: PartnerAccessService;
   serviceAccountService: ServiceAccountService;
+  monitoringService: MonitoringService;
 }
 
 const ServiceContext = createContext<ServiceRegistry | null>(null);
@@ -61,6 +63,7 @@ export const ServiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     credentialGovernanceService: new CredentialGovernanceService(),
     partnerAccessService: new PartnerAccessService(),
     serviceAccountService: new ServiceAccountService(),
+    monitoringService: new MonitoringService(),
   }), []);
 
   return (
