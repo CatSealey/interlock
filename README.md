@@ -56,7 +56,7 @@ InterLock is an enterprise governance platform for Snowflake that runs **inside 
 ├── setup_script.sql            # Native App auto-initialization (runs on client install)
 ├── manifest.yml                # Native App configuration, permissions, metadata
 ├── interlock.py                 # Streamlit entry point
-└── .github/workflows/            # CI/CD (dev/prod deploy pipelines)
+└── .gitlab-ci.yml                # CI/CD (dev/prod deploy pipelines)
 ```
 
 ---
@@ -140,11 +140,11 @@ main         # production — protected, deploys INTERLOCK / INTERLOCK_PKG
 ```
 
 1. Branch from `dev-layer`, naming it `feat/<short-description>` or `fix/<short-description>`.
-2. Open a PR back into `dev-layer`. Once merged, `.github/workflows/deploy-dev.yml` deploys automatically to the Development Snowflake environment (`INTERLOCK_DEV`).
-3. Verify the change in dev, then open a PR from `dev-layer` into `main`.
-4. Merging into `main` triggers `.github/workflows/deploy-prod.yml`, which deploys to Production (`INTERLOCK`). This environment has a GitHub environment protection rule requiring reviewer approval before the deploy runs.
+2. Open a merge request back into `dev-layer`. Once merged, the `deploy_dev` job in `.gitlab-ci.yml` deploys automatically to the Development Snowflake environment (`INTERLOCK_DEV`).
+3. Verify the change in dev, then open a merge request from `dev-layer` into `main`.
+4. Merging into `main` makes the `deploy_prod` job available in **CI/CD → Pipelines**; it requires a manual trigger (`when: manual`) before it deploys to Production (`INTERLOCK`).
 
-Both workflows can also be triggered manually via `workflow_dispatch` in the Actions tab.
+See [docs/deployment/CI_CD_SETUP.md](docs/deployment/CI_CD_SETUP.md) for full setup and troubleshooting.
 
 Manual deploy via the Snowflake CLI (bypasses the branch-triggered pipeline — use only when the Actions pipeline itself can't run):
 
@@ -159,7 +159,7 @@ snow app release create --default
 
 ## Documentation
 
-Deeper architecture notes, feature specs, and getting-started guides are kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access to that material if you need it.
+Architecture notes and getting-started guides live in [`docs/`](docs/README.md), tracked as part of this repository. Internal-only business material (sales/pricing decks, roadmap, detailed feature-reference specs) is kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access to that material if you need it.
 
 ---
 

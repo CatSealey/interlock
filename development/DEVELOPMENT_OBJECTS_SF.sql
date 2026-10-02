@@ -1,5 +1,5 @@
 /*=============================================================================
-  DEVELOPMENT_OBJECTS.sql
+  DEVELOPMENT_OBJECTS_SF.sql
 
   PURPOSE
   -------
@@ -85,7 +85,7 @@ create warehouse if not exists DEV_TEST_WH
     auto_suspend   = 60
     auto_resume    = true
     initially_suspended = true
-    comment = 'InterLock DEVELOPMENT_OBJECTS.sql - test/demo warehouse. Safe to drop.';
+    comment = 'InterLock DEVELOPMENT_OBJECTS_SF.sql - test/demo warehouse. Safe to drop.';
 
 -- 0.2 A warehouse matching the documented production convention, in case you
 --     want objects that mirror CONFIG.md exactly (GOV_MONITORING_WH, XSMALL,
@@ -102,7 +102,7 @@ create warehouse if not exists GOV_MONITORING_WH
 --     day-to-day object ownership, matches the pattern of MONITORING_ADMIN /
 --     ACCESS_CONTROL_ADMIN used in the archived reference scripts).
 create role if not exists DEV_TEST_ADMIN
-    comment = 'InterLock DEVELOPMENT_OBJECTS.sql - owns all fixtures created by this script.';
+    comment = 'InterLock DEVELOPMENT_OBJECTS_SF.sql - owns all fixtures created by this script.';
 
 grant role DEV_TEST_ADMIN to role SYSADMIN;
 
@@ -207,7 +207,7 @@ create schema if not exists INTERLOCK_DB.INTERLOCK_CONTROLS
     comment = 'Control-layer tables read/written by InterLock repositories and gateways. Schema declared in control_schema_spec.py.';
 
 create database if not exists ACCOUNT_ADMIN
-    comment = 'InterLock DEVELOPMENT_OBJECTS.sql - demo fixture namespace (auth/network policy demo objects, alert-log sinks). Not used for control tables.';
+    comment = 'InterLock DEVELOPMENT_OBJECTS_SF.sql - demo fixture namespace (auth/network policy demo objects, alert-log sinks). Not used for control tables.';
 
 create schema if not exists ACCOUNT_ADMIN.ACCESS_CONTROL
     comment = 'Demo fixture namespace for RBAC auth/network objects (e.g. the stale-role marker tag, weak password policy demo).';
@@ -369,7 +369,7 @@ use role DEV_TEST_ADMIN;
 
 -- 2.1 A managed database + schema for the RBAC fixtures to sit under.
 create database if not exists DEV_TEST_DB
-    comment = 'InterLock DEVELOPMENT_OBJECTS.sql - RBAC/Monitoring fixture database. Safe to drop.';
+    comment = 'InterLock DEVELOPMENT_OBJECTS_SF.sql - RBAC/Monitoring fixture database. Safe to drop.';
 
 create schema if not exists DEV_TEST_DB.SALES
     comment = 'Fixture schema used to demo schema-level (SC__) and db-level (DB__) database roles.';
@@ -1148,5 +1148,5 @@ select * from INTERLOCK_DB.INTERLOCK_CONTROLS."MANAGED_DATABASES";
 -- drop warehouse if exists GOV_MONITORING_WH;
 
 /*=============================================================================
-  END OF DEVELOPMENT_OBJECTS.sql
+  END OF DEVELOPMENT_OBJECTS_SF.sql
 =============================================================================*/

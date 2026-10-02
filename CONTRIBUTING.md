@@ -4,7 +4,7 @@ This is an internal, proprietary codebase (see [LICENSE](LICENSE)) — this guid
 
 ## Before you start
 
-- Deeper architecture notes and coding-convention guides are kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access if you need it.
+- Architecture notes and getting-started guides live in [`docs/`](docs/README.md), tracked as part of this repository. Internal-only business material (sales/pricing, roadmap, detailed feature-reference specs) is kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access if you need it.
 - Backend logic is organized by layer under `src/` — domain services, application use cases, and infrastructure gateways are kept separate; keep new code in the layer it belongs to rather than mixing concerns.
 - Frontend work should reuse the shared UI primitives in `frontend/src/components/ui/` (`StandardCard`, `Button`, `Select`, etc.) rather than hand-rolling headers, buttons, or dropdowns — consistency across pages depends on this.
 
