@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 
@@ -24,7 +24,7 @@ class SoDConstraintDefinition:
     severity: str = "HIGH"  # LOW, MEDIUM, HIGH, CRITICAL
     is_enabled: bool = True
     enforced_on: Optional[str] = None  # Database, Schema, or Table
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
 
     # ============================================================================
@@ -88,7 +88,7 @@ class SoDConstraintDefinition:
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
         else:
-            created_at = data.get('created_at', datetime.utcnow())
+            created_at = data.get('created_at', datetime.now(timezone.utc))
 
         return cls(
             constraint_name=data['constraint_name'],
@@ -114,7 +114,7 @@ class SoDViolation:
     role_a: str
     role_b: str
     severity: str
-    detected_at: datetime = field(default_factory=datetime.utcnow)
+    detected_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     is_resolved: bool = False
     resolution_notes: Optional[str] = None
 
@@ -165,7 +165,7 @@ class SoDViolation:
         if isinstance(data.get('detected_at'), str):
             detected_at = datetime.fromisoformat(data['detected_at'])
         else:
-            detected_at = data.get('detected_at', datetime.utcnow())
+            detected_at = data.get('detected_at', datetime.now(timezone.utc))
 
         return cls(
             violation_id=data['violation_id'],

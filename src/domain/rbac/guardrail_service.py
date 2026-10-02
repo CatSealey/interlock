@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Dict
 from enum import Enum
-from datetime import datetime
+from datetime import datetime, timezone
 import fnmatch
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.rbac.contracts import RoleRepository
@@ -50,8 +50,8 @@ class GuardrailRule:
     condition: Dict[str, Any] = field(default_factory=dict)
     action: RuleAction = RuleAction.WARN
     severity: RuleSeverity = RuleSeverity.MEDIUM
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     created_by: Optional[str] = None
     tags: List[str] = field(default_factory=list)
 
@@ -84,8 +84,8 @@ class GuardrailRule:
             condition=data.get("condition", {}),
             action=RuleAction(data.get("action", "warn")),
             severity=RuleSeverity(data.get("severity", "medium")),
-            created_at=data.get("created_at", datetime.utcnow().isoformat()),
-            updated_at=data.get("updated_at", datetime.utcnow().isoformat()),
+            created_at=data.get("created_at", datetime.now(timezone.utc).isoformat()),
+            updated_at=data.get("updated_at", datetime.now(timezone.utc).isoformat()),
             created_by=data.get("created_by"),
             tags=data.get("tags", []),
         )
@@ -102,7 +102,7 @@ class RuleViolation:
     subject_type: str  # "role", "user", "grant", etc.
     description: str
     details: Dict[str, Any]
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     resolved: bool = False
     resolution: Optional[str] = None
 
@@ -193,7 +193,7 @@ class GuardrailService:
             # Apply updates
             updated_data = current_rule.to_dict()
             updated_data.update(updates)
-            updated_data["updated_at"] = datetime.utcnow().isoformat()
+            updated_data["updated_at"] = datetime.now(timezone.utc).isoformat()
 
             # Validate updated rule
             updated_rule = GuardrailRule.from_dict(updated_data)

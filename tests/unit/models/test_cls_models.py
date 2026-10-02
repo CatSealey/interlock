@@ -165,9 +165,9 @@ class TestCLSColumnPermission:
 
     def test_permission_with_expiration(self) -> None:
         """Test permission with expiration date."""
-        from datetime import datetime, timedelta
+        from datetime import datetime, timedelta, timezone
 
-        expires_at = datetime.utcnow() + timedelta(days=30)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
         perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",
             column_id="email",

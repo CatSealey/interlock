@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 
@@ -32,7 +32,7 @@ class IntegrationDefinition:
     description: Optional[str] = None
     authentication_method: str = "API_KEY"
     status: str = "TESTING"
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
     last_tested_at: Optional[datetime] = None
     health_status: str = "HEALTHY"  # HEALTHY, DEGRADED, UNHEALTHY
@@ -81,7 +81,7 @@ class IntegrationDefinition:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         last_tested_at = data.get('last_tested_at')
         if isinstance(last_tested_at, str):
@@ -110,7 +110,7 @@ class IntegrationLog:
     status: str  # SUCCESS, FAILURE
     details: Optional[str] = None
     error_message: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def validate(self) -> List[str]:
         """Validate log entry"""
@@ -146,7 +146,7 @@ class IntegrationLog:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         return cls(
             log_id=data['log_id'],

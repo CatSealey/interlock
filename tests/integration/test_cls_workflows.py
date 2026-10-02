@@ -1,7 +1,7 @@
 """Integration tests for CLS workflows - end-to-end scenarios."""
 
 from typing import Any
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -154,7 +154,7 @@ class TestCLSPermissionExpirationWorkflow:
         assert perm_result.value.expires_at is None
 
         # Add expiration date (contractor gets temporary access)
-        expires_at = datetime.utcnow() + timedelta(days=90)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=90)
         update1 = cls_service.update_column_permission(
             policy_id=policy_id,
             permission_id=perm_id,
@@ -165,7 +165,7 @@ class TestCLSPermissionExpirationWorkflow:
         assert update1.value.expires_at is not None
 
         # Later: Extend expiration
-        new_expiration = datetime.utcnow() + timedelta(days=180)
+        new_expiration = datetime.now(timezone.utc) + timedelta(days=180)
         update2 = cls_service.update_column_permission(
             policy_id=policy_id,
             permission_id=perm_id,
@@ -201,7 +201,7 @@ class TestCLSPermissionExpirationWorkflow:
         cls_service.add_column_to_policy(policy_id, col)
 
         # Grant temporary access to contractor
-        expires_at = datetime.utcnow() + timedelta(days=30)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
         perm = cls_service.grant_column_permission(
             policy_id=policy_id,
             column_id="budget",

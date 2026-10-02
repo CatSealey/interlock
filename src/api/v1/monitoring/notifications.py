@@ -7,8 +7,8 @@ from pydantic import BaseModel
 from src.application.monitoring_use_cases import (
     RegisterNotificationChannelRequest,
     RegisterNotificationChannelUseCase,
-    TestNotificationChannelRequest,
-    TestNotificationChannelUseCase,
+    SendTestNotificationRequest,
+    SendTestNotificationUseCase,
 )
 from src.domain.monitoring.contracts import DeliveryAttemptDTO, NotificationChannelDTO
 from src.domain.monitoring.notification_service import NotificationService
@@ -60,8 +60,8 @@ async def test_channel(
     service: NotificationService = Depends(get_notification_service),
 ) -> DeliveryAttemptDTO:
     """Send a one-off test message to a channel."""
-    use_case = TestNotificationChannelUseCase(service)
-    result = use_case.execute(TestNotificationChannelRequest(channel_id=channel_id))
+    use_case = SendTestNotificationUseCase(service)
+    result = use_case.execute(SendTestNotificationRequest(channel_id=channel_id))
     if not result.success or result.attempt is None:
         raise HTTPException(status_code=400, detail=", ".join(result.errors or ["Test failed"]))
     return result.attempt

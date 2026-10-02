@@ -37,8 +37,8 @@ from src.application.monitoring_use_cases import (
     RemediateDriftUseCase,
     RunDriftScanRequest,
     RunDriftScanUseCase,
-    TestNotificationChannelRequest,
-    TestNotificationChannelUseCase,
+    SendTestNotificationRequest,
+    SendTestNotificationUseCase,
     UpdateMonitoringConfigRequest,
     UpdateMonitoringConfigUseCase,
 )
@@ -464,9 +464,9 @@ def test_register_notification_channel_use_case_success() -> None:
 def test_test_notification_channel_use_case_delegates() -> None:
     """The test-channel use case delegates to the service's test_channel method."""
     service = StubService(test_channel=Result.ok("attempt-dto"))
-    use_case = TestNotificationChannelUseCase(service)
+    use_case = SendTestNotificationUseCase(service)
 
-    response = use_case.execute(TestNotificationChannelRequest(channel_id="CH-1"))
+    response = use_case.execute(SendTestNotificationRequest(channel_id="CH-1"))
 
     assert response.success is True
     assert response.attempt == "attempt-dto"

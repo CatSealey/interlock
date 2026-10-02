@@ -1,7 +1,7 @@
 """Typed security audit metadata contract."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Protocol
 from uuid import uuid4
 
@@ -16,7 +16,7 @@ class SecurityAuditEvent:
     severity: str = "INFO"
     details: Dict[str, Any] = field(default_factory=dict)
     event_id: str = field(default_factory=lambda: str(uuid4()))
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     def to_dict(self) -> Dict[str, Any]:
         """Execute the to dict operation."""

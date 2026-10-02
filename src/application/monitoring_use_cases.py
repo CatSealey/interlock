@@ -575,20 +575,20 @@ class RegisterNotificationChannelUseCase:
 
 
 @dataclass
-class TestNotificationChannelRequest:
+class SendTestNotificationRequest:
     """DTO for test notification channel request."""
     channel_id: str
 
 
 @dataclass
-class TestNotificationChannelResponse:
+class SendTestNotificationResponse:
     """DTO for test notification channel response."""
     success: bool
     attempt: Optional[DeliveryAttemptDTO] = None
     errors: Optional[List[str]] = None
 
 
-class TestNotificationChannelUseCase:
+class SendTestNotificationUseCase:
     """Use case for sending a one-off test message to a channel."""
 
     def __init__(self, service: NotificationServiceProtocol) -> None:
@@ -596,11 +596,11 @@ class TestNotificationChannelUseCase:
         self.service = service
 
     def execute(
-        self, request: TestNotificationChannelRequest
-    ) -> TestNotificationChannelResponse:
+        self, request: SendTestNotificationRequest
+    ) -> SendTestNotificationResponse:
         """Execute the notification channel test."""
         result = self.service.test_channel(request.channel_id)
-        return TestNotificationChannelResponse(
+        return SendTestNotificationResponse(
             success=result.is_success(), attempt=result.value, errors=result.errors
         )
 
