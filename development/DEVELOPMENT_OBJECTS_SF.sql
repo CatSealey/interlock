@@ -200,11 +200,23 @@ use warehouse DEV_TEST_WH;
   which are DEV_TEST_ fixtures only, not control tables the app depends on.
 =============================================================================*/
 
+-- INTERLOCK_DB may already exist in the account, owned by another role, in
+-- which case DEV_TEST_ADMIN has no privileges on it ("Your primary role
+-- DEV_TEST_ADMIN must have CREATE SCHEMA granted on DATABASE INTERLOCK_DB").
+-- Create/own it as ACCOUNTADMIN and grant DEV_TEST_ADMIN what it needs; the
+-- grants are idempotent and harmless if DEV_TEST_ADMIN already owns it.
+use role ACCOUNTADMIN;
+
 create database if not exists INTERLOCK_DB
     comment = 'InterLock control database -- see src/infrastructure/persistence/control_schema.py.';
 
 create schema if not exists INTERLOCK_DB.INTERLOCK_CONTROLS
     comment = 'Control-layer tables read/written by InterLock repositories and gateways. Schema declared in control_schema_spec.py.';
+
+grant usage, create schema on database INTERLOCK_DB to role DEV_TEST_ADMIN;
+grant usage, create table, create task on schema INTERLOCK_DB.INTERLOCK_CONTROLS to role DEV_TEST_ADMIN;
+
+use role DEV_TEST_ADMIN;
 
 create database if not exists ACCOUNT_ADMIN
     comment = 'InterLock DEVELOPMENT_OBJECTS_SF.sql - demo fixture namespace (auth/network policy demo objects, alert-log sinks). Not used for control tables.';
