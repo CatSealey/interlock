@@ -1,198 +1,77 @@
-# Local Development with Snowflake Trial Account
+# Local Development Against a Snowflake Account
 
-This guide walks you through connecting the InterLock app to your Snowflake trial account for local testing and development.
+Connect a locally running InterLock to a Snowflake account (a trial account is fine). For just running the app, see [QUICKSTART.md](./QUICKSTART.md).
 
 ## Prerequisites
 
-1. **Snowflake Trial Account** - Create one at [snowflake.com/trial](https://snowflake.com/trial)
-2. **Python 3.11+** installed locally
-3. **Git** and the InterLock repository cloned
+- A Snowflake account ([trial signup](https://signup.snowflake.com)) and a user with a role that can create a database and schema (ACCOUNTADMIN on a trial)
+- Python 3.11+, Node.js, and the repository cloned
 
-## Step 1: Get Your Snowflake Credentials
+## 1. Find your account identifier
 
-### Finding Your Account Identifier
+In Snowsight, open your account menu and copy the account identifier (for example `xy12345.us-east-1`, or `orgname-accountname`). It is also the host part of your Snowflake URL.
 
-1. Log in to your Snowflake account at https://app.snowflake.com
-2. In the top-right corner, click on your name to open the menu
-3. Look for your **Account Identifier** (format: `xy12345.us-east-1` or similar)
-   - It's also shown in the browser URL: `https://xy12345.us-east-1.snowflakecomputing.com/...`
-
-### Create a User (if needed)
-
-The default user for trial accounts is usually `ACCOUNTADMIN`. You can use this user or create a new one:
-
-```sql
--- Create a new user (optional)
-CREATE USER interlock_user PASSWORD = 'YourSecurePassword123!';
-GRANT ROLE ACCOUNTADMIN TO USER interlock_user;
-```
-
-## Step 2: Set Up Your Environment
-
-### 1. Create a Python Virtual Environment
+## 2. Install dependencies
 
 ```bash
-cd /path/to/interlock-database-governance
 python3 -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
-```
-
-### 2. Install Dependencies
-
-```bash
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 3. Configure Environment Variables
+## 3. Provide credentials
 
-Create a `.env.local` file in your project root (this will be ignored by git):
-
-```bash
-# Snowflake Connection
-export SNOWFLAKE_ACCOUNT=xy12345.us-east-1
-export SNOWFLAKE_USER=ACCOUNTADMIN
-export SNOWFLAKE_PASSWORD=your_password_here
-export SNOWFLAKE_WAREHOUSE=COMPUTE_WH
-export SNOWFLAKE_ROLE=ACCOUNTADMIN
-```
-
-Or add these to your shell profile (`~/.bashrc`, `~/.zshrc`, etc.):
+The app's Snowflake client reads these environment variables when it is not running inside Snowflake:
 
 ```bash
 export SNOWFLAKE_ACCOUNT="xy12345.us-east-1"
-export SNOWFLAKE_USER="ACCOUNTADMIN"
+export SNOWFLAKE_USER="your_user"
 export SNOWFLAKE_PASSWORD="your_password"
 export SNOWFLAKE_WAREHOUSE="COMPUTE_WH"
 export SNOWFLAKE_ROLE="ACCOUNTADMIN"
+# optional: SNOWFLAKE_DATABASE, SNOWFLAKE_SCHEMA
 ```
 
-## Step 3: Set Up Snowflake Schema
+Put them in your shell profile or a local file you source yourself. Only `.env` (not `.env.local`) is in `.gitignore`, so if you keep credentials in a file, name it `.env` or add your filename to `.gitignore` first.
 
-Before running the app, create the required governance database and schema:
+The deployment script (`deploy-app-package.py`) instead uses a named profile in `~/.snowflake/config.toml`; see [GETTING_STARTED.md](./GETTING_STARTED.md).
+
+## 4. Start the app
 
 ```bash
-# Connect to your Snowflake account and run this SQL
-snowsql -a xy12345.us-east-1 -u ACCOUNTADMIN -w COMPUTE_WH
+python -m src.api.main                       # backend, http://localhost:8000
+cd frontend && npm install && npm run dev    # frontend, http://localhost:5173
 ```
 
-Then in the SQL editor:
+(The legacy Streamlit UI is still available with `streamlit run interlock.py`.)
 
-```sql
-CREATE DATABASE IF NOT EXISTS GOVERNANCE_DB;
-CREATE SCHEMA IF NOT EXISTS GOVERNANCE_DB.CONTROL_LAYER;
+## 5. Create the governance schema
 
--- Grant permissions
-GRANT ALL ON DATABASE GOVERNANCE_DB TO ROLE ACCOUNTADMIN;
-GRANT ALL ON SCHEMA GOVERNANCE_DB.CONTROL_LAYER TO ROLE ACCOUNTADMIN;
-```
-
-## Step 4: Start the App
-
-### With Snowflake Connection
-
-```bash
-source .venv/bin/activate
-source .env.local  # Load environment variables (optional if already in shell)
-streamlit run interlock.py
-```
-
-### With Mock Mode (No Snowflake Required)
-
-If you just want to test the UI without a live connection:
-
-```bash
-source .venv/bin/activate
-export MOCK_SNOWFLAKE=true
-streamlit run interlock.py
-```
-
-## Step 5: Verify Connection
-
-1. Open the app in your browser (default: http://localhost:8501)
-2. Navigate to **Settings** (bottom left)
-3. Check the **Snowflake Connection** section
-4. If connected, you'll see your account and user information
+Open the app and run the **Setup Wizard** on the Home page. It verifies the connection, creates the governance database and schema, creates the control tables (generated from the control schema spec) and verifies permissions. You do not need to create these objects by hand.
 
 ## Troubleshooting
 
-### "Missing credentials" Error
+| Problem | Check |
+|---|---|
+| Missing credentials | `echo $SNOWFLAKE_ACCOUNT` and the other variables are set in the shell that launched the backend |
+| Connection failed | Account identifier format (`xy12345.us-east-1`, not just `xy12345`), password, existing warehouse, and any network policy or IP allow-list |
+| Setup wizard stages incomplete | The role lacks privileges to create databases/schemas |
 
-Ensure your environment variables are set correctly:
-
-```bash
-echo $SNOWFLAKE_ACCOUNT
-echo $SNOWFLAKE_USER
-```
-
-If not set, reload your environment:
-
-```bash
-source ~/.bashrc  # or ~/.zshrc
-```
-
-### "Connection failed" Error
-
-Common causes:
-
-1. **Wrong account identifier format**
-   - Correct: `xy12345.us-east-1`
-   - Wrong: `xy12345` or `snowflake.com`
-
-2. **Wrong password**
-   - Verify your Snowflake password is correct
-   - Trial accounts may have special password requirements
-
-3. **Warehouse doesn't exist**
-   - Trial accounts usually have `COMPUTE_WH` by default
-   - Check in Snowflake UI → Admin → Warehouses
-
-4. **IP restrictions**
-   - Some enterprise accounts have IP whitelists
-   - Contact your Snowflake admin to add your IP
-
-### Test Connection Manually
-
-Use `snowsql` to verify credentials work:
-
-```bash
-snowsql -a xy12345.us-east-1 -u ACCOUNTADMIN -pw 'your_password'
-```
-
-Or use Python directly:
+Test credentials directly:
 
 ```python
-from snowflake.snowpark import Session
-
-connection_params = {
-    "account": "xy12345.us-east-1",
-    "user": "ACCOUNTADMIN",
-    "password": "your_password",
-    "warehouse": "COMPUTE_WH",
-}
-
-session = Session.builder.configs(connection_params).create()
-print(session.sql("SELECT CURRENT_USER()").collect())
-session.close()
+import snowflake.connector
+conn = snowflake.connector.connect(
+    account="xy12345.us-east-1", user="your_user",
+    password="your_password", warehouse="COMPUTE_WH")
+print(conn.cursor().execute("SELECT CURRENT_USER()").fetchone())
+conn.close()
 ```
 
-## Next Steps
+## Security
 
-Once connected:
+- Never commit credentials.
+- Use a dedicated user and the least-privileged role that works.
+- Rotate trial credentials periodically.
 
-1. **Create test data** - Use the Testing Dashboard page to generate sample data
-2. **Explore RBAC features** - Test role creation and management
-3. **Review logs** - Check the audit logs in your GOVERNANCE_DB
-4. **Read the docs** - See [ARCHITECTURE.md](../ARCHITECTURE.md) for more details
-
-## Security Best Practices
-
-- **Never commit credentials** - Use environment variables or `.env.local` (which is in .gitignore)
-- **Use a separate trial user** - Don't use your main account for testing
-- **Rotate passwords** - Change trial account passwords periodically
-- **Limit permissions** - Use a restricted role if possible
-
-## Additional Resources
-
-- [Snowflake Documentation](https://docs.snowflake.com)
-- [Snowflake Python API](https://docs.snowflake.com/en/developer-guide/snowpark/python/index.html)
-- [InterLock Architecture](../ARCHITECTURE.md)
+See also: [ARCHITECTURE.md](../ARCHITECTURE.md).

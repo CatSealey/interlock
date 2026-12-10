@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InterLock — Project Blueprint</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-dark: #234f7a;
+            --primary-light: #e6f0ff;
+            --accent-blue: #8ba5be;
+            --text-primary: #000000;
+            --border-color: #d0d0d0;
+            --table-header: #1a365d;
+            --meta-grey: #888888;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.65;
+            color: var(--text-primary);
+            background: white;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        @page {
+            margin: 1in;
+            size: letter;
+        }
+
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            html,
+            body {
+                width: 8.5in;
+                height: auto;
+                margin: 0;
+                padding: 0;
+            }
+
+            html {
+                font-size: 16px;
+                line-height: 1.65;
+            }
+
+            body {
+                font-size: 16px;
+                line-height: 1.65;
+            }
+
+            .container {
+                width: 8.5in;
+                padding: 0.5in 0.5in;
+                margin: 0;
+            }
+
+            h2 {
+                font-size: 1.9em;
+            }
+
+            h3 {
+                font-size: 1.3em;
+            }
+
+            h4 {
+                font-size: 1.1em;
+            }
+
+            p {
+                font-size: 1em;
+            }
+
+            .page-break {
+                page-break-before: always;
+            }
+
+            h1,
+            h2,
+            h3 {
+                page-break-after: avoid;
+            }
+
+            p,
+            li,
+            table {
+                page-break-inside: avoid;
+            }
+
+            .cover-page {
+                page-break-after: always;
+                width: 8.5in;
+            }
+        }
+
+        /* Cover Page */
+        .cover-page {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 60px 40px;
+            text-align: center;
+            background: white;
+            page-break-after: always;
+        }
+
+        .cover-header {
+            font-size: 0.9em;
+            letter-spacing: 0.3em;
+            color: var(--meta-grey);
+            text-transform: uppercase;
+            margin-top: 30px;
+            font-weight: 400;
+        }
+
+        .cover-divider {
+            width: 100%;
+            height: 2px;
+            background: var(--accent-blue);
+            margin-bottom: 40px;
+            margin-top: 100px;
+        }
+
+        .cover-title {
+            font-size: 3em;
+            font-weight: 700;
+            color: var(--primary-dark);
+            line-height: 1.2;
+            margin-top: 30px;
+            max-width: 600px;
+        }
+
+        .cover-title-second {
+            font-size: 2em;
+            font-weight: 700;
+            color: var(--primary-dark);
+            line-height: 1.2;
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+
+        .cover-subtitle {
+            font-size: 0.8em;
+            color: var(--text-primary);
+            margin-bottom: 30px;
+            max-width: 600px;
+        }
+
+        .cover-divider-bottom {
+            width: 100%;
+            height: 2px;
+            background: var(--accent-blue);
+            margin-top: 60px;
+            margin-bottom: 60px;
+        }
+
+        .cover-meta {
+            font-size: 0.95em;
+            color: var(--meta-grey);
+            line-height: 1.8;
+            text-align: center;
+            margin-bottom: 250px;
+        }
+
+        .cover-meta p {
+            text-align: center;
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 60px 40px;
+        }
+
+        h1 {
+            display: none;
+        }
+
+        h2 {
+            font-size: 1.9em;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin: 2em 0 0.5em 0;
+            padding-bottom: 0.3em;
+            border-bottom: 2px solid var(--primary-dark);
+        }
+
+        h2:first-of-type {
+            margin-top: 0;
+        }
+
+        h3 {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin: 1.5em 0 0.5em 0;
+        }
+
+        h4 {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin: 1em 0 0.4em 0;
+        }
+
+        p {
+            margin: 0.9em 0;
+            text-align: justify;
+        }
+
+        strong {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        em {
+            font-style: italic;
+            color: #555;
+        }
+
+        a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        ul,
+        ol {
+            margin: 1em 0 1em 2em;
+        }
+
+        li {
+            margin: 0.6em 0;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #ba5b09;
+        }
+
+        pre {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 1em;
+            overflow-x: auto;
+            margin: 1em 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            line-height: 1.5;
+        }
+
+        pre code {
+            color: inherit;
+            background: none;
+            padding: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5em 0;
+            font-size: 0.95em;
+        }
+
+        th {
+            background: var(--table-header);
+            color: white;
+            padding: 0.3em 0.8em;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #0d1f3c;
+        }
+
+        td {
+            padding: 0.3em 0.8em;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        /* Callout boxes */
+        .callout {
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary-dark);
+            padding: 1em;
+            margin: 1.5em 0;
+            border-radius: 4px;
+        }
+
+        .callout strong {
+            display: block;
+            margin-bottom: 0.5em;
+            color: var(--primary-dark);
+        }
+
+        .divider {
+            border: 0;
+            height: 2px;
+            background: var(--accent-blue);
+            margin: 2em 0;
+        }
+
+        .toc {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 1.5em;
+            margin: 1.5em 0;
+        }
+
+        .toc ol {
+            margin-left: 1.5em;
+        }
+
+        .toc li {
+            margin: 0.4em 0;
+        }
+
+        /* Header section */
+        .document-header {
+            padding-bottom: 1.5em;
+            margin-bottom: 2em;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .document-header p {
+            margin: 0.5em 0;
+            font-size: 1em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 15px;
+            }
+
+            h2 {
+                font-size: 1.5em;
+            }
+
+            h3 {
+                font-size: 1.1em;
+            }
+
+            table {
+                font-size: 0.85em;
+            }
+
+            td,
+            th {
+                padding: 0.6em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- COVER PAGE -->
+    <div class="cover-page">
+        <div class="cover-divider"></div>
+        <div class="cover-header">PROJECT BLUEPRINT</div>
+        <div class="cover-title">InterLock</div>
+        <div class="cover-title-second">Data Governance Application</div>
+        <div class="cover-divider-bottom"></div>
+        <div class="cover-subtitle">A comprehensive guide for scoping, planning and executing a data governance
+            platform<br> with multi-platform expansion</div>
+        <div class="cover-meta">
+            <p>Version 2.0 | For Internal Use</p>
+            <p>Prepared by Cat Sealey – InterWorks – July 2026</p>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="container">
+        <h2 id="toc">1. Table of Contents</h2>
+        <div class="toc">
+            <ol>
+                <li><a href="#toc">Table of Contents</a></li>
+                <li><a href="#executive-summary">Executive Summary & Business Rationality</a></li>
+                <li><a href="#architecture">Architecture & Development Standards</a></li>
+                <li><a href="#functional-matrix">Functional Matrix: Pilot Readiness vs. Production</a></li>
+                <li><a href="#production-feature-set">The Production Feature Set</a></li>
+                <li><a href="#module-deep-dive">Detailed Module Deep-Dive & Technical Reasoning</a></li>
+                <li><a href="#obstacles">Technical Obstacles & Development Risks</a></li>
+                <li><a href="#cross-platform">Future Cross-Platform Expansion</a></li>
+                <li><a href="#go-to-market">Go-to-Market, Sales, & Revenue Operations</a></li>
+                <li><a href="#strategic-summary">Strategic Summary</a></li>
+            </ol>
+        </div>
+
+        <h2 id="executive-summary">2. Executive Summary & Business Rationality</h2>
+
+        <h3>2.1 The Core Premise</h3>
+        <p><strong>InterLock is a data-tier governance control plane.</strong> It centralises role design, row-level
+            security, segregation-of-duties (SoD) controls, drift detection, and audit evidence for Snowflake in a
+            single operator-facing application, with a durable metadata layer behind it. It is Snowflake-native today by
+            design, and architected from day one so its domain core can be lifted onto Databricks (Unity Catalog) and
+            Microsoft Fabric as the multi-platform SaaS follows.</p>
+
+        <p><strong>Why this product needs to exist.</strong> Modern enterprise data platforms are fundamentally broken
+            in three specific ways at the data tier:</p>
+
+        <ol>
+            <li><strong>Role allocation is invisible and unowned.</strong> Access in a mature Snowflake estate is the
+                product of hundreds of roles, nested grants, and future grants accumulated across years of projects. No
+                native console answers the questions an auditor or CISO actually asks: <em>who can effectively reach
+                    this data, through which inheritance chain, and who approved it?</em></li>
+
+            <li><strong>Drift is the default state.</strong> The role hierarchy that was designed is never the role
+                hierarchy that is running. Emergency grants, departed engineers' bespoke access, and manual hotfixes
+                accumulate silently. InterLock replaces both with <strong>idempotent reconciliation</strong>: a declared
+                control layer, continuous comparison against the live account, and a compliance score with itemised
+                missing/rogue roles.</li>
+
+            <li><strong>Audit transparency is reconstructed, not recorded.</strong> When a SOC 2 or GDPR audit lands,
+                evidence of who had access, when it changed, and why is assembled retroactively from query history and
+                email threads — weeks of senior engineering time per audit cycle.</li>
+        </ol>
+
+        <p>InterLock's premise is that these three failures share one root cause — governance state lives only
+            <em>implicitly</em> inside the platform — and one fix: an explicit, versioned, auditable control layer that
+            the platform is continuously reconciled against.</p>
+
+        <h3>2.2 Business Justification</h3>
+        <p><strong>Why invest.</strong> Three converging pressures make this fundable now:</p>
+
+        <p><strong>1. Compliance is a recurring, priced pain.</strong> SOC 2 Type II, GDPR, HIPAA, SOX, and PCI-DSS all
+            require demonstrable access control and change evidence at the data tier. Every audit cycle without tooling
+            burns senior DBA/platform-engineer time on evidence assembly. InterLock converts that recurring cost into a
+            subscription: audit-ready role registers, SoD exception logs with approvals, and exportable compliance
+            documentation are first-class product outputs. Sector template libraries (Healthcare/HIPAA, Finance/SOX,
+            Government, Manufacturing) let us sell vertical-ready compliance postures.</p>
+
+        <p><strong>2. Data-leak risk concentrates at the data tier.</strong> The majority of cloud data exposure is not
+            a perimeter breach; it is over-provisioned access that was never reviewed — dormant users with live
+            credentials, ACCOUNTADMIN sprawl, unmonitored data shares, and roles that outlived their owners. InterLock's
+            health checks surface exactly this class of risk, and its remediation path closes it.</p>
+
+        <p><strong>3. It automates expensive specialist labour.</strong> Role design, access reviews, offboarding, and
+            drift cleanup are today performed by senior DBAs and platform engineers — scarce, costly, and error-prone at
+            scale. InterLock automates the mechanical majority: template-driven role deployment, one-click
+            reconciliation, scheduled dormancy sweeps, and expiration-driven auto-revocation.</p>
+
+        <h4>The commercial shape</h4>
+        <table>
+            <tr>
+                <th>Metric</th>
+                <th>Figure</th>
+            </tr>
+            <tr>
+                <td>Pricing tiers</td>
+                <td>Pilot $30k–42k (£23.6k–33.1k)/yr · Standard $54k–84k (£42.5k–66.1k)/yr · Enterprise $96k–180k
+                    (£75.6k–141.7k)/yr</td>
+            </tr>
+            <tr>
+                <td>Working base case</td>
+                <td>$60k (£47.2k) ARR per customer, ~70% gross margin</td>
+            </tr>
+            <tr>
+                <td>Build investment</td>
+                <td>~22–27 weeks; $155k–437k (£122k–344k) depending on delivery model</td>
+            </tr>
+            <tr>
+                <td>Break-even</td>
+                <td>2–4 customers on 3-year recovery at base ARR</td>
+            </tr>
+            <tr>
+                <td>5-customer, 3-year ROI</td>
+                <td>~44%–308% depending on cost scenario</td>
+            </tr>
+        </table>
+
+        <h5>Commercial Methodology</h5>
+        <p>The figures above reflect the following methodology:</p>
+
+        <p><strong>Pricing rationale:</strong> Tiers are anchored to governance risk reduction and audit time saved, not
+            generic per-seat SaaS benchmarks. Pilot suits first production customers; Standard captures most teams;
+            Enterprise serves multi-account or high-compliance environments.</p>
+
+        <p><strong>Build investment:</strong> Based on FTE-week engineering costs (£1,460–£2,742) for 9 delivery phases
+            (discovery, connectors, RBAC/SoD engine, RLS templates, UI, integrations, QA, pilot, production readiness),
+            plus infrastructure (£4.7k–£27.7k), marketing/sales enablement (£15.8k–£63.2k), and professional services
+            (£7.9k–£39.5k). Manual delivery is baseline; AI-assisted reduces engineering effort by ~24% and timeline by
+            4–5 weeks, though tooling costs (£3.9k–£31.6k) can offset labour savings in high-cost scenarios.</p>
+
+        <p><strong>Break-even and ROI:</strong> Using base case of £47.2k ARR per customer and 70% gross margin:
+        <ul style="margin-left: 2em;">
+            <li>3-year model: (customers × ARR × margin × 3 years) minus build cost</li>
+            <li>At 2–4 customers over 3 years, the project recovers initial investment</li>
+            <li>At 5 customers over 3 years: £497.4k gross profit yields 44%–308% ROI depending on cost case</li>
+            <li>Support cost: approximately £15.2k annually per standard customer; fixed platform maintenance of
+                £55.9k–£214.2k per year covers product engineering, on-call coverage, and hosting across all customers
+            </li>
+        </ul>
+        </p>
+
+        <p><strong>Competitive position.</strong> The adjacent space is crowded (Immuta, Privacera, Satori for policy
+            abstraction; SailPoint/Saviynt for identity; Pathlock for access GRC; Alation/Collibra for catalogues), but
+            no incumbent occupies the intersection InterLock targets: <strong>SoD conflict modelling + operational
+                health checks + migration tooling + write-back remediation, natively inside the data platform.</strong>
+            Incumbents observe and catalogue; InterLock reconciles and remediates.</p>
+
+        <hr class="divider">
+
+        <h2 id="architecture">3. Architecture & Development Standards</h2>
+
+        <h3>3.1 Design Patterns: OOP + Domain-Driven Design</h3>
+        <p>A prototype optimises for demonstration speed: logic in page scripts, state wherever convenient. That mode
+            found our product shape; it cannot carry a multi-tenant, multi-platform commercial product. Every future
+            requirement on our roadmap — durable persistence, a second platform (Databricks), automated remediation with
+            approval gates, SOC 2 certification of our own product — demands that business logic be isolated, testable,
+            and independent of both the UI framework and the target platform.</p>
+
+        <p>The DDD layout is already in place:</p>
+        <pre>pages/                  → thin Streamlit entry points (routing + layout only)
+src/presentation/       → page-level components (StreamlitComponent base class)
+src/ui/components/      → fine-grained reusable UI (forms, tables, renderers)
+src/application/        → use cases + ApplicationContainer (DI)
+src/domain/             → the product: models, services, validators, contracts
+src/infrastructure/     → repositories, Snowflake client, execution gateways</pre>
+
+        <p><strong>The dependency rule is absolute: dependencies point inward.</strong> <code>src/domain</code> imports
+            nothing from Streamlit, Snowflake, or <code>src/infrastructure</code>. It defines its needs as
+            <strong>contracts</strong> — <code>typing.Protocol</code> interfaces in <code>src/domain/contracts/</code>
+            (12 modules covering RBAC, RLS, SoD, users, auth/network, governance, health checks, integrations,
+            migration, monitoring, templates). Infrastructure implements those contracts; the
+            <code>ApplicationContainer</code> wires everything together at the composition root.</p>
+
+        <h3>3.2 SOLID Principles</h3>
+        <p>SOLID is not aspiration here; each principle maps to a named mechanism in the codebase and a review rule
+            going forward.</p>
+
+        <ul>
+            <li><strong>Single Responsibility:</strong> Each governance domain is a self-contained module with services,
+                validators, and models split apart. Pages render; use cases orchestrate; services decide; repositories
+                persist.</li>
+            <li><strong>Open/Closed:</strong> New capability arrives by adding implementations, not editing core. New
+                sector templates are added as <code>template_definitions.py</code> entries consumed by an unchanged
+                <code>TemplateService</code>.</li>
+            <li><strong>Liskov Substitution:</strong> <code>MockRBACExecutor</code> and
+                <code>SnowflakeRBACExecutor</code> are interchangeable behind <code>RBACExecutionGateway</code> — the
+                entire application runs identically against either.</li>
+            <li><strong>Interface Segregation:</strong> Contracts are narrow and per-concern:
+                <code>RoleRepository</code> and <code>RoleBindingRepository</code> are separate Protocols rather than
+                one god-interface.</li>
+            <li><strong>Dependency Inversion (flagship):</strong> All repositories persist through an abstract
+                <code>StateStore</code>. The current session-backed implementation served the prototype; the production
+                implementation is a durable engine (Snowflake control tables or PostgreSQL) registered in one place —
+                the <code>ApplicationContainer</code> — with <strong>zero changes to any domain service.</strong></li>
+        </ul>
+
+        <h3>3.3 Code Quality Guardrails</h3>
+        <ul>
+            <li><strong>Static type-checking:</strong> Pyright ratcheted to <code>strict</code> module-by-module
+                starting where correctness is existential — <code>src/domain/contracts/</code>,
+                <code>src/domain/</code>, then <code>src/application/</code>.</li>
+            <li><strong>Linting and formatting:</strong> Ruff serves as both linter and formatter with a committed
+                <code>pyproject.toml</code>, enforced via pre-commit hooks and CI.</li>
+            <li><strong>Testing standards:</strong> Every domain service ships with unit tests against mocked contracts.
+                Coverage is measured in CI with a ratcheting floor.</li>
+            <li><strong>Auto-generated documentation:</strong> Docstrings (Google style) are mandatory on all public
+                contracts, services, and use cases. mkdocs + mkdocstrings builds an API reference on every merge.</li>
+        </ul>
+
+        <hr class="divider">
+
+        <h2 id="functional-matrix">4. Functional Matrix: Pilot Readiness vs. Production</h2>
+        <table>
+            <tr>
+                <th style="width: 20%;">App Phase</th>
+                <th style="width: 40%;">✅ Pilot</th>
+                <th style="width: 40%;">🏭 Full Production</th>
+            </tr>
+            <tr>
+                <td><strong>Core Platform</strong></td>
+                <td>Onboarding wizard validating a real connection end-to-end: credentials → GOVERNANCE_DB/CONTROL_LAYER
+                    creation → control-table bootstrap → permission verification. Single-account, single-team use.</td>
+                <td>Full multi-tenant workspace routing: tenant isolation at data and session level, per-tenant durable
+                    persistence (PostgreSQL or per-account Native App), SSO, workspace-level RBAC, subscription
+                    enforcement.</td>
+            </tr>
+            <tr>
+                <td><strong>Access Governance</strong></td>
+                <td>RBAC visualisation tree and role registers from live account data: interactive hierarchy diagram,
+                    role register with ownership, template-driven deployment, drift report, operator-approved execution.
+                </td>
+                <td>Automated remediation: scheduled reconciliation sweeps, policy-driven auto-revocation with approval
+                    workflows, expiration-driven access, full closed loop, end-to-end audit trail.</td>
+            </tr>
+            <tr>
+                <td><strong>Data Protection</strong></td>
+                <td>RLS planning and SoD conflict-rules matrix: policies designed in-app with generated SQL; violation
+                    scanner detecting direct and indirect conflicts; break-glass exceptions with
+                    owner/justification/expiry.</td>
+                <td>Automated break-glass revocation pipelines: RLS/CLS policies deployed by app; continuous SoD
+                    scanning on live grants; break-glass that auto-revokes on expiry; tag-based masking at scale.</td>
+            </tr>
+            <tr>
+                <td><strong>User Management & Networks</strong></td>
+                <td>Manual provisioning/offboarding dashboards: 5 user types, role assignment, offboarding with grace
+                    periods, authentication/network policy definitions with generated DDL.</td>
+                <td>Automated IdP-driven lifecycle: SCIM provisioning from Okta/Entra; SAML/OAuth federation; network
+                    rule webhooks; partner-access automation; integration health monitoring.</td>
+            </tr>
+        </table>
+
+        <p><strong>Reading the matrix strategically:</strong> the pilot column is dominated by <em>one</em> engineering
+            theme — standing up the durable control layer and routing every module through the execution seam the
+            architecture already provides. That is contained, funded work. The production column is dominated by
+            <em>automation and tenancy</em> — the subscription-justifying capabilities. The distance between the columns
+            is the business plan.</p>
+
+        <hr class="divider">
+
+        <h2 id="production-feature-set">5. The Production Feature Set</h2>
+
+        <p>All fourteen workspaces that ship in the production release, described at their production destination.
+            Together they make InterLock a governance <em>operating system</em> for the data tier.</p>
+
+        <h3>5.1 Platform Core & Onboarding</h3>
+        <ul>
+            <li><strong>Home & Setup Wizard</strong> — a guided, four-stage onboarding: connection validation →
+                database/schema creation → control-table bootstrap → permission verification, each with clear pass/fail
+                status and remediation guidance.</li>
+            <li><strong>Settings & Administration</strong> — per-deployment control over which pages and tabs are
+                exposed, plus workspace configuration. Production adds app-level RBAC (System Admin / Governance Admin /
+                Analyst / Viewer) and subscription enforcement.</li>
+            <li><strong>Knowledge Base</strong> — embedded, searchable governance documentation, how-to guides, and
+                best-practice references, versioned with the application so operator guidance always matches shipped
+                behavior.</li>
+        </ul>
+
+        <h3>5.2 Access Governance</h3>
+        <ul>
+            <li><strong>RBAC Orchestration</strong> — six tabs: Quick-Start Templates, Lifecycle Provisioning, Role
+                Status, Role Mutation Studio, Reconciliation & Drift, Auto-Revoke & Guardrails. Where declared
+                governance meets the live account.</li>
+            <li><strong>Governance Templates</strong> — content library making InterLock vertical-ready: versioned
+                template packs, Sector Guidance (Healthcare/HIPAA, Finance/SOX, Manufacturing, Government), Access
+                Review campaigns, Role Register, Change Requests, Compliance Documentation, best practices, training.
+            </li>
+        </ul>
+
+        <h3>5.3 Data Protection</h3>
+        <ul>
+            <li><strong>RLS & CLS Planner</strong> — row access policies, column masking policies, tag-based dynamic
+                masking designed in one studio. Policy Preview (generated SQL reviewable before deployment) and Coverage
+                Dashboard showing which sensitive objects are protected.</li>
+            <li><strong>SoD Workspace</strong> — conflict-rules matrix (mutual-exclusion, temporal, functional
+                constraints), Violation Scanner (direct + indirect inheritance analysis), Break-Glass Exceptions
+                (dual-signer approval, hard expiry), Exception Audit.</li>
+        </ul>
+
+        <h3>5.4 Identity, Users & Perimeter</h3>
+        <ul>
+            <li><strong>User Management</strong> — provisioning across five user types, role assignment, offboarding
+                with grace periods, authentication/network policy assignment, credential lifecycle, partner access
+                management — the full joiner-mover-leaver surface.</li>
+            <li><strong>Auth & Network Security</strong> — four authentication policy types and five network policy
+                types designed in-app, security context testing (verify what a principal can actually do before it
+                matters), Compliance & MFA posture view (SOC 2 / HIPAA / PCI-DSS / GDPR).</li>
+        </ul>
+
+        <h3>5.5 Operational Assurance</h3>
+        <ul>
+            <li><strong>Health Checks</strong> — six-family scan suite (Dormancy Sweeper, Privilege Footprint, Future
+                Grants, Network Perimeter, Resource Auditor) plus Health Dashboard. Converts platform telemetry into
+                severity-ranked findings and a trendable health score — the module that pays for the product.</li>
+            <li><strong>Monitoring</strong> — ten-tab operational console: RBAC drift, task monitoring, alert
+                monitoring, data-ingestion freshness, Trust Center integration, access history, login history,
+                notification routing, configuration, executive dashboard. Production runs these as scheduled sweeps with
+                alerting.</li>
+        </ul>
+
+        <h3>5.6 Ecosystem & Integrations</h3>
+        <ul>
+            <li><strong>Integrations</strong> — notifications (Slack, Teams, email); data-tool connections (dbt,
+                Tableau, Matillion, Looker); identity providers (Microsoft Entra, Okta, SAML, SCIM) powering the
+                automated lifecycle; custom webhooks for event-driven workflows; credentials vault with rotation/expiry
+                alerting; keys & certificates; network rules; integration audit log.</li>
+            <li><strong>Data Governance</strong> — Asset Catalogue, Data Lineage visualisation, Quality Metrics,
+                Sensitivity Labels that connect access governance to the data it governs — so a reviewer sees not just
+                <em>who can reach this table</em> but <em>what that table contains and how sensitive it is.</em></li>
+        </ul>
+
+        <h3>5.7 Adoption & Migration</h3>
+        <ul>
+            <li><strong>Migration Studio</strong> — Assessment of an existing estate, Import & Normalise of legacy role
+                structures, Plan & Dry-Run with full preview, Staged Execution through the governed gateway, Cleanup,
+                Sector-Specific migration paths, Post-Migration validation. Turns the hardest sales objection — "we
+                already have years of role sprawl" — into the entry point.</li>
+        </ul>
+
+        <p><strong>The production definition, in one sentence:</strong> every workspace above, running on durable
+            multi-tenant persistence, executing through governed gateways, swept on schedules rather than clicks, and
+            evidenced end-to-end in the tamper-proof audit trail.</p>
+
+        <hr class="divider">
+
+        <h2 id="module-deep-dive">6. Detailed Module Deep-Dive & Technical Reasoning</h2>
+
+        <h3>6.1 RBAC Orchestration & SoD Modelling</h3>
+        <p><strong>The mathematical necessity of indirect inheritance detection.</strong> Snowflake role grants form a
+            directed acyclic graph: roles → roles → roles → users. A user's <em>effective</em> privilege set is not
+            their direct grants — it is the union of every role <strong>reachable</strong> from their direct grants
+            through the transitive closure of the hierarchy.</p>
+
+        <p>This has a hard consequence for Segregation of Duties: a pairwise conflict rule ("no one may hold both
+            `PAYMENT_APPROVER` and `PAYMENT_EXECUTOR`") checked only against <em>direct</em> assignments is
+            systematically blind. A user granted `FINANCE_LEAD`, which inherits `PAYMENT_APPROVER` three levels down,
+            while separately holding a role that inherits `PAYMENT_EXECUTOR`, is in violation — and no direct-assignment
+            check will ever see it.</p>
+
+        <p>Formally: a user <em>u</em> violates constraint (A, B) <strong>iff both A ∈ Reach(u) and B ∈
+                Reach(u)</strong> — and computing Reach(u) requires graph traversal (DFS/BFS per principal, or a
+            maintained transitive closure), not a table lookup. This is not an enhancement; it is the difference between
+            an SoD product and an SoD checkbox.</p>
+
+        <p><strong>Dual-signer workflow rule validation.</strong> Break-glass exceptions are where SoD programmes die in
+            practice: the emergency override becomes permanent, and the person who needed the access is the person who
+            approved it. Our control design closes both holes structurally. Every exception requires <strong>two
+                distinct signers — a business owner and a compliance officer</strong> — plus a business justification
+            and a <strong>hard expiration date</strong>. The validation rules are deliberately mechanical: requester ≠
+            approver, the two signers must differ, no expiry means no exception. This is the anti-collusion property SOX
+            and SOC 2 auditors look for.</p>
+
+        <h3>6.2 Operational Health Checks: Instant Financial ROI</h3>
+        <p>Health checks are the module that pays for the product in the first demo, because each finding converts
+            directly into either avoided spend or avoided breach cost:</p>
+
+        <ul>
+            <li><strong>Dormancy Sweeper</strong> (users inactive 90+ days, roles unused 180+ days). Every dormant user
+                is a live credential with no owner watching it — simultaneously an attack-surface reduction and a hard
+                licence saving in seat-licensed downstream tools.</li>
+            <li><strong>Unconfigured Future Grants.</strong> When a schema has no future grants configured, every newly
+                created object lands with default exposure — the warning is blunt: <em>"STAGING schema: No future grants
+                    configured. New objects will be public!"</em> This check catches tomorrow's data leak before the
+                object exists.</li>
+            <li><strong>Resource/Warehouse Auditor.</strong> Findings are denominated in money by design: each resource
+                finding carries <code>monthly_cost</code>, <code>estimated_savings</code>, and an
+                <code>efficiency_score</code> — classifying warehouses as oversized, inefficient, or wasteful. A client
+                whose first scan finds three over-provisioned warehouses has an ROI number before week one ends.</li>
+            <li><strong>Privilege Footprint</strong> (ACCOUNTADMIN count against a configurable limit, default 4) and
+                <strong>Network Perimeter</strong> (exposed data shares, permissive network policies, PII in shares).
+                Both are findings CISOs screenshot for board decks.</li>
+        </ul>
+
+        <p>Findings roll up into a composite <strong>health score</strong>: start at 100, subtract 25 per critical, 15
+            per high, 5 per medium, 2 per low, floored at zero — a single trendable number for executive reporting. In
+            production every scan is scheduled, trended, and exportable, so the health score becomes a governance KPI
+            customers report upward, quarter after quarter.</p>
+
+        <h3>6.3 Evidentiary Audit Trails: The <code>APP_AUDIT_TRAIL</code> Framework</h3>
+        <p>Every domain service in InterLock already logs every privileged action — who, what, target, details, outcome
+            — through the <code>AuditLogger</code> contract. The production framework elevates that operational logging
+            into <strong>evidentiary infrastructure</strong>, because the standard an auditor applies is simple:
+            evidence that can be edited is not evidence. Four pillars deliver it:</p>
+
+        <ol>
+            <li><strong>One canonical schema.</strong> A single <code>APP_AUDIT_TRAIL</code> definition carrying:
+                monotonic sequence number, timestamp, actor, action, entity type/id, <strong>before-state and
+                    after-state</strong>, business reason, and outcome.</li>
+            <li><strong>Append-only enforcement at the platform layer.</strong> The application role holds
+                <strong>INSERT only</strong> on the audit table; correction happens by compensating entry, never
+                mutation. History cannot be rewritten even by a compromised application.</li>
+            <li><strong>Tamper-evidence via hash chaining.</strong> Each row stores
+                <code>row_hash = SHA-256(previous_row_hash ‖ canonical_payload)</code>. Any modification breaks the
+                chain and is detectable by linear verification.</li>
+            <li><strong>Retention and write-through.</strong> One-year retention at pilot, <strong>seven years in
+                    production</strong> per spec. Because every domain service already logs through the
+                <code>AuditLogger</code> Protocol, the entire capability lands as one infrastructure implementation
+                registered in the container — not one domain service changes.</li>
+        </ol>
+
+        <hr class="divider">
+
+        <h2 id="obstacles">7. Technical Obstacles & Development Risks</h2>
+
+        <h3>7.1 Secure Secrets Management</h3>
+        <p>Secrets are the first question every enterprise security reviewer asks, and our answer differs by deployment
+            model — by design:</p>
+
+        <ul>
+            <li><strong>Native App (primary motion):</strong> the strongest answer is architectural — the app
+                authenticates via <code>get_active_session()</code> inside the customer's account and <strong>holds no
+                    credentials at all.</strong> No secrets to store is the best secrets management there is.</li>
+            <li><strong>Hosted SaaS:</strong> per-tenant secrets in <strong>AWS Secrets Manager or HashiCorp
+                    Vault</strong>, keyed <code>snowflake/{tenant_id}</code>, with 90-day automated rotation, envelope
+                encryption at rest, and per-tenant service accounts. Application code receives short-lived handles,
+                never raw values.</li>
+            <li><strong>Integration secrets</strong> (Slack tokens, IdP client secrets, webhooks): a real credentials
+                vault — actual encryption via platform KMS or Snowflake <code>SECRET</code> objects, automated rotation
+                with expiry alerting, and access logging on every read.</li>
+        </ul>
+
+        <p><strong>Enforcement:</strong> secret-scanning in CI (no credential ever committed), a lint rule barring
+            secrets in session state, and the security-requirements ratchet from the spec — Vault at pilot, managed
+            secrets with SOC 2 Type II evidence in production.</p>
+
+        <h3>7.2 Minimum-Permission Connector & Ingestion Scalability</h3>
+        <p>The connector is our largest trust ask — we are requesting read access to a customer's security metadata — so
+            the permission model must be defensibly minimal and the ingestion must scale to enterprise estates.</p>
+
+        <p><strong>Minimum permission, two flavors.</strong> The Native App manifest uses granular
+            <code>reference_bindings</code> — <code>account_metadata</code> (read <code>ACCOUNT_USAGE</code> for
+            drift/health) and <code>governance_admin_role</code> (execute approved governance DDL) — each individually
+            approved by the customer through Snowflake's own dialogs. The connector path mirrors it: a read-only service
+            role with <code>USAGE</code> on account plus <code>SELECT</code> on exactly <code>GRANTS_TO_ROLES</code>,
+            <code>ACCESS_HISTORY</code>, and <code>QUERY_HISTORY</code>.</p>
+
+        <p><strong>Scalability engineering:</strong> <code>ACCOUNT_USAGE</code> views carry up to ~3 hours of latency —
+            the Monitoring workspace surfaces data freshness honestly rather than pretending real-time. Enterprise
+            estates reach the spec's production target of 100,000s of roles and audit events, which mandates
+            <strong>incremental delta ingestion</strong> rather than full re-scans, async job queuing for heavy sweeps,
+            cached role-hierarchy reads, and pagination throughout.</p>
+
+        <h3>7.3 Routing Inbound Private Cloud Connections Safely</h3>
+        <p>Enterprise security teams increasingly refuse SaaS that reaches their data platform over the public internet
+            — private connectivity is a procurement gate, not a nice-to-have. Our strategy leads with the deployment
+            model that dissolves the problem: the <strong>Native App requires no inbound connection at all</strong> —
+            the app runs inside the customer's Snowflake account, data never leaves, and Snowflake itself distributes
+            updates.</p>
+
+        <p>For the hosted SaaS, the answer sequences: TLS 1.3, WAF, per-tenant rate limiting, and strict tenant
+            validation at pilot; <strong>AWS PrivateLink / Azure Private Link endpoints as an Enterprise-tier
+                feature</strong> on the production roadmap, priced accordingly. The choice of first commercial motion
+            therefore carries an engineering consequence — it determines whether private-networking work lands before or
+            after first revenue — and this blueprint recommends <strong>Native-App-first</strong> explicitly because it
+            converts our hardest security questions into our strongest answers.</p>
+
+        <div class="callout">
+            <strong>The engineering-level risk register, including the itemised hardening backlog behind these three
+                areas, lives in the companion Engineering-Gap-Analysis.md.</strong>
+        </div>
+
+        <hr class="divider">
+
+        <h2 id="cross-platform">8. Future Cross-Platform Expansion</h2>
+
+        <h3>8.1 The Architectural Bet, Restated</h3>
+        <p>InterLock's multi-platform future is not a rewrite plan; it is the payoff of decisions already made. The
+            domain layer imports nothing from Snowflake. Every platform touchpoint flows through contracts —
+            <code>SnowflakeGateway</code>, <code>RBACExecutionGateway</code> — implemented in infrastructure and
+            selected in the container. We have already proven the seam works: the entire application, tests included,
+            runs identically against <code>SnowflakeRBACExecutor</code> and <code>MockRBACExecutor</code>. A Databricks
+            adapter is, architecturally, a third implementation of an interface that already has two.</p>
+
+        <h3>8.2 The Canonical Governance Model</h3>
+        <p>Our platform-expansion design normalises every target platform into six canonical entities, which the rule
+            engine, UI, and domain services operate on exclusively:</p>
+
+        <p><strong>Principal</strong> (user / group / service identity) · <strong>Role</strong> (grantable privilege
+            container) · <strong>Object</strong> (database → schema → table/view → column) · <strong>Privilege</strong>
+            (SELECT, INSERT, USAGE, OWNERSHIP…) · <strong>Policy</strong> (row/column protection artifact) ·
+            <strong>Event</strong> (audit entry)</p>
+
+        <p>Per-platform <strong>adapters</strong> own the translation: authenticate → fetch metadata → normalise to
+            canonical form → deliver to the analysis layer, with incremental delta support and mapping tables for
+            privilege semantics. Crucially, the SoD reachability engine of Section 6.1 operates on the canonical role
+            graph — build the indirect-inheritance mathematics once, and it prices conflicts on every platform we ever
+            add.</p>
+
+        <h3>8.3 Target Platform Mapping</h3>
+        <table>
+            <tr>
+                <th>Concept</th>
+                <th>Snowflake (today)</th>
+                <th>Databricks Unity Catalog</th>
+                <th>Microsoft Fabric</th>
+            </tr>
+            <tr>
+                <td><strong>Role/privilege</strong></td>
+                <td>Roles (DAG via role grants)</td>
+                <td>Groups + grants on securables</td>
+                <td>Workspace roles + item permissions</td>
+            </tr>
+            <tr>
+                <td><strong>Object hierarchy</strong></td>
+                <td>Account → DB → Schema → Table</td>
+                <td>Metastore → Catalog → Schema → Table</td>
+                <td>Tenant → Workspace → Item / OneLake</td>
+            </tr>
+            <tr>
+                <td><strong>Row/column protection</strong></td>
+                <td>Row access + masking policies</td>
+                <td>Row filters + column masks</td>
+                <td>Semantic-model RLS; OneLake security</td>
+            </tr>
+            <tr>
+                <td><strong>Metadata source</strong></td>
+                <td><code>ACCOUNT_USAGE</code>, <code>ACCESS_HISTORY</code></td>
+                <td><code>system.information_schema</code>, <code>system.access.audit</code></td>
+                <td>Admin/Graph APIs, Purview audit</td>
+            </tr>
+            <tr>
+                <td><strong>Write-back execution</strong></td>
+                <td><code>SnowflakeRBACExecutor</code> (DDL)</td>
+                <td>SQL <code>GRANT</code>/<code>REVOKE</code></td>
+                <td>REST APIs / Fabric CLI</td>
+            </tr>
+        </table>
+
+        <h3>8.4 Sequencing (6–9 Months Post-MVP)</h3>
+        <ol>
+            <li><strong>Extract the Snowflake canonicaliser.</strong> Refactor existing ingestion behind the canonical
+                model with zero domain-service changes — this phase <em>is</em> the proof that the abstraction holds,
+                and it hardens the Snowflake product simultaneously.</li>
+            <li><strong>Databricks Unity Catalog adapter.</strong> Metadata ingestion → canonical mapping → read-only
+                governance analysis (drift, SoD, health) → gated write-back. Validated against synthetic estates with
+                known planted violations; one design-partner pilot.</li>
+            <li><strong>Microsoft Fabric adapter,</strong> same pattern, acknowledging its API-driven (not SQL-DDL)
+                execution path — which the Gateway abstraction absorbs by design.</li>
+            <li><strong>Cross-platform rule harmonization:</strong> one SoD constraint set evaluated across platforms;
+                the header demo becomes <em>"this user violates your payment-approval SoD across Snowflake AND
+                    Databricks"</em> — a finding no single-platform tool can produce, and the moment InterLock's
+                category changes from tool to platform.</li>
+        </ol>
+
+        <hr class="divider">
+
+        <h2 id="go-to-market">9. Go-to-Market, Sales, & Revenue Operations</h2>
+
+        <h3>9.1 Marketing & Sales Hooks: CISO vs. CDO</h3>
+        <p>One product, two buyers, two fears — the message must be tuned per audience because their risk registers
+            differ.</p>
+
+        <p><strong>To the CISO, sell invisible attack surface and defensible evidence.</strong> The hook: <em>"You have
+                dormant credentials, ACCOUNTADMIN sprawl, and role drift in your data platform right now — and no tool
+                on your current stack can see below the login."</em> IAM/IGA investments stop at authentication;
+            InterLock governs what identities can <em>reach inside</em> the warehouse. The demo is the first health scan
+            on their own account: dormant users with live credentials, schemas whose new objects default to public,
+            admin counts over policy — each finding screenshot-ready for the board deck. The closer: break-glass access
+            that expires <em>itself</em>, drift that reconciles continuously instead of annually, and a hash-chained
+            audit trail their auditors can verify rather than trust. CISO value = measurable risk reduction + audit
+            evidence that defends itself.</p>
+
+        <p><strong>To the CDO, sell governance velocity — control as an enabler, not a brake.</strong> The hook:
+            <em>"Your governance backlog is rationing your data strategy. Every role request, access review, and
+                offboarding your platform team hand-crafts is analytics your business isn't doing."</em> InterLock
+            templates the role architecture (sector packs for Healthcare/HIPAA, Finance/SOX, Government, Manufacturing),
+            automates joiner-mover-leaver mechanics, and gives data owners self-service visibility into who can reach
+            their data — so democratization stops being a compliance gamble. The metric that lands: the spec's target of
+            <strong>50% reduction in governance administration time</strong>, plus audit preparation measured in hours
+            of export rather than weeks of archaeology. CDO value = faster safe access + compliance posture as a shipped
+            feature.</p>
+
+        <p><strong>The motion:</strong> land with a scoped 1–3 week pilot ($30k–42k tier) whose exit artifact is a
+            quantified findings report — violations by severity, dormant-credential count, estimated warehouse savings,
+            admin-hours baseline; convert to the standard annual subscription ($54k–84k) with expansion into Enterprise
+            multi-account. Sales cycle 60–120 days; the pilot findings report is the champion's internal business case,
+            so productizing that report <em>is</em> sales enablement.</p>
+
+        <h3>9.2 Continued Product Support & Operations</h3>
+        <p><strong>Governance template & compliance rule libraries as maintained product assets.</strong> Sector
+            templates and SoD rule packs are living regulatory artifacts, not shipped-once content. The operating model:
+            every template and rule pack is <strong>versioned (semver) with changelogs</strong>; a <strong>quarterly
+                regulatory review</strong> per sector (HIPAA, SOX, GDPR, PCI-DSS, FedRAMP-track) drives updates, with
+            out-of-band releases for material regulatory change; distribution rides the Native App update channel —
+            patches auto-applied, minor versions opt-in, major versions manual with migration guides — so every
+            customer's compliance content stays current without a services engagement. A named library owner is
+            appointed before the first paid pilot.</p>
+
+        <p><strong>Incident management & reliability.</strong> Committed operational targets: <strong>99.9% uptime, <2s
+                    P95 page latency, <0.1% error rate, <24h MTTR</strong>, zero data breaches, 100% audit-trail
+                    completeness. The stack behind them: a cross-tenant health service (connectivity, DB integrity,
+                    latency, error rate, licence state) with automated alerting; centralised logging
+                    (CloudWatch/DataDog-class); PagerDuty-class escalation; retry-with-backoff, circuit breakers, and
+                    graceful degradation on tenant connection failure; a categorised support portal. Contractual SLAs by
+                    pricing tier are finalised as part of the launch checklist and gate first commercial signature.</p>
+
+        <hr class="divider">
+
+        <h2 id="strategic-summary">10. Strategic Summary</h2>
+
+        <p>InterLock exists because the modern data platform's greatest vulnerability is not the perimeter — it is the
+            slow, silent decay of who-can-reach-what. Every enterprise running Snowflake today is accumulating role
+            drift, dormant credentials, and unauditable access decisions faster than any human team can review them. We
+            have built the control plane that makes that decay visible, reversible, and evidenced — and we have built it
+            on an architecture deliberately shaped to outgrow its first platform.</p>
+
+        <p><strong>Where we stand.</strong> A complete product surface across fourteen governance workspaces; a domain
+            core that already executes real RBAC change against live Snowflake accounts through a clean gateway seam;
+            sector compliance templates; a reconciliation engine; and a precisely scoped engineering path — held in the
+            companion <em>Engineering Gap Analysis</em> — from prototype to pilot. That scoping is a strategic asset: we
+            know exactly what to build, and none of it is invention. It is persistence, wiring, and hardening along
+            seams the architecture already provides.</p>
+
+        <p><strong>The trajectory:</strong></p>
+        <ol>
+            <li><strong>Now → Pilot-ready (next 1–2 quarters):</strong> the durable control layer comes online; the SoD
+                reachability engine and health-check telemetry go live against <code>ACCOUNT_USAGE</code>; the audit
+                trail becomes append-only and hash-chained; the remaining executors wire through the existing gateway.
+                One theme, one funded push.</li>
+            <li><strong>Design-partner pilots (1–3 weeks each):</strong> two to three Snowflake accounts, exit-criteria
+                findings reports, ROI quantified in dormant credentials, warehouse savings, and admin hours. Break-even
+                economics require only 2–4 customers — the pilot cohort <em>is</em> the path to payback.</li>
+            <li><strong>Production & Marketplace:</strong> multi-tenant hardening, tiered SLAs, SOC 2 evidence for our
+                own product, Snowflake Marketplace listing — the Native App motion that turns our hardest security
+                questions into our strongest procurement answers.</li>
+            <li><strong>The platform play (6–9 months post-MVP):</strong> Databricks Unity Catalog, then Microsoft
+                Fabric, on the canonical governance model — the moment InterLock stops being a Snowflake tool and
+                becomes the cross-platform data-tier governance layer no incumbent currently occupies.</li>
+        </ol>
+
+        <p><strong>To secure prototype sign-off, leadership is asked to approve five things:</strong> (1) this blueprint
+            as the shared definition of pilot versus production scope; (2) funding for the pilot-line engineering push
+            itemised in the companion <em>Engineering Gap Analysis</em>; (3) Native-App-first as the initial commercial
+            motion; (4) recruitment of two to three design partners against the pilot offer; and (5) the pre-pilot
+            hardening gates — security review, secrets pattern, injection-safe execution path — as non-negotiable ship
+            criteria.</p>
+
+        <p>The market has told us what it lacks: incumbents observe and catalog, while access decays. InterLock
+            reconciles and remediates. The architecture is sound, the path is scoped, the economics close at a handful
+            of customers, and the expansion play is already load-bearing in the code. What remains is execution — and
+            the plan for it is now in every reader's hands.</p>
+
+        <hr class="divider">
+
+        <p style="text-align: center; color: #999; font-size: 0.8em; margin-top: 2.8em;">
+            End of Project Blueprint — InterLock Data Governance Application<br>
+            Version 2.0 | July 2026<br>
+            Prepared by Cat Sealey – InterWorks – July 2026
+        </p>
+    </div>
+</body>
+
+</html>

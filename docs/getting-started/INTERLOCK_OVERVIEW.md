@@ -1,10 +1,10 @@
-# InterLock: Snowflake RBAC & Governance Tool
+# InterLock: Data Platform Governance
 
 ## Quick Overview
 
-**InterLock** is a comprehensive Snowflake governance platform designed to simplify access control, security policy management, and compliance workflows. It brings together role-based access control (RBAC), row-level security (RLS), data governance, and operational monitoring—all in one intuitive interface.
+**InterLock** is a governance platform for cloud data platforms (Snowflake first, with Databricks and others planned) designed to simplify access control, security policy management, and compliance workflows. It brings together role-based access control (RBAC), row-level security (RLS), data governance, and operational monitoring—all in one intuitive interface.
 
-Think of it as a command center for Snowflake security: you can provision users, manage roles, plan security policies, track compliance, and detect anomalies—all without writing raw SQL.
+Think of it as a command center for data-platform security: you can provision users, manage roles, plan security policies, track compliance, and detect anomalies—all without writing raw SQL.
 
 ---
 
@@ -29,7 +29,7 @@ Think of it as a command center for Snowflake security: you can provision users,
 - **Monitoring Dashboard**: Real-time insights into system health and compliance posture
 
 ### 🔄 Change Management
-- **Migration Studio**: Plan and execute Snowflake governance migrations from legacy systems
+- **Migration Studio**: Plan and execute governance migrations from legacy systems
 - **Governance Templates**: Industry-specific role templates (Finance, Healthcare, Public Sector, etc.)
 - **Compliance Documentation**: Auto-generate governance artifacts for audit reviews
 - **Change Request Workflow**: Track approvals and execution of governance changes
@@ -108,8 +108,8 @@ Think of it as a command center for Snowflake security: you can provision users,
     ▼
 ┌────────────────────────────────────────────────────────┐
 │  Infrastructure Layer                                  │
-│  ├─ Database provider abstraction (Snowflake today)    │
-│  ├─ State Store (Streamlit pages: st.session_state)    │
+│  ├─ Database provider abstraction (Snowflake; Databricks placeholder) │
+│  ├─ Control-table repositories + Streamlit session state │
 │  ├─ Audit Logger                                       │
 │  └─ Repositories                                       │
 └────────────────────────────────────────────────────────┘
@@ -121,27 +121,25 @@ Think of it as a command center for Snowflake security: you can provision users,
 
 ## Current Status
 
-### ✅ What's Working Now
-- Complete UI for all governance workflows
-- In-memory state management for demos
-- Mock data generation for testing
-- Comprehensive audit logging
-- Role hierarchy visualization
-- Service wiring and dependency injection
-- Policy templating system
-- Exception management workflows
+### ✅ Working
+- Governance workflows across RBAC, FGAC (row/column security), SoD, users, auth/network, monitoring, integrations, data governance, migration and templates, in both the React UI and the FastAPI backend
+- Snowflake provider: client, SQL dialect, setup wizard and RBAC execution gateway
+- Role hierarchy visualisation, drift/reconciliation, policy templates
+- Audit logging and the exceptions workflow
+- Control schema defined as data and generated through the provider's SQL dialect
 
-### 🚧 What's In Progress
-- Snowflake connector integration
-- Production database (replacing session state)
-- Actual policy execution on Snowflake
-- API job orchestration
+### 🚧 Partial
+- Health-check scanners return placeholder data rather than querying `ACCOUNT_USAGE`
+- Container image serves the Streamlit UI only; the React frontend is not yet part of it
+- CI/CD pipeline has known gaps (see [../deployment/CI_CD_SETUP.md](../deployment/CI_CD_SETUP.md))
+- Databricks provider is a placeholder: reads return empty, writes are refused
 
-### ❌ What's Not Yet Ready
-- Durable multi-user persistence
-- Production-grade Snowflake ingestion
-- Hosted SaaS deployment
-- Full role-based access to the app itself
+### ❌ Not yet
+- App-level multi-user authentication and role-based access to the app itself
+- Hosted/SaaS deployment
+- Other database providers
+
+For the detailed picture see [../ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ---
 
@@ -150,7 +148,10 @@ Think of it as a command center for Snowflake security: you can provision users,
 | Page | Purpose | Key Features |
 |------|---------|--------------|
 | **Home** | Dashboard & quickstart | Setup wizard, demo modes, governance overview |
-| **RBAC** | Role orchestration | Hierarchy explorer, conflict detection, template builder |
+| **RBAC** | Role orchestration | Hierarchy explorer, drift/reconciliation, template builder |
+| **FGAC** | Row/column security | Row access and masking policy planning |
+| **SoD** | Segregation of duties | Constraints, violations, exceptions |
+| **Settings** | Configuration | Application and provider settings |
 | **Data Governance** | Asset & quality management | Catalog, lineage, sensitivity scoring |
 | **Health Checks** | System diagnostics | Dormancy, drift, compliance scans |
 | **User Management** | Identity lifecycle | Provisioning, offboarding, auth policies |
@@ -183,8 +184,8 @@ Every action (create, update, delete, execute) is logged with who did it, when, 
 
 - **Frontends**: Streamlit (Python, `pages/`) and React + TypeScript (`frontend/`, the primary surface for new work)
 - **Backend**: Python (FastAPI in `src/api/`, plus domain services and repositories shared by both front ends)
-- **State Management**: Streamlit pages use `st.session_state`; the FastAPI/React stack talks to the repository layer directly. No durable production database yet.
-- **Integration Points**: Snowflake, Slack, Teams, Azure AD, Okta, dbt, Tableau, Looker
+- **Persistence**: Control tables in a governance database/schema in the customer's platform account (Snowflake today), accessed through repositories; the original Streamlit pages also use `st.session_state` for some state.
+- **Integration Points**: Snowflake (Databricks planned), Slack, Teams, Azure AD, Okta, dbt, Tableau, Looker
 - **Logging**: Custom audit logger with structured event capture
 
 ---
@@ -199,13 +200,12 @@ cd interlock-database-governance
 # Install backend dependencies
 pip install -r requirements.txt
 
-# Run the Streamlit app
-streamlit run interlock.py
-# Navigate to http://localhost:8501
-
-# Or run the FastAPI + React stack (see docs/getting-started/QUICKSTART.md)
+# Run the FastAPI + React stack (see QUICKSTART.md)
 python -m src.api.main        # backend on http://localhost:8000
 cd frontend && npm install && npm run dev   # frontend on http://localhost:5173
+
+# Or the legacy Streamlit app
+streamlit run interlock.py    # http://localhost:8501
 ```
 
 Key directories:
@@ -222,7 +222,7 @@ Key directories:
 ## Next Steps
 
 1. **For Demos**: Use the built-in mock data and demo modes
-2. **For Integration**: Connect to your Snowflake account via the Auth & Network page
+2. **For Integration**: Connect to your Snowflake account (see [LOCAL_SETUP.md](./LOCAL_SETUP.md)) and run the Setup Wizard
 3. **For Customization**: Sector-specific role templates are in Governance Templates
 4. **For Questions**: Check the Knowledge Base tab for detailed workflows
 

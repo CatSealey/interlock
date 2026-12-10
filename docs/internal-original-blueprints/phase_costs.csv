@@ -1,0 +1,10 @@
+Phase,Weeks,FTEs,FTE_weeks,Low_weekly_rate,High_weekly_rate,LowCost,HighCost,KeyDeliverable
+Discovery,2,1.0,2.0,1850,3470,3700,6940,Scope and pilot account
+Connector,6,2.0,12.0,1850,3470,22200,41640,Connectors and canonical schema
+RBAC,6,2.5,15.0,1850,3470,27750,52050,Role graph and SoD engine
+RLS,4,2.0,8.0,1850,3470,14800,27760,RLS and mask detection
+UI,4,1.0,4.0,1850,3470,7400,13880,UI (React frontend) and reporting
+Integrations,3,1.5,4.5,1850,3470,8325,15615,Integrations and monitoring
+QA,3,1.0,3.0,1850,3470,5550,10410,QA and security review
+Pilot,4,1.5,6.0,1850,3470,11100,20820,Pilot execution and tuning
+ProdReadiness,3,1.0,3.0,1850,3470,5550,10410,CI/CD and infra templates

@@ -93,7 +93,7 @@ Two rules the base class enforces, and yours must too:
 
 Subclass `BaseSetupService` ([databases/base_setup_service.py](../../src/infrastructure/databases/base_setup_service.py)) and implement the four stage checks plus `create_database_and_schema()` and `create_control_tables()`.
 
-You should not need to write DDL. The control schema is declared as data in [control_schema_spec.py](../../src/infrastructure/persistence/control_schema_spec.py) — 39 tables — and `AutoInitializer.build_statements()` renders it through your dialect. If your `TYPE_MAP` is right, the DDL is generated for you.
+You should not need to write DDL. The control schema is declared as data in [control_schema_spec.py](../../src/infrastructure/persistence/control_schema_spec.py) — 59 tables — and `AutoInitializer.build_statements()` renders it through your dialect. If your `TYPE_MAP` is right, the DDL is generated for you.
 
 Then add it to `SetupServiceFactory.create()`.
 
@@ -127,7 +127,7 @@ Also add your provider to the parameterised lists in [test_sql_dialect_statement
 
 **Reads degrade, writes refuse.**
 
-A partially-implemented provider must never report success for work it did not do. The Databricks placeholder follows this and is the reference:
+A partially-implemented provider must never report success for work it did not do. The Databricks placeholder (`databases/databricks/`) follows this and is the reference. Its client, dialect and setup service exist, but its RBAC gateway refuses all mutations until the Unity Catalog mapping is designed:
 
 | Operation | Unimplemented behaviour |
 |---|---|

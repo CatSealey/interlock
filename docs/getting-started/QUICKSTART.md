@@ -1,188 +1,65 @@
-# Snowflake Security - Quick Start Guide
+# Quickstart
 
-Your full-stack application is ready! Here's how to get it running.
+Run the FastAPI backend and React frontend locally.
 
 ## Prerequisites
 
-✅ **Already Installed:**
-- Python 3.9+ (for backend)
-- Node.js 26.5.0+ (for frontend) - just installed
-- FastAPI backend with all dependencies
-- React frontend with all dependencies
+- Python 3.11+ and `pip install -r requirements.txt` (a virtual environment is recommended)
+- Node.js and npm (see `frontend/package.json`)
+- Snowflake credentials for a connected session. To connect to a real account, follow [LOCAL_SETUP.md](./LOCAL_SETUP.md).
 
-## Running the Application
+## Run it
 
-### Option 1: Run Both Servers (Recommended)
-
-**Terminal 1 - Start Backend API**
+**Terminal 1: backend**
 ```bash
-cd /Users/csealey/Git/interlock-database-governance
-python -m src.api.main
+python -m src.api.main        # http://localhost:8000  (API docs at /docs, health at /health)
 ```
 
-📚 API docs at: http://localhost:8000/docs
-
-**Terminal 2 - Start Frontend Dev Server**
+**Terminal 2: frontend**
 ```bash
-cd /Users/csealey/Git/interlock-database-governance/frontend
-npm run dev
-```
-✅ Frontend running at: http://localhost:5173
-
-**Step 3 - Open in Browser**
-```
-http://localhost:5173
+cd frontend
+npm install
+npm run dev                   # http://localhost:5173
 ```
 
-### Option 2: Just Backend (for API Testing)
+The frontend calls `http://localhost:8000` by default. To point it elsewhere, set `VITE_API_URL` in `frontend/.env.local`. The backend allows CORS from `localhost:3000` and `localhost:5173`.
+
+Open http://localhost:5173 and complete the **Setup Wizard** on the Home page (connection check, database and schema creation, control tables, permission verification).
+
+## Project layout
+
+```
+src/api/            FastAPI app (main.py) and v1 routers, one package per domain
+src/domain/         Business logic
+src/application/    Use cases and dependency injection
+src/infrastructure/ Repositories, audit logging, database provider abstraction
+frontend/src/       React pages, components, hooks, services, query keys
+pages/, interlock.py  Original Streamlit UI (still used by the container image)
+```
+
+The API surface is large and changes often; treat http://localhost:8000/docs as the source of truth.
+
+## Common commands
 
 ```bash
-cd /Users/csealey/Git/interlock-database-governance
-python -m src.api.main
+# Backend
+pytest tests/
+
+# Frontend (from frontend/)
+npm run dev        # dev server
+npm run build      # production build
+npm run lint
+npm test           # if configured; see package.json
+
+# Legacy Streamlit UI
+streamlit run interlock.py      # http://localhost:8501
 ```
-
-Access API docs at: http://localhost:8000/docs
-
-## Project Structure
-
-```
-interlock-database-governance/
-├── src/                          # Python backend
-│   ├── api/
-│   │   ├── v1/                  # One sub-package per domain: setup/, rbac/, rls/,
-│   │   │   │                    # sod/, cls/, data_governance/, governance/,
-│   │   │   │                    # health_checks/, integrations/, migration/,
-│   │   │   │                    # monitoring/, settings/, templates/, user/
-│   │   │   └── ...
-│   │   └── main.py              # FastAPI app
-│   ├── infrastructure/           # Database & services
-│   ├── domain/                   # Business logic
-│   └── application/              # Use cases
-├── frontend/                     # React TypeScript app
-│   ├── src/
-│   │   ├── components/           # Layout components
-│   │   ├── hooks/                # React Query hooks
-│   │   ├── pages/                # Pages (Home, RBAC, Monitoring, ...)
-│   │   └── api/                  # API client (client.ts, query-keys/)
-│   ├── package.json
-│   └── vite.config.ts            # Dev server config
-└── requirements.txt              # Python dependencies
-```
-
-## Available Features
-
-### Setup Wizard (Home Page)
-- ✅ Real-time connection verification
-- ✅ Database & schema creation
-- ✅ Control tables setup
-- ✅ Permission verification
-- ✅ Progress tracking with 4-stage completion
-
-### RBAC Orchestration
-- ✅ Overview dashboard with metrics
-- ✅ Role hierarchy visualization (data ready)
-- ✅ Template catalog
-- ✅ Reconciliation & drift analysis
-- ✅ Health score tracking
-
-## API Endpoints
-
-The API has grown well beyond Setup and RBAC since this guide was first written — it now also covers RLS, SoD, CLS, data governance, health checks, integrations, migration, monitoring, settings, templates, and user management. The full, current list is always available at http://localhost:8000/docs (FastAPI's auto-generated Swagger UI); treat that as the source of truth rather than any hand-maintained list here.
 
 ## Troubleshooting
 
-### Backend Issues
-```bash
-# Test API connection
-curl http://localhost:8000/health
-
-# View API documentation
-# Open http://localhost:8000/docs in browser
-```
-
-### Frontend Issues
-```bash
-# Clear node_modules and reinstall
-rm -rf node_modules package-lock.json
-npm install
-
-# Rebuild
-npm run build
-
-# Check dev server is running on port 5173
-lsof -i :5173
-```
-
-### Port Already in Use
-```bash
-# Backend (port 8000)
-lsof -i :8000  # Find process
-kill -9 <PID>   # Kill process
-
-# Frontend (port 5173)
-lsof -i :5173
-kill -9 <PID>
-```
-
-## Development Commands
-
-### Backend
-```bash
-# Start API server
-python -m src.api.main
-
-# Run tests
-pytest tests/
-
-# View API docs
-# http://localhost:8000/docs
-```
-
-### Frontend
-```bash
-# Install dependencies
-npm install
-
-# Start dev server
-npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
-
-# Run linter
-npm run lint
-```
-
-## Environment Setup
-
-### Frontend Environment Variables
-Create `frontend/.env.local`:
-```env
-VITE_API_URL=http://localhost:8000
-```
-
-## Next Steps
-
-1. ✅ Start both servers
-2. ✅ Complete the Setup Wizard
-3. ✅ Explore RBAC features
-4. ⬜ (Optional) Build custom components:
-   - Role creation form
-   - User offboarding wizard
-   - Template deployment UI
-   - Interactive role hierarchy graph
-
-## Support
-
-- Backend API docs: http://localhost:8000/docs
-- Frontend code: See `frontend/README.md`
-- Backend code: See project root
-
----
-
-**Status: 🎉 Ready to run!**
-
-Run both servers and visit http://localhost:5173 to get started.
+| Problem | Fix |
+|---|---|
+| Frontend can't reach API | Check `curl http://localhost:8000/health` and `VITE_API_URL` |
+| Port 8000 / 5173 in use | `lsof -i :8000` (or `:5173`), then stop that process |
+| Broken frontend install | `rm -rf node_modules package-lock.json && npm install` |
+| Connection errors | See [LOCAL_SETUP.md](./LOCAL_SETUP.md) |

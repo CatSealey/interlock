@@ -1,162 +1,53 @@
 # CI/CD Quick Reference
 
-## 🎯 Your Branching Strategy
+Full detail, including known pipeline gaps: [CI_CD_SETUP.md](CI_CD_SETUP.md).
+
+## Flow
 
 ```
-main (Production)                 INTERLOCK (prod)
-  ↑
-  ├─ Requires 2 approvals
-  ├─ Requires environment review
-  └─ Manual deployment trigger
-
-dev-layer (Development)           INTERLOCK_DEV (dev)
-  ↑
-  ├─ Requires 1 approval
-  └─ Auto-deploys on merge
-
-feat/* (Feature/Fix)
-  ├─ Work locally
-  ├─ Create merge request to dev-layer
-  └─ Delete after merge
+feat/*  ──MR──►  dev-layer  ──MR──►  main
+                    │                  │
+             deploy_dev (auto)   deploy_prod (manual)
+                    ▼                  ▼
+             INTERLOCK_DEV         INTERLOCK
 ```
 
----
+## GitLab variables (Settings → CI/CD → Variables, Masked + Protected)
 
-## 📋 GitLab CI Variables Required
+| Dev | Prod |
+|---|---|
+| `SNOWFLAKE_CONNECTION_DEV` | `SNOWFLAKE_CONNECTION_PROD` |
+| `SNOWFLAKE_PASSWORD_DEV` | `SNOWFLAKE_PASSWORD_PROD` |
 
-### Development Variables
-```
-SNOWFLAKE_CONNECTION_DEV (Protected, Masked)
-SNOWFLAKE_PASSWORD_DEV (Protected, Masked)
-```
+Optional: `DOCKERFILE_PATH` (default `Dockerfile`).
 
-### Production Variables  
-```
-SNOWFLAKE_CONNECTION_PROD (Protected: main only, Masked)
-SNOWFLAKE_PASSWORD_PROD (Protected: main only, Masked)
-```
+The deploy script itself reads `SNOWFLAKE_PASSWORD`, so the pipeline must map the `_DEV`/`_PROD` variable onto it (see "Known pipeline gaps" in CI_CD_SETUP.md).
 
-### Setup Steps
-1. Go to Settings → CI/CD → Variables
-2. Click "Add variable" for each
-3. Set Protected/Masked accordingly
-4. Done!
+## Common commands
 
----
-
-## 🚀 How Deployments Work
-
-### Dev Deployment (Auto)
-```
-feature branch → dev-layer merge request
-                    ↓
-                Team reviews
-                    ↓
-                Merge to dev-layer
-                    ↓
-            deploy_dev job auto-runs
-                    ↓
-            Deploy to INTERLOCK_DEV
-                    ↓
-            Test in Dev Snowflake
-```
-
-### Prod Deployment (Manual Approval)
-```
-dev-layer → main merge request
-      ↓
-Team reviews (2 approvers)
-      ↓
-Merge to main
-      ↓
-deploy_prod job becomes available
-      ↓
-Someone clicks the play button in CI/CD → Pipelines
-      ↓
-Deploy to INTERLOCK
-      ↓
-Live in Production!
-```
-
----
-
-## ⚡ Common Commands
-
-### Create Feature Branch
 ```bash
+# Start a feature
 git checkout -b feat/my-feature dev-layer
+git push origin feat/my-feature        # then open an MR targeting dev-layer
+
+# Deploy from your machine
+export SNOWFLAKE_PASSWORD="..."
+python deploy-app-package.py --connection <profile> --environment dev
 ```
 
-### Push and Create a Merge Request
-```bash
-git push origin feat/my-feature
-# Then create a merge request on GitLab, targeting dev-layer
-```
+## Environments
 
-### Local Testing (Dev)
-```bash
-export SNOWFLAKE_PASSWORD_DEV="your_password"
-python deploy-app-package.py \
-  --connection dev-account \
-  --environment dev
-```
+| | App | Package DB | Image repo | Trigger |
+|---|---|---|---|---|
+| dev | `INTERLOCK_DEV` | `INTERLOCK_DEV_PKG` | `interlock_dev_images` | Auto on merge to `dev-layer` |
+| prod | `INTERLOCK` | `INTERLOCK_PKG` | `interlock_images` | Manual play button on `main` |
 
-### Check Deployment Status
+## Checking a deployment
 
-- Go to **CI/CD** → **Pipelines**
-- Click the pipeline number
-- Click `deploy_dev` or `deploy_prod` job
+**CI/CD → Pipelines** → pipeline → `deploy_dev` or `deploy_prod` job log.
 
----
+## Troubleshooting
 
-## 🔐 Security Checklist
-
-- [ ] Dev variables created (masked + protected)
-- [ ] Prod variables created (masked + protected)
-- [ ] main branch requires 2 approvals
-- [ ] dev-layer requires 1 approval
-- [ ] `deploy_prod` requires manual trigger (`when: manual` in `.gitlab-ci.yml`)
-- [ ] Branch protection rules configured
-
----
-
-## 📊 Environments in Snowflake
-
-### Development
-- **App:** `INTERLOCK_DEV`
-- **Package:** `INTERLOCK_DEV_PKG`
-- **Repo:** `interlock_dev_images`
-- **When:** After merge to dev-layer
-- **Who can trigger:** Anyone (after merge)
-
-### Production
-- **App:** `INTERLOCK`
-- **Package:** `INTERLOCK_PKG`
-- **Repo:** `interlock_images`
-- **When:** After manual approval
-- **Who can trigger:** Maintainers with pipeline access
-
----
-
-## ❓ Troubleshooting
-
-### Dev deployment not triggering?
-- Check you merged to `dev-layer` (not main)
-- Check the `deploy_dev` job's `only:` rule in `.gitlab-ci.yml`
-
-### Prod deployment stuck?
-- `deploy_prod` is `when: manual` by design — go to CI/CD → Pipelines and click the play button on the job
-
-### Wrong Snowflake account?
-- Verify connection names match your `~/.snowflake/config.toml`
-- Check the CI/CD variables are correct in GitLab
-
-### Variables not found?
-- Check spelling (case-sensitive)
-- Verify they're set at the right project/group level
-
----
-
-## 📚 Full Documentation
-
-See [CI_CD_SETUP.md](CI_CD_SETUP.md) for complete setup guide and troubleshooting.
+- **Dev job didn't run:** you must merge to `dev-layer`, not `main`.
+- **Prod job waiting:** it is `when: manual`; press play in the pipeline.
+- **Password not set / profile not found / docker missing:** see the known pipeline gaps in CI_CD_SETUP.md.
