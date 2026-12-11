@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_offboarding_lifecycle_service
@@ -23,10 +21,10 @@ from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleSe
 router = APIRouter(prefix="/api/v1/user-offboarding", tags=["user-offboarding"])
 
 
-@router.get("/cases", response_model=List[OffboardingCaseResponse])
+@router.get("/cases", response_model=list[OffboardingCaseResponse])
 async def list_cases(
     service: OffboardingLifecycleService = Depends(get_offboarding_lifecycle_service),
-) -> List[OffboardingCaseResponse]:
+) -> list[OffboardingCaseResponse]:
     """The offboarding queue: every case not yet purged."""
     return models_from_dtos(OffboardingCaseResponse, unwrap(service.get_queue()))
 
@@ -64,11 +62,11 @@ async def get_case(
     )
 
 
-@router.get("/cases/{user_name}/owned-objects", response_model=List[OwnedObjectResponse])
+@router.get("/cases/{user_name}/owned-objects", response_model=list[OwnedObjectResponse])
 async def list_owned_objects(
     user_name: str,
     service: OffboardingLifecycleService = Depends(get_offboarding_lifecycle_service),
-) -> List[OwnedObjectResponse]:
+) -> list[OwnedObjectResponse]:
     """Objects owned by the user that block a clean drop."""
     return models_from_dtos(
         OwnedObjectResponse, unwrap(service.get_owned_objects(user_name))

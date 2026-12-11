@@ -1,6 +1,7 @@
 """Pipe status snapshot repository, backed by the JSON control-layer table."""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.monitoring.contracts import IngestionRepository, PipeStatusDTO
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class IngestionRepositoryImpl(GenericJsonRepository[PipeStatusDTO], IngestionRep
         """Initialize the component."""
         super().__init__(client, "MONITORING_INGESTION_PIPES")
 
-    def _to_dict(self, entity: PipeStatusDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: PipeStatusDTO) -> dict[str, Any]:
         """Convert pipe status to dict for storage."""
         return {
             "pipe_name": entity.pipe_name,
@@ -23,7 +24,7 @@ class IngestionRepositoryImpl(GenericJsonRepository[PipeStatusDTO], IngestionRep
             "error_count_24h": entity.error_count_24h,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> PipeStatusDTO:
+    def _from_dict(self, data: dict[str, Any]) -> PipeStatusDTO:
         """Convert dict to pipe status DTO."""
         return PipeStatusDTO(
             pipe_name=str(data.get("pipe_name", "")),

@@ -1,14 +1,17 @@
 """Unit tests for CLS domain models."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
+
 from src.domain.column_level_security.models import (
-    CLSPolicy,
     CLSColumnDefinition,
-    CLSMaskingRule,
     CLSColumnPermission,
+    CLSMaskingRule,
+    CLSPolicy,
+    ColumnPermissionType,
     MaskingStrategy,
     SensitivityLevel,
-    ColumnPermissionType,
     WorkflowState,
 )
 
@@ -165,9 +168,7 @@ class TestCLSColumnPermission:
 
     def test_permission_with_expiration(self) -> None:
         """Test permission with expiration date."""
-        from datetime import datetime, timedelta, timezone
-
-        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+        expires_at = datetime.now(UTC) + timedelta(days=30)
         perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",
             column_id="email",

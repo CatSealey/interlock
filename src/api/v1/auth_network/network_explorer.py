@@ -1,17 +1,18 @@
 """API endpoints for network topology exploration and stale-IP hygiene."""
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+
+from src.api.dependencies import get_network_explorer_service
 from src.application.auth_network_use_cases import (
-    ListNetworkTopologyUseCase,
     ListNetworkTopologyRequest,
-    PurgeStaleIPUseCase,
+    ListNetworkTopologyUseCase,
     PurgeStaleIPRequest,
+    PurgeStaleIPUseCase,
 )
 from src.domain.auth_network.contracts import NetworkSubnetDTO
 from src.domain.auth_network.network_explorer_service import NetworkExplorerService
-from src.api.dependencies import get_network_explorer_service
 
 router = APIRouter(prefix="/api/v1/auth_network/network-explorer", tags=["auth_network"])
 
@@ -22,10 +23,10 @@ class PurgeStaleIPBody(BaseModel):
     is_owner_tagged: bool = False
 
 
-@router.get("/topology", response_model=List[NetworkSubnetDTO])
+@router.get("/topology", response_model=list[NetworkSubnetDTO])
 async def get_network_topology(
     service: NetworkExplorerService = Depends(get_network_explorer_service)
-) -> List[NetworkSubnetDTO]:
+) -> list[NetworkSubnetDTO]:
     """Return the subnet/CIDR analysis grid built from live login history."""
     use_case = ListNetworkTopologyUseCase(service)
     result = use_case.execute(ListNetworkTopologyRequest())

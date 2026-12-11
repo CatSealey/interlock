@@ -1,11 +1,10 @@
 """Health Checks Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+
+from src.domain.core.exceptions import AppError
 from src.domain.health_checks.contracts import HealthScanDefinitionDTO
 from src.domain.health_checks.services import HealthCheckService
-from src.domain.core.exceptions import AppError
-
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -23,8 +22,8 @@ class StartScanRequest:
 class StartScanResponse:
     """DTO for scan start response"""
     success: bool
-    scan_id: Optional[str] = None
-    errors: Optional[List[str]] = None
+    scan_id: str | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -38,7 +37,7 @@ class StartScanResponse:
 class ReviewViolationRequest:
     """DTO for reviewing a violation"""
     violation_id: str
-    notes: Optional[str] = None
+    notes: str | None = None
     acknowledged: bool = True
 
 
@@ -46,7 +45,7 @@ class ReviewViolationRequest:
 class ReviewViolationResponse:
     """DTO for violation review response"""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -66,11 +65,11 @@ class HealthScoreRequest:
 class HealthScoreResponse:
     """DTO for health score response"""
     success: bool
-    health_score: Optional[float] = None
-    total_violations: Optional[int] = None
-    critical_count: Optional[int] = None
-    high_count: Optional[int] = None
-    errors: Optional[List[str]] = None
+    health_score: float | None = None
+    total_violations: int | None = None
+    critical_count: int | None = None
+    high_count: int | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:

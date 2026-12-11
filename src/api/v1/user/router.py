@@ -8,13 +8,20 @@ envelope with the right status code. Wrapping each handler in
 turned every 404, 403 and 503 into a 500 and leaked driver text to the client.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from src.domain.user.services import UserService
-from src.domain.user.contracts import UserDTO, UserCredentialDTO, PartnerAccessDTO, SCIMActivityDTO
+
 from src.api.dependencies import get_user_service
 from src.api.v1.result_http import require, unwrap
+from src.domain.user.contracts import (
+    PartnerAccessDTO,
+    SCIMActivityDTO,
+    UserCredentialDTO,
+    UserDTO,
+)
+from src.domain.user.services import UserService
 
 router = APIRouter(prefix="/api/v1/user", tags=["user"])
 
@@ -27,17 +34,17 @@ class CreateUserRequest(BaseModel):
     user_name: str
     user_type: str = "PERSON"
     email: str
-    login_name: Optional[str] = None
-    display_name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    description: Optional[str] = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    description: str | None = None
     must_change_password: bool = True
-    default_warehouse: Optional[str] = None
-    default_namespace: Optional[str] = None
-    default_role: Optional[str] = None
-    default_secondary_roles: Optional[str] = None
-    mins_to_bypass_mfa: Optional[int] = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    default_secondary_roles: str | None = None
+    mins_to_bypass_mfa: int | None = None
     break_glass: bool = False
 
 class UserResponse(BaseModel):
@@ -45,28 +52,28 @@ class UserResponse(BaseModel):
     user_name: str
     user_type: str
     email: str
-    login_name: Optional[str] = None
-    display_name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    description: Optional[str] = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    description: str | None = None
     is_enabled: bool = True
-    last_login: Optional[str] = None
+    last_login: str | None = None
     must_change_password: bool = False
-    compliance_profile: Optional[str] = None
-    default_warehouse: Optional[str] = None
-    default_namespace: Optional[str] = None
-    default_role: Optional[str] = None
-    default_secondary_roles: Optional[str] = None
+    compliance_profile: str | None = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    default_secondary_roles: str | None = None
     has_password: bool = True
     has_rsa_public_key: bool = False
     snowflake_lock: bool = False
     ext_authn_duo: bool = False
-    ext_authn_uid: Optional[str] = None
-    mins_to_bypass_mfa: Optional[int] = None
-    owner: Optional[str] = None
-    expires_at_time: Optional[str] = None
-    locked_until_time: Optional[str] = None
+    ext_authn_uid: str | None = None
+    mins_to_bypass_mfa: int | None = None
+    owner: str | None = None
+    expires_at_time: str | None = None
+    locked_until_time: str | None = None
     has_mfa: bool = False
     has_pat: bool = False
     has_workload_identity: bool = False
@@ -76,7 +83,7 @@ class OperationResponse(BaseModel):
     """Response schema for generic operations."""
     success: bool
     message: str
-    error: Optional[str] = None
+    error: str | None = None
 
 class PartnerAccessResponse(BaseModel):
     """Response schema for partner access details."""
@@ -85,7 +92,7 @@ class PartnerAccessResponse(BaseModel):
     user_name: str
     partner_type: str
     connection_status: str
-    expiration_date: Optional[str] = None
+    expiration_date: str | None = None
     is_active: bool = True
 
 class UserCredentialResponse(BaseModel):
@@ -93,18 +100,18 @@ class UserCredentialResponse(BaseModel):
     credential_id: str
     user_name: str
     credential_type: str
-    fingerprint: Optional[str] = None
-    created_at: Optional[str] = None
-    expires_at: Optional[str] = None
+    fingerprint: str | None = None
+    created_at: str | None = None
+    expires_at: str | None = None
     status: str
 
 class SCIMHealthResponse(BaseModel):
     """Response schema for SCIM health metrics."""
     status: str
-    last_sync: Optional[str] = None
+    last_sync: str | None = None
     users_syncing: int
     group_mappings: int
-    errors: List[str] = []
+    errors: list[str] = []
 
 class SCIMActivityResponse(BaseModel):
     """Response schema for SCIM activity logs."""
@@ -113,7 +120,7 @@ class SCIMActivityResponse(BaseModel):
     user_name: str
     status: str
     timestamp: str
-    details: Optional[str] = None
+    details: str | None = None
     source: str
 
 class SCIMStatusResponse(BaseModel):
@@ -123,8 +130,8 @@ class SCIMStatusResponse(BaseModel):
 class SCIMSummaryResponse(BaseModel):
     """Response schema for SCIM summary."""
     status: SCIMStatusResponse
-    health: Optional[SCIMHealthResponse] = None
-    recent_activity: List[SCIMActivityResponse] = []
+    health: SCIMHealthResponse | None = None
+    recent_activity: list[SCIMActivityResponse] = []
 
 # ============================================================================
 # RESPONSE MAPPING
@@ -204,7 +211,7 @@ def _to_activity_response(activity: SCIMActivityDTO) -> SCIMActivityResponse:
     )
 
 
-def _to_health_response(health: Dict[str, Any]) -> SCIMHealthResponse:
+def _to_health_response(health: dict[str, Any]) -> SCIMHealthResponse:
     """Project the SCIM health metrics onto their API response shape."""
     return SCIMHealthResponse(
         status=health["status"],
@@ -219,10 +226,10 @@ def _to_health_response(health: Dict[str, Any]) -> SCIMHealthResponse:
 # ENDPOINTS
 # ============================================================================
 
-@router.get("/", response_model=List[UserResponse])
+@router.get("/", response_model=list[UserResponse])
 async def list_users(
     user_service: UserService = Depends(get_user_service),
-) -> List[UserResponse]:
+) -> list[UserResponse]:
     """List all users."""
     return [_to_user_response(u) for u in unwrap(user_service.get_all_users())]
 
@@ -276,11 +283,11 @@ async def disable_user(
     )
 
 
-@router.get("/{user_name}/credentials", response_model=List[UserCredentialResponse])
+@router.get("/{user_name}/credentials", response_model=list[UserCredentialResponse])
 async def get_user_credentials(
     user_name: str,
     user_service: UserService = Depends(get_user_service),
-) -> List[UserCredentialResponse]:
+) -> list[UserCredentialResponse]:
     """Get credentials for a user."""
     credentials = unwrap(user_service.get_user_credentials(user_name))
     return [_to_credential_response(c) for c in credentials]
@@ -305,21 +312,21 @@ async def rotate_credential(
     )
 
 
-@router.get("/{user_name}/partners", response_model=List[PartnerAccessResponse])
+@router.get("/{user_name}/partners", response_model=list[PartnerAccessResponse])
 async def get_user_partners(
     user_name: str,
     user_service: UserService = Depends(get_user_service),
-) -> List[PartnerAccessResponse]:
+) -> list[PartnerAccessResponse]:
     """Get partner access for a user."""
     partners = unwrap(user_service.get_partner_access(user_name))
     return [_to_partner_response(p) for p in partners]
 
 
-@router.get("/scim/activity", response_model=List[SCIMActivityResponse])
+@router.get("/scim/activity", response_model=list[SCIMActivityResponse])
 async def get_scim_activity(
     limit: int = 20,
     user_service: UserService = Depends(get_user_service),
-) -> List[SCIMActivityResponse]:
+) -> list[SCIMActivityResponse]:
     """Get recent SCIM activity logs."""
     activity = unwrap(user_service.get_scim_activity(limit))
     return [_to_activity_response(a) for a in activity]
@@ -349,7 +356,7 @@ async def get_scim_summary(
     is_enabled = user_service.is_scim_enabled()
 
     health = None
-    activity: List[SCIMActivityResponse] = []
+    activity: list[SCIMActivityResponse] = []
 
     if is_enabled:
         # Only fetch health and activity if SCIM is actually enabled

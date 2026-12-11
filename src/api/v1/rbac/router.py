@@ -1,33 +1,25 @@
 """RBAC Orchestration API endpoints"""
 
-from datetime import datetime, timezone
-from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Depends
+from datetime import UTC, datetime
+from typing import Any
 
-from src.application.rbac_use_cases import (
-    CreateRoleUseCase,
-    CreateRoleRequest as CreateRoleRequestDTO,
-    GrantRoleUseCase,
-    GrantRoleRequest as GrantRoleRequestDTO,
-    OffboardUserUseCase,
-    OffboardUserRequest as OffboardUserRequestDTO,
-    DeployTemplateUseCase,
-    DeployTemplateRequest as DeployTemplateRequestDTO,
-)
-from src.domain.rbac.services import RBACService
-from src.domain.rbac.offboarding import OffboardingService
-from src.domain.rbac.template_service import TemplateService
-from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
-from src.domain.rbac.governance_readiness import GovernanceReadinessService
-from src.domain.rbac.mutation_service import MutationService
+from fastapi import APIRouter, Depends, HTTPException
+
 from src.api.dependencies import (
-    get_rbac_service,
-    get_offboarding_service,
-    get_template_service,
-    get_role_grants_service,
     get_hierarchy_visualization_service,
     get_mutation_service,
+    get_offboarding_service,
+    get_rbac_service,
+    get_role_grants_service,
+    get_template_service,
 )
+from src.api.v1.rbac import auto_revoke as _rbac_auto_revoke
+from src.api.v1.rbac import database_role_catalog as _rbac_database_role_catalog
+from src.api.v1.rbac import database_roles as _rbac_database_roles
+from src.api.v1.rbac import discovery as _rbac_discovery
+from src.api.v1.rbac import grants as _rbac_grants
+from src.api.v1.rbac import remediation as _rbac_remediation
+from src.api.v1.rbac import role_mutation as _rbac_role_mutation
 from src.api.v1.rbac.schemas import (
     CreateRoleRequest,
     CreateRoleResponse,
@@ -50,19 +42,35 @@ from src.api.v1.rbac.schemas import (
     RoleGrantsServiceProtocol,
     RoleHierarchyNode,
     RoleHierarchyResponse,
-    StageMutationRequest,
     StagedMutationResponse,
+    StageMutationRequest,
     TemplateInfo,
     TemplatesResponse,
 )
-
-from src.api.v1.rbac import database_roles as _rbac_database_roles
-from src.api.v1.rbac import discovery as _rbac_discovery
-from src.api.v1.rbac import grants as _rbac_grants
-from src.api.v1.rbac import auto_revoke as _rbac_auto_revoke
-from src.api.v1.rbac import database_role_catalog as _rbac_database_role_catalog
-from src.api.v1.rbac import remediation as _rbac_remediation
-from src.api.v1.rbac import role_mutation as _rbac_role_mutation
+from src.application.rbac_use_cases import (
+    CreateRoleRequest as CreateRoleRequestDTO,
+)
+from src.application.rbac_use_cases import (
+    CreateRoleUseCase,
+    DeployTemplateUseCase,
+    GrantRoleUseCase,
+    OffboardUserUseCase,
+)
+from src.application.rbac_use_cases import (
+    DeployTemplateRequest as DeployTemplateRequestDTO,
+)
+from src.application.rbac_use_cases import (
+    GrantRoleRequest as GrantRoleRequestDTO,
+)
+from src.application.rbac_use_cases import (
+    OffboardUserRequest as OffboardUserRequestDTO,
+)
+from src.domain.rbac.governance_readiness import GovernanceReadinessService
+from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rbac.mutation_service import MutationService
+from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.services import RBACService
+from src.domain.rbac.template_service import TemplateService
 
 router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
 
@@ -88,7 +96,7 @@ async def get_lifecycle_summary(
     if not roles.success or roles.value is None:
         raise HTTPException(status_code=500, detail="Failed to load lifecycle summary")
 
-    review_cycles: Dict[str, int] = {}
+    review_cycles: dict[str, int] = {}
     bespoke_roles = [role for role in roles.value if role.is_bespoke]
     for role in bespoke_roles:
         cycle = str(role.review_frequency_days)
@@ -102,10 +110,10 @@ async def get_lifecycle_summary(
     )
 
 
-@router.get("/mutation", response_model=List[StagedMutationResponse])
+@router.get("/mutation", response_model=list[StagedMutationResponse])
 async def list_staged_mutations(
     mutation_service: MutationService = Depends(get_mutation_service),
-) -> List[StagedMutationResponse]:
+) -> list[StagedMutationResponse]:
     """Return staged mutations pending identity-backed approval."""
     result = mutation_service.list_requests()
     if not result.success or result.value is None:
@@ -177,8 +185,8 @@ async def create_role(
         return CreateRoleResponse(success=False, errors=result.errors)
 
 
-@router.get("/roles", response_model=List[RoleDefinition])
-async def list_roles(rbac_service: RBACService = Depends(get_rbac_service)) -> List[RoleDefinition]:
+@router.get("/roles", response_model=list[RoleDefinition])
+async def list_roles(rbac_service: RBACService = Depends(get_rbac_service)) -> list[RoleDefinition]:
     """
     List all roles managed by the application.
     """
@@ -405,12 +413,12 @@ def _convert_hierarchy_node(node, app_managed_roles: set) -> RoleHierarchyNode:
     )
 
 
-def _count_all_nodes(nodes: List[RoleHierarchyNode]) -> int:
+def _count_all_nodes(nodes: list[RoleHierarchyNode]) -> int:
     """Count roots and all descendants in a role hierarchy."""
     return sum(1 + _count_all_nodes(node.children) for node in nodes)
 
 
-def _last_query_age_days(last_query_execution: Optional[str]) -> Optional[int]:
+def _last_query_age_days(last_query_execution: str | None) -> int | None:
     """Convert ISO timestamps to age in days for activity heatmap color decisions."""
     if not last_query_execution:
         return None
@@ -418,8 +426,8 @@ def _last_query_age_days(last_query_execution: Optional[str]) -> Optional[int]:
     try:
         dt = datetime.fromisoformat(last_query_execution.replace("Z", "+00:00"))
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        age_days = (datetime.now(timezone.utc) - dt).total_seconds() / 86400
+            dt = dt.replace(tzinfo=UTC)
+        age_days = (datetime.now(UTC) - dt).total_seconds() / 86400
         return int(age_days)
     except (TypeError, ValueError):
         return None

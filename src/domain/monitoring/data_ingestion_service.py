@@ -3,8 +3,9 @@
 See ``Documentation/Features/tabs/Monitoring/DATA_INGESTION.md``.
 """
 
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import IngestionRepository, PipeStatusDTO
@@ -34,7 +35,7 @@ class DataIngestionService:
         self.audit = audit_logger
 
     def get_fleet(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[PipeStatusDTO]]:
         """Fetch pipe fleet status from the live pipe roster, enriched with history/execution state.
 
@@ -55,7 +56,7 @@ class DataIngestionService:
             self.audit.log_failure("GET_INGESTION_FLEET", "all", [error_msg])
             return Result[Page[PipeStatusDTO]](success=False, errors=[error_msg])
 
-        errors_by_pipe: Dict[str, List[Dict[str, Any]]] = {}
+        errors_by_pipe: dict[str, list[dict[str, Any]]] = {}
         for row in copy_rows:
             pipe_name = str(row.get("PIPE_NAME") or row.get("pipe_name") or "")
             status = str(row.get("STATUS") or row.get("status") or "")
@@ -79,9 +80,9 @@ class DataIngestionService:
 
     def _build_pipe_dto(
         self,
-        roster_row: Dict[str, Any],
-        usage_rows: List[Dict[str, Any]],
-        error_rows: List[Dict[str, Any]],
+        roster_row: dict[str, Any],
+        usage_rows: list[dict[str, Any]],
+        error_rows: list[dict[str, Any]],
     ) -> PipeStatusDTO:
         """Build a PipeStatusDTO from the pipe roster row, usage rows, and copy-error rows."""
         pipe_name = str(roster_row.get("PIPE_NAME") or roster_row.get("pipe_name") or "")
@@ -132,7 +133,7 @@ class DataIngestionService:
 
     def _get_execution_failure(
         self, database_name: str, schema_name: str, pipe_name: str
-    ) -> Optional[str]:
+    ) -> str | None:
         """Detect a SYSTEM$PIPE_STATUS execution failure that never reached COPY_HISTORY.
 
         Covers e.g. ``STOPPED_MISSING_TABLE``/``STOPPED_FEEDING_INSUFFICIENT_PRIVILEGES``

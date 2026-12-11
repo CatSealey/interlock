@@ -1,20 +1,22 @@
 """RBAC Repository - Role and binding persistence via the control layer"""
 
-from typing import Any, List, Mapping, Optional
 import logging
+from collections.abc import Mapping
+from typing import Any
+
 from src.domain.rbac.contracts import (
-    RoleRepository,
+    RoleBindingDTO,
     RoleBindingRepository,
     RoleDefinitionDTO,
-    RoleBindingDTO,
+    RoleRepository,
 )
 from src.domain.rbac.mutation_service import StagedMutation
+from src.infrastructure.databases.errors import raise_for_execute_error
+from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
-from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.infrastructure.databases.errors import raise_for_execute_error
 
 logger = logging.getLogger(__name__)
 
@@ -35,8 +37,8 @@ class RoleRepositoryImpl(RoleRepository):
     def __init__(
         self,
         client: DatabaseClientProtocol,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -59,7 +61,7 @@ class RoleRepositoryImpl(RoleRepository):
         )
 
     def _query_roles(
-            self, where: Optional[Mapping[str, Any]], context: str) -> List[RoleDefinitionDTO]:
+            self, where: Mapping[str, Any] | None, context: str) -> list[RoleDefinitionDTO]:
         """Run a filtered read and convert every row, skipping unparseable ones."""
         try:
             sql, params = self.dialect.select_rows(
@@ -89,7 +91,7 @@ class RoleRepositoryImpl(RoleRepository):
                 logger.error('Query error (%s): %s', context, error)
                 return []
 
-            roles: List[RoleDefinitionDTO] = []
+            roles: list[RoleDefinitionDTO] = []
             if cursor:
                 for row in cursor.fetchall():
                     try:
@@ -136,11 +138,11 @@ class RoleRepositoryImpl(RoleRepository):
             logger.error('Failed to save role %s: %s', entity.role_name, error, exc_info=True)
             raise
 
-    def find_all(self) -> List[RoleDefinitionDTO]:
+    def find_all(self) -> list[RoleDefinitionDTO]:
         """Get all roles"""
         return self._query_roles(None, "find_all")
 
-    def find_by_name(self, role_name: str) -> Optional[RoleDefinitionDTO]:
+    def find_by_name(self, role_name: str) -> RoleDefinitionDTO | None:
         """Find role by name"""
         roles = self._query_roles({"ROLE_NAME": role_name}, f"find_by_name={role_name}")
         return roles[0] if roles else None
@@ -158,7 +160,7 @@ class RoleRepositoryImpl(RoleRepository):
             logger.error('Failed to delete role %s: %s', entity_id, error)
             return False
 
-    def find_all_names(self) -> List[str]:
+    def find_all_names(self) -> list[str]:
         """Get all role names"""
         return [role.role_name for role in self.find_all()]
 
@@ -171,8 +173,8 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
     def __init__(
         self,
         client: DatabaseClientProtocol,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -196,7 +198,7 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
             expiration_date=str(row['EXPIRATION_DATE']) if row.get('EXPIRATION_DATE') else None,
         )
 
-    def _query_bindings(self, where: Mapping[str, Any], context: str) -> List[RoleBindingDTO]:
+    def _query_bindings(self, where: Mapping[str, Any], context: str) -> list[RoleBindingDTO]:
         """Run a filtered read over active bindings."""
         try:
             sql, params = self.dialect.select_rows(self.table, columns=self.COLUMNS, where=where)
@@ -206,7 +208,7 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
                 logger.error('Query error (%s): %s', context, error)
                 return []
 
-            bindings: List[RoleBindingDTO] = []
+            bindings: list[RoleBindingDTO] = []
             if cursor:
                 for row in cursor.fetchall():
                     try:
@@ -248,17 +250,17 @@ class RoleBindingRepositoryImpl(RoleBindingRepository):
                 entity.role_name, entity.grantee_name, error)
             raise
 
-    def find_all(self) -> List[RoleBindingDTO]:
+    def find_all(self) -> list[RoleBindingDTO]:
         """Get all active role bindings"""
         return self._query_bindings({"IS_ACTIVE": True}, "find_all")
 
-    def find_by_role(self, role_name: str) -> List[RoleBindingDTO]:
+    def find_by_role(self, role_name: str) -> list[RoleBindingDTO]:
         """Find all active bindings for a role"""
         return self._query_bindings(
             {"ROLE_ID": role_name, "IS_ACTIVE": True}, f"find_by_role={role_name}"
         )
 
-    def find_by_grantee(self, grantee_name: str) -> List[RoleBindingDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RoleBindingDTO]:
         """Find all active roles assigned to a grantee"""
         return self._query_bindings(
             {"USER_NAME": grantee_name, "IS_ACTIVE": True}, f"find_by_grantee={grantee_name}"

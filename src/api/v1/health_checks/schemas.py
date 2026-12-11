@@ -1,6 +1,6 @@
 """Pydantic schemas for the Health Checks API."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -13,7 +13,7 @@ class HealthOverviewResponse(BaseModel):
     dormancy_issues: int
     privilege_issues: int
     network_issues: int
-    recommendations: List[str]
+    recommendations: list[str]
     has_scans: bool = Field(
         description="False when no scan definitions exist; score/status are then not meaningful.")
 
@@ -43,7 +43,7 @@ class ScanRunResponse(BaseModel):
     scan_type: str
     implemented: bool
     message: str
-    violations: List[Dict[str, Any]]
+    violations: list[dict[str, Any]]
     violation_count: int
 
 
@@ -58,8 +58,8 @@ class ScanDefinitionResponse(BaseModel):
     dormant_days_threshold: int
     accountadmin_limit: int
     is_active: bool
-    description: Optional[str] = None
-    notes: Optional[str] = None
+    description: str | None = None
+    notes: str | None = None
 
 
 class ViolationResponse(BaseModel):
@@ -69,14 +69,14 @@ class ViolationResponse(BaseModel):
     scan_id: str
     violation_type: str
     severity: str
-    details: Dict[str, Any] = Field(default_factory=dict)
-    remediation: Optional[str] = None
+    details: dict[str, Any] = Field(default_factory=dict)
+    remediation: str | None = None
 
 
 class AcknowledgeRequest(BaseModel):
     """Acknowledge-violation request."""
 
-    notes: Optional[str] = None
+    notes: str | None = None
 
 
 class AcknowledgeResponse(BaseModel):

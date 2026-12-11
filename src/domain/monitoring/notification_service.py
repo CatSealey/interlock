@@ -5,17 +5,18 @@ See ``Documentation/Features/tabs/Monitoring/NOTIFICATIONS.md``.
 
 import json
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List
-from src.domain.core.contracts import Result, AuditLogger
+from datetime import UTC, datetime
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.monitoring.contracts import (
     DeliveryAttemptDTO,
     NotificationChannelDTO,
     NotificationChannelRepository,
 )
-from src.domain.monitoring.validators import MonitoringValidator
 from src.domain.monitoring.service_contracts import WebhookSenderProtocol
+from src.domain.monitoring.validators import MonitoringValidator
 
 
 class NotificationService:
@@ -41,7 +42,7 @@ class NotificationService:
         channel_type: str,
         endpoint_url: str,
         min_severity: str,
-        subscribed_categories: List[str],
+        subscribed_categories: list[str],
     ) -> Result[NotificationChannelDTO]:
         """Validate and persist a new notification channel."""
         errors = MonitoringValidator.validate_notification_channel(
@@ -63,15 +64,15 @@ class NotificationService:
         self.audit.log_success("REGISTER_NOTIFICATION_CHANNEL", channel.channel_id)
         return Result[NotificationChannelDTO](success=True, value=channel)
 
-    def list_channels(self) -> Result[List[NotificationChannelDTO]]:
+    def list_channels(self) -> Result[list[NotificationChannelDTO]]:
         """Return all registered notification channels."""
-        return Result[List[NotificationChannelDTO]](
+        return Result[list[NotificationChannelDTO]](
             success=True, value=self.channel_repo.find_all()
         )
 
     def route_and_deliver(
-        self, category: str, severity: str, message: Dict[str, Any]
-    ) -> Result[List[DeliveryAttemptDTO]]:
+        self, category: str, severity: str, message: dict[str, Any]
+    ) -> Result[list[DeliveryAttemptDTO]]:
         """NOTIFICATIONS.md 3.2: route a notification to every matching active channel."""
         matching_channels = [
             channel
@@ -82,7 +83,7 @@ class NotificationService:
             <= MonitoringValidator.triage_severity(channel.min_severity)
         ]
 
-        attempts: List[DeliveryAttemptDTO] = []
+        attempts: list[DeliveryAttemptDTO] = []
         for channel in matching_channels:
             attempts.append(self._deliver_to_channel(channel, message))
 
@@ -90,7 +91,7 @@ class NotificationService:
             "ROUTE_AND_DELIVER", category,
             {"channel_count": len(matching_channels), "severity": severity},
         )
-        return Result[List[DeliveryAttemptDTO]](success=True, value=attempts)
+        return Result[list[DeliveryAttemptDTO]](success=True, value=attempts)
 
     def test_channel(self, channel_id: str) -> Result[DeliveryAttemptDTO]:
         """NOTIFICATIONS.md 2/architecture: send a one-off test message to a channel."""
@@ -115,7 +116,7 @@ class NotificationService:
         return Result[DeliveryAttemptDTO](success=True, value=attempt)
 
     def _deliver_to_channel(
-        self, channel: NotificationChannelDTO, payload: Dict[str, Any]
+        self, channel: NotificationChannelDTO, payload: dict[str, Any]
     ) -> DeliveryAttemptDTO:
         """Send one payload to a channel via WebhookSender and persist the DLQ record."""
         try:
@@ -132,7 +133,7 @@ class NotificationService:
             payload=json.dumps(payload),
             attempt_number=outcome.attempt_number if outcome else 1,
             status="DELIVERED" if outcome and outcome.success else "DEAD_LETTER",
-            attempted_at=datetime.now(timezone.utc).isoformat(),
+            attempted_at=datetime.now(UTC).isoformat(),
             response_code=outcome.response_code if outcome else None,
             error_message=delivery_error,
             next_retry_at=None,
@@ -140,8 +141,8 @@ class NotificationService:
         self.channel_repo.save_delivery_attempt(attempt)
         return attempt
 
-    def get_delivery_log(self, channel_id: str) -> Result[List[DeliveryAttemptDTO]]:
+    def get_delivery_log(self, channel_id: str) -> Result[list[DeliveryAttemptDTO]]:
         """Return the delivery/DLQ log for one channel."""
-        return Result[List[DeliveryAttemptDTO]](
+        return Result[list[DeliveryAttemptDTO]](
             success=True, value=self.channel_repo.find_delivery_attempts(channel_id)
         )

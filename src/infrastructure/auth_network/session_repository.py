@@ -1,6 +1,7 @@
 """Session Repository - Persistence for session security snapshots"""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.auth_network.contracts import SessionDTO, SessionRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class SessionRepositoryImpl(GenericJsonRepository[SessionDTO], SessionRepository
         """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_SESSIONS")
 
-    def _to_dict(self, entity: SessionDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: SessionDTO) -> dict[str, Any]:
         """Convert session to dict for storage"""
         return {
             "session_id": entity.session_id,
@@ -24,7 +25,7 @@ class SessionRepositoryImpl(GenericJsonRepository[SessionDTO], SessionRepository
             "anomaly_flag": entity.anomaly_flag,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> SessionDTO:
+    def _from_dict(self, data: dict[str, Any]) -> SessionDTO:
         """Convert dict to session DTO"""
         return SessionDTO(
             session_id=str(data.get("session_id", "")),

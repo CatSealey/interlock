@@ -1,11 +1,12 @@
 """Unit tests for RLS service"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pytest
+
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 
 
 class MockRLSPolicyRepository:
@@ -19,15 +20,15 @@ class MockRLSPolicyRepository:
         self.policies[entity.policy_name] = entity
         return entity
 
-    def find_all(self) -> List[RLSPolicyDTO]:
+    def find_all(self) -> list[RLSPolicyDTO]:
         """Return all policy entities."""
         return list(self.policies.values())
 
-    def find_by_id(self, entity_id: str) -> Optional[RLSPolicyDTO]:
+    def find_by_id(self, entity_id: str) -> RLSPolicyDTO | None:
         """Find a policy entity by its ID."""
         return self.policies.get(entity_id)
 
-    def find_by_table(self, table_name: str) -> List[RLSPolicyDTO]:
+    def find_by_table(self, table_name: str) -> list[RLSPolicyDTO]:
         """Find all policy entities for a given table."""
         return [p for p in self.policies.values() if p.table_name == table_name]
 
@@ -50,15 +51,15 @@ class MockRLSAssignmentRepository:
         self.assignments[entity.assignment_id] = entity
         return entity
 
-    def find_all(self) -> List[RLSAssignmentDTO]:
+    def find_all(self) -> list[RLSAssignmentDTO]:
         """Return all assignment entities."""
         return list(self.assignments.values())
 
-    def find_by_policy(self, policy_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_policy(self, policy_name: str) -> list[RLSAssignmentDTO]:
         """Find all assignment entities for a given policy."""
         return [a for a in self.assignments.values() if a.policy_name == policy_name]
 
-    def find_by_grantee(self, grantee_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RLSAssignmentDTO]:
         """Find all assignment entities for a given grantee."""
         return [a for a in self.assignments.values() if a.grantee_name == grantee_name]
 
@@ -79,12 +80,12 @@ class MockAuditLogger:
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a generic audit event.
@@ -98,9 +99,9 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a successful audit event.
@@ -116,10 +117,10 @@ class MockAuditLogger:
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a failed audit event.
@@ -132,7 +133,7 @@ class MockAuditLogger:
             "event": "failure", "action": action, "target": target, "errors": errors,
         })
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Retrieve the most recent audit logs up to the specified limit."""
         return self.logs[-limit:]
 
@@ -142,27 +143,27 @@ class MockRLSExecutionGateway:
 
     provider = "snowflake"
 
-    def __init__(self, rows: Optional[List[Dict[str, Any]]] = None) -> None:
+    def __init__(self, rows: list[dict[str, Any]] | None = None) -> None:
         self.rows = rows if rows is not None else []
-        self.calls: List[tuple] = []
+        self.calls: list[tuple] = []
 
     def sample_rows(
         self, database_name: str, schema_name: str, table_name: str, limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Return a sample of rows from the specified table."""
         self.calls.append((database_name, schema_name, table_name, limit))
         return self.rows[:limit]
 
     def get_column_types(
         self, database_name: str, schema_name: str, table_name: str,
-    ) -> Dict[str, str]:
+    ) -> dict[str, str]:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, table_name
         return {}
 
     def sql_create_row_access_policy(
         self, database_name: str, schema_name: str, policy_name: str,
-        columns: List[tuple], expression: str, comment: str = "",
+        columns: list[tuple], expression: str, comment: str = "",
     ) -> str:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, policy_name, columns, expression, comment
@@ -177,7 +178,7 @@ class MockRLSExecutionGateway:
 
     def sql_add_row_access_policy_to_table(
         self, database_name: str, schema_name: str, table_name: str,
-        policy_name: str, columns: List[str],
+        policy_name: str, columns: list[str],
     ) -> str:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, table_name, policy_name, columns
@@ -185,7 +186,7 @@ class MockRLSExecutionGateway:
 
     def get_row_access_policy_references(
         self, database_name: str, schema_name: str, table_name: str,
-    ) -> List[str]:
+    ) -> list[str]:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, table_name
         return []
@@ -454,6 +455,144 @@ class TestRLSService:
         logs = rls_service.audit_logger.get_recent()
 
         assert len(logs) > 0
+
+
+class ScriptedDeployGateway(MockRLSExecutionGateway):
+    """Gateway with scripted column types, execute results and attachments."""
+
+    def __init__(
+        self,
+        column_types: dict[str, str] | None = None,
+        results: list[tuple] | None = None,
+        references: list[str] | None = None,
+    ) -> None:
+        super().__init__()
+        self.column_types = {"REGION": "VARCHAR"} if column_types is None else column_types
+        self.results = list(results or [])
+        self.references = references or []
+        self.executed: list[str] = []
+
+    def get_column_types(
+        self, database_name: str, schema_name: str, table_name: str,
+    ) -> dict[str, str]:
+        """Return the scripted column types."""
+        del database_name, schema_name, table_name
+        return self.column_types
+
+    def sql_create_row_access_policy(self, *args: Any, **kwargs: Any) -> str:
+        """Return a marker create statement."""
+        del args, kwargs
+        return "CREATE"
+
+    def sql_add_row_access_policy_to_table(self, *args: Any, **kwargs: Any) -> str:
+        """Return a marker attach statement."""
+        del args, kwargs
+        return "ATTACH"
+
+    def sql_drop_row_access_policy(self, *args: Any, **kwargs: Any) -> str:
+        """Return a marker drop statement."""
+        del args, kwargs
+        return "DROP"
+
+    def get_row_access_policy_references(
+        self, database_name: str, schema_name: str, table_name: str,
+    ) -> list[str]:
+        """Return the scripted existing attachments."""
+        del database_name, schema_name, table_name
+        return self.references
+
+    def execute(self, sql: str) -> tuple:
+        """Record the statement and return the next scripted result."""
+        self.executed.append(sql)
+        return self.results.pop(0) if self.results else (True, "")
+
+
+def _row_access_dto(**overrides: Any) -> RLSPolicyDTO:
+    """Build a ROW_ACCESS policy DTO targeting DB.SC.ORDERS."""
+    fields: dict[str, Any] = {
+        "policy_name": "REGION_RLS",
+        "table_name": "ORDERS",
+        "policy_type": "ROW_ACCESS",
+        "expression": "region = 'EU'",
+        "database_name": "DB",
+        "schema_name": "SC",
+        "columns_affected": ["region"],
+    }
+    fields.update(overrides)
+    return RLSPolicyDTO(**fields)
+
+
+# pylint: disable=protected-access
+# _deploy_row_access_policy is private; these tests pin each of its skip/error return paths.
+class TestDeployRowAccessPolicy:
+    """Characterization of row access policy deployment error/skip paths."""
+
+    @staticmethod
+    def _deploy(
+        service: RLSService, gateway: Any, **overrides: Any,
+    ) -> str | None:
+        service.execution_gateway = gateway
+        return service._deploy_row_access_policy(_row_access_dto(**overrides))
+
+    def test_no_gateway_is_skipped(self, rls_service: RLSService) -> None:
+        """Without a gateway nothing is deployed."""
+        assert self._deploy(rls_service, None) is None
+
+    def test_missing_database_or_schema_is_skipped(self, rls_service: RLSService) -> None:
+        """Without a database or schema the policy stays a governance record."""
+        gateway = ScriptedDeployGateway()
+        assert self._deploy(rls_service, gateway, database_name=None) is None
+        assert self._deploy(rls_service, gateway, schema_name="") is None
+        assert not gateway.executed
+
+    def test_no_columns_is_skipped(self, rls_service: RLSService) -> None:
+        """A policy with no referenced columns is not deployed."""
+        gateway = ScriptedDeployGateway()
+        assert self._deploy(rls_service, gateway, columns_affected=[]) is None
+        assert self._deploy(rls_service, gateway, columns_affected=None) is None
+        assert not gateway.executed
+
+    def test_unreadable_table_reports_error(self, rls_service: RLSService) -> None:
+        """An empty column listing reports the table could not be read."""
+        error = self._deploy(rls_service, ScriptedDeployGateway(column_types={}))
+        assert error == (
+            "Could not read any columns for DB.SC.ORDERS - check the table exists and the "
+            "connected role has privileges on it."
+        )
+
+    def test_unknown_column_reports_columns_found(self, rls_service: RLSService) -> None:
+        """A referenced column missing from the table yields the data-type error."""
+        gateway = ScriptedDeployGateway(column_types={"B": "INT", "A": "INT"})
+        assert self._deploy(rls_service, gateway) == (
+            "Could not determine the data type for column 'region' on ORDERS - does it exist "
+            "in that table? Columns found: A, B"
+        )
+
+    def test_create_rejected(self, rls_service: RLSService) -> None:
+        """A rejected create surfaces the provider error."""
+        gateway = ScriptedDeployGateway(results=[(False, "nope")])
+        assert self._deploy(rls_service, gateway) == "Snowflake rejected the policy: nope"
+        assert gateway.executed == ["CREATE"]
+
+    def test_already_attached_skips_attach(self, rls_service: RLSService) -> None:
+        """An already-attached policy succeeds without re-attaching."""
+        gateway = ScriptedDeployGateway(references=["REGION_RLS"])
+        assert self._deploy(rls_service, gateway) is None
+        assert gateway.executed == ["CREATE"]
+
+    def test_attach_success(self, rls_service: RLSService) -> None:
+        """Create then attach succeeds with no error."""
+        gateway = ScriptedDeployGateway()
+        assert self._deploy(rls_service, gateway) is None
+        assert gateway.executed == ["CREATE", "ATTACH"]
+
+    def test_attach_failure_rolls_back(self, rls_service: RLSService) -> None:
+        """A failed attach drops the created policy and reports the error."""
+        gateway = ScriptedDeployGateway(results=[(True, ""), (False, "boom")])
+        assert self._deploy(rls_service, gateway) == (
+            "Snowflake rejected attaching the policy to ORDERS: boom"
+        )
+        assert gateway.executed == ["CREATE", "ATTACH", "DROP"]
 
 
 if __name__ == "__main__":

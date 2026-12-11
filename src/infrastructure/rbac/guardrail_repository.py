@@ -1,14 +1,16 @@
 """Guardrail Repository - Persist guardrail rules to the control layer"""
 
-from typing import Any, Dict, List, Mapping, Optional
-import logging
 import json
+import logging
+from collections.abc import Mapping
+from typing import Any
+
 from src.domain.rbac.guardrail_service import GuardrailRule, RuleAction, RuleSeverity
+from src.infrastructure.databases.errors import DRIVER_ERRORS, raise_for_execute_error
+from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
-from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.infrastructure.databases.errors import DRIVER_ERRORS, raise_for_execute_error
 
 logger = logging.getLogger(__name__)
 
@@ -19,8 +21,8 @@ class GuardrailRuleRepository:
     def __init__(
         self,
         client: DatabaseClientProtocol,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -62,7 +64,7 @@ class GuardrailRuleRepository:
             tags=self._decode_json_column(row.get('TAGS'), []),
         )
 
-    def _query_rules(self, where: Optional[Mapping[str, Any]], context: str) -> List[GuardrailRule]:
+    def _query_rules(self, where: Mapping[str, Any] | None, context: str) -> list[GuardrailRule]:
         """Run a filtered read and convert every row, skipping unparseable ones."""
         try:
             sql, params = self.dialect.select_rows(
@@ -74,7 +76,7 @@ class GuardrailRuleRepository:
                 logger.error('Query error (%s): %s', context, error)
                 return []
 
-            rules: List[GuardrailRule] = []
+            rules: list[GuardrailRule] = []
             if cursor:
                 for row_obj in cursor.fetchall():
                     try:
@@ -94,7 +96,7 @@ class GuardrailRuleRepository:
     def save(self, rule: GuardrailRule) -> GuardrailRule:
         """Persist guardrail rule"""
         try:
-            values: Dict[str, Any] = {
+            values: dict[str, Any] = {
                 "RULE_ID": rule.rule_id,
                 "NAME": rule.name,
                 "DESCRIPTION": rule.description,
@@ -132,19 +134,19 @@ class GuardrailRuleRepository:
                 rule.rule_id, str(e), exc_info=True)
             raise
 
-    def find_all(self) -> List[GuardrailRule]:
+    def find_all(self) -> list[GuardrailRule]:
         """Get all guardrail rules"""
         return self._query_rules(None, "all")
 
-    def find_by_type(self, rule_type: str) -> List[GuardrailRule]:
+    def find_by_type(self, rule_type: str) -> list[GuardrailRule]:
         """Find guardrail rules by type"""
         return self._query_rules({"RULE_TYPE": rule_type}, f"type={rule_type}")
 
-    def find_enabled(self) -> List[GuardrailRule]:
+    def find_enabled(self) -> list[GuardrailRule]:
         """Find all enabled guardrail rules"""
         return self._query_rules({"ENABLED": True}, "enabled")
 
-    def find_by_id(self, rule_id: str) -> Optional[GuardrailRule]:
+    def find_by_id(self, rule_id: str) -> GuardrailRule | None:
         """Find guardrail rule by ID"""
         rules = self._query_rules({"RULE_ID": rule_id}, f"id={rule_id}")
         return rules[0] if rules else None

@@ -1,17 +1,19 @@
 """Security policy deployment orchestration."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, List, Optional, Protocol, Sequence
+from typing import Any, Protocol
 
-from src.domain.core.exceptions import AppError
 from src.domain.core.contracts import Result
+from src.domain.core.exceptions import AppError
+
 from .advanced import ProductionExecutionGuard
 from .engine import SecurityEngineAdapter
 
 
 class SecurityStatementExecutor(Protocol):
     """Persistence contract for executing security statements."""
-    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = False) -> Any:
+    def execute(self, sql: str, params: Any | None = None, use_cache: bool = False) -> Any:
         """Execute the execute operation."""
         ...
 
@@ -21,7 +23,7 @@ class SecurityDeploymentPlan:
     """Immutable record of a security deployment plan."""
     policy_id: str
     environment: str
-    statements: List[str]
+    statements: list[str]
     determinant_columns: Sequence[str]
     approved: bool = False
 
@@ -55,7 +57,7 @@ class SecurityDeploymentService:
         return SecurityDeploymentPlan(
             policy_id, environment, statements, determinant_columns, approved)
 
-    def execute(self, plan: SecurityDeploymentPlan) -> Result[List[Any]]:
+    def execute(self, plan: SecurityDeploymentPlan) -> Result[list[Any]]:
         """Execute the execute operation."""
         try:
             self.guard.assert_allowed(plan.environment, plan.approved)

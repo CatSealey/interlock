@@ -1,6 +1,7 @@
 """JSON-backed CLS policy persistence."""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.column_level_security.contracts import CLSPolicyRepository
 from src.domain.column_level_security.models import CLSPolicy
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
@@ -13,11 +14,11 @@ class CLSPolicyRepositoryImpl(GenericJsonRepository[CLSPolicy], CLSPolicyReposit
         """Initialize the component."""
         super().__init__(client, "CLS_POLICIES")
 
-    def _to_dict(self, entity: CLSPolicy) -> Dict[str, Any]:
+    def _to_dict(self, entity: CLSPolicy) -> dict[str, Any]:
         """Execute the to dict operation."""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> CLSPolicy:
+    def _from_dict(self, data: dict[str, Any]) -> CLSPolicy:
         """Execute the from dict operation."""
         return CLSPolicy.from_dict(data)
 

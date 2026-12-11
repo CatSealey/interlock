@@ -1,12 +1,12 @@
 """Auth/Network Security Validators - Domain-level business rule validation"""
 
 import ipaddress
-from typing import List, Optional, Set
+
 from src.domain.auth_network.contracts import (
-    NetworkPolicyDTO,
     AuthenticationPolicyDTO,
     ComplianceRuleDTO,
     IdentityDTO,
+    NetworkPolicyDTO,
 )
 
 #: Admin roles counted for the auth-policy lockout-prevention guard.
@@ -34,7 +34,7 @@ class AuthNetworkValidator:
     # NETWORK POLICY VALIDATION
     # ============================================================================
 
-    def validate_network_policy(self, policy: NetworkPolicyDTO) -> List[str]:
+    def validate_network_policy(self, policy: NetworkPolicyDTO) -> list[str]:
         """
         Validate network security policy business rules.
 
@@ -43,7 +43,7 @@ class AuthNetworkValidator:
         - Policy type must be valid
         - At least one rule (IP or VPC) must be specified
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if not policy.policy_id or not policy.policy_id.strip():
             errors.append("Policy ID is required and cannot be empty")
@@ -67,7 +67,7 @@ class AuthNetworkValidator:
     # AUTHENTICATION POLICY VALIDATION
     # ============================================================================
 
-    def validate_auth_policy(self, policy: AuthenticationPolicyDTO) -> List[str]:
+    def validate_auth_policy(self, policy: AuthenticationPolicyDTO) -> list[str]:
         """
         Validate authentication policy business rules.
 
@@ -76,7 +76,7 @@ class AuthNetworkValidator:
         - At least one auth method must be specified
         - MFA/SSO requirements must be consistent
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if not policy.policy_id or not policy.policy_id.strip():
             errors.append("Policy ID is required and cannot be empty")
@@ -100,7 +100,7 @@ class AuthNetworkValidator:
     # COMPLIANCE RULE VALIDATION
     # ============================================================================
 
-    def validate_compliance_rule(self, rule: ComplianceRuleDTO) -> List[str]:
+    def validate_compliance_rule(self, rule: ComplianceRuleDTO) -> list[str]:
         """
         Validate compliance rule business rules.
 
@@ -109,7 +109,7 @@ class AuthNetworkValidator:
         - Framework must be valid
         - Severity level must be valid
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if not rule.rule_id or not rule.rule_id.strip():
             errors.append("Rule ID is required and cannot be empty")
@@ -132,8 +132,8 @@ class AuthNetworkValidator:
     # ============================================================================
 
     def validate_policies_for_compliance(
-        self, policies: List[NetworkPolicyDTO]
-    ) -> List[str]:
+        self, policies: list[NetworkPolicyDTO]
+    ) -> list[str]:
         """
         Validate a set of network policies for compliance readiness.
 
@@ -141,13 +141,13 @@ class AuthNetworkValidator:
         - All policies must be individually valid
         - Must have coverage across different policy types
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if not policies:
             errors.append("At least one policy must be defined for compliance")
             return errors
 
-        policy_types: Set[str] = set()
+        policy_types: set[str] = set()
         for policy in policies:
             policy_errors = self.validate_network_policy(policy)
             errors.extend(policy_errors)
@@ -166,8 +166,8 @@ class AuthNetworkValidator:
     def validate_admin_lockout_prevention(
         self,
         policy: AuthenticationPolicyDTO,
-        admin_identities: List[IdentityDTO],
-    ) -> List[str]:
+        admin_identities: list[IdentityDTO],
+    ) -> list[str]:
         """
         Reject an admin authentication policy change that would leave zero
         enforced-MFA admins able to authenticate.
@@ -178,7 +178,7 @@ class AuthNetworkValidator:
           admin identities have MFA enrolled independently, every admin
           would be left without MFA enforcement -> reject.
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if not admin_identities:
             return errors
@@ -204,13 +204,13 @@ class AuthNetworkValidator:
     def validate_admin_self_lockout(
         self,
         policy: NetworkPolicyDTO,
-        caller_ip: Optional[str],
-    ) -> List[str]:
+        caller_ip: str | None,
+    ) -> list[str]:
         """
         Reject saving a network policy bound to the caller's own session if
         the caller's current IP is not included in the new allowed IP list.
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if not caller_ip:
             return errors
@@ -227,7 +227,7 @@ class AuthNetworkValidator:
         return errors
 
     @staticmethod
-    def _ip_in_any_cidr(ip_address: str, cidr_list: List[str]) -> bool:
+    def _ip_in_any_cidr(ip_address: str, cidr_list: list[str]) -> bool:
         """Return True if ip_address falls within any of the given CIDR blocks."""
         try:
             parsed_ip = ipaddress.ip_address(ip_address)
@@ -282,7 +282,7 @@ class AuthNetworkValidator:
         *,
         is_nat_exception: bool = False,
         is_owner_tagged: bool = False,
-    ) -> List[str]:
+    ) -> list[str]:
         """
         Guard against purging a stale-looking CIDR that is actually a
         legitimate infrequent NAT gateway (e.g. quarterly batch pipeline).
@@ -292,7 +292,7 @@ class AuthNetworkValidator:
           neither a tagged/whitelisted NAT exception nor owner-tagged as
           intentional.
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if connection_count_30d > 0:
             return errors
@@ -309,7 +309,7 @@ class AuthNetworkValidator:
     # KEY-ROTATION STATE MACHINE
     # ============================================================================
 
-    def validate_key_rotation_state(self, key_age_days: int) -> List[str]:
+    def validate_key_rotation_state(self, key_age_days: int) -> list[str]:
         """
         Validate a service principal key's age against rotation thresholds.
 
@@ -319,7 +319,7 @@ class AuthNetworkValidator:
         - >= 1 day past a scheduled rotation deadline: CRITICAL.
         Returns escalating warning strings; an empty list means compliant.
         """
-        errors: List[str] = []
+        errors: list[str] = []
 
         if key_age_days < 0:
             errors.append("Key age cannot be negative")

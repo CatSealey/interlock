@@ -1,9 +1,9 @@
 """User Management Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 
 class UserType(Enum):
@@ -36,35 +36,35 @@ class UserDefinition:
     user_name: str
     user_type: str
     email: str
-    login_name: Optional[str] = None
-    display_name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    description: Optional[str] = None
-    compliance_profile: Optional[str] = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    description: str | None = None
+    compliance_profile: str | None = None
     is_enabled: bool = True
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: Optional[str] = None
-    last_login: Optional[datetime] = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    created_by: str | None = None
+    last_login: datetime | None = None
     must_change_password: bool = False
-    default_warehouse: Optional[str] = None
-    default_namespace: Optional[str] = None
-    default_role: Optional[str] = None
-    default_secondary_roles: Optional[str] = None
-    mins_to_bypass_mfa: Optional[int] = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    default_secondary_roles: str | None = None
+    mins_to_bypass_mfa: int | None = None
     # Additional parity fields
     snowflake_lock: bool = False
     ext_authn_duo: bool = False
-    ext_authn_uid: Optional[str] = None
-    owner: Optional[str] = None
-    expires_at_time: Optional[datetime] = None
-    locked_until_time: Optional[datetime] = None
+    ext_authn_uid: str | None = None
+    owner: str | None = None
+    expires_at_time: datetime | None = None
+    locked_until_time: datetime | None = None
     has_mfa: bool = False
     has_pat: bool = False
     has_workload_identity: bool = False
     is_from_organization_user: bool = False
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate user against business rules"""
         errors = []
 
@@ -91,7 +91,7 @@ class UserDefinition:
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'user_name': self.user_name,
@@ -112,13 +112,13 @@ class UserDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'UserDefinition':
+    def from_dict(cls, data: dict[str, Any]) -> 'UserDefinition':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.now(timezone.utc)
+            created_at = created_at or datetime.now(UTC)
 
         last_login = data.get('last_login')
         if isinstance(last_login, str):
@@ -155,7 +155,7 @@ class SCIMActivity:
     event_type: str
     user_name: str
     idp_provider: str
-    details: Optional[Dict[str, Any]] = None
+    details: dict[str, Any] | None = None
 
 
 @dataclass
@@ -164,15 +164,15 @@ class AuthenticationPolicy:
     policy_id: str
     user_name: str
     policy_type: str
-    description: Optional[str] = None
+    description: str | None = None
     requires_mfa: bool = True
     requires_sso: bool = True
     ip_restricted: bool = False
-    allowed_ips: Optional[List[str]] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    allowed_ips: list[str] | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     is_active: bool = True
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate policy"""
         errors = []
 
@@ -189,7 +189,7 @@ class AuthenticationPolicy:
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'policy_id': self.policy_id,
@@ -205,13 +205,13 @@ class AuthenticationPolicy:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'AuthenticationPolicy':
+    def from_dict(cls, data: dict[str, Any]) -> 'AuthenticationPolicy':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.now(timezone.utc)
+            created_at = created_at or datetime.now(UTC)
 
         return cls(
             policy_id=data['policy_id'],
@@ -235,12 +235,12 @@ class PartnerAccess:
     user_name: str  # Associated Snowflake user
     partner_type: str  # DATA_SHARE, MANAGED_ACCOUNT, EXTERNAL_TOOL
     connection_status: str
-    expiration_date: Optional[datetime] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    expiration_date: datetime | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     is_active: bool = True
-    details: Dict[str, Any] = field(default_factory=dict)
+    details: dict[str, Any] = field(default_factory=dict)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             'partner_id': self.partner_id,
@@ -261,13 +261,13 @@ class UserCredential:
     credential_id: str
     user_name: str
     credential_type: str  # RSA_KEY, OAUTH_TOKEN, PASSWORD
-    fingerprint: Optional[str] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    last_used_at: Optional[datetime] = None
-    expires_at: Optional[datetime] = None
+    fingerprint: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_used_at: datetime | None = None
+    expires_at: datetime | None = None
     status: str = "ACTIVE"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             'credential_id': self.credential_id,

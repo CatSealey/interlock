@@ -1,9 +1,9 @@
 """SoD (Separation of Duties) Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 
 class ConstraintType(Enum):
@@ -20,18 +20,18 @@ class SoDConstraintDefinition:
     constraint_type: str  # MUTUAL_EXCLUSION, TEMPORAL, or FUNCTIONAL
     role_or_function_a: str
     role_or_function_b: str
-    description: Optional[str] = None
+    description: str | None = None
     severity: str = "HIGH"  # LOW, MEDIUM, HIGH, CRITICAL
     is_enabled: bool = True
-    enforced_on: Optional[str] = None  # Database, Schema, or Table
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: Optional[str] = None
+    enforced_on: str | None = None  # Database, Schema, or Table
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    created_by: str | None = None
 
     # ============================================================================
     # VALIDATION
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate constraint against business rules"""
         errors = []
 
@@ -67,7 +67,7 @@ class SoDConstraintDefinition:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'constraint_name': self.constraint_name,
@@ -83,12 +83,12 @@ class SoDConstraintDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'SoDConstraintDefinition':
+    def from_dict(cls, data: dict[str, Any]) -> 'SoDConstraintDefinition':
         """Deserialize from dictionary"""
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
         else:
-            created_at = data.get('created_at', datetime.now(timezone.utc))
+            created_at = data.get('created_at', datetime.now(UTC))
 
         return cls(
             constraint_name=data['constraint_name'],
@@ -114,15 +114,15 @@ class SoDViolation:
     role_a: str
     role_b: str
     severity: str
-    detected_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    detected_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     is_resolved: bool = False
-    resolution_notes: Optional[str] = None
+    resolution_notes: str | None = None
 
     # ============================================================================
     # VALIDATION
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate violation"""
         errors = []
 
@@ -144,7 +144,7 @@ class SoDViolation:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'violation_id': self.violation_id,
@@ -160,12 +160,12 @@ class SoDViolation:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'SoDViolation':
+    def from_dict(cls, data: dict[str, Any]) -> 'SoDViolation':
         """Deserialize from dictionary"""
         if isinstance(data.get('detected_at'), str):
             detected_at = datetime.fromisoformat(data['detected_at'])
         else:
-            detected_at = data.get('detected_at', datetime.now(timezone.utc))
+            detected_at = data.get('detected_at', datetime.now(UTC))
 
         return cls(
             violation_id=data['violation_id'],

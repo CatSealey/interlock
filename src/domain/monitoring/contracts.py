@@ -10,9 +10,8 @@ Protocol per capability.
 # field; splitting any of them would drift from that schema, not improve
 # cohesion.
 
-from typing import Any, Dict, List, Optional, Protocol
 from dataclasses import dataclass, field
-
+from typing import Any, Protocol
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -28,7 +27,7 @@ class DriftFindingDTO:
     detected_grant: str
     risk_severity: str
     remediation_ddl: str
-    detected_at: Optional[str] = None
+    detected_at: str | None = None
     status: str = "OPEN"
 
 
@@ -37,10 +36,10 @@ class TaskExecutionDTO:
     """DTO for a task execution record (TASK_MONITORING.md REST schema)."""
     task_name: str
     state: str
-    error_code: Optional[str]
-    error_message: Optional[str]
+    error_code: str | None
+    error_message: str | None
     duration_seconds: int
-    child_tasks_affected: List[str] = field(default_factory=list)
+    child_tasks_affected: list[str] = field(default_factory=list)
     credit_spike_flag: bool = False
     database_name: str = ""
     schema_name: str = ""
@@ -53,7 +52,7 @@ class AlertExecutionDTO:
     schedule: str
     condition_result: str
     action_result: str
-    error_message: Optional[str]
+    error_message: str | None
     last_evaluation_timestamp: str
     database_name: str = ""
     schema_name: str = ""
@@ -64,8 +63,8 @@ class PipeStatusDTO:
     """DTO for a Snowpipe status record (DATA_INGESTION.md REST schema)."""
     pipe_name: str
     status: str
-    failed_file: Optional[str]
-    error_message: Optional[str]
+    failed_file: str | None
+    error_message: str | None
     error_count_24h: int
     database_name: str = ""
     schema_name: str = ""
@@ -80,9 +79,9 @@ class TrustFindingDTO:
     description: str
     severity: str
     status: str
-    remediation_ddl: Optional[str] = None
-    exception_reason: Optional[str] = None
-    exception_expires_at: Optional[str] = None
+    remediation_ddl: str | None = None
+    exception_reason: str | None = None
+    exception_expires_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -91,11 +90,11 @@ class AccessEventDTO:
     query_id: str
     user_name: str
     executing_role: str
-    view_accessed: Optional[str]
-    base_table_accessed: Optional[str]
-    base_columns_read: List[str] = field(default_factory=list)
+    view_accessed: str | None
+    base_table_accessed: str | None
+    base_columns_read: list[str] = field(default_factory=list)
     rows_produced: int = 0
-    query_text: Optional[str] = None
+    query_text: str | None = None
     exfiltration_flag: bool = False
 
 
@@ -105,8 +104,8 @@ class LoginAnomalyDTO:
     user_name: str
     client_ip: str
     auth_method: str
-    error_code: Optional[str]
-    error_message: Optional[str]
+    error_code: str | None
+    error_message: str | None
     timestamp: str
     brute_force_flag: bool = False
 
@@ -118,7 +117,7 @@ class NotificationChannelDTO:
     type: str
     endpoint_url: str
     min_severity: str
-    subscribed_categories: List[str] = field(default_factory=list)
+    subscribed_categories: list[str] = field(default_factory=list)
     status: str = "ACTIVE"
 
 
@@ -131,9 +130,9 @@ class DeliveryAttemptDTO:
     attempt_number: int
     status: str
     attempted_at: str
-    response_code: Optional[int] = None
-    error_message: Optional[str] = None
-    next_retry_at: Optional[str] = None
+    response_code: int | None = None
+    error_message: str | None = None
+    next_retry_at: str | None = None
 
 
 @dataclass(frozen=True)
@@ -141,7 +140,7 @@ class MonitoringConfigDTO:
     """DTO for global monitoring configuration (CONFIG.md REST schema)."""
     assigned_warehouse: str
     monthly_credit_cap: int
-    schedules: Dict[str, str] = field(default_factory=dict)
+    schedules: dict[str, str] = field(default_factory=dict)
     log_retention_days: int = 365
     current_credit_usage: float = 0.0
 
@@ -174,16 +173,16 @@ class RbacDriftRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[DriftFindingDTO], update_on_match: bool = True
-    ) -> List[DriftFindingDTO]:
+        self, entities: list[DriftFindingDTO], update_on_match: bool = True
+    ) -> list[DriftFindingDTO]:
         """Persist many drift findings in a single round-trip."""
         ...
 
-    def find_all(self) -> List[DriftFindingDTO]:
+    def find_all(self) -> list[DriftFindingDTO]:
         """Retrieve all drift findings."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[DriftFindingDTO]:
+    def find_by_id(self, entity_id: str) -> DriftFindingDTO | None:
         """Retrieve a drift finding by ID."""
         ...
 
@@ -200,16 +199,16 @@ class TaskRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[TaskExecutionDTO], update_on_match: bool = True
-    ) -> List[TaskExecutionDTO]:
+        self, entities: list[TaskExecutionDTO], update_on_match: bool = True
+    ) -> list[TaskExecutionDTO]:
         """Persist many task execution snapshots in a single round-trip."""
         ...
 
-    def find_all(self) -> List[TaskExecutionDTO]:
+    def find_all(self) -> list[TaskExecutionDTO]:
         """Retrieve all cached task execution snapshots."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[TaskExecutionDTO]:
+    def find_by_id(self, entity_id: str) -> TaskExecutionDTO | None:
         """Retrieve a task execution snapshot by task name."""
         ...
 
@@ -226,16 +225,16 @@ class AlertRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[AlertExecutionDTO], update_on_match: bool = True
-    ) -> List[AlertExecutionDTO]:
+        self, entities: list[AlertExecutionDTO], update_on_match: bool = True
+    ) -> list[AlertExecutionDTO]:
         """Persist many alert execution snapshots in a single round-trip."""
         ...
 
-    def find_all(self) -> List[AlertExecutionDTO]:
+    def find_all(self) -> list[AlertExecutionDTO]:
         """Retrieve all cached alert execution snapshots."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[AlertExecutionDTO]:
+    def find_by_id(self, entity_id: str) -> AlertExecutionDTO | None:
         """Retrieve an alert execution snapshot by alert name."""
         ...
 
@@ -252,16 +251,16 @@ class IngestionRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[PipeStatusDTO], update_on_match: bool = True
-    ) -> List[PipeStatusDTO]:
+        self, entities: list[PipeStatusDTO], update_on_match: bool = True
+    ) -> list[PipeStatusDTO]:
         """Persist many pipe status snapshots in a single round-trip."""
         ...
 
-    def find_all(self) -> List[PipeStatusDTO]:
+    def find_all(self) -> list[PipeStatusDTO]:
         """Retrieve all cached pipe status snapshots."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[PipeStatusDTO]:
+    def find_by_id(self, entity_id: str) -> PipeStatusDTO | None:
         """Retrieve a pipe status snapshot by pipe name."""
         ...
 
@@ -278,16 +277,16 @@ class TrustCenterRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[TrustFindingDTO], update_on_match: bool = True
-    ) -> List[TrustFindingDTO]:
+        self, entities: list[TrustFindingDTO], update_on_match: bool = True
+    ) -> list[TrustFindingDTO]:
         """Persist many Trust Center findings in a single round-trip."""
         ...
 
-    def find_all(self) -> List[TrustFindingDTO]:
+    def find_all(self) -> list[TrustFindingDTO]:
         """Retrieve all Trust Center findings."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[TrustFindingDTO]:
+    def find_by_id(self, entity_id: str) -> TrustFindingDTO | None:
         """Retrieve a Trust Center finding by ID."""
         ...
 
@@ -304,16 +303,16 @@ class AccessHistoryRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[AccessEventDTO], update_on_match: bool = True
-    ) -> List[AccessEventDTO]:
+        self, entities: list[AccessEventDTO], update_on_match: bool = True
+    ) -> list[AccessEventDTO]:
         """Persist many access history events in a single round-trip."""
         ...
 
-    def find_all(self) -> List[AccessEventDTO]:
+    def find_all(self) -> list[AccessEventDTO]:
         """Retrieve all cached access history events."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[AccessEventDTO]:
+    def find_by_id(self, entity_id: str) -> AccessEventDTO | None:
         """Retrieve an access history event by query ID."""
         ...
 
@@ -330,16 +329,16 @@ class LoginAnomalyRepository(Protocol):
         ...
 
     def save_many(
-        self, entities: List[LoginAnomalyDTO], update_on_match: bool = True
-    ) -> List[LoginAnomalyDTO]:
+        self, entities: list[LoginAnomalyDTO], update_on_match: bool = True
+    ) -> list[LoginAnomalyDTO]:
         """Persist many login anomalies in a single round-trip."""
         ...
 
-    def find_all(self) -> List[LoginAnomalyDTO]:
+    def find_all(self) -> list[LoginAnomalyDTO]:
         """Retrieve all login anomalies."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[LoginAnomalyDTO]:
+    def find_by_id(self, entity_id: str) -> LoginAnomalyDTO | None:
         """Retrieve a login anomaly by composite ID (client_ip)."""
         ...
 
@@ -355,11 +354,11 @@ class NotificationChannelRepository(Protocol):
         """Persist a notification channel."""
         ...
 
-    def find_all(self) -> List[NotificationChannelDTO]:
+    def find_all(self) -> list[NotificationChannelDTO]:
         """Retrieve all notification channels."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[NotificationChannelDTO]:
+    def find_by_id(self, entity_id: str) -> NotificationChannelDTO | None:
         """Retrieve a notification channel by ID."""
         ...
 
@@ -371,7 +370,7 @@ class NotificationChannelRepository(Protocol):
         """Persist a delivery attempt (retry/DLQ log entry)."""
         ...
 
-    def find_delivery_attempts(self, channel_id: str) -> List[DeliveryAttemptDTO]:
+    def find_delivery_attempts(self, channel_id: str) -> list[DeliveryAttemptDTO]:
         """Retrieve delivery attempts for a channel."""
         ...
 
@@ -383,11 +382,11 @@ class MonitoringConfigRepository(Protocol):
         """Persist the monitoring configuration."""
         ...
 
-    def find_all(self) -> List[MonitoringConfigDTO]:
+    def find_all(self) -> list[MonitoringConfigDTO]:
         """Retrieve all persisted configuration snapshots (should be at most one)."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[MonitoringConfigDTO]:
+    def find_by_id(self, entity_id: str) -> MonitoringConfigDTO | None:
         """Retrieve the monitoring configuration by its singleton ID."""
         ...
 
@@ -402,4 +401,4 @@ class MonitoringConfigRepository(Protocol):
 
 #: Row shape returned by execution-gateway discovery queries - a single
 #: Snowflake ``ACCOUNT_USAGE``/``SHOW`` result row as a plain dict.
-GatewayRow = Dict[str, Any]
+GatewayRow = dict[str, Any]

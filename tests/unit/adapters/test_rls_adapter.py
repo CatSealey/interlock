@@ -1,7 +1,9 @@
 """Unit tests for RLS adapter - API endpoint integration."""
 
 from typing import Any
+
 import pytest
+
 from src.domain.rls.adapter import RLSServiceAdapter
 from src.domain.rls.services import RLSService
 

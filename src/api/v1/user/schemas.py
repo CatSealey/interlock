@@ -6,22 +6,23 @@ converted with `model_from_dto` and no hand-written mapping is needed (DRY).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import asdict, is_dataclass
-from typing import Any, Dict, List, Optional, Sequence, Type, TypeVar
+from typing import Any, TypeVar
 
 from pydantic import BaseModel
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
-def model_from_dto(model: Type[ModelT], dto: Any) -> ModelT:
+def model_from_dto(model: type[ModelT], dto: Any) -> ModelT:
     """Build a response model from a domain DTO of the same shape."""
     if not is_dataclass(dto) or isinstance(dto, type):
         raise TypeError(f"Expected a dataclass instance, received {type(dto)!r}")
     return model(**asdict(dto))
 
 
-def models_from_dtos(model: Type[ModelT], dtos: Sequence[Any]) -> List[ModelT]:
+def models_from_dtos(model: type[ModelT], dtos: Sequence[Any]) -> list[ModelT]:
     """Build a list of response models from domain DTOs."""
     return [model_from_dto(model, dto) for dto in dtos]
 
@@ -35,7 +36,7 @@ class OperationResponse(BaseModel):
     """Response for a generic operation with success/failure status."""
     success: bool
     message: str
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class DdlStatementResponse(BaseModel):
@@ -46,16 +47,16 @@ class DdlStatementResponse(BaseModel):
 
 class DdlPlanResponse(BaseModel):
     """Response for a deployment plan containing DDL statements."""
-    statements: List[DdlStatementResponse] = []
-    warnings: List[str] = []
-    blockers: List[str] = []
+    statements: list[DdlStatementResponse] = []
+    warnings: list[str] = []
+    blockers: list[str] = []
 
 
 class ExecutionOutcomeResponse(BaseModel):
     """Response for the outcome of executing a deployment plan."""
-    executed: List[str] = []
-    failed: List[str] = []
-    errors: List[str] = []
+    executed: list[str] = []
+    failed: list[str] = []
+    errors: list[str] = []
 
 
 # ============================================================================
@@ -78,16 +79,16 @@ class ProvisioningArchetypeResponse(BaseModel):
     blocks_browser_login: bool
     default_secondary_roles: str
     requires_dual_approval: bool
-    password_max_age_days: Optional[int] = None
+    password_max_age_days: int | None = None
 
 
 class ScimAttributes(BaseModel):
     """SCIM attributes for a user."""
-    department: Optional[str] = None
-    region: Optional[str] = None
-    cost_center: Optional[str] = None
-    manager: Optional[str] = None
-    external_id: Optional[str] = None
+    department: str | None = None
+    region: str | None = None
+    cost_center: str | None = None
+    manager: str | None = None
+    external_id: str | None = None
 
 
 class ProvisioningRequestPayload(BaseModel):
@@ -95,21 +96,21 @@ class ProvisioningRequestPayload(BaseModel):
     user_name: str
     email: str
     identity_type: str
-    request_id: Optional[str] = None
-    login_name: Optional[str] = None
-    display_name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    default_warehouse: Optional[str] = None
-    default_namespace: Optional[str] = None
-    default_role: Optional[str] = None
-    comment: Optional[str] = None
-    application_owner: Optional[str] = None
-    business_justification: Optional[str] = None
-    rsa_public_key: Optional[str] = None
+    request_id: str | None = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    comment: str | None = None
+    application_owner: str | None = None
+    business_justification: str | None = None
+    rsa_public_key: str | None = None
     provisioning_source: str = "MANUAL"
     scim_attributes: ScimAttributes = ScimAttributes()
-    requested_by: Optional[str] = None
+    requested_by: str | None = None
 
 
 class ProvisioningRequestResponse(BaseModel):
@@ -118,32 +119,32 @@ class ProvisioningRequestResponse(BaseModel):
     user_name: str
     email: str
     identity_type: str
-    login_name: Optional[str] = None
-    display_name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    default_warehouse: Optional[str] = None
-    default_namespace: Optional[str] = None
-    default_role: Optional[str] = None
-    comment: Optional[str] = None
-    application_owner: Optional[str] = None
-    business_justification: Optional[str] = None
-    rsa_public_key: Optional[str] = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    comment: str | None = None
+    application_owner: str | None = None
+    business_justification: str | None = None
+    rsa_public_key: str | None = None
     provisioning_source: str
     provisioning_status: str
     scim_attributes: ScimAttributes
-    approvals: List[str] = []
-    created_at: Optional[str] = None
-    executed_at: Optional[str] = None
-    requested_by: Optional[str] = None
+    approvals: list[str] = []
+    created_at: str | None = None
+    executed_at: str | None = None
+    requested_by: str | None = None
 
 
 class IdentityCollisionResponse(BaseModel):
     """Response for a detected identity collision during provisioning."""
     existing_user_name: str
-    existing_email: Optional[str] = None
+    existing_email: str | None = None
     match_reason: str
-    suggested_alias: Optional[str] = None
+    suggested_alias: str | None = None
 
 
 class ApprovalPayload(BaseModel):
@@ -163,8 +164,8 @@ class SoDConflictResponse(BaseModel):
     severity: str
     conflicting_role: str
     is_inherited: bool
-    inheritance_path: List[str] = []
-    risk_impact: Optional[str] = None
+    inheritance_path: list[str] = []
+    risk_impact: str | None = None
 
 
 class SoDScreeningResponse(BaseModel):
@@ -172,22 +173,22 @@ class SoDScreeningResponse(BaseModel):
     user_name: str
     proposed_role: str
     is_compliant: bool
-    severity: Optional[str] = None
-    conflicts: List[SoDConflictResponse] = []
-    direct_roles: List[str] = []
-    inherited_roles: List[str] = []
-    circular_dependency: Optional[List[str]] = None
-    alternative_roles: List[str] = []
+    severity: str | None = None
+    conflicts: list[SoDConflictResponse] = []
+    direct_roles: list[str] = []
+    inherited_roles: list[str] = []
+    circular_dependency: list[str] | None = None
+    alternative_roles: list[str] = []
 
 
 class RoleAssignmentPayload(BaseModel):
     """Payload for requesting a role assignment to a user."""
     user_name: str
     role_name: str
-    justification: Optional[str] = None
-    expiration_days: Optional[int] = None
-    expiration_date: Optional[str] = None
-    override_exception_id: Optional[str] = None
+    justification: str | None = None
+    expiration_days: int | None = None
+    expiration_date: str | None = None
+    override_exception_id: str | None = None
 
 
 class RoleAssignmentResponse(BaseModel):
@@ -195,7 +196,7 @@ class RoleAssignmentResponse(BaseModel):
     user_name: str
     role_name: str
     binding_id: str
-    expiration_date: Optional[str] = None
+    expiration_date: str | None = None
 
 
 class TimeBoundAssignmentResponse(BaseModel):
@@ -204,7 +205,7 @@ class TimeBoundAssignmentResponse(BaseModel):
     role_name: str
     expiration_date: str
     days_remaining: int
-    binding_id: Optional[str] = None
+    binding_id: str | None = None
 
 
 class ExceptionRequestPayload(BaseModel):
@@ -212,8 +213,8 @@ class ExceptionRequestPayload(BaseModel):
     user_name: str
     role_name: str
     justification: str
-    requested_by: Optional[str] = None
-    expiration_days: Optional[int] = None
+    requested_by: str | None = None
+    expiration_days: int | None = None
 
 
 class ExceptionApprovalPayload(BaseModel):
@@ -237,22 +238,22 @@ class SoDExceptionResponse(BaseModel):
     severity: str
     justification: str
     status: str
-    expiration_date: Optional[str] = None
-    created_at: Optional[str] = None
-    requested_by: Optional[str] = None
-    department_head_approver: Optional[str] = None
-    department_head_approved_at: Optional[str] = None
-    compliance_approver: Optional[str] = None
-    compliance_approved_at: Optional[str] = None
-    rejected_by: Optional[str] = None
-    rejection_reason: Optional[str] = None
-    executed_at: Optional[str] = None
+    expiration_date: str | None = None
+    created_at: str | None = None
+    requested_by: str | None = None
+    department_head_approver: str | None = None
+    department_head_approved_at: str | None = None
+    compliance_approver: str | None = None
+    compliance_approved_at: str | None = None
+    rejected_by: str | None = None
+    rejection_reason: str | None = None
+    executed_at: str | None = None
 
 
 class ExpiredRevocationResponse(BaseModel):
     """Response for a revocation of expired role assignments or SoD exceptions."""
-    revoked: List[str] = []
-    failed: List[str] = []
+    revoked: list[str] = []
+    failed: list[str] = []
 
 
 # ============================================================================
@@ -264,7 +265,7 @@ class OwnedObjectResponse(BaseModel):
     """Response for an object owned by a user being offboarded."""
     object_name: str
     object_type: str
-    target_owner_role: Optional[str] = None
+    target_owner_role: str | None = None
     reassignment_status: str
 
 
@@ -273,8 +274,8 @@ class OffboardingStepResponse(BaseModel):
     step_id: str
     label: str
     status: str
-    executed_at: Optional[str] = None
-    error: Optional[str] = None
+    executed_at: str | None = None
+    error: str | None = None
 
 
 class OffboardingCaseResponse(BaseModel):
@@ -282,18 +283,18 @@ class OffboardingCaseResponse(BaseModel):
     case_id: str
     user_name: str
     stage: str
-    reason: Optional[str] = None
-    idp_deactivated_at: Optional[str] = None
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
-    grace_period_expires_at: Optional[str] = None
-    reassignment_target_role: Optional[str] = None
+    reason: str | None = None
+    idp_deactivated_at: str | None = None
+    created_at: str | None = None
+    updated_at: str | None = None
+    grace_period_expires_at: str | None = None
+    reassignment_target_role: str | None = None
     is_shared_service_account: bool = False
-    application_owner: Optional[str] = None
-    steps: List[OffboardingStepResponse] = []
-    owned_objects: List[OwnedObjectResponse] = []
-    revoked_roles: List[str] = []
-    aborted_sessions: List[str] = []
+    application_owner: str | None = None
+    steps: list[OffboardingStepResponse] = []
+    owned_objects: list[OwnedObjectResponse] = []
+    revoked_roles: list[str] = []
+    aborted_sessions: list[str] = []
 
 
 class OffboardingCertificateResponse(BaseModel):
@@ -302,23 +303,23 @@ class OffboardingCertificateResponse(BaseModel):
     user_name: str
     stage: str
     generated_at: str
-    reason: Optional[str] = None
-    idp_deactivated_at: Optional[str] = None
-    grace_period_expires_at: Optional[str] = None
-    steps: List[OffboardingStepResponse] = []
-    revoked_roles: List[str] = []
-    reassigned_objects: List[OwnedObjectResponse] = []
-    aborted_sessions: List[str] = []
+    reason: str | None = None
+    idp_deactivated_at: str | None = None
+    grace_period_expires_at: str | None = None
+    steps: list[OffboardingStepResponse] = []
+    revoked_roles: list[str] = []
+    reassigned_objects: list[OwnedObjectResponse] = []
+    aborted_sessions: list[str] = []
 
 
 class OpenCasePayload(BaseModel):
     """Payload for opening an offboarding case for a user."""
     user_name: str
-    reason: Optional[str] = None
-    idp_deactivated_at: Optional[str] = None
-    reassignment_target_role: Optional[str] = None
+    reason: str | None = None
+    idp_deactivated_at: str | None = None
+    reassignment_target_role: str | None = None
     is_shared_service_account: bool = False
-    application_owner: Optional[str] = None
+    application_owner: str | None = None
 
 
 class ReassignmentTargetPayload(BaseModel):
@@ -346,16 +347,16 @@ class CredentialRosterEntryResponse(BaseModel):
     user_name: str
     user_type: str
     credential_type: str
-    age_days: Optional[int] = None
-    lifespan_days: Optional[int] = None
+    age_days: int | None = None
+    lifespan_days: int | None = None
     rotation_status: str
     risk_severity: str
-    fingerprint: Optional[str] = None
-    expires_at: Optional[str] = None
-    days_until_expiry: Optional[int] = None
+    fingerprint: str | None = None
+    expires_at: str | None = None
+    days_until_expiry: int | None = None
     has_mfa: bool = False
     has_secondary_key_staged: bool = False
-    owner_email: Optional[str] = None
+    owner_email: str | None = None
 
 
 class CredentialHealthResponse(BaseModel):
@@ -374,29 +375,29 @@ class KeyRotationResponse(BaseModel):
     rotation_id: str
     user_name: str
     stage: str
-    primary_fingerprint: Optional[str] = None
-    secondary_fingerprint: Optional[str] = None
-    staged_at: Optional[str] = None
-    verified_at: Optional[str] = None
-    completed_at: Optional[str] = None
-    initiated_by: Optional[str] = None
-    client_application: Optional[str] = None
-    notes: Optional[str] = None
+    primary_fingerprint: str | None = None
+    secondary_fingerprint: str | None = None
+    staged_at: str | None = None
+    verified_at: str | None = None
+    completed_at: str | None = None
+    initiated_by: str | None = None
+    client_application: str | None = None
+    notes: str | None = None
 
 
 class StageKeyPayload(BaseModel):
     """Payload for staging a new key pair for a user."""
     public_key: str
-    client_application: Optional[str] = None
-    initiated_by: Optional[str] = None
+    client_application: str | None = None
+    initiated_by: str | None = None
 
 
 class EnforcementResponse(BaseModel):
     """Response for enforcement of credential policies."""
     count: int = 0
-    flagged_users: List[str] = []
-    revoked: List[str] = []
-    errors: List[str] = []
+    flagged_users: list[str] = []
+    revoked: list[str] = []
+    errors: list[str] = []
 
 
 # ============================================================================
@@ -411,9 +412,9 @@ class PartnerResponse(BaseModel):
     user_name: str
     partner_type: str
     connection_status: str
-    expiration_date: Optional[str] = None
+    expiration_date: str | None = None
     is_active: bool = True
-    details: Optional[Dict[str, Any]] = None
+    details: dict[str, Any] | None = None
 
 
 class PartnerSummaryResponse(BaseModel):
@@ -432,16 +433,16 @@ class RegisterPartnerPayload(BaseModel):
     vendor_organization: str
     internal_sponsor_email: str
     contract_expiration_date: str
-    assigned_role: Optional[str] = None
-    allowed_cidr_blocks: List[str] = []
-    network_policy_name: Optional[str] = None
-    contract_reference: Optional[str] = None
+    assigned_role: str | None = None
+    allowed_cidr_blocks: list[str] = []
+    network_policy_name: str | None = None
+    contract_reference: str | None = None
     data_masking_enforced: bool = False
 
 
 class IsolationPayload(BaseModel):
     """Payload for isolating a partner user."""
-    allowed_cidr_blocks: List[str] = []
+    allowed_cidr_blocks: list[str] = []
 
 
 class ExtendAccessPayload(BaseModel):
@@ -462,16 +463,16 @@ class ReassignSponsorPayload(BaseModel):
 class MaskingVerificationResponse(BaseModel):
     """Response for verifying a partner user's data masking enforcement."""
     partner_id: str
-    assigned_role: Optional[str] = None
+    assigned_role: str | None = None
     data_masking_enforced: bool
-    masked_roles: List[str] = []
+    masked_roles: list[str] = []
 
 
 class ExpirationAuditResponse(BaseModel):
     """Response for auditing partner user access expirations."""
-    torn_down: List[str] = []
-    warnings: List[str] = []
-    errors: List[str] = []
+    torn_down: list[str] = []
+    warnings: list[str] = []
+    errors: list[str] = []
 
 
 # ============================================================================
@@ -484,17 +485,17 @@ class ServiceAccountResponse(BaseModel):
     account_name: str
     user_type: str
     auth_mode: str
-    integration_tool: Optional[str] = None
-    application_owner: Optional[str] = None
-    business_unit: Optional[str] = None
+    integration_tool: str | None = None
+    application_owner: str | None = None
+    business_unit: str | None = None
     batch_cadence: str
     interactive_login_blocked: bool
-    last_interactive_login: Optional[str] = None
+    last_interactive_login: str | None = None
     monthly_credit_burn: float
-    granted_roles: List[str] = []
-    over_privileged_roles: List[str] = []
+    granted_roles: list[str] = []
+    over_privileged_roles: list[str] = []
     risk: str
-    findings: List[str] = []
+    findings: list[str] = []
     is_registered: bool
     is_enabled: bool
 
@@ -512,34 +513,34 @@ class ServiceAccountSummaryResponse(BaseModel):
 class ServiceAccountRegistrationPayload(BaseModel):
     """Payload for registering a new service account."""
     account_name: str
-    integration_tool: Optional[str] = None
-    application_owner: Optional[str] = None
-    business_unit: Optional[str] = None
+    integration_tool: str | None = None
+    application_owner: str | None = None
+    business_unit: str | None = None
     batch_cadence: str = "CONTINUOUS"
-    cost_center: Optional[str] = None
-    notes: Optional[str] = None
-    registered_by: Optional[str] = None
+    cost_center: str | None = None
+    notes: str | None = None
+    registered_by: str | None = None
 
 
 class ServiceAccountRegistrationResponse(BaseModel):
     """Response for a registered service account."""
     account_name: str
-    integration_tool: Optional[str] = None
-    application_owner: Optional[str] = None
-    business_unit: Optional[str] = None
+    integration_tool: str | None = None
+    application_owner: str | None = None
+    business_unit: str | None = None
     batch_cadence: str
-    cost_center: Optional[str] = None
-    notes: Optional[str] = None
-    registered_at: Optional[str] = None
-    registered_by: Optional[str] = None
+    cost_center: str | None = None
+    notes: str | None = None
+    registered_at: str | None = None
+    registered_by: str | None = None
 
 
 class ReassignOwnerPayload(BaseModel):
     """Payload for reassigning a service account's application owner."""
     application_owner: str
-    business_unit: Optional[str] = None
+    business_unit: str | None = None
 
 
 class RemediationPayload(BaseModel):
     """Payload for remediating a service account's over-privileged roles."""
-    public_key: Optional[str] = None
+    public_key: str | None = None

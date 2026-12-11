@@ -1,6 +1,7 @@
 """Migration Validators - Business rule validation"""
 
-from typing import Any, Dict, List
+from typing import Any
+
 from src.domain.migration.models import MigrationPhase
 
 
@@ -8,7 +9,7 @@ class MigrationValidator:
     """Validates migration plans and related entities"""
 
     @staticmethod
-    def validate_plan(plan: Any) -> List[str]:
+    def validate_plan(plan: Any) -> list[str]:
         """Validate entire migration plan"""
         # If DTO, we might want to convert or just check fields
         # For now, let's assume it should support the Protocol's expectation
@@ -21,7 +22,7 @@ class MigrationValidator:
         return errors
 
     @staticmethod
-    def validate_phase_sequence(phases: List[MigrationPhase]) -> List[str]:
+    def validate_phase_sequence(phases: list[MigrationPhase]) -> list[str]:
         """Validate phase sequencing"""
         errors = []
 
@@ -43,7 +44,7 @@ class MigrationValidator:
         return errors
 
     @staticmethod
-    def validate_assessment(assessment: Any) -> List[str]:
+    def validate_assessment(assessment: Any) -> list[str]:
         """Validate assessment result"""
         errors = []
 
@@ -70,7 +71,7 @@ class MigrationValidator:
         return len(parts) >= 2 and all(part.strip() for part in parts)
 
     @staticmethod
-    def detect_cycles(roles_mapping: Dict[str, Any]) -> List[str]:
+    def detect_cycles(roles_mapping: dict[str, Any]) -> list[str]:
         """Detect cyclic dependencies in role hierarchy"""
         errors = []
         visited = set()
@@ -100,7 +101,7 @@ class MigrationValidator:
         return errors
 
     @staticmethod
-    def validate_privilege_conflicts(user_roles: Dict[str, Any]) -> List[str]:
+    def validate_privilege_conflicts(user_roles: dict[str, Any]) -> list[str]:
         """Detect privilege conflicts in user role assignments"""
         errors = []
 

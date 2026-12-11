@@ -5,14 +5,19 @@ from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
+from fastapi.routing import APIRoute
 
 from src.api.main import create_app
 
 
 def _spa_endpoint(monkeypatch, dist):
+    """Create the app with FRONTEND_DIST set and return it with the SPA catch-all endpoint, or
+    None."""
     monkeypatch.setenv("FRONTEND_DIST", str(dist))
     app = create_app()
-    routes = [r for r in app.routes if getattr(r, "path", "") == "/{spa_path:path}"]
+    routes = [
+        r for r in app.routes if isinstance(r, APIRoute) and r.path == "/{spa_path:path}"
+    ]
     return app, (routes[0].endpoint if routes else None)
 
 
@@ -22,14 +27,18 @@ def _served(endpoint, path):
 
 
 def _serve(endpoint, path):
+    """Invoke the SPA endpoint for a path and return its response."""
     return asyncio.run(endpoint(path))
 
 
 def _paths(app):
+    """Return the set of route paths registered on the app."""
     return {getattr(r, "path", "") for r in app.routes}
 
 
 def test_serves_index_asset_and_spa_fallback(tmp_path, monkeypatch):
+    """Root serves index.html, an existing asset is served as-is, and unknown client routes fall
+    back to index.html."""
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text("<html>app</html>")
     (tmp_path / "assets" / "app.js").write_text("console.log(1)")
@@ -42,6 +51,7 @@ def test_serves_index_asset_and_spa_fallback(tmp_path, monkeypatch):
 
 
 def test_api_routes_registered_before_the_fallback(tmp_path, monkeypatch):
+    """The /health and /openapi.json routes precede the SPA catch-all route in routing order."""
     (tmp_path / "index.html").write_text("<html>app</html>")
     app, endpoint = _spa_endpoint(monkeypatch, tmp_path)
     order = [getattr(r, "path", "") for r in app.routes]
@@ -54,6 +64,7 @@ def test_api_routes_registered_before_the_fallback(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("path", ["api/v1/nope", "docs", "openapi.json", "health"])
 def test_reserved_paths_404_not_index(tmp_path, monkeypatch, path):
+    """Reserved API/docs/health paths return 404 from the SPA endpoint instead of index.html."""
     (tmp_path / "index.html").write_text("<html>app</html>")
     _, endpoint = _spa_endpoint(monkeypatch, tmp_path)
 
@@ -63,6 +74,7 @@ def test_reserved_paths_404_not_index(tmp_path, monkeypatch, path):
 
 
 def test_path_traversal_returns_index_not_outside_file(tmp_path, monkeypatch):
+    """A ../ path cannot serve a file outside the dist directory; index.html is returned."""
     site = tmp_path / "site"
     site.mkdir()
     (site / "index.html").write_text("<html>app</html>")
@@ -73,6 +85,7 @@ def test_path_traversal_returns_index_not_outside_file(tmp_path, monkeypatch):
 
 
 def test_no_build_means_api_only(tmp_path, monkeypatch):
+    """With no frontend build present, no SPA catch-all is registered and API routes still exist."""
     app, endpoint = _spa_endpoint(monkeypatch, tmp_path / "missing")
 
     assert endpoint is None

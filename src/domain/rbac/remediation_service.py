@@ -1,16 +1,17 @@
 """Drift Remediation Service - Fix detected RBAC drift with audit logging"""
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional, Set
-from datetime import datetime, timezone
+from typing import Any
+
 from src.domain.core.contracts import AuditLogger
+from src.domain.core.exceptions import AppError
 from src.domain.rbac.contracts import (
-    RoleRepository,
     RBACExecutionGateway,
     RoleBindingRepository,
+    RoleRepository,
 )
-from src.domain.core.exceptions import AppError
 
 
 class RemediationType(str, Enum):
@@ -36,12 +37,12 @@ class RemediationAction:
     action_id: str
     action_type: RemediationType
     target: str  # Role name
-    details: Dict[str, Any] = field(default_factory=dict)
+    details: dict[str, Any] = field(default_factory=dict)
     status: RemediationStatus = RemediationStatus.PENDING
-    error: Optional[str] = None
+    error: str | None = None
     dry_run: bool = True
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "action_id": self.action_id,
@@ -62,13 +63,13 @@ class RemediationResult:
     successful_count: int = 0
     failed_count: int = 0
     skipped_count: int = 0
-    actions: List[RemediationAction] = field(default_factory=list)
-    errors: List[str] = field(default_factory=list)
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    actions: list[RemediationAction] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     dry_run: bool = True
     message: str = ""
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             "success": self.success,
@@ -102,8 +103,8 @@ class RemediationService:
         self,
         role_repository: RoleRepository,
         binding_repository: RoleBindingRepository,
-        executor: Optional[RBACExecutionGateway] = None,
-        audit_logger: Optional[AuditLogger] = None,
+        executor: RBACExecutionGateway | None = None,
+        audit_logger: AuditLogger | None = None,
     ):
         """Initialize the component."""
         self.role_repo = role_repository
@@ -111,7 +112,7 @@ class RemediationService:
         self.executor = executor
         self.audit = audit_logger
 
-    def generate_remediation_plan(self) -> Dict[str, Any]:
+    def generate_remediation_plan(self) -> dict[str, Any]:
         """
         Generate a remediation plan based on detected drift.
 
@@ -124,7 +125,7 @@ class RemediationService:
             control_role_names = set(r.role_name for r in control_roles) if control_roles else set()
 
             # Get actual roles from Snowflake
-            actual_role_names: Set[str] = set()
+            actual_role_names: set[str] = set()
             if self.executor:
                 actual_provider_roles = self.executor.get_provider_roles()
                 if actual_provider_roles:
@@ -134,13 +135,13 @@ class RemediationService:
             missing_roles = list(control_role_names - actual_role_names)
             rogue_roles = list(actual_role_names - control_role_names)
 
-            actions: List[RemediationAction] = []
+            actions: list[RemediationAction] = []
 
             # Generate CREATE actions for missing roles
             for role_name in missing_roles:
                 role = next((r for r in control_roles if r.role_name == role_name), None)
                 if role:
-                    action_id = f"CREATE_{role_name}_{datetime.now(timezone.utc).timestamp()}"
+                    action_id = f"CREATE_{role_name}_{datetime.now(UTC).timestamp()}"
                     actions.append(
                         RemediationAction(
                             action_id=action_id,
@@ -156,7 +157,7 @@ class RemediationService:
 
             # Generate DELETE actions for rogue roles
             for role_name in rogue_roles:
-                action_id = f"DELETE_{role_name}_{datetime.now(timezone.utc).timestamp()}"
+                action_id = f"DELETE_{role_name}_{datetime.now(UTC).timestamp()}"
                 actions.append(
                     RemediationAction(
                         action_id=action_id,
@@ -168,7 +169,7 @@ class RemediationService:
 
             return {
                 "success": True,
-                "plan_id": f"PLAN_{datetime.now(timezone.utc).timestamp()}",
+                "plan_id": f"PLAN_{datetime.now(UTC).timestamp()}",
                 "total_actions": len(actions),
                 "missing_roles_count": len(missing_roles),
                 "rogue_roles_count": len(rogue_roles),
@@ -190,10 +191,10 @@ class RemediationService:
 
     def remediate_drift(
         self,
-        action_ids: Optional[List[str]] = None,
-        action_types: Optional[List[str]] = None,
+        action_ids: list[str] | None = None,
+        action_types: list[str] | None = None,
         dry_run: bool = True,
-        reason: Optional[str] = None,
+        reason: str | None = None,
     ) -> RemediationResult:
         """
         Remediate detected drift with selective filtering.
@@ -222,7 +223,7 @@ class RemediationService:
                     message=error_msg,
                 )
 
-            all_actions: List[RemediationAction] = []
+            all_actions: list[RemediationAction] = []
             for action_dict in plan.get("actions", []):
                 action = RemediationAction(
                     action_id=action_dict["action_id"],
@@ -267,9 +268,9 @@ class RemediationService:
 
     def remediate_selective(
         self,
-        items: List[Dict[str, Any]],
+        items: list[dict[str, Any]],
         dry_run: bool = True,
-        reason: Optional[str] = None,
+        reason: str | None = None,
     ) -> RemediationResult:
         """
         Remediate specific drift items selectively.
@@ -283,7 +284,7 @@ class RemediationService:
             RemediationResult with detailed results
         """
         try:
-            actions: List[RemediationAction] = []
+            actions: list[RemediationAction] = []
 
             # Convert items to remediation actions
             for idx, item in enumerate(items):
@@ -295,7 +296,7 @@ class RemediationService:
                     action_type = RemediationType(action_type_str)
                     action = RemediationAction(
                         action_id=item.get(
-                            "action_id", f"ACTION_{idx}_{datetime.now(timezone.utc).timestamp()}"
+                            "action_id", f"ACTION_{idx}_{datetime.now(UTC).timestamp()}"
                         ),
                         action_type=action_type,
                         target=item.get("target", item.get("role_name", "")),
@@ -344,9 +345,9 @@ class RemediationService:
     def remediate_bulk(
         self,
         action_type: str,
-        targets: List[str],
+        targets: list[str],
         dry_run: bool = True,
-        reason: Optional[str] = None,
+        reason: str | None = None,
     ) -> RemediationResult:
         """
         Remediate multiple items of the same type in bulk.
@@ -363,10 +364,10 @@ class RemediationService:
         try:
             action_type_enum = RemediationType(action_type.upper())
 
-            actions: List[RemediationAction] = []
+            actions: list[RemediationAction] = []
             for target in targets:
                 action = RemediationAction(
-                    action_id=f"{action_type}_{target}_{datetime.now(timezone.utc).timestamp()}",
+                    action_id=f"{action_type}_{target}_{datetime.now(UTC).timestamp()}",
                     action_type=action_type_enum,
                     target=target,
                     details={"reason": reason or "Bulk remediation"},
@@ -416,10 +417,10 @@ class RemediationService:
 
     def _filter_actions(
         self,
-        actions: List[RemediationAction],
-        action_ids: Optional[List[str]] = None,
-        action_types: Optional[List[str]] = None,
-    ) -> List[RemediationAction]:
+        actions: list[RemediationAction],
+        action_ids: list[str] | None = None,
+        action_types: list[str] | None = None,
+    ) -> list[RemediationAction]:
         """Filter remediation actions based on criteria"""
         filtered = actions
 
@@ -435,9 +436,9 @@ class RemediationService:
 
     def _execute_remediation(
         self,
-        actions: List[RemediationAction],
+        actions: list[RemediationAction],
         dry_run: bool = True,
-        reason: Optional[str] = None,
+        reason: str | None = None,
     ) -> RemediationResult:
         """Execute remediation actions with audit logging"""
         result = RemediationResult(
@@ -462,29 +463,28 @@ class RemediationService:
                         action.status = RemediationStatus.FAILED
                         action.error = "Action validation failed"
                         result.failed_count += 1
+                # Execute action
+                elif self._execute_action(action, reason):
+                    action.status = RemediationStatus.SUCCESS
+                    result.successful_count += 1
+                    if self.audit:
+                        self.audit.log_success(
+                            f"REMEDIATE_{action.action_type.value}",
+                            target=action.target,
+                            details=action.details,
+                            reason=reason,
+                        )
                 else:
-                    # Execute action
-                    if self._execute_action(action, reason):
-                        action.status = RemediationStatus.SUCCESS
-                        result.successful_count += 1
-                        if self.audit:
-                            self.audit.log_success(
-                                f"REMEDIATE_{action.action_type.value}",
-                                target=action.target,
-                                details=action.details,
-                                reason=reason,
-                            )
-                    else:
-                        action.status = RemediationStatus.FAILED
-                        action.error = "Action execution failed"
-                        result.failed_count += 1
-                        if self.audit:
-                            self.audit.log_failure(
-                                f"REMEDIATE_{action.action_type.value}",
-                                target=action.target,
-                                errors=[action.error],
-                                reason=reason,
-                            )
+                    action.status = RemediationStatus.FAILED
+                    action.error = "Action execution failed"
+                    result.failed_count += 1
+                    if self.audit:
+                        self.audit.log_failure(
+                            f"REMEDIATE_{action.action_type.value}",
+                            target=action.target,
+                            errors=[action.error],
+                            reason=reason,
+                        )
 
             except AppError as e:
                 action.status = RemediationStatus.FAILED
@@ -540,29 +540,19 @@ class RemediationService:
         try:
             if action.action_type == RemediationType.CREATE_ROLE:
                 # Check if role exists
-                existing = self.role_repo.find_by_name(action.target)
-                if existing:
-                    return False  # Already exists
-                return True
+                return not self.role_repo.find_by_name(action.target)
 
-            elif action.action_type == RemediationType.DELETE_ROLE:
+            if action.action_type == RemediationType.DELETE_ROLE:
                 # Check if role can be deleted (not system role)
                 if action.target in self.SYSTEM_ROLES:
                     return False
-                # Check if role exists
-                if self.executor:
-                    actual_roles = self.executor.get_provider_roles()
-                    if actual_roles and action.target not in actual_roles:
-                        return False  # Doesn't exist
-                return True
 
-            elif action.action_type in (RemediationType.GRANT_ROLE, RemediationType.REVOKE_ROLE):
-                # Check if role exists
-                if self.executor:
-                    actual_roles = self.executor.get_provider_roles()
-                    if actual_roles and action.target not in actual_roles:
-                        return False
-                return True
+            if action.action_type in (
+                RemediationType.DELETE_ROLE,
+                RemediationType.GRANT_ROLE,
+                RemediationType.REVOKE_ROLE,
+            ):
+                return not self._missing_from_provider(action.target)
 
             return True
 
@@ -570,7 +560,33 @@ class RemediationService:
             print(f"❌ Error validating action {action.action_id}: {str(e)}")
             return False
 
-    def _execute_action(self, action: RemediationAction, reason: Optional[str] = None) -> bool:
+    def _missing_from_provider(self, role_name: str) -> bool:
+        """Return True if the provider reports roles and role_name is not among them"""
+        if self.executor:
+            actual_roles = self.executor.get_provider_roles()
+            if actual_roles and role_name not in actual_roles:
+                return True
+        return False
+
+    @staticmethod
+    def _execute_membership_change(
+        executor: RBACExecutionGateway, action: RemediationAction
+    ) -> bool:
+        """Execute a GRANT_ROLE or REVOKE_ROLE action against the executor"""
+        grantee_type = action.details.get("grantee_type", "USER") or "USER"
+        grantee_name = action.details.get("grantee_name") or ""
+
+        if not grantee_name:
+            return False
+
+        is_grant = action.action_type == RemediationType.GRANT_ROLE
+        if grantee_type == "USER":
+            to_user = executor.grant_role_to_user if is_grant else executor.revoke_role_from_user
+            return to_user(role_name=action.target, user_name=grantee_name)
+        to_role = executor.grant_role_to_role if is_grant else executor.revoke_role_from_role
+        return to_role(parent_role=action.target, child_role=grantee_name)
+
+    def _execute_action(self, action: RemediationAction, reason: str | None = None) -> bool:
         """Execute a remediation action"""
         try:
             if not self.executor:
@@ -583,46 +599,13 @@ class RemediationService:
                     comment=comment,
                 )
 
-            elif action.action_type == RemediationType.DELETE_ROLE:
+            if action.action_type == RemediationType.DELETE_ROLE:
                 return self.executor.delete_role(
                     role_name=action.target
                 )
 
-            elif action.action_type == RemediationType.GRANT_ROLE:
-                grantee_type = action.details.get("grantee_type", "USER") or "USER"
-                grantee_name = action.details.get("grantee_name") or ""
-
-                if not grantee_name:
-                    return False
-
-                if grantee_type == "USER":
-                    return self.executor.grant_role_to_user(
-                        role_name=action.target,
-                        user_name=grantee_name
-                    )
-                else:
-                    return self.executor.grant_role_to_role(
-                        parent_role=action.target,
-                        child_role=grantee_name
-                    )
-
-            elif action.action_type == RemediationType.REVOKE_ROLE:
-                grantee_type = action.details.get("grantee_type", "USER") or "USER"
-                grantee_name = action.details.get("grantee_name") or ""
-
-                if not grantee_name:
-                    return False
-
-                if grantee_type == "USER":
-                    return self.executor.revoke_role_from_user(
-                        role_name=action.target,
-                        user_name=grantee_name
-                    )
-                else:
-                    return self.executor.revoke_role_from_role(
-                        parent_role=action.target,
-                        child_role=grantee_name
-                    )
+            if action.action_type in (RemediationType.GRANT_ROLE, RemediationType.REVOKE_ROLE):
+                return self._execute_membership_change(self.executor, action)
 
             return False
 

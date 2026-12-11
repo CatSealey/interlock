@@ -1,9 +1,9 @@
 """Application services for DDM bindings and policy review lifecycle."""
 
-from typing import List
 from uuid import uuid4
 
 from src.domain.core.contracts import AuditLogger, Result
+
 from .contracts import PolicyReviewRepository, TagBindingRepository
 from .models import PolicyReview, ReviewState, TagBinding
 
@@ -37,7 +37,7 @@ class SecurityGovernanceService:
         self.audit_logger.log_success(action="bind_tag", resource=binding.binding_id)
         return Result.ok(binding)
 
-    def list_bindings(self) -> Result[List[TagBinding]]:
+    def list_bindings(self) -> Result[list[TagBinding]]:
         """List all tag bindings in the system."""
         return Result.ok(self.tag_repository.find_all())
 
@@ -67,7 +67,7 @@ class SecurityGovernanceService:
         self.review_repository.save(review)
         return Result.ok(review)
 
-    def list_reviews(self, pending_only: bool = False) -> Result[List[PolicyReview]]:
+    def list_reviews(self, pending_only: bool = False) -> Result[list[PolicyReview]]:
         """List all policy reviews, optionally filtering for pending reviews only."""
         reviews = self.review_repository.find_all()
         return Result.ok(

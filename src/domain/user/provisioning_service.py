@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import datetime, timezone
-from typing import List, Optional
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.user.archetypes import ArchetypeRegistry
 from src.domain.user.governance_contracts import (
     PROVISIONING_STATUS_APPROVED,
@@ -24,7 +24,6 @@ from src.domain.user.governance_contracts import (
     ProvisioningRequestRepository,
     UserProvisioningGateway,
 )
-from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +36,7 @@ class ProvisioningService:
         gateway: UserProvisioningGateway,
         request_repository: ProvisioningRequestRepository,
         audit_logger: AuditLogger,
-        registry: Optional[ArchetypeRegistry] = None,
+        registry: ArchetypeRegistry | None = None,
     ) -> None:
         """Initialize the component."""
         self.gateway = gateway
@@ -49,7 +48,7 @@ class ProvisioningService:
     # ARCHETYPES
     # ------------------------------------------------------------------
 
-    def get_archetypes(self) -> Result[List[ProvisioningArchetypeDTO]]:
+    def get_archetypes(self) -> Result[list[ProvisioningArchetypeDTO]]:
         """The provisioning templates available to the operator."""
         return Result.ok(self.registry.all())
 
@@ -65,7 +64,7 @@ class ProvisioningService:
                 return Result.fail([f"Unknown identity type: {request.identity_type}"])
 
             blockers = self._validate(request, archetype)
-            warnings: List[str] = []
+            warnings: list[str] = []
 
             statements = self.gateway.render_create_user(request, archetype)
             tags = request.scim_attributes.as_tag_map()
@@ -98,7 +97,7 @@ class ProvisioningService:
 
     def check_collisions(
         self, user_name: str, email: str
-    ) -> Result[List[IdentityCollisionDTO]]:
+    ) -> Result[list[IdentityCollisionDTO]]:
         """Existing identities that may already represent this person."""
         try:
             return Result.ok(self.gateway.find_identity_collisions(user_name, email))
@@ -136,7 +135,7 @@ class ProvisioningService:
         except AppError as e:
             return Result.fail([f"Error staging provisioning request: {e}"])
 
-    def get_requests(self) -> Result[List[ProvisioningRequestDTO]]:
+    def get_requests(self) -> Result[list[ProvisioningRequestDTO]]:
         """Every provisioning request, newest first."""
         try:
             requests = self.request_repo.find_all()
@@ -229,9 +228,9 @@ class ProvisioningService:
 
     def _validate(
         self, request: ProvisioningRequestDTO, archetype: ProvisioningArchetypeDTO
-    ) -> List[str]:
+    ) -> list[str]:
         """Baseline defaults the specs require before any DDL is emitted."""
-        blockers: List[str] = []
+        blockers: list[str] = []
         if not request.user_name:
             blockers.append("User name is required")
         if not request.email:
@@ -292,7 +291,7 @@ class ProvisioningService:
     @staticmethod
     def _now() -> str:
         """Execute the now operation."""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
 
 
 def build_ddl_statement(statement: str, purpose: str) -> DdlStatementDTO:

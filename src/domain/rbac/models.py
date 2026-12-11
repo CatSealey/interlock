@@ -2,9 +2,8 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional, List, Dict, Any
 from enum import Enum
-
+from typing import Any
 
 # ============================================================================
 # ENUMERATIONS
@@ -56,15 +55,15 @@ class RoleDefinition:
     """
     role_name: str
     role_scope: RoleScope
-    access_level: Optional[str] = None
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    parent_role_name: Optional[str] = None
+    access_level: str | None = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    parent_role_name: str | None = None
     is_bespoke: bool = False
     is_enabled: bool = True
-    business_owner: Optional[str] = None
+    business_owner: str | None = None
     review_frequency_days: int = 90
-    business_justification: Optional[str] = None
+    business_justification: str | None = None
 
     # ============================================================================
     # BUSINESS RULES (encapsulated as methods)
@@ -98,7 +97,7 @@ class RoleDefinition:
     # VALIDATION (business rule enforcement)
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """
         Validate role definition against business rules.
         Returns list of errors (empty if valid).
@@ -154,7 +153,7 @@ class RoleDefinition:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'ROLE_NAME': self.role_name,
@@ -171,7 +170,7 @@ class RoleDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'RoleDefinition':
+    def from_dict(cls, data: dict[str, Any]) -> 'RoleDefinition':
         """Create from dictionary"""
         return cls(
             role_name=data['ROLE_NAME'],
@@ -198,10 +197,10 @@ class RoleBinding:
     role_name: str
     grantee_type: str  # 'USER' or 'ROLE'
     grantee_name: str
-    binding_reason: Optional[str] = None
+    binding_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
-    expires_at: Optional[str] = None
+    approved_by: str | None = None
+    expires_at: str | None = None
 
     def is_user_binding(self) -> bool:
         """Check if binding is for a user"""
@@ -225,7 +224,7 @@ class RoleBinding:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'ROLE_NAME': self.role_name,
@@ -238,7 +237,7 @@ class RoleBinding:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'RoleBinding':
+    def from_dict(cls, data: dict[str, Any]) -> 'RoleBinding':
         """Create from dictionary"""
         return cls(
             role_name=data['ROLE_NAME'],

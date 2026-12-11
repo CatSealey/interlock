@@ -1,11 +1,16 @@
 """Role Expiration Service - Handle role binding expiration and auto-revocation"""
 
 from dataclasses import dataclass
-from typing import Any, List, Optional, Dict
-from datetime import datetime, timedelta, timezone
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
+from src.domain.rbac.contracts import (
+    RBACExecutionGateway,
+    RoleBindingDTO,
+    RoleBindingRepository,
+)
 
 
 @dataclass
@@ -17,7 +22,7 @@ class ExpiringBinding:
     expiration_date: str  # ISO format
     days_until_expiry: int
     is_expired: bool
-    binding_reason: Optional[str] = None
+    binding_reason: str | None = None
 
 
 class ExpirationService:
@@ -29,19 +34,19 @@ class ExpirationService:
     def __init__(
         self,
         binding_repository: RoleBindingRepository,
-        executor: Optional[RBACExecutionGateway] = None,
-        audit_logger: Optional[AuditLogger] = None,
+        executor: RBACExecutionGateway | None = None,
+        audit_logger: AuditLogger | None = None,
     ):
         """Initialize the component."""
         self.binding_repo = binding_repository
         self.executor = executor
         self.audit = audit_logger
 
-    def get_expiring_soon(self, days: int = WARNING_THRESHOLD) -> List[ExpiringBinding]:
+    def get_expiring_soon(self, days: int = WARNING_THRESHOLD) -> list[ExpiringBinding]:
         """Get all role bindings expiring within N days"""
         try:
             all_bindings = self.binding_repo.find_all()
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             warning_date = now + timedelta(days=days)
 
             expiring = []
@@ -70,11 +75,11 @@ class ExpirationService:
             print(f"❌ Error checking expiring bindings: {str(e)}")
             return []
 
-    def get_expired_bindings(self) -> List[ExpiringBinding]:
+    def get_expired_bindings(self) -> list[ExpiringBinding]:
         """Get all role bindings that have already expired"""
         try:
             all_bindings = self.binding_repo.find_all()
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
 
             expired = []
             for binding in all_bindings:
@@ -103,7 +108,7 @@ class ExpirationService:
             print(f"❌ Error checking expired bindings: {str(e)}")
             return []
 
-    def process_expired_bindings(self) -> Result[Dict]:
+    def process_expired_bindings(self) -> Result[dict]:
         """Automatically revoke bindings that have expired"""
         try:
             expired = self.get_expired_bindings()
@@ -233,7 +238,7 @@ class ExpirationService:
                 self.audit.log_failure("EXTEND_BINDING", role_name, [msg])
             return Result.fail([msg])
 
-    def get_expiration_status(self) -> Dict[str, Any]:
+    def get_expiration_status(self) -> dict[str, Any]:
         """Get overall expiration status"""
         try:
             expiring_soon = self.get_expiring_soon()

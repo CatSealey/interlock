@@ -32,12 +32,14 @@ for anything raised outside that middleware.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
+from collections.abc import Awaitable, Callable
+from typing import Any, TypeVar, cast
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ExceptionHandler
 
 from src.domain.core.exceptions import AppError
 
@@ -46,7 +48,7 @@ logger = logging.getLogger(__name__)
 
 # Status codes mapped to the error_code a bare HTTPException should report, so
 # framework-raised errors read the same as domain-raised ones.
-_STATUS_ERROR_CODES: Dict[int, str] = {
+_STATUS_ERROR_CODES: dict[int, str] = {
     400: "BAD_REQUEST",
     401: "AUTHENTICATION_FAILED",
     403: "NOT_AUTHORIZED",
@@ -72,7 +74,7 @@ def error_response(
     status_code: int,
     code: str,
     message: str,
-    details: Dict[str, Any] | None = None,
+    details: dict[str, Any] | None = None,
 ) -> JSONResponse:
     """A JSON response in the standard error envelope."""
     return JSONResponse(
@@ -209,6 +211,24 @@ async def catch_unhandled_errors(request: Request, call_next) -> Response:
 # REGISTRATION
 # ============================================================================
 
+_E = TypeVar("_E", bound=Exception)
+
+
+def _register(
+    app: FastAPI,
+    exc_class: type[_E],
+    handler: Callable[[Request, _E], Awaitable[JSONResponse]],
+) -> None:
+    """Register ``handler`` for ``exc_class`` with its exception parameter typed precisely.
+
+    Starlette declares every handler as taking a bare ``Exception`` even though it only
+    ever calls a handler with an instance of the class it was registered for, so a
+    handler written against the specific subclass is rejected by the type checker.
+    The cast below is the one place that known gap is bridged.
+    """
+    app.add_exception_handler(exc_class, cast(ExceptionHandler, handler))
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Wire every error boundary onto ``app``.
 
@@ -217,15 +237,11 @@ def register_exception_handlers(app: FastAPI) -> None:
     """
     app.middleware("http")(catch_unhandled_errors)
 
-    app.add_exception_handler(AppError, handle_app_error)  # type: ignore[arg-type]
-    app.add_exception_handler(
-        StarletteHTTPException, handle_http_exception  # type: ignore[arg-type]
-    )
-    app.add_exception_handler(
-        RequestValidationError, handle_request_validation_error  # type: ignore[arg-type]
-    )
+    _register(app, AppError, handle_app_error)
+    _register(app, StarletteHTTPException, handle_http_exception)
+    _register(app, RequestValidationError, handle_request_validation_error)
     # Backstop for exceptions raised outside the middleware chain.
-    app.add_exception_handler(Exception, handle_unexpected_error)  # type: ignore[arg-type]
+    _register(app, Exception, handle_unexpected_error)
 
 
 __all__ = [

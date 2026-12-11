@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import List, Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -33,33 +33,37 @@ class DocumentDetail(DocumentSummary):
 
 
 class SearchResult(DocumentSummary):
+    """A document summary with its match count and a content preview."""
     occurrences: int
     preview: str
 
 
 class SearchResponse(BaseModel):
+    """Knowledge base search results for a query."""
     query: str
     total: int
-    results: List[SearchResult]
+    results: list[SearchResult]
 
 
 class CategorySummary(BaseModel):
+    """Document count and total size for one category."""
     name: str
     document_count: int
     total_size: int
 
 
 class KnowledgeBaseInfo(BaseModel):
+    """Overall knowledge base statistics with categories and document summaries."""
     total_documents: int
     total_size: int
-    most_recent: Optional[str] = None
-    categories: List[CategorySummary]
-    documents: List[DocumentSummary]
+    most_recent: str | None = None
+    categories: list[CategorySummary]
+    documents: list[DocumentSummary]
 
 
 class GuideResponse(BaseModel):
     """A per-page guide. The H1 title is split from the body."""
 
     id: str
-    title: Optional[str] = None
+    title: str | None = None
     content: str

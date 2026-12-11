@@ -1,13 +1,12 @@
 """Data Governance Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
 from uuid import uuid4
+
+from src.domain.core.exceptions import AppError
 from src.domain.data_governance.contracts import AssetDTO, QualityMetricDTO
 from src.domain.data_governance.models import DataAsset, LineageFlow, QualityMetric
 from src.domain.data_governance.services import DataGovernanceService
-from src.domain.core.exceptions import AppError
-
 
 # ============================================================================
 # REQUEST/RESPONSE DTOs
@@ -20,18 +19,18 @@ class RegisterAssetRequest:
     asset_type: str
     classification: str
     owner: str
-    description: Optional[str] = None
-    tags: Optional[List[str]] = None
-    steward_email: Optional[str] = None
+    description: str | None = None
+    tags: list[str] | None = None
+    steward_email: str | None = None
 
 
 @dataclass
 class RegisterAssetResponse:
     """Response from asset registration"""
     success: bool
-    asset_id: Optional[str] = None
-    asset: Optional[AssetDTO] = None
-    errors: Optional[List[str]] = None
+    asset_id: str | None = None
+    asset: AssetDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -45,15 +44,15 @@ class TrackLineageRequest:
     source_asset_id: str
     target_asset_id: str
     relationship_type: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 @dataclass
 class TrackLineageResponse:
     """Response from lineage tracking"""
     success: bool
-    lineage_id: Optional[str] = None
-    errors: Optional[List[str]] = None
+    lineage_id: str | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -68,15 +67,15 @@ class RecordQualityMetricRequest:
     metric_name: str
     status: str
     score: float
-    description: Optional[str] = None
+    description: str | None = None
 
 
 @dataclass
 class RecordQualityMetricResponse:
     """Response from quality metric recording"""
     success: bool
-    metric_id: Optional[str] = None
-    errors: Optional[List[str]] = None
+    metric_id: str | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -247,7 +246,7 @@ class ListAssetsUseCase:
         """Initialize the component."""
         self.service = service
 
-    def execute(self) -> List[AssetDTO]:
+    def execute(self) -> list[AssetDTO]:
         """Execute asset listing"""
         try:
             assets = self.service.get_all_assets()
@@ -277,7 +276,7 @@ class GetAssetQualityUseCase:
         """Initialize the component."""
         self.service = service
 
-    def execute(self, asset_id: str) -> List[QualityMetricDTO]:
+    def execute(self, asset_id: str) -> list[QualityMetricDTO]:
         """Execute quality metric retrieval"""
         try:
             metrics = self.service.get_asset_quality_metrics(asset_id)

@@ -1,6 +1,7 @@
 """Persistence contract for CLS policies."""
 
-from typing import Dict, List, Optional, Protocol, Tuple
+from typing import Protocol
+
 from .models import CLSPolicy
 
 
@@ -17,7 +18,7 @@ class CLSExecutionGateway(Protocol):
     provider: str
 
     def get_column_types(
-            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+            self, database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
         """Column name -> provider data type, for typing a policy's argument."""
         ...
 
@@ -47,11 +48,11 @@ class CLSExecutionGateway(Protocol):
         ...
 
     def get_masking_policy_references(
-            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+            self, database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
         """Column name -> masking policy name, for columns with one attached."""
         ...
 
-    def execute(self, sql: str) -> Tuple[bool, str]:
+    def execute(self, sql: str) -> tuple[bool, str]:
         """Run a statement built by this gateway. Returns (success, error)."""
         ...
 
@@ -62,11 +63,11 @@ class CLSPolicyRepository(Protocol):
         """Save a CLS policy to the repository."""
         ...
 
-    def find_all(self) -> List[CLSPolicy]:
+    def find_all(self) -> list[CLSPolicy]:
         """Return find all."""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[CLSPolicy]:
+    def find_by_id(self, entity_id: str) -> CLSPolicy | None:
         """Find a CLS policy by its ID."""
         ...
 

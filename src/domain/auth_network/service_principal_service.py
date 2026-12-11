@@ -1,12 +1,19 @@
 """Service Principal Service - Business logic orchestration for non-human accounts"""
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.auth_network.contracts import ServicePrincipalDTO, ServicePrincipalRepository
+from datetime import UTC, datetime
+from typing import Any
+
+from src.domain.auth_network.contracts import (
+    ServicePrincipalDTO,
+    ServicePrincipalRepository,
+)
+from src.domain.auth_network.ddl_generators import (
+    generate_clear_key_pair,
+    generate_rotate_key_pair,
+)
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
-from src.domain.auth_network.ddl_generators import generate_rotate_key_pair, generate_clear_key_pair
 from src.domain.auth_network.validators import AuthNetworkValidator
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 
@@ -31,14 +38,14 @@ class ServicePrincipalService:
         self.validator = validator
         self.audit = audit_logger
 
-    def list_service_principals(self) -> Result[List[ServicePrincipalDTO]]:
+    def list_service_principals(self) -> Result[list[ServicePrincipalDTO]]:
         """Discover service accounts from the provider, enriched with owner registry data."""
         try:
             raw_users = self.gateway.list_users()
         except AppError as e:
             error_msg = f"Failed to fetch service principals: {str(e)}"
             self.audit.log_failure("LIST_SERVICE_PRINCIPALS", "all", [error_msg])
-            return Result[List[ServicePrincipalDTO]](success=False, errors=[error_msg])
+            return Result[list[ServicePrincipalDTO]](success=False, errors=[error_msg])
 
         registered = {sp.service_account_id: sp for sp in self.sp_repo.find_all()}
         principals = [
@@ -48,10 +55,10 @@ class ServicePrincipalService:
         ]
 
         self.audit.log_success("LIST_SERVICE_PRINCIPALS", "all")
-        return Result[List[ServicePrincipalDTO]](success=True, value=principals)
+        return Result[list[ServicePrincipalDTO]](success=True, value=principals)
 
     def _classify(
-        self, row: Dict[str, Any], registered: Optional[ServicePrincipalDTO]
+        self, row: dict[str, Any], registered: ServicePrincipalDTO | None
     ) -> ServicePrincipalDTO:
         """Combine live provider state with registered owner metadata."""
         account_id = str(row.get("name") or row.get("NAME") or "")
@@ -70,7 +77,7 @@ class ServicePrincipalService:
         )
 
     @staticmethod
-    def _key_age_days(row: Dict[str, Any]) -> int:
+    def _key_age_days(row: dict[str, Any]) -> int:
         """Compute key age in days from a SHOW USERS last-key-rotation timestamp."""
         rotated_at = row.get("rsa_public_key_fp_last_set") or row.get("RSA_PUBLIC_KEY_FP_LAST_SET")
         if not rotated_at:
@@ -78,8 +85,8 @@ class ServicePrincipalService:
         try:
             parsed = datetime.fromisoformat(str(rotated_at).replace("Z", "+00:00"))
             if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
-            return max(0, (datetime.now(timezone.utc) - parsed).days)
+                parsed = parsed.replace(tzinfo=UTC)
+            return max(0, (datetime.now(UTC) - parsed).days)
         except ValueError:
             return 0
 

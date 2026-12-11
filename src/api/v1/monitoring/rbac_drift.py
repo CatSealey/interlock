@@ -1,9 +1,10 @@
 """API endpoints for RBAC Drift monitoring."""
 
-from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from src.api.dependencies import get_rbac_drift_service
 from src.application.monitoring_use_cases import (
     RemediateDriftRequest,
     RemediateDriftUseCase,
@@ -13,7 +14,6 @@ from src.application.monitoring_use_cases import (
 from src.domain.monitoring.contracts import DriftFindingDTO
 from src.domain.monitoring.rbac_drift_service import RbacDriftService
 from src.domain.monitoring.validators import DEFAULT_LOOKBACK_HOURS_ALL
-from src.api.dependencies import get_rbac_drift_service
 
 router = APIRouter(prefix="/api/v1/monitoring/rbac-drift", tags=["monitoring"])
 
@@ -23,10 +23,10 @@ class RemediateFindingRequest(BaseModel):
     acknowledge_as_baseline: bool = False
 
 
-@router.get("/findings", response_model=List[DriftFindingDTO])
+@router.get("/findings", response_model=list[DriftFindingDTO])
 async def list_findings(
     service: RbacDriftService = Depends(get_rbac_drift_service),
-) -> List[DriftFindingDTO]:
+) -> list[DriftFindingDTO]:
     """Return all persisted RBAC drift findings."""
     result = service.list_findings()
     if not result.success:
@@ -34,10 +34,10 @@ async def list_findings(
     return result.value or []
 
 
-@router.post("/scan", response_model=List[DriftFindingDTO])
+@router.post("/scan", response_model=list[DriftFindingDTO])
 async def run_drift_scan(
     service: RbacDriftService = Depends(get_rbac_drift_service),
-) -> List[DriftFindingDTO]:
+) -> list[DriftFindingDTO]:
     """Run all 9 RBAC drift detection categories."""
     use_case = RunDriftScanUseCase(service)
     result = use_case.execute(RunDriftScanRequest())

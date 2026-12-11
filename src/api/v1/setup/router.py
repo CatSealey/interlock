@@ -1,11 +1,12 @@
 """Setup API endpoints for database and schema initialization"""
 
-from typing import Any, Optional, List, TypeVar
-from fastapi import APIRouter, HTTPException, Depends
+from typing import Any, TypeVar
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.api.dependencies import get_setup_service
+from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.infrastructure.provider_config import PROVIDER_DISPLAY_NAMES, resolve_provider
 
 router = APIRouter(prefix="/api/v1/setup", tags=["setup"])
@@ -19,14 +20,14 @@ class SetupStageStatus(BaseModel):
     """Status of a single setup stage"""
     complete: bool
     message: str
-    account: Optional[str] = None
-    database: Optional[str] = None
-    schema_name: Optional[str] = None
-    tables_found: Optional[int] = None
-    tables_expected: Optional[int] = None
-    account_metadata: Optional[bool] = None
-    governance_admin: Optional[bool] = None
-    invalid_tables: Optional[List[str]] = None
+    account: str | None = None
+    database: str | None = None
+    schema_name: str | None = None
+    tables_found: int | None = None
+    tables_expected: int | None = None
+    account_metadata: bool | None = None
+    governance_admin: bool | None = None
+    invalid_tables: list[str] | None = None
 
 
 class SetupStatusResponse(BaseModel):
@@ -47,26 +48,26 @@ class OperationResponse(BaseModel):
 
 class EnvironmentInfo(BaseModel):
     """Current Snowflake environment information"""
-    account: Optional[str] = None
-    role: Optional[str] = None
-    warehouse: Optional[str] = None
-    database: Optional[str] = None
-    user: Optional[str] = None
+    account: str | None = None
+    role: str | None = None
+    warehouse: str | None = None
+    database: str | None = None
+    user: str | None = None
 
 
 class WarehouseInfo(BaseModel):
     """Warehouse information"""
-    name: Optional[str] = None
-    type: Optional[str] = None
-    size: Optional[str] = None
-    state: Optional[str] = None
+    name: str | None = None
+    type: str | None = None
+    size: str | None = None
+    state: str | None = None
 
 
 class DatabaseInfo(BaseModel):
     """Database information"""
-    name: Optional[str] = None
-    type: Optional[str] = None
-    owner: Optional[str] = None
+    name: str | None = None
+    type: str | None = None
+    owner: str | None = None
 
 
 class ProviderInfo(BaseModel):
@@ -77,11 +78,11 @@ class ProviderInfo(BaseModel):
 
 class EnvironmentMetadataResponse(BaseModel):
     """Complete environment metadata response"""
-    provider: Optional[ProviderInfo] = None
-    environment: Optional[EnvironmentInfo] = None
+    provider: ProviderInfo | None = None
+    environment: EnvironmentInfo | None = None
     warehouses: list[WarehouseInfo] = []
     databases: list[DatabaseInfo] = []
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class RefreshResponse(BaseModel):

@@ -5,15 +5,8 @@ registration order are unchanged.
 """
 
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
-from src.domain.rbac.auto_revoke_service import AutoRevokeService
-from src.domain.rbac.guardrail_service import (
-    GuardrailRule,
-    GuardrailService,
-    RuleAction,
-    RuleSeverity,
-)
 from src.api.dependencies import (
     get_auto_revoke_service,
     get_guardrail_service,
@@ -28,6 +21,13 @@ from src.api.v1.rbac.schemas import (
     GuardrailsStatusResponse,
     OperationResponse,
     RuleViolation,
+)
+from src.domain.rbac.auto_revoke_service import AutoRevokeService
+from src.domain.rbac.guardrail_service import (
+    GuardrailRule,
+    GuardrailService,
+    RuleAction,
+    RuleSeverity,
 )
 
 router = APIRouter(tags=["rbac"])

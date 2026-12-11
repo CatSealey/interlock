@@ -13,7 +13,7 @@ past the domain to the handler with their own status code intact.
 
 from __future__ import annotations
 
-from typing import Any, NoReturn, Optional, TypeVar, overload
+from typing import Any, NoReturn, TypeVar, overload
 
 from src.domain.core.contracts import Result
 from src.domain.core.exceptions import (
@@ -41,7 +41,7 @@ def _raise_failure(result: Result, error_cls: type[AppError]) -> NoReturn:
 
 
 @overload
-def unwrap(result: Result[Optional[T]]) -> T: ...
+def unwrap(result: Result[T | None]) -> T: ...
 @overload
 def unwrap(result: Result[T]) -> T: ...
 
@@ -59,7 +59,13 @@ def unwrap(result: Result[Any]) -> Any:
     return result.value
 
 
-def unwrap_optional(result: Result[Optional[T]]) -> Optional[T]:
+@overload
+def unwrap_optional(result: Result[T | None]) -> T | None: ...
+@overload
+def unwrap_optional(result: Result[T]) -> T | None: ...
+
+
+def unwrap_optional(result: Result[Any]) -> Any:
     """The result's value, allowing ``None`` as a legitimate answer."""
     if not result.success:
         _raise_failure(result, OperationFailedError)
@@ -67,7 +73,7 @@ def unwrap_optional(result: Result[Optional[T]]) -> Optional[T]:
 
 
 @overload
-def unwrap_validated(result: Result[Optional[T]]) -> T: ...
+def unwrap_validated(result: Result[T | None]) -> T: ...
 @overload
 def unwrap_validated(result: Result[T]) -> T: ...
 
@@ -86,7 +92,7 @@ def unwrap_validated(result: Result[Any]) -> Any:
 
 
 @overload
-def require(result: Result[Optional[T]], not_found_detail: str) -> T: ...
+def require(result: Result[T | None], not_found_detail: str) -> T: ...
 @overload
 def require(result: Result[T], not_found_detail: str) -> T: ...
 

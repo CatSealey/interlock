@@ -1,8 +1,9 @@
 """Integrations Repository Implementations"""
 
-from typing import List, Dict, Any
-from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from typing import Any
+
 from src.domain.integrations.contracts import IntegrationDTO, IntegrationLogDTO
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
@@ -13,7 +14,7 @@ class IntegrationRepositoryImpl(GenericJsonRepository[IntegrationDTO]):
         """Initialize the component."""
         super().__init__(client, "INTEGRATIONS")
 
-    def _to_dict(self, entity: IntegrationDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: IntegrationDTO) -> dict[str, Any]:
         """Convert integration DTO to dictionary"""
         return {
             'integration_name': entity.integration_name,
@@ -25,7 +26,7 @@ class IntegrationRepositoryImpl(GenericJsonRepository[IntegrationDTO]):
             'health_status': entity.health_status,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> IntegrationDTO:
+    def _from_dict(self, data: dict[str, Any]) -> IntegrationDTO:
         """Convert dictionary to integration DTO"""
         return IntegrationDTO(
             integration_name=data['integration_name'],
@@ -41,7 +42,7 @@ class IntegrationRepositoryImpl(GenericJsonRepository[IntegrationDTO]):
         """Extract ID from integration"""
         return entity.integration_name
 
-    def find_by_type(self, integration_type: str) -> List[IntegrationDTO]:
+    def find_by_type(self, integration_type: str) -> list[IntegrationDTO]:
         """Get integrations by type"""
         all_integrations = self.find_all()
         return [i for i in all_integrations if i.integration_type == integration_type]
@@ -54,7 +55,7 @@ class IntegrationLogRepositoryImpl(GenericJsonRepository[IntegrationLogDTO]):
         """Initialize the component."""
         super().__init__(client, "INTEGRATION_LOGS")
 
-    def _to_dict(self, entity: IntegrationLogDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: IntegrationLogDTO) -> dict[str, Any]:
         """Convert log DTO to dictionary"""
         return {
             'log_id': entity.log_id,
@@ -65,7 +66,7 @@ class IntegrationLogRepositoryImpl(GenericJsonRepository[IntegrationLogDTO]):
             'error_message': entity.error_message,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> IntegrationLogDTO:
+    def _from_dict(self, data: dict[str, Any]) -> IntegrationLogDTO:
         """Convert dictionary to log DTO"""
         return IntegrationLogDTO(
             log_id=data['log_id'],
@@ -80,7 +81,7 @@ class IntegrationLogRepositoryImpl(GenericJsonRepository[IntegrationLogDTO]):
         """Extract ID from log"""
         return entity.log_id
 
-    def find_by_integration(self, integration_name: str) -> List[IntegrationLogDTO]:
+    def find_by_integration(self, integration_name: str) -> list[IntegrationLogDTO]:
         """Get logs for an integration"""
         all_logs = self.find_all()
-        return [l for l in all_logs if l.integration_name == integration_name]
+        return [log for log in all_logs if log.integration_name == integration_name]

@@ -1,6 +1,6 @@
 """Provider-neutral expression builders for security policies."""
 
-from typing import Iterable
+from collections.abc import Iterable
 
 
 def _identifier(value: str) -> str:

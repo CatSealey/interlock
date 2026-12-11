@@ -1,9 +1,11 @@
 """API endpoints for Trust Center monitoring."""
 
-from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
+from src.api.dependencies import get_trust_center_service
+from src.api.pagination import PageParams, set_has_more_header
 from src.application.monitoring_use_cases import (
     ApproveTrustExceptionRequest,
     ApproveTrustExceptionUseCase,
@@ -12,8 +14,6 @@ from src.application.monitoring_use_cases import (
 )
 from src.domain.monitoring.contracts import TrustFindingDTO
 from src.domain.monitoring.trust_center_service import TrustCenterService
-from src.api.dependencies import get_trust_center_service
-from src.api.pagination import PageParams, set_has_more_header
 
 router = APIRouter(prefix="/api/v1/monitoring/trust-center", tags=["monitoring"])
 
@@ -25,12 +25,12 @@ class ExceptionRequest(BaseModel):
     apply_remediation_instead: bool = False
 
 
-@router.get("/findings", response_model=List[TrustFindingDTO])
+@router.get("/findings", response_model=list[TrustFindingDTO])
 async def list_findings(
     response: Response,
     page_params: PageParams = Depends(),
     service: TrustCenterService = Depends(get_trust_center_service),
-) -> List[TrustFindingDTO]:
+) -> list[TrustFindingDTO]:
     """Return Trust Center security findings, sorted by severity."""
     use_case = GetTrustFindingsUseCase(service)
     result = use_case.execute(

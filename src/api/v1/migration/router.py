@@ -6,7 +6,6 @@ from the live provider. Every write defaults to ``dry_run=true`` and requires
 """
 
 from dataclasses import asdict
-from typing import List
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
@@ -29,12 +28,12 @@ async def get_migration_studio_service() -> MigrationStudioService:
     return get_container().migration_studio_service
 
 
-def _to_domain(items: List[sc.RoleMappingModel]) -> List[RoleMapping]:
+def _to_domain(items: list[sc.RoleMappingModel]) -> list[RoleMapping]:
     return [RoleMapping(i.target_role.strip(), (i.legacy_role or "").strip() or None,
                         (i.parent_role or "").strip() or None) for i in items]
 
 
-def _mapping_models(mappings: List[RoleMapping]) -> List[sc.RoleMappingModel]:
+def _mapping_models(mappings: list[RoleMapping]) -> list[sc.RoleMappingModel]:
     return [sc.RoleMappingModel(**asdict(m)) for m in mappings]
 
 
@@ -106,11 +105,11 @@ async def execute_phase(
             for s in result.statements])
 
 
-@router.post("/cleanup/preview", response_model=List[sc.CleanupCandidateModel])
+@router.post("/cleanup/preview", response_model=list[sc.CleanupCandidateModel])
 async def cleanup_preview(
     request: sc.MappingsRequest,
     service: MigrationStudioService = Depends(get_migration_studio_service),
-) -> List[sc.CleanupCandidateModel]:
+) -> list[sc.CleanupCandidateModel]:
     """Eligibility of each legacy role for removal. Read-only."""
     return [sc.CleanupCandidateModel(**asdict(c))
             for c in service.cleanup_candidates(_to_domain(request.mappings))]
@@ -135,8 +134,8 @@ def _sector_summary(sid: str) -> sc.SectorSummary:
         guardrails=[sc.SectorGuardrail(title=t, description=d) for t, d in bp["guardrails"]])
 
 
-@router.get("/sectors", response_model=List[sc.SectorSummary])
-async def list_sectors() -> List[sc.SectorSummary]:
+@router.get("/sectors", response_model=list[sc.SectorSummary])
+async def list_sectors() -> list[sc.SectorSummary]:
     """Sector blueprint catalogue. Guardrails are recommendations, not enforced here."""
     return [_sector_summary(s) for s in SECTOR_BLUEPRINTS]
 

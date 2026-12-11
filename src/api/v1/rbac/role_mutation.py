@@ -5,7 +5,7 @@ provider grant is only moved when ``sync_provider`` is set; otherwise just the
 governance record changes, matching the legacy behaviour.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -23,7 +23,7 @@ router = APIRouter(tags=["rbac"])
 
 class UpdateRoleParentRequest(BaseModel):
     """Set (or clear, with null) a role's parent."""
-    new_parent: Optional[str] = None
+    new_parent: str | None = None
     dry_run: bool = False
     sync_provider: bool = False
 
@@ -36,18 +36,18 @@ class UpdateRoleOwnerRequest(BaseModel):
 class RoleParentChangePreview(BaseModel):
     """What a parent change would do."""
     role_name: str
-    old_parent: Optional[str] = None
-    new_parent: Optional[str] = None
+    old_parent: str | None = None
+    new_parent: str | None = None
     unchanged: bool
-    provider_statements: List[str]
+    provider_statements: list[str]
     provider_sync_available: bool
 
 
 class UpdateRoleParentResponse(BaseModel):
     """Outcome of a parent change: a preview (dry run) or the updated role."""
     dry_run: bool
-    preview: Optional[RoleParentChangePreview] = None
-    role: Optional[RoleDefinition] = None
+    preview: RoleParentChangePreview | None = None
+    role: RoleDefinition | None = None
     provider_synced: bool = False
 
 
@@ -88,7 +88,7 @@ async def update_role_parent(
     """Preview (``dry_run``) or apply a change to a role's parent."""
     new_parent = (request.new_parent or "").strip() or None
     if request.dry_run:
-        preview: Dict[str, Any] = _check(
+        preview: dict[str, Any] = _check(
             rbac_service.preview_role_parent_change(role_name, new_parent))
         return UpdateRoleParentResponse(
             dry_run=True, preview=RoleParentChangePreview(**preview))

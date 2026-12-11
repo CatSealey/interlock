@@ -1,8 +1,8 @@
 """Typed security audit metadata contract."""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Protocol
+from datetime import UTC, datetime
+from typing import Any, Protocol
 from uuid import uuid4
 
 
@@ -14,11 +14,11 @@ class SecurityAuditEvent:
     resource: str
     status: str = "SUCCESS"
     severity: str = "INFO"
-    details: Dict[str, Any] = field(default_factory=dict)
+    details: dict[str, Any] = field(default_factory=dict)
     event_id: str = field(default_factory=lambda: str(uuid4()))
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Execute the to dict operation."""
         return self.__dict__.copy()
 
@@ -29,10 +29,10 @@ class SecurityAuditRepository(Protocol):
         """Save a security audit event to the repository."""
         ...
 
-    def find_all(self) -> List[SecurityAuditEvent]:
+    def find_all(self) -> list[SecurityAuditEvent]:
         """Return find all."""
         ...
 
-    def find_by_resource(self, resource: str) -> List[SecurityAuditEvent]:
+    def find_by_resource(self, resource: str) -> list[SecurityAuditEvent]:
         """Return find by resource."""
         ...

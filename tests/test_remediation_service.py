@@ -1,16 +1,21 @@
 """Tests for Remediation Service"""
 
+# The mock gateway/repository methods mirror the real signatures (comment, reason, grantee_*),
+# so parameters the mocks don't use are intentional.
+
+from typing import Any
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, MagicMock, patch
-from datetime import datetime
-from src.domain.rbac.remediation_service import (
-    RemediationService,
-    RemediationAction,
-    RemediationResult,
-    RemediationType,
-    RemediationStatus,
-)
+
 from src.domain.core.contracts import AuditLogger
+from src.domain.core.exceptions import AppError
+from src.domain.rbac.remediation_service import (
+    RemediationAction,
+    RemediationService,
+    RemediationStatus,
+    RemediationType,
+)
 
 
 class MockRoleRepository:
@@ -20,12 +25,15 @@ class MockRoleRepository:
         self.roles = {}
 
     def find_all(self):
+        """Find all."""
         return list(self.roles.values())
 
     def find_by_name(self, name):
+        """Find by name."""
         return self.roles.get(name)
 
     def add_role(self, name, role_obj):
+        """Add role."""
         self.roles[name] = role_obj
 
 
@@ -48,28 +56,34 @@ class MockExecutor:
         self.deleted_roles = []
 
     def get_provider_roles(self):
+        """Get provider roles."""
         return list(self.actual_roles)
 
     def create_account_role(self, role_name, comment=""):
         """Matches RBACExecutionGateway.create_account_role, which is what the
         service calls. The previous create_role() never matched, so every
         remediation action silently failed."""
+        del comment  # accepted for signature parity; the fake does not record it
         self.created_roles.append(role_name)
         self.actual_roles.add(role_name)
         return True
 
-    def delete_role(self, role_name, reason=None):
+    def delete_role(self, role_name, _reason=None):
+        """Delete role."""
         self.deleted_roles.append(role_name)
         self.actual_roles.discard(role_name)
         return True
 
-    def grant_role(self, role_name, grantee_name, grantee_type, reason=None):
+    def grant_role(self, _role_name, _grantee_name, _grantee_type, _reason=None):
+        """Grant role."""
         return True
 
-    def revoke_role(self, role_name, grantee_name, grantee_type, reason=None):
+    def revoke_role(self, _role_name, _grantee_name, _grantee_type, _reason=None):
+        """Revoke role."""
         return True
 
     def get_actual_role_hierarchy(self):
+        """Get actual role hierarchy."""
         return {}
 
 
@@ -79,7 +93,17 @@ class MockAuditLogger(AuditLogger):
     def __init__(self):
         self.logs = []
 
-    def log(self, action, target=None, details=None, entity_type=None, entity_id=None, resource=None, reason=None, **kwargs):
+    def log(
+        self,
+        action,
+        target=None,
+        details=None,
+        entity_type=None,
+        entity_id=None,
+        resource=None,
+        reason=None,
+        **kwargs,
+    ):
         self.logs.append({
             "action": action,
             "target": target,
@@ -89,6 +113,7 @@ class MockAuditLogger(AuditLogger):
         })
 
     def log_success(self, action, target=None, details=None, resource=None, **kwargs):
+        """Log success."""
         self.logs.append({
             "action": action,
             "target": target,
@@ -97,6 +122,7 @@ class MockAuditLogger(AuditLogger):
         })
 
     def log_failure(self, action, target=None, errors=None, resource=None, reason=None, **kwargs):
+        """Log failure."""
         self.logs.append({
             "action": action,
             "target": target,
@@ -106,6 +132,7 @@ class MockAuditLogger(AuditLogger):
         })
 
     def get_recent(self, limit=100):
+        """Get recent."""
         return self.logs[-limit:] if limit > 0 else self.logs
 
 
@@ -116,6 +143,7 @@ class MockBindingRepository:
         self.bindings = []
 
     def find_all(self):
+        """Find all."""
         return self.bindings
 
 
@@ -127,8 +155,12 @@ class TestRemediationService:
         """Create mock role repository"""
         repo = MockRoleRepository()
         # Add some control layer roles
-        repo.add_role("ROLE_CONTROL_1", MockRole("ROLE_CONTROL_1", "GLOBAL", None, "owner@example.com"))
-        repo.add_role("ROLE_CONTROL_2", MockRole("ROLE_CONTROL_2", "GLOBAL", None, "owner@example.com"))
+        repo.add_role(
+            "ROLE_CONTROL_1", MockRole("ROLE_CONTROL_1", "GLOBAL", None, "owner@example.com")
+        )
+        repo.add_role(
+            "ROLE_CONTROL_2", MockRole("ROLE_CONTROL_2", "GLOBAL", None, "owner@example.com")
+        )
         return repo
 
     @pytest.fixture
@@ -180,7 +212,7 @@ class TestRemediationService:
         assert result.dry_run is True
         assert result.message.startswith("Dry run:")
 
-    def test_remediate_drift_executes_actions(self, service, executor):
+    def test_remediate_drift_executes_actions(self, service):
         """Test actual execution of remediation actions"""
         result = service.remediate_drift(dry_run=False, reason="Test execution")
 
@@ -278,7 +310,7 @@ class TestRemediationService:
         # Make executor fail
         executor.create_role = Mock(return_value=False)
 
-        result = service.remediate_drift(dry_run=False, reason="Failure test")
+        service.remediate_drift(dry_run=False, reason="Failure test")
 
         # Should have logged failures
         assert len(audit_logger.logs) > 0
@@ -348,10 +380,183 @@ class TestRemediationService:
 
         # Check that reason is in audit logs (check for batch log with reason)
         # The batch log should include the reason
-        batch_logs = [log for log in audit_logger.logs if "REMEDIATE_DRIFT_BATCH" in log.get("action", "")]
+        batch_logs = [
+            log for log in audit_logger.logs if "REMEDIATE_DRIFT_BATCH" in log.get("action", "")
+        ]
         assert len(batch_logs) > 0
         # At least one log should have this action recorded
         assert len(audit_logger.logs) > 0
+
+
+# pylint: disable=protected-access
+# These characterization tests deliberately call the private _validate_action and
+# _execute_action directly: each return path is only reachable through them in isolation.
+class TestRemediationActionPaths:
+    """Characterization tests pinning each return path of _validate_action/_execute_action"""
+
+    @staticmethod
+    def _service(executor: Any = "default", existing=()):
+        """Build a service around the mocks; executor=None means no executor configured"""
+        repo: Any = MockRoleRepository()
+        binding_repo: Any = MockBindingRepository()
+        for name in existing:
+            repo.add_role(name, MockRole(name))
+        if executor == "default":
+            executor = Mock()
+        return RemediationService(
+            role_repository=repo,
+            binding_repository=binding_repo,
+            executor=executor,
+            audit_logger=MockAuditLogger(),
+        )
+
+    @staticmethod
+    def _action(action_type, target="R1", details=None):
+        """Build a RemediationAction with sensible defaults"""
+        return RemediationAction(
+            action_id="a1", action_type=action_type, target=target, details=details or {}
+        )
+
+    # _validate_action
+    def test_validate_create_existing_false(self):
+        """Validate create existing false"""
+        svc = self._service(existing=["R1"])
+        assert svc._validate_action(self._action(RemediationType.CREATE_ROLE)) is False
+
+    def test_validate_create_new_true(self):
+        """Validate create new true"""
+        svc = self._service()
+        assert svc._validate_action(self._action(RemediationType.CREATE_ROLE)) is True
+
+    def test_validate_delete_system_role_false(self):
+        """Validate delete system role false"""
+        svc = self._service()
+        action = self._action(RemediationType.DELETE_ROLE, "ACCOUNTADMIN")
+        assert svc._validate_action(action) is False
+
+    def test_validate_delete_missing_from_provider_false(self):
+        """Validate delete missing from provider false"""
+        executor = Mock()
+        executor.get_provider_roles.return_value = ["OTHER"]
+        svc = self._service(executor)
+        assert svc._validate_action(self._action(RemediationType.DELETE_ROLE)) is False
+
+    def test_validate_delete_present_true(self):
+        """Validate delete present true"""
+        executor = Mock()
+        executor.get_provider_roles.return_value = ["R1"]
+        svc = self._service(executor)
+        assert svc._validate_action(self._action(RemediationType.DELETE_ROLE)) is True
+
+    def test_validate_delete_no_executor_true(self):
+        """Validate delete no executor true"""
+        svc = self._service(executor=None)
+        assert svc._validate_action(self._action(RemediationType.DELETE_ROLE)) is True
+
+    def test_validate_grant_missing_false_and_present_true(self):
+        """Validate grant missing false and present true"""
+        executor = Mock()
+        executor.get_provider_roles.return_value = ["OTHER"]
+        svc = self._service(executor)
+        assert svc._validate_action(self._action(RemediationType.GRANT_ROLE)) is False
+        executor.get_provider_roles.return_value = ["R1"]
+        assert svc._validate_action(self._action(RemediationType.REVOKE_ROLE)) is True
+
+    def test_validate_grant_no_executor_true(self):
+        """Validate grant no executor true"""
+        svc = self._service(executor=None)
+        assert svc._validate_action(self._action(RemediationType.GRANT_ROLE)) is True
+
+    def test_validate_other_type_true(self):
+        """Validate other type true"""
+        svc = self._service()
+        assert svc._validate_action(self._action(RemediationType.UPDATE_ROLE)) is True
+
+    def test_validate_app_error_false(self):
+        """Validate app error false"""
+        executor = Mock()
+        executor.get_provider_roles.side_effect = AppError("boom")
+        svc = self._service(executor)
+        assert svc._validate_action(self._action(RemediationType.DELETE_ROLE)) is False
+
+    # _execute_action
+    def test_execute_no_executor_false(self):
+        """Execute no executor false"""
+        svc = self._service(executor=None)
+        assert svc._execute_action(self._action(RemediationType.CREATE_ROLE)) is False
+
+    def test_execute_create_comment_precedence(self):
+        """Execute create comment precedence"""
+        executor = Mock()
+        executor.create_account_role.return_value = True
+        svc = self._service(executor)
+        assert svc._execute_action(self._action(RemediationType.CREATE_ROLE), "why") is True
+        executor.create_account_role.assert_called_with(role_name="R1", comment="why")
+        described = self._action(RemediationType.CREATE_ROLE, details={"description": "d"})
+        svc._execute_action(described, "why")
+        executor.create_account_role.assert_called_with(role_name="R1", comment="d")
+        svc._execute_action(self._action(RemediationType.CREATE_ROLE))
+        executor.create_account_role.assert_called_with(
+            role_name="R1", comment="Created by remediation"
+        )
+
+    def test_execute_delete(self):
+        """Execute delete"""
+        executor = Mock()
+        executor.delete_role.return_value = False
+        svc = self._service(executor)
+        assert svc._execute_action(self._action(RemediationType.DELETE_ROLE)) is False
+        executor.delete_role.assert_called_once_with(role_name="R1")
+
+    @pytest.mark.parametrize("rtype", [RemediationType.GRANT_ROLE, RemediationType.REVOKE_ROLE])
+    def test_execute_grant_revoke_missing_grantee_false(self, rtype):
+        """Execute grant revoke missing grantee false"""
+        svc = self._service()
+        assert svc._execute_action(self._action(rtype, details={})) is False
+
+    def test_execute_grant_user_default_and_role(self):
+        """Execute grant user default and role"""
+        executor = Mock()
+        executor.grant_role_to_user.return_value = True
+        executor.grant_role_to_role.return_value = True
+        svc = self._service(executor)
+        action = self._action(RemediationType.GRANT_ROLE, details={"grantee_name": "bob"})
+        assert svc._execute_action(action) is True
+        executor.grant_role_to_user.assert_called_once_with(role_name="R1", user_name="bob")
+        action = self._action(
+            RemediationType.GRANT_ROLE, details={"grantee_name": "C", "grantee_type": "ROLE"}
+        )
+        assert svc._execute_action(action) is True
+        executor.grant_role_to_role.assert_called_once_with(parent_role="R1", child_role="C")
+
+    def test_execute_revoke_user_and_role(self):
+        """Execute revoke user and role"""
+        executor = Mock()
+        executor.revoke_role_from_user.return_value = True
+        executor.revoke_role_from_role.return_value = False
+        svc = self._service(executor)
+        action = self._action(
+            RemediationType.REVOKE_ROLE, details={"grantee_name": "bob", "grantee_type": None}
+        )
+        assert svc._execute_action(action) is True
+        executor.revoke_role_from_user.assert_called_once_with(role_name="R1", user_name="bob")
+        action = self._action(
+            RemediationType.REVOKE_ROLE, details={"grantee_name": "C", "grantee_type": "ROLE"}
+        )
+        assert svc._execute_action(action) is False
+        executor.revoke_role_from_role.assert_called_once_with(parent_role="R1", child_role="C")
+
+    def test_execute_unsupported_type_false(self):
+        """Execute unsupported type false"""
+        svc = self._service()
+        assert svc._execute_action(self._action(RemediationType.UPDATE_ROLE)) is False
+
+    def test_execute_app_error_false(self):
+        """Execute app error false"""
+        executor = Mock()
+        executor.delete_role.side_effect = AppError("boom")
+        svc = self._service(executor)
+        assert svc._execute_action(self._action(RemediationType.DELETE_ROLE)) is False
 
 
 if __name__ == "__main__":

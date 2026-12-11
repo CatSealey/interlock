@@ -2,24 +2,24 @@
 
 import logging
 import uuid
-from typing import List, Optional, Dict
+
 from src.domain.rbac.contracts import GovernanceRepository
 from src.domain.rbac.governance_models import (
-    GovAccessPrivilege,
     GovAccessHierarchyNode,
-    GovManagedDatabase,
+    GovAccessPrivilege,
     GovLayer,
-    GovPrivilegeType
+    GovManagedDatabase,
+    GovPrivilegeType,
 )
-from src.infrastructure.persistence.control_schema import ControlSchema
-from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.infrastructure.databases.errors import DRIVER_ERRORS
 from src.domain.rbac.standard_model import (
     STANDARD_PERMISSIONS,
     seed_standard_grants_config,
     seed_standard_permissions_config,
     seed_standard_roles_config,
 )
+from src.infrastructure.databases.errors import DRIVER_ERRORS
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
 
     def _insert(
             self, suffix: str, values: dict, key_columns: tuple,
-            prefixed: bool = True) -> Optional[str]:
+            prefixed: bool = True) -> str | None:
         """Insert or update one row. Returns an error message, or None on success."""
         sql, params = self.dialect.upsert_row(
             self._table(suffix, prefixed), key_columns=key_columns, values=values
@@ -204,7 +204,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Failed to seed governance tables: %s', str(e))
             return False
 
-    def get_managed_databases(self) -> List[GovManagedDatabase]:
+    def get_managed_databases(self) -> list[GovManagedDatabase]:
         """Fetch databases explicitly under management"""
         try:
             names = []
@@ -216,7 +216,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
         except DRIVER_ERRORS:
             return []
 
-    def get_unmanaged_databases(self) -> List[str]:
+    def get_unmanaged_databases(self) -> list[str]:
         """Fetch standard databases not yet managed"""
         try:
             if self.gateway is None:
@@ -236,7 +236,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Error fetching unmanaged databases: %s', str(e))
             return []
 
-    def list_schemas(self, database_name: str) -> List[str]:
+    def list_schemas(self, database_name: str) -> list[str]:
         """Fetch schemas within a database via the provider gateway."""
         if self.gateway is None:
             logger.error("No RBAC gateway available for catalog discovery")
@@ -247,7 +247,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Error fetching schemas for %s: %s', database_name, str(e))
             return []
 
-    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+    def list_tables(self, database_name: str, schema_name: str) -> list[str]:
         """Fetch tables within a database schema via the provider gateway."""
         if self.gateway is None:
             logger.error("No RBAC gateway available for catalog discovery")
@@ -259,7 +259,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 'Error fetching tables for %s.%s: %s', database_name, schema_name, str(e))
             return []
 
-    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> list[str]:
         """Fetch columns within a table via the provider gateway."""
         if self.gateway is None:
             logger.error("No RBAC gateway available for catalog discovery")
@@ -272,7 +272,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 database_name, schema_name, table_name, str(e))
             return []
 
-    def _active_permissions_with_layer(self) -> List[Dict]:
+    def _active_permissions_with_layer(self) -> list[dict]:
         """Active role permissions joined to their role's layer and level.
 
         Both tables are small control tables, so they are read separately and
@@ -296,7 +296,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             })
         return joined
 
-    def get_privilege_matrix(self) -> List[GovAccessPrivilege]:
+    def get_privilege_matrix(self) -> list[GovAccessPrivilege]:
         """Fetch standardized privilege mappings from ROLE_PERMISSIONS and STANDARDIZED_ROLES"""
         try:
             return [GovAccessPrivilege(
@@ -362,8 +362,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             return []
 
     def save_role_permission(
-        self, role_id: str, privilege: str, child_object_type: Optional[str] = None,
-        privilege_type: Optional[str] = None
+        self, role_id: str, privilege: str, child_object_type: str | None = None,
+        privilege_type: str | None = None
     ) -> bool:
         """Add a permission to a role"""
         try:
@@ -430,7 +430,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             return []
 
     def save_standardized_account_role_mapping(
-            self, role_id: str, account_role_name: str) -> Optional[str]:
+            self, role_id: str, account_role_name: str) -> str | None:
         """Map a standardized role level to an account role.
 
         Returns the generated mapping id, or None on failure.
@@ -495,7 +495,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Error checking permission config: %s', str(e))
             return False
 
-    def get_permission_counts(self) -> Dict:
+    def get_permission_counts(self) -> dict:
         """Get counts of total permissions configured for database and schema roles"""
         try:
             joined = self._active_permissions_with_layer()
@@ -516,7 +516,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
                 'db_roles_with_perms': 0, 'schema_roles_with_perms': 0,
                 'db_total': 0, 'schema_total': 0}
 
-    def get_access_hierarchy(self) -> List[GovAccessHierarchyNode]:
+    def get_access_hierarchy(self) -> list[GovAccessHierarchyNode]:
         """Fetch standardized hierarchy mappings"""
         try:
             rows = self._rows(
@@ -586,8 +586,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
 
     def save_standardized_role(
             self, role_id: str, layer: str, role_level: str,
-            description: Optional[str] = None, is_active: bool = True,
-            reason: Optional[str] = None) -> bool:
+            description: str | None = None, is_active: bool = True,
+            reason: str | None = None) -> bool:
         """Save or update a standardized role with audit trail"""
         try:
             existing = self._rows(
@@ -619,8 +619,8 @@ class GovernanceRepositoryImpl(GovernanceRepository):
 
     def save_standardized_grant(
             self, grant_id: str, layer: str, child_level: str, parent_level: str,
-            description: Optional[str] = None, is_active: bool = True,
-            reason: Optional[str] = None) -> bool:
+            description: str | None = None, is_active: bool = True,
+            reason: str | None = None) -> bool:
         """Save or update a standardized grant with audit trail"""
         try:
             existing = self._rows(
@@ -652,7 +652,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             return False
 
     def toggle_standardized_role_active(
-            self, role_id: str, is_active: bool, reason: Optional[str] = None) -> bool:
+            self, role_id: str, is_active: bool, reason: str | None = None) -> bool:
         """Toggle a standardized role's active status with audit trail"""
         try:
             sql, params = self.dialect.update_rows(
@@ -673,7 +673,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Failed to toggle standardized role: %s', str(e))
             return False
 
-    def delete_standardized_role(self, role_id: str, reason: Optional[str] = None) -> bool:
+    def delete_standardized_role(self, role_id: str, reason: str | None = None) -> bool:
         """Delete a standardized role with audit trail"""
         try:
             sql, params = self.dialect.delete_rows(
@@ -690,7 +690,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
             logger.error('Failed to delete standardized role: %s', str(e))
             return False
 
-    def delete_standardized_grant(self, grant_id: str, reason: Optional[str] = None) -> bool:
+    def delete_standardized_grant(self, grant_id: str, reason: str | None = None) -> bool:
         """Delete a standardized grant with audit trail"""
         try:
             sql, params = self.dialect.delete_rows(
@@ -725,7 +725,7 @@ class GovernanceRepositoryImpl(GovernanceRepository):
 
     def _audit_change(
             self, object_type: str, object_id: str, action: str,
-            reason: Optional[str] = None) -> bool:
+            reason: str | None = None) -> bool:
         """Record a change to the standardized model"""
         try:
             audit_id = f"AUDIT_{uuid.uuid4().hex[:12].upper()}"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional, Protocol, Tuple
+from typing import Any, Protocol
 
 
 class DatabaseClientProtocol(Protocol):
@@ -21,8 +21,8 @@ class DatabaseClientProtocol(Protocol):
     def execute(
             self,
             sql: str,
-            params: Optional[Any] = None,
-            use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+            params: Any | None = None,
+            use_cache: bool = True) -> tuple[Any | None, str | None]:
         """Execute the execute operation."""
         ...
 
@@ -34,7 +34,7 @@ class DatabaseClientProtocol(Protocol):
         """Return get missing credentials."""
         ...
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         """Execute the test connection operation."""
         ...
 

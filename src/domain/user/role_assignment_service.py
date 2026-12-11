@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.rbac.contracts import (
     RBACExecutionGateway,
     RoleBindingDTO,
@@ -31,20 +32,19 @@ from src.domain.user.governance_contracts import (
     SoDScreeningResultDTO,
     TimeBoundAssignmentDTO,
 )
-from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
 ALLOWED_EXPIRATION_DAYS = (30, 60, 90)
 
 
-def expand_roles(roles: List[str], hierarchy: Dict[str, List[str]]) -> Set[str]:
+def expand_roles(roles: list[str], hierarchy: dict[str, list[str]]) -> set[str]:
     """Every role reachable from ``roles`` through inheritance, cycle-safe.
 
     Shared by role-assignment screening and the SoD violation scan so both use
     one definition of "effective roles".
     """
-    seen: Set[str] = set()
+    seen: set[str] = set()
     stack = list(roles)
     while stack:
         role = stack.pop()
@@ -90,7 +90,7 @@ class RoleAssignmentService:
             circular = self._find_cycle(proposed_role, hierarchy)
             constraints = [c for c in self.constraint_repo.find_all() if c.is_enabled]
 
-            conflicts: List[SoDConflictDTO] = []
+            conflicts: list[SoDConflictDTO] = []
             for constraint in constraints:
                 conflict = self._evaluate(
                     constraint, effective, proposed_effective, direct_roles, hierarchy
@@ -124,7 +124,7 @@ class RoleAssignmentService:
     # ASSIGNMENT
     # ------------------------------------------------------------------
 
-    def assign_role(self, request: RoleAssignmentRequestDTO) -> Result[Dict[str, Any]]:
+    def assign_role(self, request: RoleAssignmentRequestDTO) -> Result[dict[str, Any]]:
         """Grant a role once screening passes, or once an exception is approved."""
         try:
             if request.expiration_days is not None and (
@@ -210,8 +210,8 @@ class RoleAssignmentService:
             return Result.fail([f"Error assigning role: {e}"])
 
     def get_time_bound_assignments(
-        self, user_name: Optional[str] = None
-    ) -> Result[List[TimeBoundAssignmentDTO]]:
+        self, user_name: str | None = None
+    ) -> Result[list[TimeBoundAssignmentDTO]]:
         """Active assignments that carry an expiry date."""
         try:
             bindings = (
@@ -219,8 +219,8 @@ class RoleAssignmentService:
                 if user_name
                 else self.binding_repo.find_all()
             )
-            now = datetime.now(timezone.utc)
-            assignments: List[TimeBoundAssignmentDTO] = []
+            now = datetime.now(UTC)
+            assignments: list[TimeBoundAssignmentDTO] = []
             for binding in bindings:
                 if not binding.expiration_date:
                     continue
@@ -241,7 +241,7 @@ class RoleAssignmentService:
         except AppError as e:
             return Result.fail([f"Error retrieving time-bound assignments: {e}"])
 
-    def revoke_expired_assignments(self) -> Result[Dict[str, Any]]:
+    def revoke_expired_assignments(self) -> Result[dict[str, Any]]:
         """Revoke every assignment whose expiry has passed."""
         try:
             expired = [
@@ -249,8 +249,8 @@ class RoleAssignmentService:
                 for a in (self.get_time_bound_assignments().value or [])
                 if a.days_remaining < 0
             ]
-            revoked: List[str] = []
-            failed: List[str] = []
+            revoked: list[str] = []
+            failed: list[str] = []
             for assignment in expired:
                 if self.executor.revoke_role_from_user(
                     assignment.role_name, assignment.user_name
@@ -280,8 +280,8 @@ class RoleAssignmentService:
         user_name: str,
         role_name: str,
         justification: str,
-        requested_by: Optional[str] = None,
-        expiration_days: Optional[int] = None,
+        requested_by: str | None = None,
+        expiration_days: int | None = None,
     ) -> Result[SoDExceptionRequestDTO]:
         """Open a dual-approval exception for a conflicting grant."""
         try:
@@ -299,7 +299,7 @@ class RoleAssignmentService:
             conflict = screening.value.conflicts[0]
             expires = (
                 (
-                    datetime.now(timezone.utc) + timedelta(days=expiration_days)
+                    datetime.now(UTC) + timedelta(days=expiration_days)
                 ).isoformat()
                 if expiration_days
                 else None
@@ -407,8 +407,8 @@ class RoleAssignmentService:
             return Result.fail([f"Error rejecting SoD exception: {e}"])
 
     def get_exceptions(
-        self, user_name: Optional[str] = None
-    ) -> Result[List[SoDExceptionRequestDTO]]:
+        self, user_name: str | None = None
+    ) -> Result[list[SoDExceptionRequestDTO]]:
         """Exception requests, newest first."""
         try:
             requests = (
@@ -425,11 +425,11 @@ class RoleAssignmentService:
     # INTERNALS
     # ------------------------------------------------------------------
 
-    def _direct_roles(self, user_name: str) -> List[str]:
+    def _direct_roles(self, user_name: str) -> list[str]:
         """Roles granted directly to the user, from the governance bindings."""
         return [b.role_name for b in self.binding_repo.find_by_grantee(user_name)]
 
-    def _role_hierarchy(self) -> Dict[str, List[str]]:
+    def _role_hierarchy(self) -> dict[str, list[str]]:
         """parent role -> roles it inherits, as reported by the engine."""
         try:
             return self.executor.get_actual_role_hierarchy() or {}
@@ -437,16 +437,16 @@ class RoleAssignmentService:
             logger.warning("Could not read role hierarchy: %s", e)
             return {}
 
-    def _expand(self, roles: List[str], hierarchy: Dict[str, List[str]]) -> Set[str]:
+    def _expand(self, roles: list[str], hierarchy: dict[str, list[str]]) -> set[str]:
         """Every role reachable from the given roles, including themselves."""
         return expand_roles(roles, hierarchy)
 
     def _path_to(
-        self, start: str, target: str, hierarchy: Dict[str, List[str]]
-    ) -> List[str]:
+        self, start: str, target: str, hierarchy: dict[str, list[str]]
+    ) -> list[str]:
         """A grant path from start to target, empty when unreachable."""
-        stack: List[List[str]] = [[start]]
-        visited: Set[str] = set()
+        stack: list[list[str]] = [[start]]
+        visited: set[str] = set()
         while stack:
             path = stack.pop()
             node = path[-1]
@@ -460,8 +460,8 @@ class RoleAssignmentService:
         return []
 
     def _find_cycle(
-        self, role: str, hierarchy: Dict[str, List[str]]
-    ) -> Optional[List[str]]:
+        self, role: str, hierarchy: dict[str, list[str]]
+    ) -> list[str] | None:
         """The cycle containing role, if the hierarchy loops back on itself."""
         for child in hierarchy.get(role, []):
             path = self._path_to(child, role, hierarchy)
@@ -472,11 +472,11 @@ class RoleAssignmentService:
     def _evaluate(
         self,
         constraint: SoDConstraintDTO,
-        effective: Set[str],
-        proposed_effective: Set[str],
-        direct_roles: List[str],
-        hierarchy: Dict[str, List[str]],
-    ) -> Optional[SoDConflictDTO]:
+        effective: set[str],
+        proposed_effective: set[str],
+        direct_roles: list[str],
+        hierarchy: dict[str, list[str]],
+    ) -> SoDConflictDTO | None:
         """Execute the evaluate operation."""
         role_a = constraint.role_or_function_a
         role_b = constraint.role_or_function_b
@@ -484,7 +484,7 @@ class RoleAssignmentService:
         for held_side, proposed_side in ((role_a, role_b), (role_b, role_a)):
             if held_side in effective and proposed_side in proposed_effective:
                 is_inherited = held_side not in direct_roles
-                path: List[str] = []
+                path: list[str] = []
                 if is_inherited:
                     for direct in direct_roles:
                         path = self._path_to(direct, held_side, hierarchy)
@@ -504,11 +504,11 @@ class RoleAssignmentService:
     def _alternatives(
         self,
         proposed_role: str,
-        constraints: List[SoDConstraintDTO],
-        hierarchy: Dict[str, List[str]],
-    ) -> List[str]:
+        constraints: list[SoDConstraintDTO],
+        hierarchy: dict[str, list[str]],
+    ) -> list[str]:
         """Roles that read like the proposed one but appear in no SoD rule."""
-        conflicting: Set[str] = set()
+        conflicting: set[str] = set()
         for constraint in constraints:
             conflicting.add(constraint.role_or_function_a)
             conflicting.add(constraint.role_or_function_b)
@@ -522,7 +522,7 @@ class RoleAssignmentService:
             and role.startswith(prefix)
         )[:5]
 
-    def _highest_severity(self, conflicts: List[SoDConflictDTO]) -> Optional[str]:
+    def _highest_severity(self, conflicts: list[SoDConflictDTO]) -> str | None:
         """The most severe severity across the conflicts."""
         if not conflicts:
             return None
@@ -534,8 +534,8 @@ class RoleAssignmentService:
         )
 
     def _approved_exception(
-        self, user_name: str, role_name: str, exception_id: Optional[str]
-    ) -> Optional[SoDExceptionRequestDTO]:
+        self, user_name: str, role_name: str, exception_id: str | None
+    ) -> SoDExceptionRequestDTO | None:
         """A fully approved, unexecuted exception covering this grant."""
         candidates = (
             [self.exception_repo.find_by_id(exception_id)]
@@ -563,26 +563,26 @@ class RoleAssignmentService:
                 )
             )
 
-    def _resolve_expiration(self, request: RoleAssignmentRequestDTO) -> Optional[str]:
+    def _resolve_expiration(self, request: RoleAssignmentRequestDTO) -> str | None:
         """The effective expiry for a request, from days or an explicit date."""
         if request.expiration_date:
             return request.expiration_date
         if request.expiration_days:
             return (
-                datetime.now(timezone.utc) + timedelta(days=request.expiration_days)
+                datetime.now(UTC) + timedelta(days=request.expiration_days)
             ).isoformat()
         return None
 
     @staticmethod
-    def _parse(value: str) -> Optional[datetime]:
+    def _parse(value: str) -> datetime | None:
         """Parse a stored ISO timestamp, tolerating naive values."""
         try:
             parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
             return None
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
     @staticmethod
     def _now() -> str:
         """Execute the now operation."""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()

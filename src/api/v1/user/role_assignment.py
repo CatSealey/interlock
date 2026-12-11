@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_role_assignment_service
@@ -67,11 +65,11 @@ async def assign_role(
     )
 
 
-@router.get("/assignments/time-bound", response_model=List[TimeBoundAssignmentResponse])
+@router.get("/assignments/time-bound", response_model=list[TimeBoundAssignmentResponse])
 async def list_time_bound_assignments(
-    user_name: Optional[str] = None,
+    user_name: str | None = None,
     service: RoleAssignmentService = Depends(get_role_assignment_service),
-) -> List[TimeBoundAssignmentResponse]:
+) -> list[TimeBoundAssignmentResponse]:
     """Assignments that carry an expiry, soonest first."""
     return models_from_dtos(
         TimeBoundAssignmentResponse,
@@ -91,11 +89,11 @@ async def revoke_expired_assignments(
     )
 
 
-@router.get("/exceptions", response_model=List[SoDExceptionResponse])
+@router.get("/exceptions", response_model=list[SoDExceptionResponse])
 async def list_exceptions(
-    user_name: Optional[str] = None,
+    user_name: str | None = None,
     service: RoleAssignmentService = Depends(get_role_assignment_service),
-) -> List[SoDExceptionResponse]:
+) -> list[SoDExceptionResponse]:
     """SoD exception requests, newest first."""
     return models_from_dtos(
         SoDExceptionResponse, unwrap(service.get_exceptions(user_name))

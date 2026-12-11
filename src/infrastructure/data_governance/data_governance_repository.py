@@ -1,20 +1,21 @@
 """Data Governance Repositories - Data persistence implementations"""
 
-from typing import Any, Dict, List
-from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from typing import Any
+
 from src.domain.data_governance.contracts import (
     AssetRepository,
-    LineageRepository,
     ClassificationRepository,
+    LineageRepository,
     QualityMetricRepository,
 )
 from src.domain.data_governance.models import (
+    Classification,
     DataAsset,
     LineageFlow,
-    Classification,
     QualityMetric,
 )
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
 class AssetRepositoryImpl(GenericJsonRepository, AssetRepository):
@@ -24,11 +25,11 @@ class AssetRepositoryImpl(GenericJsonRepository, AssetRepository):
         """Initialize the component."""
         super().__init__(client, "DATA_ASSETS")
 
-    def _to_dict(self, entity: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> dict[str, Any]:
         """Convert asset to dict"""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> DataAsset:
+    def _from_dict(self, data: dict[str, Any]) -> DataAsset:
         """Convert dict to asset"""
         return DataAsset.from_dict(data)
 
@@ -44,11 +45,11 @@ class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
         """Initialize the component."""
         super().__init__(client, "DATA_LINEAGE")
 
-    def _to_dict(self, entity: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> dict[str, Any]:
         """Convert lineage to dict"""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> LineageFlow:
+    def _from_dict(self, data: dict[str, Any]) -> LineageFlow:
         """Convert dict to lineage"""
         return LineageFlow.from_dict(data)
 
@@ -60,15 +61,15 @@ class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
     # LINEAGE-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_source(self, source_asset_id: str) -> List[LineageFlow]:
+    def find_by_source(self, source_asset_id: str) -> list[LineageFlow]:
         """Find all lineages from source asset"""
         all_lineages = self.find_all()
-        return [l for l in all_lineages if l.source_asset_id == source_asset_id]
+        return [flow for flow in all_lineages if flow.source_asset_id == source_asset_id]
 
-    def find_by_target(self, target_asset_id: str) -> List[LineageFlow]:
+    def find_by_target(self, target_asset_id: str) -> list[LineageFlow]:
         """Find all lineages to target asset"""
         all_lineages = self.find_all()
-        return [l for l in all_lineages if l.target_asset_id == target_asset_id]
+        return [flow for flow in all_lineages if flow.target_asset_id == target_asset_id]
 
 
 class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationRepository):
@@ -78,11 +79,11 @@ class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationReposito
         """Initialize the component."""
         super().__init__(client, "DATA_CLASSIFICATIONS")
 
-    def _to_dict(self, entity: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> dict[str, Any]:
         """Convert classification to dict"""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> Classification:
+    def _from_dict(self, data: dict[str, Any]) -> Classification:
         """Convert dict to classification"""
         return Classification.from_dict(data)
 
@@ -98,11 +99,11 @@ class QualityMetricRepositoryImpl(GenericJsonRepository, QualityMetricRepository
         """Initialize the component."""
         super().__init__(client, "DATA_QUALITY_METRICS")
 
-    def _to_dict(self, entity: Any) -> Dict[str, Any]:
+    def _to_dict(self, entity: Any) -> dict[str, Any]:
         """Convert metric to dict"""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> QualityMetric:
+    def _from_dict(self, data: dict[str, Any]) -> QualityMetric:
         """Convert dict to metric"""
         return QualityMetric.from_dict(data)
 
@@ -114,7 +115,7 @@ class QualityMetricRepositoryImpl(GenericJsonRepository, QualityMetricRepository
     # QUALITY-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_asset(self, asset_id: str) -> List[QualityMetric]:
+    def find_by_asset(self, asset_id: str) -> list[QualityMetric]:
         """Find all metrics for an asset"""
         all_metrics = self.find_all()
         return [m for m in all_metrics if m.asset_id == asset_id]

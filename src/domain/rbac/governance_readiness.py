@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import List
 
 
 @dataclass(frozen=True)
@@ -17,13 +16,13 @@ class GovernanceCapability:
     requirement: str
     detail: str
     category: str
-    activation_steps: List[str]
+    activation_steps: list[str]
 
 
 class GovernanceReadinessService:
     """Report configuration readiness without treating placeholders as security controls."""
 
-    def get_capabilities(self) -> List[GovernanceCapability]:
+    def get_capabilities(self) -> list[GovernanceCapability]:
         """Return get capabilities."""
         oidc_configured = bool(os.getenv("OIDC_ISSUER") and os.getenv("OIDC_AUDIENCE"))
         scheduler_configured = bool(os.getenv("RBAC_SCHEDULER_ENABLED"))

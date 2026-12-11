@@ -1,18 +1,20 @@
 """Tag-based DDM and policy review endpoints."""
 
-from typing import Any, Dict, List, Optional
 from datetime import datetime
-from fastapi.responses import Response
+from typing import Any
+
 from fastapi import APIRouter, Depends
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.api.dependencies import get_cls_service, get_rls_service, get_security_governance_service
+from src.api.dependencies import (
+    get_cls_service,
+    get_rls_service,
+    get_security_governance_service,
+)
 from src.api.v1.result_http import unwrap
-from src.domain.security_governance.services import SecurityGovernanceService
-from src.domain.security_governance.deployment import SecurityDeploymentService
-from src.domain.security_governance.sql_preview import POLICY_TYPES, PolicySQLPreviewService
-from src.domain.security_governance.engine import SnowflakeSecurityEngineAdapter
 from src.domain.column_level_security.services import CLSService
+from src.domain.core.exceptions import ConfigurationError, ValidationError
 from src.domain.rls.services import RLSService
 from src.domain.security_governance.advanced import (
     AdvancedMaskingExpressionBuilder,
@@ -22,23 +24,29 @@ from src.domain.security_governance.advanced import (
     CatalogMetadataParser,
     ComplianceReportService,
     ConditionalMaskingBuilder,
+    GovernanceScheduler,
     LineageImpactAnalyzer,
     LookupHealthAnalyzer,
     LookupViewWrapper,
     PerformanceEstimator,
     ProductionExecutionGuard,
     QueryImpactAnalyzer,
-    GovernanceScheduler,
-    SQLAstParser,
     SecurityGapScanner,
-    TagLineageService,
+    SQLAstParser,
     SQLDiffService,
     SQLPolicyValidator,
     TagConflictResolver,
     TagDiscoveryService,
+    TagLineageService,
     TagPriorityService,
 )
-from src.domain.core.exceptions import ConfigurationError, ValidationError
+from src.domain.security_governance.deployment import SecurityDeploymentService
+from src.domain.security_governance.engine import SnowflakeSecurityEngineAdapter
+from src.domain.security_governance.services import SecurityGovernanceService
+from src.domain.security_governance.sql_preview import (
+    POLICY_TYPES,
+    PolicySQLPreviewService,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["security-governance"])
 break_glass_service = BreakGlassService()
@@ -81,8 +89,8 @@ class PolicyReviewResponse(ReviewRequest):
     review_id: str
     state: str
     sql_text: str = ""
-    reviewer: Optional[str] = None
-    comment: Optional[str] = None
+    reviewer: str | None = None
+    comment: str | None = None
     created_at: str
     updated_at: str
 
@@ -97,12 +105,12 @@ class CoverageSection(BaseModel):
 class DashboardResponse(BaseModel):
     """Response model for the dashboard."""
     overall_score: float
-    rls: Dict[str, Any]
+    rls: dict[str, Any]
     cls: CoverageSection
     tag_bindings: int
     pending_reviews: int
     masking_rules_count: int
-    gaps: List[str]
+    gaps: list[str]
 
 
 class SQLValidationRequest(BaseModel):
@@ -119,19 +127,19 @@ class SQLDiffRequest(BaseModel):
 
 class DiscoveryRequest(BaseModel):
     """Request model for tag discovery."""
-    column_names: List[str] = []
-    samples: Dict[str, List[str]] = {}
+    column_names: list[str] = []
+    samples: dict[str, list[str]] = {}
 
 
 class TagPriorityRequest(BaseModel):
     """Request model for tag priority ranking."""
-    tag_values: List[str]
+    tag_values: list[str]
 
 
 class LookupHealthRequest(BaseModel):
     """Request model for lookup health analysis."""
-    users: List[str]
-    entitlements: List[Dict[str, str]]
+    users: list[str]
+    entitlements: list[dict[str, str]]
 
 
 class MaskingExpressionRequest(BaseModel):
@@ -142,13 +150,13 @@ class MaskingExpressionRequest(BaseModel):
 
 class ConflictRequest(BaseModel):
     """Request model for resolving tag conflicts."""
-    tag_values: List[str]
-    override: Optional[str] = None
+    tag_values: list[str]
+    override: str | None = None
 
 
 class CatalogRequest(BaseModel):
     """Request model for cataloging assets."""
-    rows: List[Dict[str, Any]]
+    rows: list[dict[str, Any]]
 
 
 class LineageRequest(BaseModel):
@@ -169,7 +177,7 @@ class ProductionGuardRequest(BaseModel):
     """Request model for production execution guard."""
     environment: str
     approved: bool = False
-    break_glass_ticket: Optional[str] = None
+    break_glass_ticket: str | None = None
 
 
 class BreakGlassRequestModel(BaseModel):
@@ -182,31 +190,31 @@ class BreakGlassRequestModel(BaseModel):
 
 class AttestationRequest(BaseModel):
     """Request model for attestation due items."""
-    policies: List[Dict[str, Any]]
-    now: Optional[str] = None
+    policies: list[dict[str, Any]]
+    now: str | None = None
     notice_days: int = 14
 
 
 class ASTRequest(BaseModel):
     """Request model for parsing SQL AST."""
     sql: str
-    before: Optional[str] = None
+    before: str | None = None
     engine: str = "SNOWFLAKE"
 
 
 class ApprovalRequest(BaseModel):
     """Request model for approval chain evaluation."""
     submitter: str
-    approvers: List[str]
+    approvers: list[str]
     sensitivity: str
 
 
 class GapScanRequest(BaseModel):
     """Request model for scanning security gaps."""
-    rls_tables: List[str]
-    cls_columns: List[Dict[str, Any]]
-    bindings: List[Dict[str, Any]] = []
-    policy_reviews: List[Dict[str, Any]] = []
+    rls_tables: list[str]
+    cls_columns: list[dict[str, Any]]
+    bindings: list[dict[str, Any]] = []
+    policy_reviews: list[dict[str, Any]] = []
 
 
 class PerformanceRequest(BaseModel):
@@ -226,7 +234,7 @@ class DeploymentRequest(BaseModel):
     schema_name: str = Field(alias="schema")
     table: str
     expression: str
-    determinant_columns: List[str]
+    determinant_columns: list[str]
     environment: str = "DEVELOPMENT"
     approved: bool = False
 
@@ -240,23 +248,23 @@ class TagRemovalRequest(BaseModel):
 
 class CompliancePackRequest(BaseModel):
     """Request model for generating a compliance pack."""
-    policies: List[Dict[str, Any]]
-    reviews: List[Dict[str, Any]]
-    frameworks: Optional[List[str]] = None
+    policies: list[dict[str, Any]]
+    reviews: list[dict[str, Any]]
+    frameworks: list[str] | None = None
 
 
 @router.get("/ddm/taxonomy")
 async def get_taxonomy(
     service: SecurityGovernanceService = Depends(
-        get_security_governance_service)) -> Dict[str, List[str]]:
+        get_security_governance_service)) -> dict[str, list[str]]:
     """Return get taxonomy."""
     return service.taxonomy()
 
 
-@router.get("/ddm/bindings", response_model=List[TagBindingResponse])
+@router.get("/ddm/bindings", response_model=list[TagBindingResponse])
 async def list_bindings(
     service: SecurityGovernanceService = Depends(
-        get_security_governance_service)) -> List[Dict[str, Any]]:
+        get_security_governance_service)) -> list[dict[str, Any]]:
     """Return list bindings."""
     return [binding.to_dict() for binding in unwrap(service.list_bindings())]
 
@@ -265,16 +273,16 @@ async def list_bindings(
 async def bind_tag(
     request: TagBindingRequest,
     service: SecurityGovernanceService = Depends(get_security_governance_service)
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Execute the bind tag operation."""
     return unwrap(service.bind_tag(**request.model_dump())).to_dict()
 
 
-@router.get("/reviews", response_model=List[PolicyReviewResponse])
+@router.get("/reviews", response_model=list[PolicyReviewResponse])
 async def list_reviews(
     pending_only: bool = False,
     service: SecurityGovernanceService = Depends(get_security_governance_service)
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Return list reviews."""
     return [review.to_dict() for review in unwrap(service.list_reviews(pending_only))]
 
@@ -283,7 +291,7 @@ async def list_reviews(
 async def submit_review(
     request: ReviewRequest,
     service: SecurityGovernanceService = Depends(get_security_governance_service)
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Execute the submit review operation."""
     return unwrap(service.submit_review(**request.model_dump())).to_dict()
 
@@ -293,26 +301,26 @@ async def decide_review(
     review_id: str,
     request: ReviewDecision,
     service: SecurityGovernanceService = Depends(get_security_governance_service)
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Execute the decide review operation."""
     return unwrap(service.decide_review(review_id, **request.model_dump())).to_dict()
 
 
 @router.post("/reviews/validate-sql")
-async def validate_sql(request: SQLValidationRequest) -> Dict[str, Any]:
+async def validate_sql(request: SQLValidationRequest) -> dict[str, Any]:
     """Execute the validate sql operation."""
     result = SQLPolicyValidator().validate(request.sql, request.policy_type)
     return {"valid": result.valid, "errors": list(result.errors)}
 
 
 @router.post("/reviews/diff")
-async def review_diff(request: SQLDiffRequest) -> Dict[str, List[str]]:
+async def review_diff(request: SQLDiffRequest) -> dict[str, list[str]]:
     """Execute the review diff operation."""
     return {"diff": SQLDiffService().unified_diff(request.before, request.after)}
 
 
 @router.post("/ddm/discover")
-async def discover_tags(request: DiscoveryRequest) -> Dict[str, Any]:
+async def discover_tags(request: DiscoveryRequest) -> dict[str, Any]:
     """Return discover tags."""
     service = TagDiscoveryService()
     return {
@@ -323,7 +331,7 @@ async def discover_tags(request: DiscoveryRequest) -> Dict[str, Any]:
 
 
 @router.post("/ddm/priority")
-async def rank_tags(request: TagPriorityRequest) -> Dict[str, List[Dict[str, Any]]]:
+async def rank_tags(request: TagPriorityRequest) -> dict[str, list[dict[str, Any]]]:
     """Execute the rank tags operation."""
     return {"ranked": [{
         "tag": tag,
@@ -332,7 +340,7 @@ async def rank_tags(request: TagPriorityRequest) -> Dict[str, List[Dict[str, Any
 
 
 @router.post("/ddm/conflicts")
-async def resolve_tag_conflict(request: ConflictRequest) -> Dict[str, Any]:
+async def resolve_tag_conflict(request: ConflictRequest) -> dict[str, Any]:
     """Execute the resolve tag conflict operation."""
     return TagConflictResolver().resolve(request.tag_values, request.override)
 
@@ -342,44 +350,44 @@ async def preview_rls_policy(
     policy_name: str,
     limit: int = 50,
     rls_service: RLSService = Depends(get_rls_service),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Sample real rows from the policy's table and show which stay visible under it."""
     return unwrap(rls_service.preview_policy(policy_name, limit))
 
 
 @router.post("/rls/lookup-health")
-async def lookup_health(request: LookupHealthRequest) -> Dict[str, Any]:
+async def lookup_health(request: LookupHealthRequest) -> dict[str, Any]:
     """Execute the lookup health operation."""
     return LookupHealthAnalyzer().analyze(request.users, request.entitlements)
 
 
 @router.post("/rls/query-impact")
-async def query_impact(request: SQLValidationRequest) -> Dict[str, Any]:
+async def query_impact(request: SQLValidationRequest) -> dict[str, Any]:
     """Execute the query impact operation."""
     return QueryImpactAnalyzer().analyze(request.sql)
 
 
 @router.post("/cls/masking-expression/json-path")
-async def json_path_mask(request: MaskingExpressionRequest) -> Dict[str, str]:
+async def json_path_mask(request: MaskingExpressionRequest) -> dict[str, str]:
     """Execute the json path mask operation."""
     return {"expression": AdvancedMaskingExpressionBuilder.json_path_mask(
         request.value_expression, request.path)}
 
 
 @router.post("/catalog/column-masks")
-async def parse_column_masks(request: CatalogRequest) -> Dict[str, Any]:
+async def parse_column_masks(request: CatalogRequest) -> dict[str, Any]:
     """Return parse column masks."""
     return {"columns": CatalogMetadataParser().parse_column_masks(request.rows)}
 
 
 @router.post("/catalog/audit-events")
-async def parse_audit_events(request: CatalogRequest) -> Dict[str, Any]:
+async def parse_audit_events(request: CatalogRequest) -> dict[str, Any]:
     """Return parse audit events."""
     return {"events": CatalogMetadataParser().parse_audit_events(request.rows)}
 
 
 @router.post("/cls/lineage-impact")
-async def lineage_impact(request: LineageRequest) -> Dict[str, Any]:
+async def lineage_impact(request: LineageRequest) -> dict[str, Any]:
     """Execute the lineage impact operation."""
     analyzer = LineageImpactAnalyzer()
     return {
@@ -388,26 +396,26 @@ async def lineage_impact(request: LineageRequest) -> Dict[str, Any]:
 
 
 @router.post("/cls/conditional-mask")
-async def conditional_mask(request: ConditionalMaskRequest) -> Dict[str, str]:
+async def conditional_mask(request: ConditionalMaskRequest) -> dict[str, str]:
     """Execute the conditional mask operation."""
     return {"expression": ConditionalMaskingBuilder().build(**request.model_dump())}
 
 
 @router.post("/execution/guard")
-async def execution_guard(request: ProductionGuardRequest) -> Dict[str, bool]:
+async def execution_guard(request: ProductionGuardRequest) -> dict[str, bool]:
     """Execute the execution guard operation."""
     ProductionExecutionGuard().assert_allowed(**request.model_dump())
     return {"allowed": True}
 
 
 @router.post("/break-glass")
-async def create_break_glass(request: BreakGlassRequestModel) -> Dict[str, Any]:
+async def create_break_glass(request: BreakGlassRequestModel) -> dict[str, Any]:
     """Create or render create break glass."""
     return break_glass_service.create(**request.model_dump()).__dict__
 
 
 @router.post("/dashboard/attestation")
-async def attestation_due(request: AttestationRequest) -> Dict[str, Any]:
+async def attestation_due(request: AttestationRequest) -> dict[str, Any]:
     """Execute the attestation due operation."""
     now = datetime.fromisoformat(request.now) if request.now else None
     return {"due": AttestationService().due_items(request.policies, now, request.notice_days)}
@@ -425,14 +433,14 @@ async def compliance_export(request: CatalogRequest) -> Response:
 
 
 @router.post("/dashboard/compliance-pack")
-async def compliance_pack(request: CompliancePackRequest) -> Dict[str, Any]:
+async def compliance_pack(request: CompliancePackRequest) -> dict[str, Any]:
     """Execute the compliance pack operation."""
     return ComplianceReportService().compliance_pack(
         request.policies, request.reviews, request.frameworks)
 
 
 @router.post("/reviews/ast")
-async def parse_ast(request: ASTRequest) -> Dict[str, Any]:
+async def parse_ast(request: ASTRequest) -> dict[str, Any]:
     """Return parse ast."""
     parser = SQLAstParser()
     current = parser.parse(request.sql).__dict__
@@ -444,26 +452,26 @@ async def parse_ast(request: ASTRequest) -> Dict[str, Any]:
 
 
 @router.post("/reviews/approval-chain")
-async def approval_chain(request: ApprovalRequest) -> Dict[str, Any]:
+async def approval_chain(request: ApprovalRequest) -> dict[str, Any]:
     """Execute the approval chain operation."""
     return ApprovalChainService().approve(**request.model_dump())
 
 
 @router.post("/dashboard/gaps")
-async def scan_gaps(request: GapScanRequest) -> Dict[str, Any]:
+async def scan_gaps(request: GapScanRequest) -> dict[str, Any]:
     """Execute the scan gaps operation."""
     return {"gaps": SecurityGapScanner().scan(**request.model_dump())}
 
 
 @router.post("/dashboard/performance")
-async def estimate_performance(request: PerformanceRequest) -> Dict[str, float]:
+async def estimate_performance(request: PerformanceRequest) -> dict[str, float]:
     """Execute the estimate performance operation."""
     return PerformanceEstimator().estimate(**request.model_dump())
 
 
 @router.post("/ddm/lineage/propagate")
 async def propagate_lineage(
-    source_asset: str, derived_assets: List[str], bindings: List[Dict[str, Any]]) -> Dict[str, Any]:
+    source_asset: str, derived_assets: list[str], bindings: list[dict[str, Any]]) -> dict[str, Any]:
     """Execute the propagate lineage operation."""
     return {"bindings": TagLineageService().propagate(source_asset, derived_assets, bindings)}
 
@@ -472,7 +480,7 @@ async def propagate_lineage(
 async def remove_lineage_tag(
     request: TagRemovalRequest,
     service: SecurityGovernanceService = Depends(
-        get_security_governance_service)) -> Dict[str, bool]:
+        get_security_governance_service)) -> dict[str, bool]:
     """Apply the remove lineage tag operation."""
     unwrap(service.remove_binding(
         request.asset_name, request.confirmed, request.second_confirmation))
@@ -481,7 +489,7 @@ async def remove_lineage_tag(
 
 @router.post("/rls/lookup-view")
 async def lookup_view(
-    view_name: str, source_table: str, materialized: bool = False) -> Dict[str, str]:
+    view_name: str, source_table: str, materialized: bool = False) -> dict[str, str]:
     """Execute the lookup view operation."""
     wrapper = LookupViewWrapper()
     statement = wrapper.create_materialized_view(
@@ -492,13 +500,13 @@ async def lookup_view(
 
 @router.post("/scheduler/run")
 async def run_scheduler(
-    policies: List[Dict[str, Any]], reviews: List[Dict[str, Any]]) -> Dict[str, Any]:
+    policies: list[dict[str, Any]], reviews: list[dict[str, Any]]) -> dict[str, Any]:
     """Execute the run scheduler operation."""
     return GovernanceScheduler().run(policies, reviews)
 
 
 @router.post("/deployment/plan")
-async def deployment_plan(request: DeploymentRequest) -> Dict[str, Any]:
+async def deployment_plan(request: DeploymentRequest) -> dict[str, Any]:
     """Execute the deployment plan operation."""
     payload = request.model_dump()
     payload["schema"] = payload.pop("schema_name")
@@ -513,7 +521,7 @@ async def sql_preview(
     rls_service: RLSService = Depends(get_rls_service),
     cls_service: CLSService = Depends(get_cls_service),
     governance_service: SecurityGovernanceService = Depends(get_security_governance_service),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Read-only deployment SQL for the stored policies of one type (RLS, MASKING, TAG).
 
     Never executes DDL. ``available`` is false, with a reason, when this
@@ -528,7 +536,7 @@ async def sql_preview(
 
 
 class _UnavailableExecutor:
-    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = False) -> Any:
+    def execute(self, sql: str, params: Any | None = None, use_cache: bool = False) -> Any:
         """Refuse execution: this endpoint plans statements, it never runs them.
 
         Typed so that a caller which does try to execute gets the standard
@@ -544,7 +552,7 @@ async def get_dashboard(
     rls_service: RLSService = Depends(get_rls_service),
     cls_service: CLSService = Depends(get_cls_service),
     governance_service: SecurityGovernanceService = Depends(get_security_governance_service),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Return get dashboard."""
     rls_stats = unwrap(rls_service.get_coverage_stats()).__dict__
     cls_policies = list(cls_service.policies.values())

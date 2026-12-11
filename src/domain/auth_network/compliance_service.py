@@ -1,21 +1,21 @@
 """Compliance Service - Drift detection and evidence pack generation"""
 
 import uuid
-from datetime import datetime, timezone
-from typing import Dict, List
-from src.domain.core.contracts import Result, AuditLogger
+from datetime import UTC, datetime
+
 from src.domain.auth_network.contracts import (
     AuditEventDTO,
     DriftEventDTO,
     EvidencePackDTO,
-    NetworkPolicyDTO,
     NetworkPolicyDiscoveryRepository,
+    NetworkPolicyDTO,
 )
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 #: Compliance controls mapped by framework, per the Compliance & Audit tab spec.
-FRAMEWORK_CONTROLS: Dict[str, List[str]] = {
+FRAMEWORK_CONTROLS: dict[str, list[str]] = {
     "SOC2": ["CC6.1", "CC6.6"],
     "PCI_DSS": ["1.3", "8.3"],
     "HIPAA": ["164.312(d)"],
@@ -44,21 +44,21 @@ class ComplianceService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def detect_drift(self) -> Result[List[DriftEventDTO]]:
+    def detect_drift(self) -> Result[list[DriftEventDTO]]:
         """Compare live network policies against the managed baseline for drift."""
         try:
             live_policies = self.gateway.list_network_policies()
         except AppError as e:
             error_msg = f"Failed to detect drift: {str(e)}"
             self.audit.log_failure("DETECT_DRIFT", "all", [error_msg])
-            return Result[List[DriftEventDTO]](success=False, errors=[error_msg])
+            return Result[list[DriftEventDTO]](success=False, errors=[error_msg])
 
         managed_policies = {
             p.policy_name: p
             for p in self.policy_repo.find_all_network_policies()
         }
 
-        drift_events: List[DriftEventDTO] = []
+        drift_events: list[DriftEventDTO] = []
         for row in live_policies:
             policy_name = str(row.get("name") or row.get("NAME") or "")
             managed = managed_policies.get(policy_name)
@@ -78,14 +78,14 @@ class ComplianceService:
                 drift_events.append(self._build_ip_mismatch_drift(policy_name, managed))
 
         self.audit.log_success("DETECT_DRIFT", "all", {"drift_count": len(drift_events)})
-        return Result[List[DriftEventDTO]](success=True, value=drift_events)
+        return Result[list[DriftEventDTO]](success=True, value=drift_events)
 
     @staticmethod
     def _build_overly_permissive_drift(policy_name: str) -> DriftEventDTO:
         """Build a critical drift event for an unauthorized 0.0.0.0/0 addition."""
         return DriftEventDTO(
             event_id=f"EVT-{uuid.uuid4().hex[:8].upper()}",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             event_type="GOVERNANCE_DRIFT",
             severity="CRITICAL",
             affected_object=policy_name,
@@ -105,7 +105,7 @@ class ComplianceService:
         )
         return DriftEventDTO(
             event_id=f"EVT-{uuid.uuid4().hex[:8].upper()}",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
             event_type="GOVERNANCE_DRIFT",
             severity="HIGH",
             affected_object=policy_name,
@@ -114,7 +114,7 @@ class ComplianceService:
         )
 
     def generate_evidence_pack(
-        self, framework: str, generated_by: str, events: List[AuditEventDTO]
+        self, framework: str, generated_by: str, events: list[AuditEventDTO]
     ) -> Result[EvidencePackDTO]:
         """Package an auditor-ready evidence pack for the given framework."""
         controls = FRAMEWORK_CONTROLS.get(framework.upper())
@@ -126,7 +126,7 @@ class ComplianceService:
         pack = EvidencePackDTO(
             evidence_pack_id=f"EVID-{uuid.uuid4().hex[:10].upper()}",
             framework=framework.upper(),
-            generated_at=datetime.now(timezone.utc).isoformat(),
+            generated_at=datetime.now(UTC).isoformat(),
             generated_by=generated_by,
             included_controls=controls,
             artifact_uri=None,

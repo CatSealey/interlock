@@ -1,7 +1,11 @@
 """Service Principal Repository - Persistence for non-human account registry"""
 
-from typing import Any, Dict
-from src.domain.auth_network.contracts import ServicePrincipalDTO, ServicePrincipalRepository
+from typing import Any
+
+from src.domain.auth_network.contracts import (
+    ServicePrincipalDTO,
+    ServicePrincipalRepository,
+)
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
@@ -15,7 +19,7 @@ class ServicePrincipalRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_SERVICE_PRINCIPALS")
 
-    def _to_dict(self, entity: ServicePrincipalDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: ServicePrincipalDTO) -> dict[str, Any]:
         """Convert service principal to dict for storage"""
         return {
             "service_account_id": entity.service_account_id,
@@ -26,7 +30,7 @@ class ServicePrincipalRepositoryImpl(
             "has_secondary_key": entity.has_secondary_key,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> ServicePrincipalDTO:
+    def _from_dict(self, data: dict[str, Any]) -> ServicePrincipalDTO:
         """Convert dict to service principal DTO"""
         return ServicePrincipalDTO(
             service_account_id=str(data.get("service_account_id", "")),

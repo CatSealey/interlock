@@ -11,7 +11,7 @@ Reads return empty collections so status and diagnostic screens degrade to
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from src.domain.rbac.contracts import DatabaseRoleGateway, RBACExecutionGateway
 
@@ -27,7 +27,7 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
 
     provider = "databricks"
 
-    def __init__(self, session: Optional[Any] = None, role_repo: Optional[Any] = None) -> None:
+    def __init__(self, session: Any | None = None, role_repo: Any | None = None) -> None:
         """Initialize the component."""
         self.session = session
         self.role_repo = role_repo
@@ -64,27 +64,27 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
 
     # -- reads: degrade to empty ---------------------------------------
 
-    def get_provider_roles(self) -> List[str]:
+    def get_provider_roles(self) -> list[str]:
         """Return get provider roles."""
         return []
 
-    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+    def get_actual_role_hierarchy(self) -> dict[str, list[str]]:
         """Return get actual role hierarchy."""
         return {}
 
-    def list_databases(self) -> List[str]:
+    def list_databases(self) -> list[str]:
         """Return list databases."""
         return []
 
-    def list_schemas(self, database_name: str) -> List[str]:
+    def list_schemas(self, database_name: str) -> list[str]:
         """Return list schemas."""
         return []
 
-    def list_tables(self, database_name: str, schema_name: str) -> List[str]:
+    def list_tables(self, database_name: str, schema_name: str) -> list[str]:
         """Return list tables."""
         return []
 
-    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+    def list_columns(self, database_name: str, schema_name: str, table_name: str) -> list[str]:
         """Return list columns."""
         return []
 
@@ -92,21 +92,21 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         """Execute the database exists operation."""
         return False
 
-    def list_database_roles(self, database_name: str) -> List[str]:
+    def list_database_roles(self, database_name: str) -> list[str]:
         """Return list database roles."""
         return []
 
     def get_grants_to_database_role(
-            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+            self, database_name: str, role_name: str) -> list[dict[str, Any]]:
         """Return get grants to database role."""
         return []
 
     def get_grants_on_database_role(
-            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+            self, database_name: str, role_name: str) -> list[dict[str, Any]]:
         """Return get grants on database role."""
         return []
 
-    def get_role_object_grants(self, role_name: str) -> List[Dict[str, Any]]:
+    def get_role_object_grants(self, role_name: str) -> list[dict[str, Any]]:
         """Return get role object grants."""
         return []
 
@@ -156,18 +156,18 @@ class DatabricksRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
         raise NotImplementedError(UNSUPPORTED)
 
     def get_future_grants_to_database_role(
-            self, database_name: str, role_name: str) -> List[Dict[str, Any]]:
+            self, database_name: str, role_name: str) -> list[dict[str, Any]]:
         """Unity Catalog has no future-grant equivalent."""
         return []
 
     def sql_grant_privilege_to_role(
-        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+        self, privilege: str, object_type: str, object_name: str | None, role_name: str
     ) -> str:
         """Execute the sql grant privilege to role operation."""
         raise NotImplementedError(UNSUPPORTED)
 
     def sql_revoke_privilege_from_role(
-        self, privilege: str, object_type: str, object_name: Optional[str], role_name: str
+        self, privilege: str, object_type: str, object_name: str | None, role_name: str
     ) -> str:
         """Execute the sql revoke privilege from role operation."""
         raise NotImplementedError(UNSUPPORTED)

@@ -1,11 +1,13 @@
 """RLS API endpoints"""
 
-from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Depends
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.domain.rls.services import RLSService
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
+
 from src.api.dependencies import get_rls_service
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
+from src.domain.rls.services import RLSService
 
 router = APIRouter(prefix="/api/v1/rls", tags=["rls"])
 
@@ -17,10 +19,10 @@ class CreatePolicyRequest(BaseModel):
     table_name: str
     expression: str
     policy_type: str = "ROW_ACCESS"
-    columns_affected: Optional[List[str]] = None
-    description: Optional[str] = None
-    owner: Optional[str] = None
-    owner_role_type: Optional[str] = None
+    columns_affected: list[str] | None = None
+    description: str | None = None
+    owner: str | None = None
+    owner_role_type: str | None = None
 
 
 class CreateAssignmentRequest(BaseModel):
@@ -28,9 +30,9 @@ class CreateAssignmentRequest(BaseModel):
     policy_name: str
     grantee_type: str
     grantee_name: str
-    assignment_reason: Optional[str] = None
+    assignment_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
 
 
 class RLSPolicyResponse(BaseModel):
@@ -39,13 +41,13 @@ class RLSPolicyResponse(BaseModel):
     table_name: str
     policy_type: str
     expression: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    columns_affected: Optional[List[str]] = None
-    description: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    columns_affected: list[str] | None = None
+    description: str | None = None
     is_enabled: bool = True
-    owner: Optional[str] = None
-    owner_role_type: Optional[str] = None
+    owner: str | None = None
+    owner_role_type: str | None = None
 
 
 class RLSAssignmentResponse(BaseModel):
@@ -54,9 +56,9 @@ class RLSAssignmentResponse(BaseModel):
     policy_name: str
     grantee_type: str
     grantee_name: str
-    assignment_reason: Optional[str] = None
+    assignment_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
     is_active: bool = True
 
 
@@ -66,9 +68,9 @@ class CoverageStatsResponse(BaseModel):
     protected_tables: int
     coverage_percentage: float
     masking_rules_count: int
-    unprotected_tables: List[str]
+    unprotected_tables: list[str]
 
-@router.get("/policies", response_model=List[RLSPolicyResponse])
+@router.get("/policies", response_model=list[RLSPolicyResponse])
 async def get_policies(service: RLSService = Depends(get_rls_service)):
     """Get all RLS policies"""
     result = service.get_all_policies()
@@ -98,7 +100,7 @@ async def create_policy(
         raise HTTPException(status_code=500, detail=result.errors)
     return result.value
 
-@router.get("/assignments", response_model=List[RLSAssignmentResponse])
+@router.get("/assignments", response_model=list[RLSAssignmentResponse])
 async def get_assignments(service: RLSService = Depends(get_rls_service)):
     """Get all RLS assignments"""
     result = service.get_all_assignments()
@@ -118,7 +120,7 @@ async def create_assignment(
 
 
 @router.get("/lookup-schemas")
-async def get_lookup_schemas() -> Dict[str, Any]:
+async def get_lookup_schemas() -> dict[str, Any]:
     """Get lookup schemas for RLS"""
     return {
         "entitlements": {

@@ -1,8 +1,8 @@
 """RBAC Template Models - Pre-built role structures for common scenarios"""
 
 from dataclasses import dataclass
-from typing import List, Optional, Dict, Any
 from enum import Enum
+from typing import Any
 
 
 class TemplateType(str, Enum):
@@ -25,12 +25,12 @@ class TemplateRole:
     suffix: str
     scope: str  # ACCOUNT, DATABASE, SCHEMA
     description: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    business_owner: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    business_owner: str | None = None
     is_bespoke: bool = False
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage"""
         return {
             "name": self.name,
@@ -51,7 +51,7 @@ class TemplateGrant:
     child_role_name: str
     description: str
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage"""
         return {
             "parent_role_name": self.parent_role_name,
@@ -67,13 +67,13 @@ class RBACTemplate:
     name: str
     description: str
     documentation: str
-    roles: List[TemplateRole]
-    grants: List[TemplateGrant]
-    use_cases: List[str]  # When to use this template
+    roles: list[TemplateRole]
+    grants: list[TemplateGrant]
+    use_cases: list[str]  # When to use this template
     created_at: str = ""
     version: str = "1.0"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage/export"""
         return {
             "template_type": self.template_type.value,
@@ -97,7 +97,7 @@ class RBACTemplate:
         """Total number of grants in this template"""
         return len(self.grants)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate template integrity"""
         errors = []
 

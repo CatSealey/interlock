@@ -7,7 +7,7 @@ work as outstanding instead of green.
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from src.infrastructure.databases.base_setup_service import BaseSetupService
 
@@ -17,7 +17,7 @@ NOT_IMPLEMENTED = "Databricks provisioning is not implemented yet"
 class DatabricksSetupService(BaseSetupService):
     """Reports setup as incomplete until Databricks provisioning is built."""
 
-    def __init__(self, client: Optional[Any] = None) -> None:
+    def __init__(self, client: Any | None = None) -> None:
         """Initialize the component."""
         super().__init__(client)
         self.provider = "databricks"

@@ -1,17 +1,18 @@
 """API endpoints for unified audit/security telemetry."""
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.application.auth_network_use_cases import (
-    ListAuditEventsUseCase,
-    ListAuditEventsRequest,
-    ExportAuditToSiemUseCase,
-    ExportAuditToSiemRequest,
-)
-from src.domain.auth_network.contracts import AuditEventDTO
-from src.domain.auth_network.audit_service import AuditService
+
 from src.api.dependencies import get_audit_service
+from src.application.auth_network_use_cases import (
+    ExportAuditToSiemRequest,
+    ExportAuditToSiemUseCase,
+    ListAuditEventsRequest,
+    ListAuditEventsUseCase,
+)
+from src.domain.auth_network.audit_service import AuditService
+from src.domain.auth_network.contracts import AuditEventDTO
 
 router = APIRouter(prefix="/api/v1/auth_network/audit", tags=["auth_network"])
 
@@ -22,10 +23,10 @@ class ExportAuditRequest(BaseModel):
     hours: int = 24
 
 
-@router.get("/events", response_model=List[AuditEventDTO])
+@router.get("/events", response_model=list[AuditEventDTO])
 async def list_audit_events(
     hours: int = 24,
-    service: AuditService = Depends(get_audit_service)) -> List[AuditEventDTO]:
+    service: AuditService = Depends(get_audit_service)) -> list[AuditEventDTO]:
     """Return the unified audit event stream for the given lookback window."""
     use_case = ListAuditEventsUseCase(service)
     result = use_case.execute(ListAuditEventsRequest(hours=hours))

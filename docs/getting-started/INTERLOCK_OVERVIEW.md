@@ -185,7 +185,7 @@ Every action (create, update, delete, execute) is logged with who did it, when, 
 ```bash
 # Clone the repo
 git clone <repo-url>
-cd interlock-database-governance
+cd interlock
 
 # Install backend dependencies
 pip install -r requirements.txt

@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any, cast
 
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
-from src.infrastructure.provider_config import resolve_provider
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.snowflake.snowflake_monitoring_execution_gateway import (
     SnowflakeMonitoringExecutionGateway,
 )
+from src.infrastructure.provider_config import resolve_provider
 
 
+# A factory exposes one `create` entry point by design.
 class MonitoringExecutorFactory:  # pylint: disable=too-few-public-methods
     """Create a Monitoring execution gateway for the configured provider.
 

@@ -1,8 +1,9 @@
 """RLS Repository Implementations"""
 
-from typing import List, Dict, Any
+from typing import Any
+
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
@@ -13,7 +14,7 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
         """Initialize the component."""
         super().__init__(client, "RLS_POLICY_DEFINITIONS")
 
-    def _to_dict(self, entity: RLSPolicyDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: RLSPolicyDTO) -> dict[str, Any]:
         """Convert policy DTO to dictionary"""
         return {
             'policy_name': entity.policy_name,
@@ -29,7 +30,7 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
             'owner_role_type': entity.owner_role_type,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> RLSPolicyDTO:
+    def _from_dict(self, data: dict[str, Any]) -> RLSPolicyDTO:
         """Convert dictionary to policy DTO"""
         return RLSPolicyDTO(
             policy_name=data['policy_name'],
@@ -49,7 +50,7 @@ class RLSPolicyRepositoryImpl(GenericJsonRepository[RLSPolicyDTO]):
         """Extract ID from policy"""
         return entity.policy_name
 
-    def find_by_table(self, table_name: str) -> List[RLSPolicyDTO]:
+    def find_by_table(self, table_name: str) -> list[RLSPolicyDTO]:
         """Get all policies for a table"""
         all_policies = self.find_all()
         return [p for p in all_policies if p.table_name == table_name]
@@ -62,7 +63,7 @@ class RLSAssignmentRepositoryImpl(GenericJsonRepository[RLSAssignmentDTO]):
         """Initialize the component."""
         super().__init__(client, "RLS_ASSIGNMENTS")
 
-    def _to_dict(self, entity: RLSAssignmentDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: RLSAssignmentDTO) -> dict[str, Any]:
         """Convert assignment DTO to dictionary"""
         return {
             'assignment_id': entity.assignment_id,
@@ -75,7 +76,7 @@ class RLSAssignmentRepositoryImpl(GenericJsonRepository[RLSAssignmentDTO]):
             'is_active': entity.is_active,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> RLSAssignmentDTO:
+    def _from_dict(self, data: dict[str, Any]) -> RLSAssignmentDTO:
         """Convert dictionary to assignment DTO"""
         return RLSAssignmentDTO(
             assignment_id=data['assignment_id'],
@@ -92,12 +93,12 @@ class RLSAssignmentRepositoryImpl(GenericJsonRepository[RLSAssignmentDTO]):
         """Extract ID from assignment"""
         return entity.assignment_id
 
-    def find_by_policy(self, policy_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_policy(self, policy_name: str) -> list[RLSAssignmentDTO]:
         """Get all assignments for a policy"""
         all_assignments = self.find_all()
         return [a for a in all_assignments if a.policy_name == policy_name]
 
-    def find_by_grantee(self, grantee_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RLSAssignmentDTO]:
         """Get all assignments for a grantee"""
         all_assignments = self.find_all()
         return [a for a in all_assignments if a.grantee_name == grantee_name]

@@ -1,9 +1,10 @@
 """Persistence adapters for security governance metadata."""
 
-from typing import Any, Dict
+from typing import Any
+
+from src.domain.security_governance.models import PolicyReview, TagBinding
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
-from src.domain.security_governance.models import PolicyReview, TagBinding
 
 
 class TagBindingRepositoryImpl(GenericJsonRepository[TagBinding]):
@@ -12,11 +13,11 @@ class TagBindingRepositoryImpl(GenericJsonRepository[TagBinding]):
         """Initialize the component."""
         super().__init__(client, "TAG_BINDINGS")
 
-    def _to_dict(self, entity: TagBinding) -> Dict[str, Any]:
+    def _to_dict(self, entity: TagBinding) -> dict[str, Any]:
         """Convert a TagBinding entity to a dictionary for storage."""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> TagBinding:
+    def _from_dict(self, data: dict[str, Any]) -> TagBinding:
         """Convert a dictionary from storage to a TagBinding entity."""
         return TagBinding(**data)
 
@@ -31,11 +32,11 @@ class PolicyReviewRepositoryImpl(GenericJsonRepository[PolicyReview]):
         """Initialize the component."""
         super().__init__(client, "POLICY_REVIEWS")
 
-    def _to_dict(self, entity: PolicyReview) -> Dict[str, Any]:
+    def _to_dict(self, entity: PolicyReview) -> dict[str, Any]:
         """Convert a PolicyReview entity to a dictionary for storage."""
         return entity.to_dict()
 
-    def _from_dict(self, data: Dict[str, Any]) -> PolicyReview:
+    def _from_dict(self, data: dict[str, Any]) -> PolicyReview:
         """Convert a dictionary from storage to a PolicyReview entity."""
         return PolicyReview(**data)
 

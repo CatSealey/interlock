@@ -151,7 +151,7 @@ class GatewayHonestyTests(unittest.TestCase):
                     # Deliberately broad: this test asserts only that a mutation
                     # never *claims success* without a connection. Any failure
                     # mode is an acceptable outcome, so the type is irrelevant.
-                    except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+                    except Exception:  # pylint: disable=broad-exception-caught
                         continue  # a connection error is acceptable
                     self.assertNotEqual(
                         result, True,
@@ -181,7 +181,7 @@ class GatewayHonestyTests(unittest.TestCase):
                         value = getattr(g, name)(*args)
                     # Deliberately broad: the assertion *is* "nothing escapes",
                     # so narrowing the catch would defeat the test.
-                    except Exception as e:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+                    except Exception as e:  # pylint: disable=broad-exception-caught
                         self.fail(f"{provider}.{name} raised {type(e).__name__}: {e}")
                     self.assertIsInstance(value, expected)
 

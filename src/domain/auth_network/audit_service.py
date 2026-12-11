@@ -1,9 +1,10 @@
 """Audit Service - Business logic orchestration for unified security telemetry"""
 
-from typing import Any, Dict, List
-from src.domain.core.contracts import Result, AuditLogger
+from typing import Any
+
 from src.domain.auth_network.contracts import AuditEventDTO, AuditRepository
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 HIGH_RISK_EVENT_MARKERS = ("0.0.0.0/0", "DETACH", "DROP")
@@ -28,7 +29,7 @@ class AuditService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def list_events(self, hours: int = 24) -> Result[List[AuditEventDTO]]:
+    def list_events(self, hours: int = 24) -> Result[list[AuditEventDTO]]:
         """Aggregate login history and DDL query history into a unified event stream."""
         try:
             login_rows = self.gateway.get_login_history(hours=hours)
@@ -36,17 +37,17 @@ class AuditService:
         except AppError as e:
             error_msg = f"Failed to fetch audit events: {str(e)}"
             self.audit.log_failure("LIST_AUDIT_EVENTS", "all", [error_msg])
-            return Result[List[AuditEventDTO]](success=False, errors=[error_msg])
+            return Result[list[AuditEventDTO]](success=False, errors=[error_msg])
 
         events = [self._login_row_to_event(row) for row in login_rows]
         events.extend(self._ddl_row_to_event(row) for row in ddl_rows)
         events.sort(key=lambda e: e.timestamp, reverse=True)
 
         self.audit.log_success("LIST_AUDIT_EVENTS", "all")
-        return Result[List[AuditEventDTO]](success=True, value=events)
+        return Result[list[AuditEventDTO]](success=True, value=events)
 
     @staticmethod
-    def _login_row_to_event(row: Dict[str, Any]) -> AuditEventDTO:
+    def _login_row_to_event(row: dict[str, Any]) -> AuditEventDTO:
         """Map a LOGIN_HISTORY row into an AuditEventDTO."""
         is_success = str(row.get("IS_SUCCESS") or row.get("is_success") or "").upper() == "YES"
         event_id = str(row.get("EVENT_ID") or row.get("event_id") or "")
@@ -63,7 +64,7 @@ class AuditService:
         )
 
     @staticmethod
-    def _ddl_row_to_event(row: Dict[str, Any]) -> AuditEventDTO:
+    def _ddl_row_to_event(row: dict[str, Any]) -> AuditEventDTO:
         """Map a QUERY_HISTORY DDL row into an AuditEventDTO."""
         query_text = str(row.get("QUERY_TEXT") or row.get("query_text") or "")
         query_id = str(row.get("QUERY_ID") or row.get("query_id") or "")
@@ -81,7 +82,7 @@ class AuditService:
             details={"query_text": query_text},
         )
 
-    def export_to_siem(self, destination: str, events: List[AuditEventDTO]) -> Result[bool]:
+    def export_to_siem(self, destination: str, events: list[AuditEventDTO]) -> Result[bool]:
         """Persist a snapshot of the current audit events for SIEM export pickup."""
         try:
             for event in events:

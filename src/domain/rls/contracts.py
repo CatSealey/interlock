@@ -1,7 +1,7 @@
 """RLS-specific contracts and interfaces"""
 
-from typing import Any, Protocol, List, Optional, Dict, Tuple
 from dataclasses import dataclass
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
@@ -11,13 +11,13 @@ class RLSPolicyDTO:
     table_name: str
     policy_type: str
     expression: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    columns_affected: Optional[List[str]] = None
-    description: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    columns_affected: list[str] | None = None
+    description: str | None = None
     is_enabled: bool = True
-    owner: Optional[str] = None
-    owner_role_type: Optional[str] = None
+    owner: str | None = None
+    owner_role_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -27,9 +27,9 @@ class RLSAssignmentDTO:
     policy_name: str
     grantee_type: str
     grantee_name: str
-    assignment_reason: Optional[str] = None
+    assignment_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
     is_active: bool = True
 
 
@@ -40,7 +40,7 @@ class CoverageStatsDTO:
     protected_tables: int
     coverage_percentage: float
     masking_rules_count: int
-    unprotected_tables: List[str]
+    unprotected_tables: list[str]
 
 
 class RLSPolicyRepository(Protocol):
@@ -50,15 +50,15 @@ class RLSPolicyRepository(Protocol):
         """Save or update policy"""
         ...
 
-    def find_all(self) -> List[RLSPolicyDTO]:
+    def find_all(self) -> list[RLSPolicyDTO]:
         """Get all policies"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[RLSPolicyDTO]:
+    def find_by_id(self, entity_id: str) -> RLSPolicyDTO | None:
         """Get policy by name"""
         ...
 
-    def find_by_table(self, table_name: str) -> List[RLSPolicyDTO]:
+    def find_by_table(self, table_name: str) -> list[RLSPolicyDTO]:
         """Get all policies for a table"""
         ...
 
@@ -74,15 +74,15 @@ class RLSAssignmentRepository(Protocol):
         """Save or update assignment"""
         ...
 
-    def find_all(self) -> List[RLSAssignmentDTO]:
+    def find_all(self) -> list[RLSAssignmentDTO]:
         """Get all assignments"""
         ...
 
-    def find_by_policy(self, policy_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_policy(self, policy_name: str) -> list[RLSAssignmentDTO]:
         """Get all assignments for a policy"""
         ...
 
-    def find_by_grantee(self, grantee_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RLSAssignmentDTO]:
         """Get all assignments for a grantee"""
         ...
 
@@ -104,13 +104,13 @@ class RLSExecutionGateway(Protocol):
     provider: str
 
     def get_column_types(
-            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+            self, database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
         """Column name -> provider data type, for typing a policy's argument list."""
         ...
 
     def sql_create_row_access_policy(
         self, database_name: str, schema_name: str, policy_name: str,
-        columns: List[Tuple[str, str]], expression: str, comment: str = "",
+        columns: list[tuple[str, str]], expression: str, comment: str = "",
     ) -> str:
         """Statement creating (or replacing) a row access policy."""
         ...
@@ -122,23 +122,23 @@ class RLSExecutionGateway(Protocol):
 
     def sql_add_row_access_policy_to_table(
         self, database_name: str, schema_name: str, table_name: str,
-        policy_name: str, columns: List[str],
+        policy_name: str, columns: list[str],
     ) -> str:
         """Statement attaching a row access policy to a table's columns."""
         ...
 
     def get_row_access_policy_references(
-            self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+            self, database_name: str, schema_name: str, table_name: str) -> list[str]:
         """Row access policies already attached to a table."""
         ...
 
     def sample_rows(
         self, database_name: str, schema_name: str, table_name: str, limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """A read-only sample of real rows, for previewing a policy's effect."""
         ...
 
-    def execute(self, sql: str) -> Tuple[bool, str]:
+    def execute(self, sql: str) -> tuple[bool, str]:
         """Run a statement built by this gateway. Returns (success, error)."""
         ...
 
@@ -146,10 +146,10 @@ class RLSExecutionGateway(Protocol):
 class RLSValidator(Protocol):
     """Validator for RLS policies and assignments"""
 
-    def validate_policy(self, policy: 'RLSPolicyDTO') -> List[str]:
+    def validate_policy(self, policy: 'RLSPolicyDTO') -> list[str]:
         """Validate policy definition"""
         ...
 
-    def validate_assignment(self, assignment: Any) -> List[str]:
+    def validate_assignment(self, assignment: Any) -> list[str]:
         """Validate policy assignment - accepts domain models or DTOs"""
         ...

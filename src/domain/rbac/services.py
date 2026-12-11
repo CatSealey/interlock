@@ -5,17 +5,18 @@
 
 
 from dataclasses import replace
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.rbac.contracts import (
-    RoleRepository,
-    RoleBindingRepository,
-    RoleValidator,
-    RoleDefinitionDTO,
-    RoleBindingDTO,
-    RBACExecutionGateway,
-)
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
+from src.domain.rbac.contracts import (
+    RBACExecutionGateway,
+    RoleBindingDTO,
+    RoleBindingRepository,
+    RoleDefinitionDTO,
+    RoleRepository,
+    RoleValidator,
+)
 from src.infrastructure.sql_identifiers import validate_identifier
 
 
@@ -32,7 +33,7 @@ class RBACService:
         binding_repository: RoleBindingRepository,
         validator: RoleValidator,
         audit_logger: AuditLogger,
-        executor: Optional[RBACExecutionGateway] = None,
+        executor: RBACExecutionGateway | None = None,
     ) -> None:
         """Initialize the component."""
         self.role_repo = role_repository
@@ -104,7 +105,7 @@ class RBACService:
 
         return Result.ok(saved)
 
-    def update_role(self, role_name: str, updates: Dict[str, Any]) -> Result[RoleDefinitionDTO]:
+    def update_role(self, role_name: str, updates: dict[str, Any]) -> Result[RoleDefinitionDTO]:
         """Update existing role"""
         # Step 1: Retrieve current
         current = self.role_repo.find_by_name(role_name)
@@ -153,7 +154,7 @@ class RBACService:
             self.audit.log_success("ARCHIVE_ROLE", role_name, {"provider_role_dropped": False})
         return archived
 
-    def get_all_roles(self) -> Result[List[RoleDefinitionDTO]]:
+    def get_all_roles(self) -> Result[list[RoleDefinitionDTO]]:
         """Retrieve all roles"""
         try:
             roles = self.role_repo.find_all()
@@ -161,7 +162,7 @@ class RBACService:
         except AppError as e:
             return Result.fail([f"Error retrieving roles: {str(e)}"])
 
-    def get_role(self, role_name: str) -> Result[Optional[RoleDefinitionDTO]]:
+    def get_role(self, role_name: str) -> Result[RoleDefinitionDTO | None]:
         """Retrieve specific role"""
         try:
             role = self.role_repo.find_by_name(role_name)
@@ -169,7 +170,7 @@ class RBACService:
         except AppError as e:
             return Result.fail([f"Error retrieving role: {str(e)}"])
 
-    def get_all_role_names(self) -> Result[List[str]]:
+    def get_all_role_names(self) -> Result[list[str]]:
         """Retrieve all role names"""
         try:
             names = self.role_repo.find_all_names()
@@ -294,7 +295,7 @@ class RBACService:
             self.audit.log_failure("REVOKE_ROLE", role_name, [msg])
             return Result.fail([msg])
 
-    def get_role_bindings(self, role_name: str) -> Result[List[RoleBindingDTO]]:
+    def get_role_bindings(self, role_name: str) -> Result[list[RoleBindingDTO]]:
         """Get all bindings for a role"""
         try:
             bindings = self.binding_repo.find_by_role(role_name)
@@ -302,7 +303,7 @@ class RBACService:
         except AppError as e:
             return Result.fail([f"Error retrieving role bindings: {str(e)}"])
 
-    def get_grantee_roles(self, grantee_name: str) -> Result[List[RoleBindingDTO]]:
+    def get_grantee_roles(self, grantee_name: str) -> Result[list[RoleBindingDTO]]:
         """Get all roles assigned to a grantee"""
         try:
             bindings = self.binding_repo.find_by_grantee(grantee_name)
@@ -310,7 +311,7 @@ class RBACService:
         except AppError as e:
             return Result.fail([f"Error retrieving grantee roles: {str(e)}"])
 
-    def get_all_role_bindings(self) -> Result[List[RoleBindingDTO]]:
+    def get_all_role_bindings(self) -> Result[list[RoleBindingDTO]]:
         """Get all role bindings"""
         try:
             bindings = self.binding_repo.find_all()
@@ -331,8 +332,8 @@ class RBACService:
     # ------------------------------------------------------------------
 
     def _parent_change_errors(
-        self, current: RoleDefinitionDTO, new_parent_name: Optional[str]
-    ) -> List[str]:
+        self, current: RoleDefinitionDTO, new_parent_name: str | None
+    ) -> list[str]:
         """Rules a parent change must satisfy before anything is written."""
         name = current.role_name
         if self.validator.is_protected_role(name):
@@ -369,8 +370,8 @@ class RBACService:
 
     @staticmethod
     def _parent_change_statements(
-        role_name: str, old_parent: Optional[str], new_parent: Optional[str]
-    ) -> List[str]:
+        role_name: str, old_parent: str | None, new_parent: str | None
+    ) -> list[str]:
         """The provider statements a synced parent change would run (display only)."""
         statements = []
         if old_parent:
@@ -386,8 +387,8 @@ class RBACService:
         return statements
 
     def preview_role_parent_change(
-        self, role_name: str, new_parent_name: Optional[str]
-    ) -> Result[Dict[str, Any]]:
+        self, role_name: str, new_parent_name: str | None
+    ) -> Result[dict[str, Any]]:
         """Validate a parent change and describe it without changing anything."""
         try:
             current = self.role_repo.find_by_name(role_name)
@@ -397,7 +398,7 @@ class RBACService:
             if errors:
                 return Result.fail(errors)
             old = current.parent_role_name
-            statements: List[str] = []
+            statements: list[str] = []
             if (old or None) != (new_parent_name or None):
                 statements = self._parent_change_statements(
                     current.role_name, old, new_parent_name)
@@ -415,7 +416,7 @@ class RBACService:
     def update_role_parent(
         self,
         role_name: str,
-        new_parent_name: Optional[str],
+        new_parent_name: str | None,
         sync_provider: bool = False,
     ) -> Result[RoleDefinitionDTO]:
         """Update a role's parent (for hierarchy changes).
@@ -463,13 +464,15 @@ class RBACService:
             return Result.fail([msg])
 
     def _sync_parent_grant(
-        self, role_name: str, old_parent: Optional[str], new_parent: Optional[str]
-    ) -> Optional[str]:
+        self, role_name: str, old_parent: str | None, new_parent: str | None
+    ) -> str | None:
         """Move the provider grant; returns an error message, or None on success."""
         assert self.executor is not None
         revoked = False
         if old_parent:
-            if not self.executor.revoke_role_from_role(parent_role=old_parent, child_role=role_name):
+            if not self.executor.revoke_role_from_role(
+                parent_role=old_parent, child_role=role_name
+            ):
                 return f"Failed to revoke {role_name} from {old_parent} in the provider"
             revoked = True
         if new_parent and not self.executor.grant_role_to_role(
@@ -489,7 +492,10 @@ class RBACService:
                 self.audit.log_failure("UPDATE_ROLE_OWNER", role_name, [msg])
                 return Result.fail([msg])
             if len(owner) > 255 or any(ch.isspace() or ord(ch) < 32 for ch in owner):
-                msg = "Business owner must be a single token (e.g. an email address) up to 255 characters"
+                msg = (
+                    "Business owner must be a single token (e.g. an email address) "
+                    "up to 255 characters"
+                )
                 self.audit.log_failure("UPDATE_ROLE_OWNER", role_name, [msg])
                 return Result.fail([msg])
 

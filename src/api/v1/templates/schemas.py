@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -14,9 +14,9 @@ class TemplateResponse(BaseModel):
     template_type: str
     category: str
     content: str
-    description: Optional[str] = None
-    sectors: List[str] = Field(default_factory=list)
-    frameworks: List[str] = Field(default_factory=list)
+    description: str | None = None
+    sectors: list[str] = Field(default_factory=list)
+    frameworks: list[str] = Field(default_factory=list)
     version: int = 1
     is_active: bool = True
 
@@ -26,11 +26,11 @@ class CreateTemplateRequest(BaseModel):
     template_name: str
     template_type: str
     category: str
-    content: Optional[str] = None
-    from_guide_id: Optional[str] = None
-    description: Optional[str] = None
-    sectors: List[str] = Field(default_factory=list)
-    frameworks: List[str] = Field(default_factory=list)
+    content: str | None = None
+    from_guide_id: str | None = None
+    description: str | None = None
+    sectors: list[str] = Field(default_factory=list)
+    frameworks: list[str] = Field(default_factory=list)
 
 
 class GuideSummary(BaseModel):
@@ -41,7 +41,7 @@ class GuideSummary(BaseModel):
     type: str
     sector: str
     template_type: str
-    toc: List[str]
+    toc: list[str]
 
 
 class GuideDetail(GuideSummary):
@@ -58,11 +58,11 @@ class UnavailableItem(BaseModel):
 
 class LibraryResponse(BaseModel):
     """Template library: built-in guides, saved templates, and unavailable items."""
-    guides: List[GuideSummary]
-    templates: List[TemplateResponse]
-    unavailable: List[UnavailableItem]
-    supported_export_formats: List[str]
-    unsupported_export_formats: List[str]
+    guides: list[GuideSummary]
+    templates: list[TemplateResponse]
+    unavailable: list[UnavailableItem]
+    supported_export_formats: list[str]
+    unsupported_export_formats: list[str]
 
 
 class ComplianceDocumentResponse(BaseModel):
@@ -70,10 +70,10 @@ class ComplianceDocumentResponse(BaseModel):
     document_id: str
     template_id: str
     document_type: str
-    sector: Optional[str] = None
-    compliance_framework: Optional[str] = None
-    generated_by: Optional[str] = None
-    generated_at: Optional[str] = None
+    sector: str | None = None
+    compliance_framework: str | None = None
+    generated_by: str | None = None
+    generated_at: str | None = None
 
 
 class SectorRoleTemplate(BaseModel):
@@ -88,11 +88,11 @@ class SectorGuidance(BaseModel):
     id: str
     name: str
     title: str
-    frameworks: List[str]
+    frameworks: list[str]
     summary: str
-    role_templates: List[SectorRoleTemplate]
-    guidance: List[str]
-    health_check_focus: List[str]
+    role_templates: list[SectorRoleTemplate]
+    guidance: list[str]
+    health_check_focus: list[str]
 
 
 class ChecklistItem(BaseModel):
@@ -105,7 +105,7 @@ class ChecklistItem(BaseModel):
 
 class AccessReviewResponse(BaseModel):
     """Access review checklist; progress tracking is not implemented."""
-    checklist: List[ChecklistItem]
+    checklist: list[ChecklistItem]
     progress_implemented: bool = False
     progress_note: str
 
@@ -114,13 +114,13 @@ class RoleRegisterEntry(BaseModel):
     """Role register row sourced from the live role definitions."""
     role_name: str
     role_scope: str
-    access_level: Optional[str] = None
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    parent_role: Optional[str] = None
-    child_roles: List[str] = Field(default_factory=list)
-    business_owner: Optional[str] = None
-    business_justification: Optional[str] = None
+    access_level: str | None = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    parent_role: str | None = None
+    child_roles: list[str] = Field(default_factory=list)
+    business_owner: str | None = None
+    business_justification: str | None = None
     is_bespoke: bool = False
     is_enabled: bool = True
     review_frequency_days: int = 90
@@ -128,9 +128,9 @@ class RoleRegisterEntry(BaseModel):
 
 class RoleRegisterResponse(BaseModel):
     """Role register listing."""
-    roles: List[RoleRegisterEntry]
+    roles: list[RoleRegisterEntry]
     total: int
-    scopes: List[str]
+    scopes: list[str]
 
 
 class ChangeRequestCreate(BaseModel):
@@ -140,8 +140,8 @@ class ChangeRequestCreate(BaseModel):
     manager_name: str
     change_type: str = Field(description="GRANT, REVOKE or MODIFY")
     affected_user: str
-    roles_to_grant: List[str] = Field(default_factory=list)
-    roles_to_revoke: List[str] = Field(default_factory=list)
+    roles_to_grant: list[str] = Field(default_factory=list)
+    roles_to_revoke: list[str] = Field(default_factory=list)
     business_justification: str
     urgency: str = "NORMAL"
     request_sod_bypass: bool = False
@@ -150,11 +150,11 @@ class ChangeRequestCreate(BaseModel):
 class BespokeRequestCreate(BaseModel):
     """Bespoke role exception request."""
     user_name: str
-    department: Optional[str] = None
+    department: str | None = None
     privilege_detail: str
     business_justification: str
     risk_level: str
-    exposure: Optional[str] = None
+    exposure: str | None = None
     mitigation: str
     expiration_days: int = Field(ge=1, le=90)
     review_frequency: str = "MONTHLY"
@@ -171,15 +171,15 @@ class WorkflowRecord(BaseModel):
     request_id: str
     kind: str
     submitted_at: str
-    submitted_by: Optional[str] = None
+    submitted_by: str | None = None
     status: str
-    payload: Dict[str, Any]
+    payload: dict[str, Any]
     note: str
 
 
 class WorkflowListResponse(BaseModel):
     """List of workflow requests plus an honesty flag."""
-    items: List[WorkflowRecord]
+    items: list[WorkflowRecord]
     total: int
     workflow_note: str
 
@@ -191,14 +191,14 @@ class AuditEntry(BaseModel):
     entity_id: str
     action: str
     timestamp: str
-    user_id: Optional[str] = None
-    details: Optional[str] = None
-    changes: Optional[Dict[str, Any]] = None
+    user_id: str | None = None
+    details: str | None = None
+    changes: dict[str, Any] | None = None
 
 
 class AuditTrailResponse(BaseModel):
     """Audit trail listing."""
-    entries: List[AuditEntry]
+    entries: list[AuditEntry]
     total: int
     returned: int
 
@@ -208,31 +208,31 @@ class AuditSummaryResponse(BaseModel):
     period: str
     since: str
     total: int
-    by_action: Dict[str, int]
-    by_entity_type: Dict[str, int]
+    by_action: dict[str, int]
+    by_entity_type: dict[str, int]
 
 
 class ComplianceControl(BaseModel):
     """Framework control requirement and evidence checklist."""
     ref: str
     title: str
-    evidence: List[str]
+    evidence: list[str]
 
 
 class ComplianceFramework(BaseModel):
     """Framework requirements; no assessment verdict."""
     id: str
     name: str
-    controls: List[ComplianceControl]
+    controls: list[ComplianceControl]
 
 
 class ComplianceDocsResponse(BaseModel):
     """Compliance docs tab payload."""
-    frameworks: List[ComplianceFramework]
-    documents: List[ComplianceDocumentResponse]
+    frameworks: list[ComplianceFramework]
+    documents: list[ComplianceDocumentResponse]
     assessment_implemented: bool = False
     assessment_note: str
-    unavailable: List[str]
+    unavailable: list[str]
 
 
 class TrainingTask(BaseModel):
@@ -248,15 +248,15 @@ class TrainingScenario(BaseModel):
     """Hands-on scenario description."""
     id: str
     title: str
-    steps: List[str]
+    steps: list[str]
     expected: str
 
 
 class TrainingResponse(BaseModel):
     """Training tab payload."""
-    onboarding: List[TrainingTask]
-    scenarios: List[TrainingScenario]
-    unavailable: List[str]
+    onboarding: list[TrainingTask]
+    scenarios: list[TrainingScenario]
+    unavailable: list[str]
 
 
 class BestPracticeDoc(BaseModel):

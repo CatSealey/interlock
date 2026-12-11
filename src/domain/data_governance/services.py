@@ -1,16 +1,21 @@
 """Data Governance Service - Business logic orchestration"""
 
-from typing import List, Optional
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
-from src.domain.data_governance.validators import DataGovernanceValidator
+
+from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.data_governance.contracts import (
     AssetRepository,
-    LineageRepository,
     ClassificationRepository,
+    LineageRepository,
     QualityMetricRepository,
 )
-from src.domain.core.exceptions import AppError
+from src.domain.data_governance.models import (
+    Classification,
+    DataAsset,
+    LineageFlow,
+    QualityMetric,
+)
+from src.domain.data_governance.validators import DataGovernanceValidator
 
 
 class DataGovernanceService:
@@ -73,11 +78,11 @@ class DataGovernanceService:
 
         return Result.ok(saved)
 
-    def get_all_assets(self) -> List[DataAsset]:
+    def get_all_assets(self) -> list[DataAsset]:
         """Retrieve all registered assets"""
         return self.asset_repo.find_all()
 
-    def get_asset(self, asset_id: str) -> Optional[DataAsset]:
+    def get_asset(self, asset_id: str) -> DataAsset | None:
         """Retrieve specific asset"""
         return self.asset_repo.find_by_id(asset_id)
 
@@ -145,13 +150,13 @@ class DataGovernanceService:
 
         return Result.ok(saved)
 
-    def get_asset_lineage(self, asset_id: str) -> tuple[List[LineageFlow], List[LineageFlow]]:
+    def get_asset_lineage(self, asset_id: str) -> tuple[list[LineageFlow], list[LineageFlow]]:
         """Get upstream and downstream lineage for an asset"""
         upstream = self.lineage_repo.find_by_target(asset_id)
         downstream = self.lineage_repo.find_by_source(asset_id)
         return (upstream, downstream)
 
-    def get_all_lineage(self) -> List[LineageFlow]:
+    def get_all_lineage(self) -> list[LineageFlow]:
         """Retrieve every tracked lineage flow"""
         return self.lineage_repo.find_all()
 
@@ -191,11 +196,11 @@ class DataGovernanceService:
             self.audit.log_failure("CREATE_CLASSIFICATION", classification.classification_id, [msg])
             return Result.fail([msg])
 
-    def get_all_classifications(self) -> List[Classification]:
+    def get_all_classifications(self) -> list[Classification]:
         """Get all classifications"""
         return self.classification_repo.find_all()
 
-    def get_classification(self, classification_id: str) -> Optional[Classification]:
+    def get_classification(self, classification_id: str) -> Classification | None:
         """Get specific classification"""
         return self.classification_repo.find_by_id(classification_id)
 
@@ -229,14 +234,14 @@ class DataGovernanceService:
             self.audit.log_failure("RECORD_QUALITY", metric.metric_id, [msg])
             return Result.fail([msg])
 
-    def get_all_quality_metrics(self) -> List[QualityMetric]:
+    def get_all_quality_metrics(self) -> list[QualityMetric]:
         """Get every recorded quality metric"""
         return self.quality_repo.find_all()
 
-    def get_asset_quality_metrics(self, asset_id: str) -> List[QualityMetric]:
+    def get_asset_quality_metrics(self, asset_id: str) -> list[QualityMetric]:
         """Get all quality metrics for an asset"""
         return self.quality_repo.find_by_asset(asset_id)
 
-    def get_quality_metric(self, metric_id: str) -> Optional[QualityMetric]:
+    def get_quality_metric(self, metric_id: str) -> QualityMetric | None:
         """Get specific quality metric"""
         return self.quality_repo.find_by_id(metric_id)

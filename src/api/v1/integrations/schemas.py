@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Union
-
 from pydantic import BaseModel, Field
 
-ConfigValue = Union[bool, str]
+ConfigValue = bool | str
 
 
 class FieldSpecResponse(BaseModel):
+    """Describes one configurable field of a provider (key, label, kind, default)."""
     key: str
     label: str
     kind: str
     placeholder: str = ""
-    default: Optional[ConfigValue] = None
+    default: ConfigValue | None = None
 
 
 class ProviderResponse(BaseModel):
@@ -23,21 +22,21 @@ class ProviderResponse(BaseModel):
     provider: str
     label: str
     category: str
-    fields: List[FieldSpecResponse]
-    secret_fields: List[str]
-    actions: List[str]
+    fields: list[FieldSpecResponse]
+    secret_fields: list[str]
+    actions: list[str]
     configured: bool
     enabled: bool
     status: str = Field(description="NOT_CONFIGURED | CONFIGURED | DISABLED")
-    config: Dict[str, ConfigValue] = Field(default_factory=dict)
+    config: dict[str, ConfigValue] = Field(default_factory=dict)
     secrets_managed_by_api: bool = False
-    last_updated: Optional[str] = None
+    last_updated: str | None = None
 
 
 class ProviderConfigRequest(BaseModel):
     """Non-secret configuration. Secret values are never accepted."""
 
-    config: Dict[str, ConfigValue] = Field(default_factory=dict)
+    config: dict[str, ConfigValue] = Field(default_factory=dict)
     enabled: bool = True
 
 
@@ -53,6 +52,7 @@ class ActionResponse(BaseModel):
 
 
 class WebhookRequest(BaseModel):
+    """Payload to create or update a webhook; the target URL is stored but never returned."""
     name: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
     target_url: str = Field(min_length=1, max_length=500)
     auth_method: str = "Bearer Token"
@@ -61,44 +61,48 @@ class WebhookRequest(BaseModel):
         max_length=4000)
     max_retries: int = Field(default=3, ge=1, le=5)
     backoff_multiplier: float = Field(default=2.0, ge=1.0, le=5.0)
-    events: List[str] = Field(default_factory=list)
+    events: list[str] = Field(default_factory=list)
     enabled: bool = True
 
 
 class WebhookResponse(BaseModel):
+    """A saved webhook with its target URL masked."""
     name: str
     target_url_masked: str
     auth_method: str
     body_template: str
     max_retries: int
     backoff_multiplier: float
-    events: List[str]
+    events: list[str]
     enabled: bool
     status: str
     secrets_managed_by_api: bool = False
 
 
 class WebhookMetaResponse(BaseModel):
-    events: List[str]
-    auth_methods: List[str]
+    """Supported webhook events and authentication methods."""
+    events: list[str]
+    auth_methods: list[str]
 
 
 class IntegrationLogResponse(BaseModel):
+    """One integration activity log entry."""
     log_id: str
     integration_name: str
     action: str
     status: str
-    message: Optional[str] = None
-    error_message: Optional[str] = None
-    timestamp: Optional[str] = None
+    message: str | None = None
+    error_message: str | None = None
+    timestamp: str | None = None
 
 
 class LogSummaryResponse(BaseModel):
+    """Aggregate counts of integration activity log outcomes."""
     total_events: int
     success_count: int
     failure_count: int
-    success_rate: Optional[float] = None
-    by_action: Dict[str, int]
+    success_rate: float | None = None
+    by_action: dict[str, int]
 
 
 class NetworkRuleResponse(BaseModel):
@@ -106,19 +110,21 @@ class NetworkRuleResponse(BaseModel):
 
     rule_name: str
     destination: str
-    ports: List[int]
+    ports: list[int]
     protocol: str
     status: str
     enforced: bool = False
 
 
 class NetworkRulesResponse(BaseModel):
-    rules: List[NetworkRuleResponse]
+    """Derived egress rules plus whether enforcement is supported."""
+    rules: list[NetworkRuleResponse]
     enforcement_supported: bool = False
     note: str
 
 
 class CertificatesResponse(BaseModel):
+    """Certificate inventory response; reports whether it is supported."""
     supported: bool = False
-    certificates: List[Dict[str, str]] = Field(default_factory=list)
+    certificates: list[dict[str, str]] = Field(default_factory=list)
     note: str

@@ -3,8 +3,9 @@
 See ``Documentation/Features/tabs/Monitoring/ALERT_MONITORING.md``.
 """
 
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import AlertExecutionDTO, AlertRepository
@@ -30,7 +31,7 @@ class AlertMonitoringService:
         self.audit = audit_logger
 
     def get_fleet(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[AlertExecutionDTO]]:
         """Fetch the account-wide alert fleet from ALERT_HISTORY and cache it.
 
@@ -45,7 +46,7 @@ class AlertMonitoringService:
             self.audit.log_failure("GET_ALERT_FLEET", "all", [error_msg])
             return Result[Page[AlertExecutionDTO]](success=False, errors=[error_msg])
 
-        by_alert: Dict[str, Dict[str, Any]] = {}
+        by_alert: dict[str, dict[str, Any]] = {}
         for row in rows:
             name = str(row.get("NAME") or row.get("name") or "")
             timestamp = str(row.get("SCHEDULED_TIME") or row.get("scheduled_time") or "")
@@ -66,7 +67,7 @@ class AlertMonitoringService:
         return Result[Page[AlertExecutionDTO]](success=True, value=result_page)
 
     @staticmethod
-    def _build_alert_dto(alert_name: str, row: Dict[str, Any]) -> AlertExecutionDTO:
+    def _build_alert_dto(alert_name: str, row: dict[str, Any]) -> AlertExecutionDTO:
         """Build an AlertExecutionDTO from the most recent ALERT_HISTORY row for an alert."""
         return AlertExecutionDTO(
             alert_name=alert_name,
@@ -83,17 +84,17 @@ class AlertMonitoringService:
             schema_name=str(row.get("SCHEMA_NAME") or row.get("schema_name") or ""),
         )
 
-    def test_condition(self, condition_sql: str) -> Result[Dict[str, Any]]:
+    def test_condition(self, condition_sql: str) -> Result[dict[str, Any]]:
         """Dry-run an alert's condition SQL in a sandbox without firing its action."""
         try:
             result = self.gateway.test_alert_condition(condition_sql)
         except AppError as e:
             error_msg = f"Condition dry-run failed: {str(e)}"
             self.audit.log_failure("TEST_ALERT_CONDITION", condition_sql, [error_msg])
-            return Result[Dict[str, Any]](success=False, errors=[error_msg])
+            return Result[dict[str, Any]](success=False, errors=[error_msg])
 
         self.audit.log_success("TEST_ALERT_CONDITION", condition_sql)
-        return Result[Dict[str, Any]](success=True, value=result)
+        return Result[dict[str, Any]](success=True, value=result)
 
     def resume_alert(self, alert_name: str) -> Result[bool]:
         """ALTER ALERT <name> RESUME"""

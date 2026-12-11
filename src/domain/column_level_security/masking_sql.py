@@ -7,7 +7,6 @@ instance. ENCRYPT has no key-management story here, so it's rejected rather
 than emitting DDL that only pretends to encrypt.
 """
 
-from typing import List, Optional
 
 
 class UnsupportedMaskingStrategyError(ValueError):
@@ -23,7 +22,7 @@ _NUMERIC_TYPES = {
 
 def _type_family(data_type: str) -> str:
     """Coarse family a Snowflake type belongs to, for picking a masked value."""
-    base = data_type.split("(")[0].strip().upper()
+    base = data_type.split("(", maxsplit=1)[0].strip().upper()
     if base in _TEXT_TYPES:
         return "TEXT"
     if base in _NUMERIC_TYPES:
@@ -66,7 +65,7 @@ def _masked_value(strategy: str, data_type: str) -> str:
 
 
 def build_masking_expression(
-    strategy: str, data_type: str, unmask_roles: Optional[List[str]] = None,
+    strategy: str, data_type: str, unmask_roles: list[str] | None = None,
 ) -> str:
     """The full masking policy body: unmasked for `unmask_roles`, else masked.
 

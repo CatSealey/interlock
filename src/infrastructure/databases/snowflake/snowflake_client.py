@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Optional, Tuple, Dict, Any, List, Type, TypeGuard, cast
 import os
+from typing import Any, TypeGuard, cast
 
 try:
     from cachetools import TTLCache
@@ -19,7 +19,7 @@ try:
     from snowflake import connector as snowflake_connector
     from snowflake.connector import DictCursor
     SNOWFLAKE_AVAILABLE = True
-    _DRIVER_ERRORS: Tuple[Type[BaseException], ...] = (snowflake_connector.Error, OSError)
+    _DRIVER_ERRORS: tuple[type[BaseException], ...] = (snowflake_connector.Error, OSError)
 except ImportError:  # pragma: no cover - exercised in environments without the dependency
     snowflake_connector = None
     DictCursor = None
@@ -37,17 +37,17 @@ else:
 
 class CachedCursor:
     """Mock cursor that behaves like a Snowflake cursor but uses cached data."""
-    def __init__(self, rows: List[Dict[str, Any]]):
+    def __init__(self, rows: list[dict[str, Any]]):
         """Initialize the component."""
         self._rows = rows
         self._idx = 0
         self.rowcount = len(rows)
 
-    def fetchall(self) -> List[Dict[str, Any]]:
+    def fetchall(self) -> list[dict[str, Any]]:
         """Execute the fetchall operation."""
         return self._rows
 
-    def fetchone(self) -> Optional[Dict[str, Any]]:
+    def fetchone(self) -> dict[str, Any] | None:
         """Execute the fetchone operation."""
         if self._idx < len(self._rows):
             row = self._rows[self._idx]
@@ -60,7 +60,7 @@ class CachedCursor:
         return iter(self._rows)
 
 
-def _is_cached_rows(value: object) -> TypeGuard[List[Dict[str, Any]]]:
+def _is_cached_rows(value: object) -> TypeGuard[list[dict[str, Any]]]:
     """Return whether a cached value has the cursor row shape."""
     return isinstance(value, list) and all(isinstance(row, dict) for row in value)
 
@@ -68,7 +68,7 @@ def _is_cached_rows(value: object) -> TypeGuard[List[Dict[str, Any]]]:
 class SnowflakeClient(BaseDatabaseClient):
     """Manages Snowflake connections and execution."""
 
-    def __init__(self, connection_params: Optional[Dict[str, Any]] = None):
+    def __init__(self, connection_params: dict[str, Any] | None = None):
         """Initialize the component."""
         super().__init__(provider="snowflake", connection_params=connection_params)
         self._is_native_app = False
@@ -104,19 +104,18 @@ class SnowflakeClient(BaseDatabaseClient):
             connector = snowflake_connector
             if self._is_native_app:
                 self._conn = connector.connect(connection_name="fallback")
+            elif "connection" in self.params:
+                conn_name_val = self.params.pop("connection")
+                try:
+                    if isinstance(conn_name_val, str):
+                        self._conn = connector.connect(
+                            connection_name=conn_name_val, **self.params)
+                    else:
+                        self._conn = connector.connect(**self.params)
+                finally:
+                    self.params["connection"] = conn_name_val
             else:
-                if "connection" in self.params:
-                    conn_name_val = self.params.pop("connection")
-                    try:
-                        if isinstance(conn_name_val, str):
-                            self._conn = connector.connect(
-                                connection_name=conn_name_val, **self.params)
-                        else:
-                            self._conn = connector.connect(**self.params)
-                    finally:
-                        self.params["connection"] = conn_name_val
-                else:
-                    self._conn = connector.connect(**self.params)
+                self._conn = connector.connect(**self.params)
 
             self._error = None
             return True
@@ -126,7 +125,7 @@ class SnowflakeClient(BaseDatabaseClient):
             self._error = str(e)
             return False
 
-    def _failure(self, error: Optional[str]) -> Optional[str]:
+    def _failure(self, error: str | None) -> str | None:
         """Pass an error message through, noting it if the session itself has died.
 
         Callers keep degrading to an empty result; the API layer uses what was
@@ -138,8 +137,8 @@ class SnowflakeClient(BaseDatabaseClient):
     def execute(
             self,
             sql: str,
-            params: Optional[Any] = None,
-            use_cache: bool = True) -> Tuple[Optional[Any], Optional[str]]:
+            params: Any | None = None,
+            use_cache: bool = True) -> tuple[Any | None, str | None]:
         """
         Execute a SQL query and return (cursor, error_message).
 
@@ -188,8 +187,10 @@ class SnowflakeClient(BaseDatabaseClient):
             if use_cache and (
                 is_metadata_query or is_costly_select or is_select) and cache_params is not None:
                 # Try the process-wide cache first
-                cache_key = f"{
-                    self.params.get('account')}:{self.params.get('user')}:{sql}:{cache_params!r}"
+                cache_key = (
+                    f"{self.params.get('account')}:{self.params.get('user')}:"
+                    f"{sql}:{cache_params!r}"
+                )
                 if cache_key in _BACKEND_CACHE:
                     cached_data = _BACKEND_CACHE[cache_key]
                     if _is_cached_rows(cached_data):
@@ -216,7 +217,7 @@ class SnowflakeClient(BaseDatabaseClient):
             return None, self._failure(str(e))
 
     @staticmethod
-    def _cacheable_params(params: Optional[Any]) -> Optional[Tuple[Any, ...]]:
+    def _cacheable_params(params: Any | None) -> tuple[Any, ...] | None:
         """Normalise bound params to a hashable tuple, or None if not cacheable."""
         if params is None:
             return ()
@@ -232,8 +233,8 @@ class SnowflakeClient(BaseDatabaseClient):
     def _fetch_direct(
             self,
             sql: str,
-            params: Optional[Tuple[Any, ...]] = None) -> Tuple[
-                Optional[List[Dict[str, Any]]], Optional[str]]:
+            params: tuple[Any, ...] | None = None) -> tuple[
+                list[dict[str, Any]] | None, str | None]:
         """Direct database fetch without caching"""
         if not self._conn and not self.connect():
             return None, self._failure(self._error)
@@ -250,7 +251,7 @@ class SnowflakeClient(BaseDatabaseClient):
                 cursor.execute(sql)
             results = cursor.fetchall()
             # Ensure results is a list of dicts for typing compatibility
-            typed_results: List[Dict[str, Any]] = []
+            typed_results: list[dict[str, Any]] = []
             if results:
                 for row in results:
                     if isinstance(row, dict):
@@ -274,7 +275,7 @@ class SnowflakeClient(BaseDatabaseClient):
 
         return all(k in self.params for k in required)
 
-    def get_missing_credentials(self) -> List[str]:
+    def get_missing_credentials(self) -> list[str]:
         """Return get missing credentials."""
         if self._is_native_app:
             return []
@@ -289,33 +290,33 @@ class SnowflakeClient(BaseDatabaseClient):
 
         return missing
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         """Test the connection and return (success, message)."""
         if self.connect():
             return True, "Successfully connected to Snowflake"
         return False, self._error or "Unknown connection error"
 
-    def get_error(self) -> Optional[str]:
+    def get_error(self) -> str | None:
         """Return get error."""
         return self._error
 
     @property
-    def account(self) -> Optional[str]:
+    def account(self) -> str | None:
         """Execute the account operation."""
         return self.params.get("account")
 
     @account.setter
-    def account(self, value: Optional[str]):
+    def account(self, value: str | None):
         """Execute the account operation."""
         self.params["account"] = value
 
     @property
-    def user(self) -> Optional[str]:
+    def user(self) -> str | None:
         """Execute the user operation."""
         return self.params.get("user")
 
     @user.setter
-    def user(self, value: Optional[str]):
+    def user(self, value: str | None):
         """Execute the user operation."""
         self.params["user"] = value
 
@@ -326,7 +327,7 @@ class SnowflakeClient(BaseDatabaseClient):
             self._conn = None
 
     # Helper methods for setup_service.py
-    def get_environment_info(self) -> Dict[str, Any]:
+    def get_environment_info(self) -> dict[str, Any]:
         """Get environment information."""
         cursor, error = self.execute(
             "SELECT CURRENT_VERSION(), CURRENT_REGION(), CURRENT_ACCOUNT()")
@@ -341,14 +342,14 @@ class SnowflakeClient(BaseDatabaseClient):
             "account": row.get("CURRENT_ACCOUNT()"),
         }
 
-    def get_warehouses(self) -> List[str]:
+    def get_warehouses(self) -> list[str]:
         """Get list of warehouses."""
         cursor, error = self.execute("SHOW WAREHOUSES")
         if error or not cursor:
             return []
         return [row.get("name") for row in cursor.fetchall()]
 
-    def get_databases(self) -> List[str]:
+    def get_databases(self) -> list[str]:
         """Get list of databases."""
         cursor, error = self.execute("SHOW DATABASES")
         if error or not cursor:

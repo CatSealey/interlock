@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_provisioning_service
@@ -58,10 +56,10 @@ def _to_dto(payload: ProvisioningRequestPayload) -> ProvisioningRequestDTO:
     )
 
 
-@router.get("/archetypes", response_model=List[ProvisioningArchetypeResponse])
+@router.get("/archetypes", response_model=list[ProvisioningArchetypeResponse])
 async def list_archetypes(
     service: ProvisioningService = Depends(get_provisioning_service),
-) -> List[ProvisioningArchetypeResponse]:
+) -> list[ProvisioningArchetypeResponse]:
     """The provisioning templates available to the operator."""
     return models_from_dtos(
         ProvisioningArchetypeResponse, unwrap(service.get_archetypes())
@@ -77,12 +75,12 @@ async def build_plan(
     return model_from_dto(DdlPlanResponse, unwrap(service.build_plan(_to_dto(payload))))
 
 
-@router.get("/collisions", response_model=List[IdentityCollisionResponse])
+@router.get("/collisions", response_model=list[IdentityCollisionResponse])
 async def check_collisions(
     user_name: str,
     email: str,
     service: ProvisioningService = Depends(get_provisioning_service),
-) -> List[IdentityCollisionResponse]:
+) -> list[IdentityCollisionResponse]:
     """Existing identities that may already represent this person."""
     return models_from_dtos(
         IdentityCollisionResponse, unwrap(service.check_collisions(user_name, email))
@@ -100,10 +98,10 @@ async def provision_now(
     )
 
 
-@router.get("/requests", response_model=List[ProvisioningRequestResponse])
+@router.get("/requests", response_model=list[ProvisioningRequestResponse])
 async def list_requests(
     service: ProvisioningService = Depends(get_provisioning_service),
-) -> List[ProvisioningRequestResponse]:
+) -> list[ProvisioningRequestResponse]:
     """Provisioning requests, newest first."""
     return models_from_dtos(
         ProvisioningRequestResponse, unwrap(service.get_requests())

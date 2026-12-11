@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import re
 from contextvars import ContextVar
-from typing import Optional
 
 # Snowflake error codes that mean the session itself is no longer usable:
 # expired token, expired master token, session gone, session dropped.
@@ -33,7 +32,7 @@ _SESSION_ERROR_PHRASES = (
 _CODE_PATTERN = re.compile(r"\b(" + "|".join(_SESSION_ERROR_CODES) + r")\b")
 
 
-def is_auth_expired(error: Optional[str]) -> bool:
+def is_auth_expired(error: str | None) -> bool:
     """Whether an error message describes an unusable session rather than a bad query.
 
     Matches explicit session error codes and their wording. A bare ``08001``
@@ -53,7 +52,7 @@ class AuthExpiryRecorder:
 
     def __init__(self) -> None:
         """Initialize the component."""
-        self.message: Optional[str] = None
+        self.message: str | None = None
 
     @property
     def expired(self) -> bool:
@@ -69,7 +68,7 @@ class AuthExpiryRecorder:
 # A mutable recorder is stored rather than a flag: sync endpoints run in a
 # worker thread with a *copy* of the request context, so a `set()` there would
 # be invisible to the middleware, while mutations to a shared object are not.
-_RECORDER: ContextVar[Optional[AuthExpiryRecorder]] = ContextVar(
+_RECORDER: ContextVar[AuthExpiryRecorder | None] = ContextVar(
     "provider_auth_recorder", default=None
 )
 
@@ -81,12 +80,12 @@ def begin_request() -> AuthExpiryRecorder:
     return recorder
 
 
-def current_recorder() -> Optional[AuthExpiryRecorder]:
+def current_recorder() -> AuthExpiryRecorder | None:
     """The recorder for the current request, or None outside one (e.g. a script)."""
     return _RECORDER.get()
 
 
-def record_if_auth_expired(error: Optional[str]) -> None:
+def record_if_auth_expired(error: str | None) -> None:
     """Note a session-level failure, if that is what this error is.
 
     Safe to call from anywhere: outside a request there is no recorder and this

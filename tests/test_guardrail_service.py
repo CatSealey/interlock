@@ -1,15 +1,17 @@
 """Tests for GuardrailService with rule validation and transaction safety"""
 
 from unittest.mock import Mock
+
 import pytest
+
+from src.domain.rbac.contracts import RoleDefinitionDTO
 from src.domain.rbac.guardrail_service import (
-    GuardrailService,
     GuardrailRule,
+    GuardrailService,
     RuleAction,
     RuleSeverity,
     RuleViolation,
 )
-from src.domain.rbac.contracts import RoleDefinitionDTO
 
 
 class TestGuardrailService:

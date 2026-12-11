@@ -1,11 +1,10 @@
 """Integrations Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+
+from src.domain.core.exceptions import AppError
 from src.domain.integrations.contracts import IntegrationDTO, IntegrationLogDTO
 from src.domain.integrations.services import IntegrationService
-from src.domain.core.exceptions import AppError
-
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -17,7 +16,7 @@ class CreateIntegrationRequest:
     integration_name: str
     integration_type: str
     endpoint_url: str
-    description: Optional[str] = None
+    description: str | None = None
     authentication_method: str = "API_KEY"
     status: str = "TESTING"
 
@@ -26,8 +25,8 @@ class CreateIntegrationRequest:
 class CreateIntegrationResponse:
     """DTO for create integration response"""
     success: bool
-    integration: Optional[IntegrationDTO] = None
-    errors: Optional[List[str]] = None
+    integration: IntegrationDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -41,16 +40,16 @@ class LogActivityRequest:
     integration_name: str
     action: str
     status: str
-    details: Optional[str] = None
-    error_message: Optional[str] = None
+    details: str | None = None
+    error_message: str | None = None
 
 
 @dataclass
 class LogActivityResponse:
     """DTO for log activity response"""
     success: bool
-    log: Optional[IntegrationLogDTO] = None
-    errors: Optional[List[str]] = None
+    log: IntegrationLogDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:

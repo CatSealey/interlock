@@ -9,16 +9,17 @@ the configured provider's dialect, so this module contains no provider SQL.
 """
 
 import logging
-from typing import Any, List, Optional, Tuple
+from typing import Any
 
 from src.infrastructure.databases.base_setup_service import SupportsConnection
-from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
+from src.infrastructure.databases.snowflake.bootstrap_validator import (
+    BootstrapValidator,
+)
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
 from src.infrastructure.persistence.schema_model import SchemaSpec
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,9 @@ class AutoInitializer:
     def __init__(
         self,
         client: SupportsConnection,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
-        schema_spec: Optional[SchemaSpec] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
+        schema_spec: SchemaSpec | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -39,7 +40,7 @@ class AutoInitializer:
         self.dialect = dialect or SqlDialectFactory.create()
         self.schema_spec = schema_spec or CONTROL_SCHEMA_SPEC
 
-    def build_statements(self, replace_tables: Optional[List[str]] = None) -> List[Tuple[str, Any]]:
+    def build_statements(self, replace_tables: list[str] | None = None) -> list[tuple[str, Any]]:
         """Render the full provisioning script as (sql, params) pairs.
 
         Args:
@@ -47,7 +48,7 @@ class AutoInitializer:
                 Destructive, so only the repair path supplies this.
         """
         rebuild = set(replace_tables or ())
-        statements: List[Tuple[str, Any]] = [
+        statements: list[tuple[str, Any]] = [
             self.dialect.create_database(self.control_schema.database),
             self.dialect.create_schema(self.control_schema.qualified_schema),
         ]
@@ -62,7 +63,7 @@ class AutoInitializer:
             )
         return statements
 
-    def initialize(self, force: bool = False) -> Tuple[bool, str]:
+    def initialize(self, force: bool = False) -> tuple[bool, str]:
         """
         Auto-initialize the database if needed.
 

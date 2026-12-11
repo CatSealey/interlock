@@ -1,11 +1,10 @@
 """SoD Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+
+from src.domain.core.exceptions import AppError
 from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 from src.domain.sod.services import SoDService
-from src.domain.core.exceptions import AppError
-
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -18,17 +17,17 @@ class CreateConstraintRequest:
     constraint_type: str
     role_or_function_a: str
     role_or_function_b: str
-    description: Optional[str] = None
+    description: str | None = None
     severity: str = "HIGH"
-    enforced_on: Optional[str] = None
+    enforced_on: str | None = None
 
 
 @dataclass
 class CreateConstraintResponse:
     """DTO for create constraint response"""
     success: bool
-    constraint: Optional[SoDConstraintDTO] = None
-    errors: Optional[List[str]] = None
+    constraint: SoDConstraintDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -51,8 +50,8 @@ class ReportViolationRequest:
 class ReportViolationResponse:
     """DTO for report violation response"""
     success: bool
-    violation: Optional[SoDViolationDTO] = None
-    errors: Optional[List[str]] = None
+    violation: SoDViolationDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -64,7 +63,7 @@ class ReportViolationResponse:
 class ResolveViolationResponse:
     """DTO for resolve violation response"""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:

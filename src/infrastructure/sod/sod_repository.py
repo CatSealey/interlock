@@ -1,8 +1,9 @@
 """SoD Repository Implementations"""
 
-from typing import List, Dict, Any
-from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from typing import Any
+
 from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 
@@ -13,7 +14,7 @@ class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
         """Initialize the component."""
         super().__init__(client, "SOD_CONFLICT_RULES")
 
-    def _to_dict(self, entity: SoDConstraintDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: SoDConstraintDTO) -> dict[str, Any]:
         """Convert constraint DTO to dictionary"""
         return {
             'constraint_name': entity.constraint_name,
@@ -26,7 +27,7 @@ class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
             'enforced_on': entity.enforced_on,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> SoDConstraintDTO:
+    def _from_dict(self, data: dict[str, Any]) -> SoDConstraintDTO:
         """Convert dictionary to constraint DTO"""
         return SoDConstraintDTO(
             constraint_name=data['constraint_name'],
@@ -43,7 +44,7 @@ class SoDConstraintRepositoryImpl(GenericJsonRepository[SoDConstraintDTO]):
         """Extract ID from constraint"""
         return entity.constraint_name
 
-    def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
+    def find_by_severity(self, severity: str) -> list[SoDConstraintDTO]:
         """Get constraints by severity level"""
         all_constraints = self.find_all()
         return [c for c in all_constraints if c.severity == severity]
@@ -56,7 +57,7 @@ class SoDViolationRepositoryImpl(GenericJsonRepository[SoDViolationDTO]):
         """Initialize the component."""
         super().__init__(client, "SOD_EXCEPTIONS")
 
-    def _to_dict(self, entity: SoDViolationDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: SoDViolationDTO) -> dict[str, Any]:
         """Convert violation DTO to dictionary"""
         return {
             'violation_id': entity.violation_id,
@@ -70,7 +71,7 @@ class SoDViolationRepositoryImpl(GenericJsonRepository[SoDViolationDTO]):
             'resolution_notes': entity.resolution_notes,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> SoDViolationDTO:
+    def _from_dict(self, data: dict[str, Any]) -> SoDViolationDTO:
         """Convert dictionary to violation DTO"""
         return SoDViolationDTO(
             violation_id=data['violation_id'],
@@ -88,12 +89,12 @@ class SoDViolationRepositoryImpl(GenericJsonRepository[SoDViolationDTO]):
         """Extract ID from violation"""
         return entity.violation_id
 
-    def find_by_constraint(self, constraint_name: str) -> List[SoDViolationDTO]:
+    def find_by_constraint(self, constraint_name: str) -> list[SoDViolationDTO]:
         """Get violations for a constraint"""
         all_violations = self.find_all()
         return [v for v in all_violations if v.constraint_name == constraint_name]
 
-    def find_unresolved(self) -> List[SoDViolationDTO]:
+    def find_unresolved(self) -> list[SoDViolationDTO]:
         """Get unresolved violations"""
         all_violations = self.find_all()
         return [v for v in all_violations if not v.is_resolved]

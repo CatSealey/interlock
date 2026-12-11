@@ -2,10 +2,11 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Optional, List, Dict, Any, Protocol
-from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
-from src.domain.rbac.services import RBACService
+from typing import Any, Protocol
+
+from src.domain.rbac.contracts import RoleBindingDTO, RoleDefinitionDTO
 from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.services import RBACService
 from src.domain.rbac.templates import TemplateType
 
 logger = logging.getLogger(__name__)
@@ -17,13 +18,13 @@ class TemplateDeploymentService(Protocol):
     def get_template_info(self, template_type: TemplateType, /) -> Any:
         """Get template information for the specified template type."""
         raise NotImplementedError
-    def get_deployment_preview(self, template: Any, /) -> Dict[str, Any]:
+    def get_deployment_preview(self, template: Any, /) -> dict[str, Any]:
         """Get a preview of the deployment for the specified template."""
         raise NotImplementedError
     def deploy_template(self, template: Any, /) -> Any:
         """Deploy the specified template."""
         raise NotImplementedError
-    def get_available_templates(self) -> Dict[str, Any]:
+    def get_available_templates(self) -> dict[str, Any]:
         """Get a list of available templates."""
         raise NotImplementedError
 
@@ -37,13 +38,13 @@ class CreateRoleRequest:
     """DTO for create role request"""
     role_name: str
     role_scope: str
-    access_level: Optional[str] = None
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    parent_role_name: Optional[str] = None
+    access_level: str | None = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    parent_role_name: str | None = None
     is_bespoke: bool = False
-    business_owner: Optional[str] = None
-    business_justification: Optional[str] = None
+    business_owner: str | None = None
+    business_justification: str | None = None
     review_frequency_days: int = 90
 
 
@@ -51,8 +52,8 @@ class CreateRoleRequest:
 class CreateRoleResponse:
     """DTO for create role response"""
     success: bool
-    role: Optional[RoleDefinitionDTO] = None
-    errors: Optional[List[str]] = None
+    role: RoleDefinitionDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -66,17 +67,17 @@ class GrantRoleRequest:
     role_name: str
     grantee_type: str  # USER or ROLE
     grantee_name: str
-    binding_reason: Optional[str] = None
+    binding_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
 
 
 @dataclass
 class GrantRoleResponse:
     """DTO for grant role response"""
     success: bool
-    binding: Optional[RoleBindingDTO] = None
-    errors: Optional[List[str]] = None
+    binding: RoleBindingDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -234,12 +235,12 @@ class OffboardUserRequest:
 class OffboardUserResponse:
     """DTO for offboard user response"""
     success: bool
-    user_name: Optional[str] = None
+    user_name: str | None = None
     revoked_count: int = 0
     scheduled_count: int = 0
-    revocation_date: Optional[str] = None
+    revocation_date: str | None = None
     grace_period_days: int = 0
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -301,7 +302,7 @@ class DeployTemplateRequest:
     """DTO for template deployment request"""
     template_type: str
     resolution_strategy: str = "MERGE_AND_APPEND"
-    confirmation_text: Optional[str] = None
+    confirmation_text: str | None = None
     requires_mfa: bool = False
     approval_ready: bool = False
 
@@ -310,15 +311,15 @@ class DeployTemplateRequest:
 class DeployTemplateResponse:
     """DTO for template deployment response"""
     success: bool
-    template_name: Optional[str] = None
+    template_name: str | None = None
     roles_created: int = 0
     grants_applied: int = 0
-    role_names: Optional[List[str]] = None
-    actions_taken: Optional[List[str]] = None
+    role_names: list[str] | None = None
+    actions_taken: list[str] | None = None
     dry_run: bool = False
     unmanaged_roles_count: int = 0
     migration_redirect_recommended: bool = False
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -333,7 +334,7 @@ class DeployTemplateUseCase:
         """Initialize the component."""
         self.template_service = template_service
 
-    def get_available_templates(self) -> Dict[str, Any]:
+    def get_available_templates(self) -> dict[str, Any]:
         """Get all available templates with descriptions"""
         templates = self.template_service.get_available_templates()
         return {
@@ -348,7 +349,7 @@ class DeployTemplateUseCase:
             for template_type, template in templates.items()
         }
 
-    def get_deployment_preview(self, template_type: str) -> Optional[Dict[str, Any]]:
+    def get_deployment_preview(self, template_type: str) -> dict[str, Any] | None:
         """Get preview of what will be deployed"""
         try:
             template_enum = TemplateType(template_type)
@@ -358,6 +359,74 @@ class DeployTemplateUseCase:
         except (ValueError, KeyError):
             pass
         return None
+
+    def _dry_run_response(self, template: Any) -> DeployTemplateResponse:
+        """Build the dry-run response from the deployment preview."""
+        preview = self.template_service.get_deployment_preview(template)
+        actions = [
+            *(f"CREATE ROLE {role['name']}" for role in preview["roles_to_create"]),
+            *(
+                f"GRANT ROLE {grant['child']} TO ROLE {grant['parent']}"
+                for grant in preview["grants_to_apply"]),
+        ]
+        return DeployTemplateResponse(
+            success=True,
+            template_name=preview["template_name"],
+            roles_created=preview["total_roles"],
+            grants_applied=preview["total_grants"],
+            actions_taken=actions,
+            dry_run=True,
+            unmanaged_roles_count=preview["unmanaged_roles_count"],
+            migration_redirect_recommended=preview["migration_redirect_recommended"],
+        )
+
+    @staticmethod
+    def _strategy_errors(request: DeployTemplateRequest) -> list[str] | None:
+        """Return errors for the first failing resolution-strategy check, if any."""
+        if request.resolution_strategy in {"TAKEOVER_AND_ALIGN", "CLEAN_SLATE"}:
+            if request.resolution_strategy == "CLEAN_SLATE" and (
+                request.confirmation_text is None or
+                request.confirmation_text.strip() != "CONFIRM DESTRUCTIVE OVERWRITE"
+            ):
+                return [
+                    "Clean Slate requires the exact "
+                    "confirmation text 'CONFIRM DESTRUCTIVE OVERWRITE'."
+                ]
+
+            if not request.approval_ready or not request.requires_mfa:
+                return [
+                    f"Resolution strategy '{request.resolution_strategy}' requires "
+                    "the approval workflow, verified MFA, and a "
+                    "ready approval quorum before execution."
+                ]
+
+        if request.resolution_strategy not in {
+            "MERGE_AND_APPEND", "TAKEOVER_AND_ALIGN", "CLEAN_SLATE", "DRY_RUN_AUDIT"}:
+            return [
+                f"Resolution strategy '{request.resolution_strategy}' requires "
+                "the approval workflow and is not available for direct deployment."
+            ]
+        return None
+
+    def _deploy_response(self, template: Any) -> DeployTemplateResponse:
+        """Deploy the template and map the service result to a response."""
+        result = self.template_service.deploy_template(template)
+
+        if result.is_success():
+            data = result.value or {}
+            return DeployTemplateResponse(
+                success=True,
+                template_name=data.get("template_name"),
+                roles_created=data.get("roles_created", 0),
+                grants_applied=data.get("grants_applied", 0),
+                role_names=data.get("role_names"),
+                actions_taken=data.get("actions_taken"),
+            )
+        logger.error('❌ Deployment failed in Service: %s', result.errors)
+        return DeployTemplateResponse(
+            success=False,
+            errors=result.errors,
+        )
 
     def execute(self, request: DeployTemplateRequest) -> DeployTemplateResponse:
         """Execute template deployment"""
@@ -386,76 +455,13 @@ class DeployTemplateUseCase:
                 )
 
             if request.resolution_strategy == "DRY_RUN_AUDIT":
-                preview = self.template_service.get_deployment_preview(template)
-                actions = [
-                    *(f"CREATE ROLE {role['name']}" for role in preview["roles_to_create"]),
-                    *(
-                        f"GRANT ROLE {grant['child']} TO ROLE {grant['parent']}"
-                        for grant in preview["grants_to_apply"]),
-                ]
-                return DeployTemplateResponse(
-                    success=True,
-                    template_name=preview["template_name"],
-                    roles_created=preview["total_roles"],
-                    grants_applied=preview["total_grants"],
-                    actions_taken=actions,
-                    dry_run=True,
-                    unmanaged_roles_count=preview["unmanaged_roles_count"],
-                    migration_redirect_recommended=preview["migration_redirect_recommended"],
-                )
+                return self._dry_run_response(template)
 
-            if request.resolution_strategy in {"TAKEOVER_AND_ALIGN", "CLEAN_SLATE"}:
-                if request.resolution_strategy == "CLEAN_SLATE" and (
-                    request.confirmation_text is None or
-                    request.confirmation_text.strip() != "CONFIRM DESTRUCTIVE OVERWRITE"
-                ):
-                    return DeployTemplateResponse(
-                        success=False,
-                        errors=[
-                            "Clean Slate requires the exact "
-                            "confirmation text 'CONFIRM DESTRUCTIVE OVERWRITE'."
-                        ],
-                    )
+            strategy_errors = self._strategy_errors(request)
+            if strategy_errors:
+                return DeployTemplateResponse(success=False, errors=strategy_errors)
 
-                if not request.approval_ready or not request.requires_mfa:
-                    return DeployTemplateResponse(
-                        success=False,
-                        errors=[
-                            f"Resolution strategy '{request.resolution_strategy}' requires "
-                            "the approval workflow, verified MFA, and a "
-                            "ready approval quorum before execution."
-                        ],
-                    )
-
-            if request.resolution_strategy not in {
-                "MERGE_AND_APPEND", "TAKEOVER_AND_ALIGN", "CLEAN_SLATE", "DRY_RUN_AUDIT"}:
-                return DeployTemplateResponse(
-                    success=False,
-                    errors=[
-                        f"Resolution strategy '{request.resolution_strategy}' requires "
-                        "the approval workflow and is not available for direct deployment."
-                    ],
-                )
-
-            # Deploy
-            result = self.template_service.deploy_template(template)
-
-            if result.is_success():
-                data = result.value or {}
-                return DeployTemplateResponse(
-                    success=True,
-                    template_name=data.get("template_name"),
-                    roles_created=data.get("roles_created", 0),
-                    grants_applied=data.get("grants_applied", 0),
-                    role_names=data.get("role_names"),
-                    actions_taken=data.get("actions_taken"),
-                )
-            else:
-                logger.error('❌ Deployment failed in Service: %s', result.errors)
-                return DeployTemplateResponse(
-                    success=False,
-                    errors=result.errors,
-                )
+            return self._deploy_response(template)
 
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return DeployTemplateResponse(

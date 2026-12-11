@@ -1,8 +1,9 @@
 """API Audit Logger - Track governance actions for FastAPI"""
 
-from typing import Any, Dict, Optional, List
-from datetime import datetime
 import logging
+from datetime import datetime
+from typing import Any
+
 from src.domain.core.contracts import AuditLogger
 
 logger = logging.getLogger(__name__)
@@ -15,22 +16,22 @@ class APIAuditLogger(AuditLogger):
         """Initialize the component."""
         self.namespace = namespace
         self.logger = logger
-        self._recent_events: List[Dict[str, Any]] = []
+        self._recent_events: list[dict[str, Any]] = []
 
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log an action"""
         final_target = target or resource or entity_id
-        final_details: Dict[str, Any] = details or {}
+        final_details: dict[str, Any] = details or {}
         if reason:
             final_details['reason'] = reason
         if entity_type:
@@ -57,14 +58,14 @@ class APIAuditLogger(AuditLogger):
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log successful action"""
         final_target = target or resource
-        final_details: Dict[str, Any] = details or {}
+        final_details: dict[str, Any] = details or {}
         final_details.update(kwargs)
 
         event = {
@@ -87,15 +88,15 @@ class APIAuditLogger(AuditLogger):
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log failed action"""
         final_target = target or resource
-        final_details: Dict[str, Any] = {}
+        final_details: dict[str, Any] = {}
         if errors:
             final_details['errors'] = errors
         if reason:
@@ -119,6 +120,6 @@ class APIAuditLogger(AuditLogger):
             extra=event
         )
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Get recent audit events"""
         return self._recent_events[-limit:] if limit > 0 else self._recent_events

@@ -1,13 +1,13 @@
 """Data Governance Validators - Business rule enforcement"""
 
-from typing import List
+
 from src.domain.data_governance.models import (
-    DataAsset,
-    LineageFlow,
-    Classification,
-    QualityMetric,
     VALID_ASSET_TYPES,
     VALID_CLASSIFICATIONS,
+    Classification,
+    DataAsset,
+    LineageFlow,
+    QualityMetric,
 )
 
 
@@ -18,19 +18,19 @@ class DataGovernanceValidator:
     Single Responsibility: Enforce business rules for data governance entities.
     """
 
-    def validate_asset(self, asset: DataAsset) -> List[str]:
+    def validate_asset(self, asset: DataAsset) -> list[str]:
         """Validate data asset"""
         return asset.validate()
 
-    def validate_lineage(self, lineage: LineageFlow) -> List[str]:
+    def validate_lineage(self, lineage: LineageFlow) -> list[str]:
         """Validate data lineage flow"""
         return lineage.validate()
 
-    def validate_classification(self, classification: Classification) -> List[str]:
+    def validate_classification(self, classification: Classification) -> list[str]:
         """Validate classification"""
         return classification.validate()
 
-    def validate_quality_metric(self, metric: QualityMetric) -> List[str]:
+    def validate_quality_metric(self, metric: QualityMetric) -> list[str]:
         """Validate quality metric"""
         return metric.validate()
 

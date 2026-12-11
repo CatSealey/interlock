@@ -8,7 +8,8 @@ be bound) and string literals are escaped.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from src.domain.user.governance_contracts import (
     ActiveSessionDTO,
@@ -21,9 +22,9 @@ from src.domain.user.governance_contracts import (
     ProvisioningArchetypeDTO,
     ProvisioningRequestDTO,
 )
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.sql_identifiers import validate_identifier
-from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -54,9 +55,9 @@ class SnowflakeStatementRunner:
 
     def execute(self, statements: Sequence[DdlStatementDTO]) -> ExecutionOutcomeDTO:
         """Run statements in order, stopping at the first failure."""
-        executed: List[str] = []
-        failed: List[str] = []
-        errors: List[str] = []
+        executed: list[str] = []
+        failed: list[str] = []
+        errors: list[str] = []
 
         for statement in statements:
             _, error = self.client.execute(statement.statement)
@@ -72,12 +73,12 @@ class SnowflakeStatementRunner:
     # READ HELPERS
     # ------------------------------------------------------------------
 
-    def _rows(self, sql: str) -> List[Dict[str, Any]]:
+    def _rows(self, sql: str) -> list[dict[str, Any]]:
         """Rows for a read query; failures degrade to an empty result."""
         cursor, error = self.client.execute(sql)
         if error or cursor is None:
             if error:
-                logger.warning("Query failed (%s): %s", sql.split("\n")[0][:80], error)
+                logger.warning("Query failed (%s): %s", sql.split("\n", maxsplit=1)[0][:80], error)
             return []
         try:
             return [dict(row) for row in cursor.fetchall() if isinstance(row, dict)]
@@ -86,7 +87,7 @@ class SnowflakeStatementRunner:
             return []
 
     @staticmethod
-    def _value(row: Mapping[str, Any], *names: str) -> Optional[Any]:
+    def _value(row: Mapping[str, Any], *names: str) -> Any | None:
         """First present value across the given column-name spellings."""
         for name in names:
             for candidate in (name, name.upper(), name.lower()):
@@ -95,7 +96,7 @@ class SnowflakeStatementRunner:
         return None
 
     @classmethod
-    def _text(cls, row: Mapping[str, Any], *names: str) -> Optional[str]:
+    def _text(cls, row: Mapping[str, Any], *names: str) -> str | None:
         """Execute the text operation."""
         value = cls._value(row, *names)
         return str(value) if value is not None else None
@@ -107,7 +108,7 @@ class SnowflakeStatementRunner:
         return str(value).strip().lower() in ("true", "yes", "1")
 
     @classmethod
-    def _int(cls, row: Mapping[str, Any], *names: str) -> Optional[int]:
+    def _int(cls, row: Mapping[str, Any], *names: str) -> int | None:
         """Execute the int operation."""
         value = cls._value(row, *names)
         if value is None:
@@ -117,14 +118,14 @@ class SnowflakeStatementRunner:
         except (TypeError, ValueError):
             return None
 
-    def _user_rows(self) -> List[Dict[str, Any]]:
+    def _user_rows(self) -> list[dict[str, Any]]:
         """One row per account identity, from SHOW USERS."""
         return self._rows("SHOW USERS")
 
-    def _describe_user(self, user_name: str) -> Dict[str, str]:
+    def _describe_user(self, user_name: str) -> dict[str, str]:
         """DESCRIBE USER as a property -> value map."""
         rows = self._rows(f"DESCRIBE USER {quote_name(user_name)}")
-        properties: Dict[str, str] = {}
+        properties: dict[str, str] = {}
         for row in rows:
             name = self._text(row, "property")
             value = self._text(row, "value")
@@ -132,13 +133,13 @@ class SnowflakeStatementRunner:
                 properties[name.upper()] = value or ""
         return properties
 
-    def _facts_from(self, row: Mapping[str, Any]) -> Optional[NativeCredentialFactsDTO]:
+    def _facts_from(self, row: Mapping[str, Any]) -> NativeCredentialFactsDTO | None:
         """Build credential facts for one identity, enriched with DESCRIBE USER."""
         user_name = self._text(row, "name")
         if not user_name:
             return None
 
-        properties: Dict[str, str] = {}
+        properties: dict[str, str] = {}
         try:
             properties = self._describe_user(user_name)
         except ValueError:
@@ -174,10 +175,10 @@ class SnowflakeUserProvisioningGateway(SnowflakeStatementRunner):
 
     def render_create_user(
         self, request: ProvisioningRequestDTO, archetype: ProvisioningArchetypeDTO
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """CREATE USER plus the archetype's authentication policy binding."""
         name = quote_name(request.user_name)
-        options: List[str] = [
+        options: list[str] = [
             f"EMAIL = '{quote_literal(request.email)}'",
             f"LOGIN_NAME = '{quote_literal(request.login_name or request.email)}'",
             f"TYPE = {archetype.user_type}",
@@ -236,7 +237,7 @@ class SnowflakeUserProvisioningGateway(SnowflakeStatementRunner):
 
     def render_attribute_tags(
         self, user_name: str, tags: Mapping[str, str]
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Synchronise IdP attributes into user tags used by RLS policies."""
         name = quote_name(user_name)
         assignments = ", ".join(
@@ -254,11 +255,11 @@ class SnowflakeUserProvisioningGateway(SnowflakeStatementRunner):
 
     def find_identity_collisions(
         self, user_name: str, email: str
-    ) -> List[IdentityCollisionDTO]:
+    ) -> list[IdentityCollisionDTO]:
         """Identities sharing the email, or a plausible name variant."""
         target = (user_name or "").upper()
         surname = target.split("_")[-1] if "_" in target else target
-        collisions: List[IdentityCollisionDTO] = []
+        collisions: list[IdentityCollisionDTO] = []
 
         for row in self._user_rows():
             existing = (self._text(row, "name") or "").upper()
@@ -292,23 +293,23 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
 
     OWNED_OBJECT_PRIVILEGE = "OWNERSHIP"
 
-    def list_granted_roles(self, user_name: str) -> List[str]:
+    def list_granted_roles(self, user_name: str) -> list[str]:
         """Account roles granted directly to the identity."""
         rows = self._rows(f"SHOW GRANTS TO USER {quote_name(user_name)}")
-        roles: List[str] = []
+        roles: list[str] = []
         for row in rows:
             role = self._text(row, "role", "granted_role")
             if role and role.upper() != "PUBLIC":
                 roles.append(role)
         return sorted(set(roles))
 
-    def list_owned_objects(self, user_name: str) -> List[OwnedObjectDTO]:
+    def list_owned_objects(self, user_name: str) -> list[OwnedObjectDTO]:
         """Objects owned through the roles this identity holds.
 
         Snowflake attaches ownership to roles, so the objects that block a clean
         DROP USER are those owned by roles granted to the departing user.
         """
-        objects: List[OwnedObjectDTO] = []
+        objects: list[OwnedObjectDTO] = []
         seen: set[str] = set()
 
         for role in self.list_granted_roles(user_name):
@@ -328,7 +329,7 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
                 objects.append(OwnedObjectDTO(object_name=name, object_type=object_type))
         return objects
 
-    def list_active_sessions(self, user_name: str) -> List[ActiveSessionDTO]:
+    def list_active_sessions(self, user_name: str) -> list[ActiveSessionDTO]:
         """Sessions with no recorded close, newest first."""
         sql = f"""
         SELECT SESSION_ID, USER_NAME, CREATED_ON, CLIENT_APPLICATION_ID
@@ -349,7 +350,7 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
             if self._value(row, "session_id") is not None
         ]
 
-    def render_soft_lock(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_soft_lock(self, user_name: str) -> list[DdlStatementDTO]:
         """Disable the identity so no new session can start."""
         return [
             DdlStatementDTO(
@@ -360,7 +361,7 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
 
     def render_abort_sessions(
         self, sessions: Sequence[ActiveSessionDTO]
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Terminate each open session immediately."""
         return [
             DdlStatementDTO(
@@ -373,7 +374,7 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
 
     def render_revoke_roles(
         self, user_name: str, roles: Sequence[str]
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Revoke every account role held by the identity."""
         name = quote_name(user_name)
         return [
@@ -386,9 +387,9 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
 
     def render_transfer_ownership(
         self, objects: Sequence[OwnedObjectDTO]
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Hand each owned object to its nominated target role."""
-        statements: List[DdlStatementDTO] = []
+        statements: list[DdlStatementDTO] = []
         for owned in objects:
             if not owned.target_owner_role:
                 continue
@@ -406,7 +407,7 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
             )
         return statements
 
-    def render_drop_user(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_drop_user(self, user_name: str) -> list[DdlStatementDTO]:
         """Purge the identity after the grace period."""
         return [
             DdlStatementDTO(
@@ -419,7 +420,7 @@ class SnowflakeUserLifecycleGateway(SnowflakeStatementRunner):
 class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
     """Credential facts and dual key-pair rotation DDL."""
 
-    def describe_credentials(self, user_name: str) -> Optional[NativeCredentialFactsDTO]:
+    def describe_credentials(self, user_name: str) -> NativeCredentialFactsDTO | None:
         """Credential facts for one identity."""
         rows = self._rows(f"SHOW USERS LIKE '{quote_literal(user_name)}'")
         for row in rows:
@@ -428,9 +429,9 @@ class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
                 return facts
         return None
 
-    def describe_all_credentials(self) -> List[NativeCredentialFactsDTO]:
+    def describe_all_credentials(self) -> list[NativeCredentialFactsDTO]:
         """Credential facts for every identity in the account."""
-        facts: List[NativeCredentialFactsDTO] = []
+        facts: list[NativeCredentialFactsDTO] = []
         for row in self._user_rows():
             entry = self._facts_from(row)
             if entry is not None:
@@ -439,7 +440,7 @@ class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
 
     def render_stage_secondary_key(
         self, user_name: str, public_key: str
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Step 1 of a zero-downtime rotation: publish the new key as key 2."""
         return [
             DdlStatementDTO(
@@ -451,7 +452,7 @@ class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def render_promote_secondary_key(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_promote_secondary_key(self, user_name: str) -> list[DdlStatementDTO]:
         """Step 3: clear the original primary key, leaving key 2 authoritative."""
         return [
             DdlStatementDTO(
@@ -460,7 +461,7 @@ class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def render_revoke_secondary_key(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_revoke_secondary_key(self, user_name: str) -> list[DdlStatementDTO]:
         """Abandon a staged rotation."""
         return [
             DdlStatementDTO(
@@ -469,7 +470,7 @@ class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def render_force_password_change(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_force_password_change(self, user_name: str) -> list[DdlStatementDTO]:
         """Require a new password at next login."""
         return [
             DdlStatementDTO(
@@ -480,7 +481,7 @@ class SnowflakeUserCredentialGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def render_revoke_pat(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_revoke_pat(self, user_name: str) -> list[DdlStatementDTO]:
         """Remove every programmatic access token held by the identity."""
         return [
             DdlStatementDTO(
@@ -503,7 +504,7 @@ class SnowflakeUserNetworkPolicyGateway(SnowflakeStatementRunner):
 
     def render_network_policy(
         self, policy_name: str, allowed_cidrs: Sequence[str]
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Create or replace the vendor's allow-list policy."""
         allow_list = ", ".join(f"'{quote_literal(cidr)}'" for cidr in allowed_cidrs)
         return [
@@ -518,7 +519,7 @@ class SnowflakeUserNetworkPolicyGateway(SnowflakeStatementRunner):
 
     def render_bind_network_policy(
         self, user_name: str, policy_name: str
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Bind the policy to the partner identity only."""
         return [
             DdlStatementDTO(
@@ -530,7 +531,7 @@ class SnowflakeUserNetworkPolicyGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def render_disable_user(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_disable_user(self, user_name: str) -> list[DdlStatementDTO]:
         """Soft-lock a partner identity at contract teardown."""
         return [
             DdlStatementDTO(
@@ -539,7 +540,7 @@ class SnowflakeUserNetworkPolicyGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def list_masked_roles(self) -> List[str]:
+    def list_masked_roles(self) -> list[str]:
         """Roles referenced by masking or row-access policy bodies."""
         roles: set[str] = set()
         role_names = [
@@ -564,9 +565,9 @@ class SnowflakeUserNetworkPolicyGateway(SnowflakeStatementRunner):
 class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
     """Non-human identity facts, usage attribution and remediation DDL."""
 
-    def list_non_human_identities(self) -> List[NativeCredentialFactsDTO]:
+    def list_non_human_identities(self) -> list[NativeCredentialFactsDTO]:
         """Identities typed as SERVICE or LEGACY_SERVICE."""
-        facts: List[NativeCredentialFactsDTO] = []
+        facts: list[NativeCredentialFactsDTO] = []
         for row in self._user_rows():
             user_type = (self._text(row, "type") or "PERSON").upper()
             if user_type not in NON_HUMAN_TYPES:
@@ -576,7 +577,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
                 facts.append(entry)
         return facts
 
-    def list_interactive_logins(self, days: int = 30) -> List[InteractiveLoginDTO]:
+    def list_interactive_logins(self, days: int = 30) -> list[InteractiveLoginDTO]:
         """Browser-console logins, which non-human identities should never make."""
         client_types = ", ".join(f"'{t}'" for t in BROWSER_CLIENT_TYPES)
         sql = f"""
@@ -587,7 +588,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
           AND REPORTED_CLIENT_TYPE IN ({client_types})
         GROUP BY USER_NAME, REPORTED_CLIENT_TYPE
         """
-        logins: List[InteractiveLoginDTO] = []
+        logins: list[InteractiveLoginDTO] = []
         for row in self._rows(sql):
             user_name = self._text(row, "user_name")
             last_login = self._text(row, "last_login_at")
@@ -603,7 +604,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
             )
         return logins
 
-    def get_credit_consumption(self, days: int = 30) -> Dict[str, float]:
+    def get_credit_consumption(self, days: int = 30) -> dict[str, float]:
         """Warehouse credits attributed to each identity over the window."""
         sql = f"""
         SELECT USER_NAME, SUM(CREDITS_ATTRIBUTED_COMPUTE) AS CREDITS
@@ -611,7 +612,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
         WHERE START_TIME >= DATEADD(day, -{int(days)}, CURRENT_TIMESTAMP())
         GROUP BY USER_NAME
         """
-        credits: Dict[str, float] = {}
+        credits: dict[str, float] = {}
         for row in self._rows(sql):
             user_name = self._text(row, "user_name")
             value = self._value(row, "credits")
@@ -623,7 +624,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
                 continue
         return credits
 
-    def list_granted_roles(self, user_name: str) -> List[str]:
+    def list_granted_roles(self, user_name: str) -> list[str]:
         """Account roles granted to a service account."""
         rows = self._rows(f"SHOW GRANTS TO USER {quote_name(user_name)}")
         return sorted(
@@ -638,7 +639,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
 
     def render_convert_to_key_pair(
         self, user_name: str, public_key: str
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Replace password authentication with a key-pair."""
         name = quote_name(user_name)
         return [
@@ -654,7 +655,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
 
     def render_block_browser_logins(
         self, user_name: str, policy_name: str
-    ) -> List[DdlStatementDTO]:
+    ) -> list[DdlStatementDTO]:
         """Attach the non-human authentication policy to block console logins."""
         return [
             DdlStatementDTO(
@@ -666,7 +667,7 @@ class SnowflakeServiceAccountGateway(SnowflakeStatementRunner):
             )
         ]
 
-    def render_classify_as_service(self, user_name: str) -> List[DdlStatementDTO]:
+    def render_classify_as_service(self, user_name: str) -> list[DdlStatementDTO]:
         """Type the identity explicitly as a service principal."""
         return [
             DdlStatementDTO(

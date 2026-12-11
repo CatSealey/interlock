@@ -1,6 +1,7 @@
 """RBAC drift finding repository, backed by the JSON control-layer table."""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.monitoring.contracts import DriftFindingDTO, RbacDriftRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class RbacDriftRepositoryImpl(GenericJsonRepository[DriftFindingDTO], RbacDriftR
         """Initialize the component."""
         super().__init__(client, "MONITORING_RBAC_DRIFT_FINDINGS")
 
-    def _to_dict(self, entity: DriftFindingDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: DriftFindingDTO) -> dict[str, Any]:
         """Convert drift finding to dict for storage."""
         return {
             "finding_id": entity.finding_id,
@@ -27,7 +28,7 @@ class RbacDriftRepositoryImpl(GenericJsonRepository[DriftFindingDTO], RbacDriftR
             "status": entity.status,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> DriftFindingDTO:
+    def _from_dict(self, data: dict[str, Any]) -> DriftFindingDTO:
         """Convert dict to drift finding DTO."""
         return DriftFindingDTO(
             finding_id=str(data.get("finding_id", "")),

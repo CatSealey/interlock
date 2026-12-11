@@ -7,7 +7,6 @@ registration order are unchanged.
 
 from fastapi import APIRouter, Depends
 
-from src.domain.rbac.remediation_service import RemediationService
 from src.api.dependencies import (
     get_remediation_service,
 )
@@ -19,6 +18,7 @@ from src.api.v1.rbac.schemas import (
     RemediationResponse,
     SelectiveRemediationRequest,
 )
+from src.domain.rbac.remediation_service import RemediationService
 
 router = APIRouter(tags=["rbac"])
 

@@ -6,12 +6,13 @@ the dialect means callers never build SQL strings or escape values themselves.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Callable, Mapping, Protocol, Sequence, Tuple
+from collections.abc import Callable, Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:  # avoid a runtime import cycle with the schema model
     from src.infrastructure.persistence.schema_model import ColumnSpec, TableSpec
 
-SqlStatement = Tuple[str, Sequence[Any]]
+SqlStatement = tuple[str, Sequence[Any]]
 
 
 class SqlDialectProtocol(Protocol):
@@ -34,7 +35,7 @@ class SqlDialectProtocol(Protocol):
     def create_table(
         self,
         table: str,
-        spec: "TableSpec",
+        spec: TableSpec,
         qualify: Callable[[str], str],
         replace: bool = False,
     ) -> SqlStatement:
@@ -50,7 +51,7 @@ class SqlDialectProtocol(Protocol):
         """
         ...
 
-    def add_column_if_missing(self, table: str, column: "ColumnSpec") -> SqlStatement:
+    def add_column_if_missing(self, table: str, column: ColumnSpec) -> SqlStatement:
         """DDL that adds a column without replacing existing table data."""
         ...
 

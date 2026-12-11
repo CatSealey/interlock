@@ -1,5 +1,7 @@
 """Unit tests for Monitoring domain DTOs (contracts.py)."""
 
+import pytest
+
 from src.domain.monitoring.contracts import (
     AccessEventDTO,
     AlertExecutionDTO,
@@ -191,8 +193,5 @@ def test_all_dtos_are_frozen() -> None:
         finding_id="X", entity_type="ROLE", entity_name="R", drift_type="T",
         detected_grant="G", risk_severity="LOW", remediation_ddl="",
     )
-    try:
-        finding.finding_id = "Y"  # type: ignore[misc]
-        assert False, "DriftFindingDTO should be immutable"
-    except AttributeError:
-        pass
+    with pytest.raises(AttributeError):
+        setattr(finding, "finding_id", "Y")

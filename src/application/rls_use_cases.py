@@ -1,11 +1,10 @@
 """RLS Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.domain.rls.services import RLSService
-from src.domain.core.exceptions import AppError
 
+from src.domain.core.exceptions import AppError
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
+from src.domain.rls.services import RLSService
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -18,18 +17,18 @@ class CreatePolicyRequest:
     table_name: str
     policy_type: str  # MASKING or ROW_ACCESS
     expression: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    columns_affected: Optional[List[str]] = None
-    description: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    columns_affected: list[str] | None = None
+    description: str | None = None
 
 
 @dataclass
 class CreatePolicyResponse:
     """DTO for create policy response"""
     success: bool
-    policy: Optional[RLSPolicyDTO] = None
-    errors: Optional[List[str]] = None
+    policy: RLSPolicyDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -43,17 +42,17 @@ class AssignPolicyRequest:
     policy_name: str
     grantee_type: str  # USER or ROLE
     grantee_name: str
-    assignment_reason: Optional[str] = None
+    assignment_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
 
 
 @dataclass
 class AssignPolicyResponse:
     """DTO for assign policy response"""
     success: bool
-    assignment: Optional[RLSAssignmentDTO] = None
-    errors: Optional[List[str]] = None
+    assignment: RLSAssignmentDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:

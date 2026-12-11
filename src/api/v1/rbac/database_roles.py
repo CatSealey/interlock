@@ -5,10 +5,10 @@ registration order are unchanged.
 """
 
 
-from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Depends
+from typing import Any
 
-from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
+from fastapi import APIRouter, Depends, HTTPException
+
 from src.api.dependencies import (
     get_database_role_governance_service,
 )
@@ -28,6 +28,9 @@ from src.api.v1.rbac.schemas import (
     SchemasResponse,
     TablesResponse,
     UnmanagedDatabasesResponse,
+)
+from src.domain.rbac.database_role_governance_service import (
+    DatabaseRoleGovernanceService,
 )
 
 router = APIRouter(tags=["rbac"])
@@ -167,12 +170,15 @@ async def get_schemas(
             status_code=500, detail="; ".join(result.errors or ["Unknown error"]))
 
 
-@router.get("/databases/{database_name}/schemas/{schema_name}/tables", response_model=TablesResponse)
+@router.get(
+    "/databases/{database_name}/schemas/{schema_name}/tables", response_model=TablesResponse
+)
 async def get_tables(
     database_name: str,
     schema_name: str,
     database_role_governance_service: DatabaseRoleGovernanceService = Depends(
-        get_database_role_governance_service),
+        get_database_role_governance_service
+    ),
 ) -> TablesResponse:
     """
     Get all tables within a database schema.
@@ -217,7 +223,7 @@ async def get_columns(
 
 @router.get("/database-roles", response_model=DatabaseRolesResponse)
 async def get_database_roles(
-    layer: Optional[str] = None,
+    layer: str | None = None,
     database_role_governance_service: DatabaseRoleGovernanceService = Depends(
         get_database_role_governance_service),
 ) -> DatabaseRolesResponse:
@@ -287,7 +293,7 @@ async def update_database_role(
 @router.delete("/database-roles/{role_id}", response_model=OperationResponse)
 async def delete_database_role(
     role_id: str,
-    reason: Optional[str] = None,
+    reason: str | None = None,
     database_role_governance_service: DatabaseRoleGovernanceService = Depends(
         get_database_role_governance_service),
 ) -> OperationResponse:
@@ -322,12 +328,12 @@ async def delete_database_role(
 # DATABASE ROLE GOVERNANCE ENDPOINTS - PERMISSIONS
 # ============================================================================
 
-@router.get("/database-roles/{role_id}/permissions", response_model=List[Dict[str, Any]])
+@router.get("/database-roles/{role_id}/permissions", response_model=list[dict[str, Any]])
 async def get_role_permissions(
     role_id: str,
     database_role_governance_service: DatabaseRoleGovernanceService =
         Depends(get_database_role_governance_service),
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """
     Get all permissions assigned to a database role.
 

@@ -5,15 +5,15 @@ distinct Snowflake object type from database roles, with their own catalog
 reads and DDL shape.
 """
 
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.domain.core.exceptions import AppError
 from src.infrastructure.databases.errors import DRIVER_ERRORS
-from src.infrastructure.sql_identifiers import validate_identifier
 from src.infrastructure.databases.snowflake.snowflake_catalog import (
     get_column_types as _get_column_types,
 )
-from src.domain.core.exceptions import AppError
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.sql_identifiers import validate_identifier
 
 
 class SnowflakeRLSExecutionGateway:
@@ -44,7 +44,7 @@ class SnowflakeRLSExecutionGateway:
         return f'"{name}"'
 
     def get_column_types(
-            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+            self, database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
         """Column name -> a type keyword usable in a policy's argument list.
 
         Shared with the CLS gateway - see snowflake_catalog.get_column_types.
@@ -53,7 +53,7 @@ class SnowflakeRLSExecutionGateway:
 
     def sql_create_row_access_policy(
         self, database_name: str, schema_name: str, policy_name: str,
-        columns: List[Tuple[str, str]], expression: str, comment: str = "",
+        columns: list[tuple[str, str]], expression: str, comment: str = "",
     ) -> str:
         """Statement creating (or replacing) a row access policy.
 
@@ -84,7 +84,7 @@ class SnowflakeRLSExecutionGateway:
 
     def sql_add_row_access_policy_to_table(
         self, database_name: str, schema_name: str, table_name: str,
-        policy_name: str, columns: List[str],
+        policy_name: str, columns: list[str],
     ) -> str:
         """Statement attaching a row access policy to a table's columns.
 
@@ -102,7 +102,7 @@ class SnowflakeRLSExecutionGateway:
         )
 
     def get_row_access_policy_references(
-            self, database_name: str, schema_name: str, table_name: str) -> List[str]:
+            self, database_name: str, schema_name: str, table_name: str) -> list[str]:
         """Row access policies already attached to a table.
 
         Used to keep attaching idempotent - re-adding an already-attached
@@ -132,7 +132,7 @@ class SnowflakeRLSExecutionGateway:
 
     def sample_rows(
         self, database_name: str, schema_name: str, table_name: str, limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """A read-only sample of real rows, for previewing a policy's effect.
 
         The limit goes through a bind parameter rather than string
@@ -151,7 +151,7 @@ class SnowflakeRLSExecutionGateway:
         except (*DRIVER_ERRORS, AppError):
             return []
 
-    def execute(self, sql: str) -> Tuple[bool, str]:
+    def execute(self, sql: str) -> tuple[bool, str]:
         """Run a statement built by this gateway. Returns (success, error)."""
         try:
             _, error = self._session.execute(sql)

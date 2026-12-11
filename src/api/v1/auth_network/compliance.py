@@ -1,18 +1,19 @@
 """API endpoints for compliance posture, drift detection, and evidence packs."""
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+
+from src.api.dependencies import get_audit_service, get_auth_network_compliance_service
 from src.application.auth_network_use_cases import (
-    DetectDriftUseCase,
     DetectDriftRequest,
-    GenerateEvidencePackUseCase,
+    DetectDriftUseCase,
     GenerateEvidencePackRequest,
+    GenerateEvidencePackUseCase,
 )
-from src.domain.auth_network.contracts import DriftEventDTO, EvidencePackDTO
-from src.domain.auth_network.compliance_service import ComplianceService
 from src.domain.auth_network.audit_service import AuditService
-from src.api.dependencies import get_auth_network_compliance_service, get_audit_service
+from src.domain.auth_network.compliance_service import ComplianceService
+from src.domain.auth_network.contracts import DriftEventDTO, EvidencePackDTO
 
 router = APIRouter(prefix="/api/v1/auth_network/compliance", tags=["auth_network"])
 
@@ -23,10 +24,10 @@ class GenerateEvidencePackBody(BaseModel):
     generated_by: str = "SYSTEM"
 
 
-@router.get("/posture", response_model=List[DriftEventDTO])
+@router.get("/posture", response_model=list[DriftEventDTO])
 async def get_compliance_posture(
     service: ComplianceService = Depends(get_auth_network_compliance_service)
-) -> List[DriftEventDTO]:
+) -> list[DriftEventDTO]:
     """Return the current governance drift findings driving compliance posture."""
     use_case = DetectDriftUseCase(service)
     result = use_case.execute(DetectDriftRequest())

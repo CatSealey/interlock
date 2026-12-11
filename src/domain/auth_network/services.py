@@ -1,15 +1,16 @@
 """Auth/Network Security Service - Business logic orchestration"""
 
-from typing import List, Optional, cast
-from src.domain.core.contracts import Result, AuditLogger
+from typing import cast
+
 from src.domain.auth_network.contracts import (
-    NetworkPolicyDTO,
     AuthenticationPolicyDTO,
-    ComplianceRuleDTO,
-    ComplianceValidationDTO,
     AuthNetworkSecurityRepository,
     AuthNetworkValidator,
+    ComplianceRuleDTO,
+    ComplianceValidationDTO,
+    NetworkPolicyDTO,
 )
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 
@@ -67,7 +68,7 @@ class AuthNetworkSecurityService:
         )
         return Result[NetworkPolicyDTO](success=True, value=saved)
 
-    def get_network_policies(self) -> List[NetworkPolicyDTO]:
+    def get_network_policies(self) -> list[NetworkPolicyDTO]:
         """Retrieve all network security policies"""
         try:
             return self.policy_repo.find_all_network_policies()
@@ -75,7 +76,7 @@ class AuthNetworkSecurityService:
             self.audit.log_failure("GET_NETWORK_POLICIES", "all", [str(e)])
             return []
 
-    def get_network_policy(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
+    def get_network_policy(self, policy_id: str) -> NetworkPolicyDTO | None:
         """Retrieve network policy by ID"""
         try:
             return self.policy_repo.find_network_policy_by_id(policy_id)
@@ -134,7 +135,7 @@ class AuthNetworkSecurityService:
         )
         return Result[AuthenticationPolicyDTO](success=True, value=saved)
 
-    def get_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
+    def get_authentication_policies(self) -> list[AuthenticationPolicyDTO]:
         """Retrieve all authentication policies"""
         try:
             return self.policy_repo.find_all_authentication_policies()
@@ -142,7 +143,7 @@ class AuthNetworkSecurityService:
             self.audit.log_failure("GET_AUTH_POLICIES", "all", [str(e)])
             return []
 
-    def get_authentication_policy(self, policy_id: str) -> Optional[AuthenticationPolicyDTO]:
+    def get_authentication_policy(self, policy_id: str) -> AuthenticationPolicyDTO | None:
         """Retrieve authentication policy by ID"""
         try:
             return self.policy_repo.find_authentication_policy_by_id(policy_id)
@@ -170,7 +171,7 @@ class AuthNetworkSecurityService:
     # ============================================================================
 
     def validate_compliance(
-        self, framework: str, policies: List[str]
+        self, framework: str, policies: list[str]
     ) -> Result[ComplianceValidationDTO]:
         """
         Validate compliance against specified framework.
@@ -184,8 +185,8 @@ class AuthNetworkSecurityService:
         try:
             # Placeholder for compliance validation logic
             # In production, this would check each policy against rules
-            passed_rules: List[str] = policies
-            failed_rules: List[str] = []
+            passed_rules: list[str] = policies
+            failed_rules: list[str] = []
             compliance_score = 100.0 if not failed_rules else 75.0
 
             validation_dto = ComplianceValidationDTO(
@@ -209,7 +210,7 @@ class AuthNetworkSecurityService:
             self.audit.log_failure("VALIDATE_COMPLIANCE", framework, [error_msg])
             return Result[ComplianceValidationDTO](success=False, errors=[error_msg])
 
-    def get_compliance_rules(self, framework: str) -> List[ComplianceRuleDTO]:
+    def get_compliance_rules(self, framework: str) -> list[ComplianceRuleDTO]:
         """Retrieve compliance rules for framework"""
         try:
             return self.policy_repo.find_compliance_rules(framework)

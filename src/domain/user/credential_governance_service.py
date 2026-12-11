@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.user.contracts import UserCredentialDTO, UserCredentialRepository
 from src.domain.user.governance_contracts import (
     CREDENTIAL_TYPE_KEY_PAIR,
@@ -36,7 +37,6 @@ from src.domain.user.governance_contracts import (
     NativeCredentialFactsDTO,
     UserCredentialGateway,
 )
-from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +50,7 @@ class CredentialGovernanceService:
         rotation_repository: KeyRotationRepository,
         credential_repository: UserCredentialRepository,
         audit_logger: AuditLogger,
-        policy: Optional[CredentialPolicyDTO] = None,
+        policy: CredentialPolicyDTO | None = None,
     ) -> None:
         """Initialize the component."""
         self.gateway = gateway
@@ -67,10 +67,10 @@ class CredentialGovernanceService:
         """The corporate credential ceilings currently enforced."""
         return Result.ok(self.policy)
 
-    def get_roster(self) -> Result[List[CredentialRosterEntryDTO]]:
+    def get_roster(self) -> Result[list[CredentialRosterEntryDTO]]:
         """Every credential across all identities, riskiest first."""
         try:
-            entries: List[CredentialRosterEntryDTO] = []
+            entries: list[CredentialRosterEntryDTO] = []
             for facts in self.gateway.describe_all_credentials():
                 entries.extend(self._entries_for(facts))
             entries.extend(self._registered_pat_entries())
@@ -112,7 +112,7 @@ class CredentialGovernanceService:
         except AppError as e:
             return Result.fail([f"Error building credential health summary: {e}"])
 
-    def audit_password_and_mfa(self) -> Result[List[CredentialRosterEntryDTO]]:
+    def audit_password_and_mfa(self) -> Result[list[CredentialRosterEntryDTO]]:
         """Local-password identities, flagging those without MFA."""
         try:
             roster_result = self.get_roster()
@@ -132,7 +132,7 @@ class CredentialGovernanceService:
     # DUAL-KEY ROTATION
     # ------------------------------------------------------------------
 
-    def get_rotation(self, user_name: str) -> Result[Optional[KeyRotationDTO]]:
+    def get_rotation(self, user_name: str) -> Result[KeyRotationDTO | None]:
         """The in-flight rotation for a user, if any."""
         try:
             return Result.ok(self.rotation_repo.find_active_by_user(user_name))
@@ -143,8 +143,8 @@ class CredentialGovernanceService:
         self,
         user_name: str,
         public_key: str,
-        client_application: Optional[str] = None,
-        initiated_by: Optional[str] = None,
+        client_application: str | None = None,
+        initiated_by: str | None = None,
     ) -> Result[KeyRotationDTO]:
         """Step 1: set the new key as the secondary, leaving the primary live."""
         try:
@@ -253,7 +253,7 @@ class CredentialGovernanceService:
     # ENFORCEMENT
     # ------------------------------------------------------------------
 
-    def enforce_key_rotation_schedule(self) -> Result[Dict[str, Any]]:
+    def enforce_key_rotation_schedule(self) -> Result[dict[str, Any]]:
         """Force a password change / flag every overdue key-pair owner."""
         try:
             roster_result = self.get_roster()
@@ -266,7 +266,7 @@ class CredentialGovernanceService:
                 if e.credential_type == CREDENTIAL_TYPE_KEY_PAIR
                 and e.rotation_status == ROTATION_STATUS_OVERDUE
             ]
-            flagged: List[str] = []
+            flagged: list[str] = []
             for entry in overdue:
                 rotation = self.rotation_repo.find_active_by_user(entry.user_name)
                 if rotation is None:
@@ -289,11 +289,11 @@ class CredentialGovernanceService:
         except AppError as e:
             return Result.fail([f"Error enforcing key rotation schedule: {e}"])
 
-    def revoke_expired_pats(self) -> Result[Dict[str, Any]]:
+    def revoke_expired_pats(self) -> Result[dict[str, Any]]:
         """Revoke every PAT that has passed its lifespan ceiling."""
         try:
-            revoked: List[str] = []
-            errors: List[str] = []
+            revoked: list[str] = []
+            errors: list[str] = []
             for credential in self.credential_repo.find_by_type(CREDENTIAL_TYPE_PAT):
                 if not self._is_pat_expired(credential):
                     continue
@@ -334,9 +334,9 @@ class CredentialGovernanceService:
 
     def _entries_for(
         self, facts: NativeCredentialFactsDTO
-    ) -> List[CredentialRosterEntryDTO]:
+    ) -> list[CredentialRosterEntryDTO]:
         """Roster rows for one identity's native credentials."""
-        entries: List[CredentialRosterEntryDTO] = []
+        entries: list[CredentialRosterEntryDTO] = []
 
         if facts.has_rsa_public_key:
             age = self._age_days(facts.rsa_public_key_last_set_at)
@@ -408,9 +408,9 @@ class CredentialGovernanceService:
             )
         return entries
 
-    def _registered_pat_entries(self) -> List[CredentialRosterEntryDTO]:
+    def _registered_pat_entries(self) -> list[CredentialRosterEntryDTO]:
         """Roster rows for PATs tracked in the control layer."""
-        entries: List[CredentialRosterEntryDTO] = []
+        entries: list[CredentialRosterEntryDTO] = []
         try:
             credentials = self.credential_repo.find_by_type(CREDENTIAL_TYPE_PAT)
         except AppError as e:
@@ -458,7 +458,7 @@ class CredentialGovernanceService:
         age = self._age_days(credential.created_at)
         return age is not None and age > self.policy.pat_max_days_employee
 
-    def _key_status(self, age_days: Optional[int]) -> str:
+    def _key_status(self, age_days: int | None) -> str:
         """Rotation status for a key of a given age."""
         if age_days is None:
             return ROTATION_STATUS_CURRENT
@@ -468,7 +468,7 @@ class CredentialGovernanceService:
             return ROTATION_STATUS_DUE_SOON
         return ROTATION_STATUS_CURRENT
 
-    def _password_status(self, age_days: Optional[int]) -> str:
+    def _password_status(self, age_days: int | None) -> str:
         """Rotation status for a password of a given age."""
         if age_days is None:
             return ROTATION_STATUS_CURRENT
@@ -491,7 +491,7 @@ class CredentialGovernanceService:
         return order.index(severity) if severity in order else 0
 
     @staticmethod
-    def _parse(value: Optional[str]) -> Optional[datetime]:
+    def _parse(value: str | None) -> datetime | None:
         """Execute the parse operation."""
         if not value:
             return None
@@ -499,25 +499,25 @@ class CredentialGovernanceService:
             parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         except ValueError:
             return None
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
     @classmethod
-    def _age_days(cls, value: Optional[str]) -> Optional[int]:
+    def _age_days(cls, value: str | None) -> int | None:
         """Execute the age days operation."""
         parsed = cls._parse(value)
         if parsed is None:
             return None
-        return (datetime.now(timezone.utc) - parsed).days
+        return (datetime.now(UTC) - parsed).days
 
     @classmethod
-    def _days_until(cls, value: Optional[str]) -> Optional[int]:
+    def _days_until(cls, value: str | None) -> int | None:
         """Execute the days until operation."""
         parsed = cls._parse(value)
         if parsed is None:
             return None
-        return (parsed - datetime.now(timezone.utc)).days
+        return (parsed - datetime.now(UTC)).days
 
     @staticmethod
     def _now() -> str:
         """Execute the now operation."""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()

@@ -1,10 +1,11 @@
 """Database Role Governance Service - CRUD operations for database roles"""
 
 import logging
-from typing import List, Optional, Dict, Any
-from src.domain.rbac.contracts import GovernanceRepository
+from typing import Any
+
 from src.domain.core.contracts import Result
 from src.domain.core.exceptions import AppError
+from src.domain.rbac.contracts import GovernanceRepository
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ class DatabaseRoleGovernanceService:
     # MANAGED DATABASES
     # ============================================================================
 
-    def get_managed_databases(self) -> Result[List[Dict[str, Any]]]:
+    def get_managed_databases(self) -> Result[list[dict[str, Any]]]:
         """
         Retrieve all databases currently under governance management.
 
@@ -52,7 +53,7 @@ class DatabaseRoleGovernanceService:
             logger.error(error_msg)
             return Result.fail([error_msg])
 
-    def get_unmanaged_databases(self) -> Result[List[str]]:
+    def get_unmanaged_databases(self) -> Result[list[str]]:
         """
         Retrieve all standard databases not yet under governance.
 
@@ -67,7 +68,7 @@ class DatabaseRoleGovernanceService:
             logger.error(error_msg)
             return Result.fail([error_msg])
 
-    def get_schemas(self, database_name: str) -> Result[List[str]]:
+    def get_schemas(self, database_name: str) -> Result[list[str]]:
         """
         Retrieve schemas within a database.
 
@@ -84,7 +85,7 @@ class DatabaseRoleGovernanceService:
             logger.error(error_msg)
             return Result.fail([error_msg])
 
-    def get_tables(self, database_name: str, schema_name: str) -> Result[List[str]]:
+    def get_tables(self, database_name: str, schema_name: str) -> Result[list[str]]:
         """
         Retrieve tables within a database schema.
 
@@ -104,7 +105,7 @@ class DatabaseRoleGovernanceService:
 
     def get_columns(
         self, database_name: str, schema_name: str, table_name: str,
-    ) -> Result[List[str]]:
+    ) -> Result[list[str]]:
         """
         Retrieve columns within a table.
 
@@ -130,7 +131,7 @@ class DatabaseRoleGovernanceService:
         self,
         database_name: str,
         is_managed: bool,
-    ) -> Result[Dict[str, Any]]:
+    ) -> Result[dict[str, Any]]:
         """
         Add or remove a database from governance management.
 
@@ -175,9 +176,9 @@ class DatabaseRoleGovernanceService:
         role_id: str,
         layer: str,
         role_level: str,
-        description: Optional[str] = None,
-        reason: Optional[str] = None,
-    ) -> Result[Dict[str, Any]]:
+        description: str | None = None,
+        reason: str | None = None,
+    ) -> Result[dict[str, Any]]:
         """
         Create a new standardized database role.
 
@@ -225,8 +226,8 @@ class DatabaseRoleGovernanceService:
 
     def get_database_roles(
         self,
-        layer: Optional[str] = None,
-    ) -> Result[List[Dict[str, Any]]]:
+        layer: str | None = None,
+    ) -> Result[list[dict[str, Any]]]:
         """
         Retrieve standardized database roles with optional filtering.
 
@@ -256,9 +257,9 @@ class DatabaseRoleGovernanceService:
         role_id: str,
         layer: str,
         role_level: str,
-        description: Optional[str] = None,
-        reason: Optional[str] = None,
-    ) -> Result[Dict[str, Any]]:
+        description: str | None = None,
+        reason: str | None = None,
+    ) -> Result[dict[str, Any]]:
         """
         Update an existing standardized database role.
 
@@ -307,8 +308,8 @@ class DatabaseRoleGovernanceService:
     def delete_database_role(
         self,
         role_id: str,
-        reason: Optional[str] = None,
-    ) -> Result[Dict[str, str]]:
+        reason: str | None = None,
+    ) -> Result[dict[str, str]]:
         """
         Delete a standardized database role.
 
@@ -340,7 +341,7 @@ class DatabaseRoleGovernanceService:
     # ACCOUNT ROLE MAPPING
     # ============================================================================
 
-    def get_account_role_mappings(self) -> Result[List[Dict[str, Any]]]:
+    def get_account_role_mappings(self) -> Result[list[dict[str, Any]]]:
         """
         Retrieve the account-role mappings configured for standardized role levels.
 
@@ -356,7 +357,7 @@ class DatabaseRoleGovernanceService:
 
     def create_account_role_mapping(
         self, role_id: str, account_role_name: str,
-    ) -> Result[Dict[str, Any]]:
+    ) -> Result[dict[str, Any]]:
         """
         Map a standardized role level to an account role.
 
@@ -394,7 +395,7 @@ class DatabaseRoleGovernanceService:
             logger.error(error_msg)
             return Result.fail([error_msg])
 
-    def delete_account_role_mapping(self, mapping_id: str) -> Result[Dict[str, str]]:
+    def delete_account_role_mapping(self, mapping_id: str) -> Result[dict[str, str]]:
         """
         Remove a standardized role level -> account role mapping.
 
@@ -423,7 +424,7 @@ class DatabaseRoleGovernanceService:
     # PRIVILEGE MANAGEMENT
     # ============================================================================
 
-    def get_role_permissions(self, role_id: str) -> Result[List[Dict[str, Any]]]:
+    def get_role_permissions(self, role_id: str) -> Result[list[dict[str, Any]]]:
         """
         Retrieve permissions assigned to a role.
 
@@ -448,9 +449,9 @@ class DatabaseRoleGovernanceService:
         self,
         role_id: str,
         privilege: str,
-        child_object_type: Optional[str] = None,
-        privilege_type: Optional[str] = None,
-    ) -> Result[Dict[str, Any]]:
+        child_object_type: str | None = None,
+        privilege_type: str | None = None,
+    ) -> Result[dict[str, Any]]:
         """
         Add a permission to a role.
 
@@ -496,7 +497,7 @@ class DatabaseRoleGovernanceService:
         self,
         layer: str,
         access_level: str,
-    ) -> Result[List[Dict[str, Any]]]:
+    ) -> Result[list[dict[str, Any]]]:
         """
         Retrieve available privileges for a role configuration.
 
@@ -527,7 +528,7 @@ class DatabaseRoleGovernanceService:
         role_id: str,
         layer: str,
         role_level: str,
-    ) -> List[str]:
+    ) -> list[str]:
         """
         Validate role creation parameters.
 

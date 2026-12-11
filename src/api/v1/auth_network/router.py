@@ -7,12 +7,12 @@ own path prefix and request/response models.
 
 from fastapi import APIRouter
 
+from src.api.v1.auth_network import audit as _audit
 from src.api.v1.auth_network import auth_policies as _auth_policies
-from src.api.v1.auth_network import network_policies as _network_policies
+from src.api.v1.auth_network import compliance as _compliance
 from src.api.v1.auth_network import identities as _identities
 from src.api.v1.auth_network import network_explorer as _network_explorer
-from src.api.v1.auth_network import compliance as _compliance
-from src.api.v1.auth_network import audit as _audit
+from src.api.v1.auth_network import network_policies as _network_policies
 from src.api.v1.auth_network import service_principals as _service_principals
 from src.api.v1.auth_network import sessions as _sessions
 

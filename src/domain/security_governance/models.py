@@ -1,9 +1,9 @@
 """Domain entities for tag-based masking and policy review."""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 class ReviewState(Enum):
@@ -24,9 +24,9 @@ class TagBinding:
     policy_id: str
     asset_name: str
     created_by: str = ""
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert the TagBinding instance to a dictionary representation."""
         return self.__dict__.copy()
 
@@ -40,12 +40,12 @@ class PolicyReview:
     submitted_by: str
     state: str = ReviewState.PENDING_REVIEW.value
     sql_text: str = ""
-    reviewer: Optional[str] = None
-    comment: Optional[str] = None
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    reviewer: str | None = None
+    comment: str | None = None
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
-    def transition(self, target: ReviewState, actor: str, comment: Optional[str] = None) -> None:
+    def transition(self, target: ReviewState, actor: str, comment: str | None = None) -> None:
         """Transition the review to a new state, enforcing business rules."""
         allowed = {
             ReviewState.DRAFT.value: {ReviewState.PENDING_REVIEW.value},
@@ -60,8 +60,8 @@ class PolicyReview:
         self.state = target.value
         self.reviewer = actor
         self.comment = comment
-        self.updated_at = datetime.now(timezone.utc).isoformat()
+        self.updated_at = datetime.now(UTC).isoformat()
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert the PolicyReview instance to a dictionary representation."""
         return self.__dict__.copy()

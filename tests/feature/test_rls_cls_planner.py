@@ -16,9 +16,9 @@ TOTAL: 150+ tests covering ~95% of code paths
 
 import json
 from datetime import datetime, timedelta
-from typing import Dict, Tuple
 
 import pytest
+
 
 # Test fixtures and mock data
 class MockSessionState:
@@ -797,7 +797,7 @@ class TestFullWorkflows:
 # HELPER FUNCTIONS FOR TESTS
 # ============================================================================
 
-def validate_simple_expression(expr: str) -> Tuple[bool, str]:
+def validate_simple_expression(expr: str) -> tuple[bool, str]:
     """Simple expression validation for tests"""
     if not expr:
         return False, "Expression cannot be empty"
@@ -817,7 +817,7 @@ def validate_simple_expression(expr: str) -> Tuple[bool, str]:
     return True, ""
 
 
-def calculate_policy_complexity_score(policy: Dict) -> int:
+def calculate_policy_complexity_score(policy: dict) -> int:
     """Calculate policy complexity for tests"""
     score = 10
 

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_credential_governance_service
@@ -41,29 +39,29 @@ async def get_health(
     return model_from_dto(CredentialHealthResponse, unwrap(service.get_health_summary()))
 
 
-@router.get("/roster", response_model=List[CredentialRosterEntryResponse])
+@router.get("/roster", response_model=list[CredentialRosterEntryResponse])
 async def get_roster(
     service: CredentialGovernanceService = Depends(get_credential_governance_service),
-) -> List[CredentialRosterEntryResponse]:
+) -> list[CredentialRosterEntryResponse]:
     """Every credential across all identities, riskiest first."""
     return models_from_dtos(CredentialRosterEntryResponse, unwrap(service.get_roster()))
 
 
-@router.get("/password-audit", response_model=List[CredentialRosterEntryResponse])
+@router.get("/password-audit", response_model=list[CredentialRosterEntryResponse])
 async def audit_passwords(
     service: CredentialGovernanceService = Depends(get_credential_governance_service),
-) -> List[CredentialRosterEntryResponse]:
+) -> list[CredentialRosterEntryResponse]:
     """Local-password identities, flagging those without MFA."""
     return models_from_dtos(
         CredentialRosterEntryResponse, unwrap(service.audit_password_and_mfa())
     )
 
 
-@router.get("/rotations/{user_name}", response_model=Optional[KeyRotationResponse])
+@router.get("/rotations/{user_name}", response_model=KeyRotationResponse | None)
 async def get_rotation(
     user_name: str,
     service: CredentialGovernanceService = Depends(get_credential_governance_service),
-) -> Optional[KeyRotationResponse]:
+) -> KeyRotationResponse | None:
     """The in-flight rotation for a user, if any."""
     rotation = unwrap_optional(service.get_rotation(user_name))
     return model_from_dto(KeyRotationResponse, rotation) if rotation else None

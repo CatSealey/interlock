@@ -9,7 +9,7 @@ absent and surfaced by the API as "not implemented" instead.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Built-in guides (Template Library + Best Practices)
@@ -165,7 +165,7 @@ Combine both: pyramid for administration, flat for functional roles.
 - Quarterly review for clean-up
 """
 
-GUIDES: List[Dict[str, Any]] = [
+GUIDES: list[dict[str, Any]] = [
     {
         "id": "rbac-design",
         "title": "RBAC Design Guide",
@@ -215,7 +215,7 @@ GUIDES: List[Dict[str, Any]] = [
 ]
 
 # Library items that appear in the UI but need live data / have no content.
-UNAVAILABLE_GUIDES: List[Dict[str, str]] = [
+UNAVAILABLE_GUIDES: list[dict[str, str]] = [
     {
         "id": "security-assurance-statement",
         "title": "Security & Risk Assurance Statement",
@@ -245,7 +245,7 @@ UNAVAILABLE_GUIDES: List[Dict[str, str]] = [
 # Sector guidance
 # ---------------------------------------------------------------------------
 
-SECTORS: List[Dict[str, Any]] = [
+SECTORS: list[dict[str, Any]] = [
     {
         "id": "healthcare",
         "name": "Healthcare",
@@ -253,20 +253,41 @@ SECTORS: List[Dict[str, Any]] = [
         "frameworks": ["HIPAA"],
         "summary": "Minimum-necessary access to PHI with full audit logging.",
         "role_templates": [
-            {"role": "Clinical Admin", "purpose": "View all patient records, manage discharge",
-             "controls": "Real-time audit; no masking"},
-            {"role": "Clinical Viewer", "purpose": "Assigned patient records only (RLS by department)",
-             "controls": "Real-time audit; SSN masked"},
-            {"role": "Clinical Editor", "purpose": "Update clinical notes for assigned patients",
-             "controls": "Real-time audit; SSN masked"},
-            {"role": "Admin - Billing", "purpose": "Billing and insurance records only",
-             "controls": "Daily audit"},
-            {"role": "Admin - HR", "purpose": "Employee data and benefits",
-             "controls": "Daily audit; SSN masked"},
-            {"role": "ETL - Clinical Data", "purpose": "Extract/load clinical data",
-             "controls": "Per-job audit; all PHI masked"},
-            {"role": "Analytics - de-identified", "purpose": "Analytics on de-identified data",
-             "controls": "Weekly audit; full de-identification"},
+            {
+                "role": "Clinical Admin",
+                "purpose": "View all patient records, manage discharge",
+                "controls": "Real-time audit; no masking",
+            },
+            {
+                "role": "Clinical Viewer",
+                "purpose": "Assigned patient records only (RLS by department)",
+                "controls": "Real-time audit; SSN masked",
+            },
+            {
+                "role": "Clinical Editor",
+                "purpose": "Update clinical notes for assigned patients",
+                "controls": "Real-time audit; SSN masked",
+            },
+            {
+                "role": "Admin - Billing",
+                "purpose": "Billing and insurance records only",
+                "controls": "Daily audit",
+            },
+            {
+                "role": "Admin - HR",
+                "purpose": "Employee data and benefits",
+                "controls": "Daily audit; SSN masked",
+            },
+            {
+                "role": "ETL - Clinical Data",
+                "purpose": "Extract/load clinical data",
+                "controls": "Per-job audit; all PHI masked",
+            },
+            {
+                "role": "Analytics - de-identified",
+                "purpose": "Analytics on de-identified data",
+                "controls": "Weekly audit; full de-identification",
+            },
         ],
         "guidance": [
             "Minimum necessary: staff see only assigned patients and relevant data elements.",
@@ -288,21 +309,40 @@ SECTORS: List[Dict[str, Any]] = [
         "frameworks": ["SOC2", "PCI_DSS"],
         "summary": "Built-in segregation of duties between trading, approval, risk and audit.",
         "role_templates": [
-            {"role": "Trader - Equities", "purpose": "Execute equity trades (cannot approve own)",
-             "controls": "SoD: TRADER vs APPROVER"},
-            {"role": "Approver - Equities", "purpose": "Approve equity trades (cannot execute)",
-             "controls": "SoD: APPROVER vs TRADER"},
-            {"role": "Approver - Risk", "purpose": "Approve based on risk parameters",
-             "controls": "SoD: APPROVER vs RISK_MANAGER"},
-            {"role": "Risk Manager", "purpose": "Monitor limits, flag violations",
-             "controls": "SoD: APPROVER, TRADER"},
-            {"role": "Auditor", "purpose": "Read-only audit-trail access",
-             "controls": "SoD: AUDITOR vs OPERATIONS"},
-            {"role": "Reconciler", "purpose": "Daily reconciliation of trades vs cash",
-             "controls": "SoD: RECONCILER vs RECORDER"},
+            {
+                "role": "Trader - Equities",
+                "purpose": "Execute equity trades (cannot approve own)",
+                "controls": "SoD: TRADER vs APPROVER",
+            },
+            {
+                "role": "Approver - Equities",
+                "purpose": "Approve equity trades (cannot execute)",
+                "controls": "SoD: APPROVER vs TRADER",
+            },
+            {
+                "role": "Approver - Risk",
+                "purpose": "Approve based on risk parameters",
+                "controls": "SoD: APPROVER vs RISK_MANAGER",
+            },
+            {
+                "role": "Risk Manager",
+                "purpose": "Monitor limits, flag violations",
+                "controls": "SoD: APPROVER, TRADER",
+            },
+            {
+                "role": "Auditor",
+                "purpose": "Read-only audit-trail access",
+                "controls": "SoD: AUDITOR vs OPERATIONS",
+            },
+            {
+                "role": "Reconciler",
+                "purpose": "Daily reconciliation of trades vs cash",
+                "controls": "SoD: RECONCILER vs RECORDER",
+            },
         ],
         "guidance": [
-            "Critical conflicts (blocked): TRADER/APPROVER, RECONCILER/RECORDER, AUDITOR/OPERATIONS.",
+            "Critical conflicts (blocked): TRADER/APPROVER, RECONCILER/RECORDER, "
+            "AUDITOR/OPERATIONS.",
             "High conflicts (require approval): TRADER/COMPLIANCE_REVIEWER, APPROVER/RISK_MANAGER.",
             "Log every trade, approval and reconciliation action; capture before/after state.",
             "Retain audit logs for at least 7 years.",
@@ -322,11 +362,21 @@ SECTORS: List[Dict[str, Any]] = [
         "role_templates": [
             {"role": "Buyer", "purpose": "Create purchase orders", "controls": "Procurement"},
             {"role": "Approver", "purpose": "Approve POs within budget", "controls": "Procurement"},
-            {"role": "Inventory Manager", "purpose": "Adjust stock, manage warehouses",
-             "controls": "Inventory"},
-            {"role": "Inventory Clerk", "purpose": "Record receipts/shipments", "controls": "Inventory"},
-            {"role": "Supplier Manager", "purpose": "Manage supplier master data",
-             "controls": "Supply chain"},
+            {
+                "role": "Inventory Manager",
+                "purpose": "Adjust stock, manage warehouses",
+                "controls": "Inventory",
+            },
+            {
+                "role": "Inventory Clerk",
+                "purpose": "Record receipts/shipments",
+                "controls": "Inventory",
+            },
+            {
+                "role": "Supplier Manager",
+                "purpose": "Manage supplier master data",
+                "controls": "Supply chain",
+            },
             {"role": "Logistics Manager", "purpose": "Track shipments", "controls": "Supply chain"},
         ],
         "guidance": [
@@ -347,13 +397,26 @@ SECTORS: List[Dict[str, Any]] = [
         "frameworks": ["FEDRAMP", "ISO27001"],
         "summary": "Clearance levels, need-to-know and FedRAMP/NIST control alignment.",
         "role_templates": [
-            {"role": "Unclassified reader", "purpose": "Cleared employees, standard handling",
-             "controls": "Standard audit trail"},
-            {"role": "Secret reader", "purpose": "Secret+ clearance", "controls": "Monthly access audit"},
-            {"role": "Top Secret reader", "purpose": "TS clearance and need-to-know",
-             "controls": "Real-time logging; weekly audit"},
-            {"role": "Compartment reader", "purpose": "Program-specific compartment",
-             "controls": "Per-access approval by custodian"},
+            {
+                "role": "Unclassified reader",
+                "purpose": "Cleared employees, standard handling",
+                "controls": "Standard audit trail",
+            },
+            {
+                "role": "Secret reader",
+                "purpose": "Secret+ clearance",
+                "controls": "Monthly access audit",
+            },
+            {
+                "role": "Top Secret reader",
+                "purpose": "TS clearance and need-to-know",
+                "controls": "Real-time logging; weekly audit",
+            },
+            {
+                "role": "Compartment reader",
+                "purpose": "Program-specific compartment",
+                "controls": "Per-access approval by custodian",
+            },
         ],
         "guidance": [
             "Users access only data required for their role; project assignment controls access.",
@@ -371,73 +434,146 @@ SECTORS: List[Dict[str, Any]] = [
 # Access review
 # ---------------------------------------------------------------------------
 
-ACCESS_REVIEW_CHECKLIST: List[Dict[str, str]] = [
-    {"category": "User Access", "item": "For each user: verify roles are still appropriate for job function",
-     "owner": "User's Manager", "target": "100%"},
-    {"category": "User Access", "item": "For each user: confirm manager approval for continued access",
-     "owner": "Compliance Officer", "target": "100%"},
-    {"category": "User Access", "item": "For each user: verify no dormant accounts (>90 days inactive)",
-     "owner": "Security Officer", "target": "100%"},
-    {"category": "Role Validity", "item": "For each role: verify at least one user/app still needs it",
-     "owner": "Role Owner", "target": "100%"},
-    {"category": "Role Validity", "item": "For each role: validate purpose and justification still valid",
-     "owner": "Data Steward", "target": "100%"},
-    {"category": "SoD Exceptions", "item": "For each SoD exception: verify still necessary and justified",
-     "owner": "Compliance Officer", "target": "100%"},
-    {"category": "SoD Exceptions", "item": "For each SoD exception: confirm expiration date (max 90 days)",
-     "owner": "CISO", "target": "100%"},
-    {"category": "Change Approval", "item": "For each access change: verify approval chain was followed",
-     "owner": "Audit", "target": "100%"},
-    {"category": "Change Approval", "item": "For each access change: confirm business justification documented",
-     "owner": "Audit", "target": "100%"},
+ACCESS_REVIEW_CHECKLIST: list[dict[str, str]] = [
+    {
+        "category": "User Access",
+        "item": "For each user: verify roles are still appropriate for job function",
+        "owner": "User's Manager",
+        "target": "100%",
+    },
+    {
+        "category": "User Access",
+        "item": "For each user: confirm manager approval for continued access",
+        "owner": "Compliance Officer",
+        "target": "100%",
+    },
+    {
+        "category": "User Access",
+        "item": "For each user: verify no dormant accounts (>90 days inactive)",
+        "owner": "Security Officer",
+        "target": "100%",
+    },
+    {
+        "category": "Role Validity",
+        "item": "For each role: verify at least one user/app still needs it",
+        "owner": "Role Owner",
+        "target": "100%",
+    },
+    {
+        "category": "Role Validity",
+        "item": "For each role: validate purpose and justification still valid",
+        "owner": "Data Steward",
+        "target": "100%",
+    },
+    {
+        "category": "SoD Exceptions",
+        "item": "For each SoD exception: verify still necessary and justified",
+        "owner": "Compliance Officer",
+        "target": "100%",
+    },
+    {
+        "category": "SoD Exceptions",
+        "item": "For each SoD exception: confirm expiration date (max 90 days)",
+        "owner": "CISO",
+        "target": "100%",
+    },
+    {
+        "category": "Change Approval",
+        "item": "For each access change: verify approval chain was followed",
+        "owner": "Audit",
+        "target": "100%",
+    },
+    {
+        "category": "Change Approval",
+        "item": "For each access change: confirm business justification documented",
+        "owner": "Audit",
+        "target": "100%",
+    },
 ]
 
 # ---------------------------------------------------------------------------
 # Compliance frameworks (requirements only - no pass/fail verdicts)
 # ---------------------------------------------------------------------------
 
-COMPLIANCE_FRAMEWORKS: List[Dict[str, Any]] = [
+COMPLIANCE_FRAMEWORKS: list[dict[str, Any]] = [
     {
         "id": "SOC2",
         "name": "SOC 2 Type II",
         "controls": [
-            {"ref": "CC6.1", "title": "Logical and physical access controls",
-             "evidence": ["RBAC role definitions export", "Role hierarchy validation",
-                          "SoD conflict matrix", "RLS policy list"]},
-            {"ref": "CC7.2", "title": "Audit logging and monitoring",
-             "evidence": ["Audit trail export (last 90 days)", "Retention policy (3 years minimum)"]},
-            {"ref": "CC8.1", "title": "Change management",
-             "evidence": ["Change request log", "Approval chain records", "Before/after state"]},
+            {
+                "ref": "CC6.1",
+                "title": "Logical and physical access controls",
+                "evidence": [
+                    "RBAC role definitions export",
+                    "Role hierarchy validation",
+                    "SoD conflict matrix",
+                    "RLS policy list",
+                ],
+            },
+            {
+                "ref": "CC7.2",
+                "title": "Audit logging and monitoring",
+                "evidence": [
+                    "Audit trail export (last 90 days)",
+                    "Retention policy (3 years minimum)",
+                ],
+            },
+            {
+                "ref": "CC8.1",
+                "title": "Change management",
+                "evidence": ["Change request log", "Approval chain records", "Before/after state"],
+            },
         ],
     },
     {
         "id": "HIPAA",
         "name": "HIPAA",
         "controls": [
-            {"ref": "45 CFR 164.308(a)(3)", "title": "Workforce security",
-             "evidence": ["PHI access role definitions", "Quarterly role review records"]},
-            {"ref": "45 CFR 164.312(b)", "title": "Audit controls",
-             "evidence": ["PHI access logs (6+ years retention)", "Breach investigation procedure"]},
+            {
+                "ref": "45 CFR 164.308(a)(3)",
+                "title": "Workforce security",
+                "evidence": ["PHI access role definitions", "Quarterly role review records"],
+            },
+            {
+                "ref": "45 CFR 164.312(b)",
+                "title": "Audit controls",
+                "evidence": [
+                    "PHI access logs (6+ years retention)",
+                    "Breach investigation procedure",
+                ],
+            },
         ],
     },
     {
         "id": "GDPR",
         "name": "GDPR",
         "controls": [
-            {"ref": "Art. 5(1)(f)", "title": "Integrity and confidentiality",
-             "evidence": ["Access control policy", "Masking policy list"]},
-            {"ref": "Art. 30", "title": "Records of processing",
-             "evidence": ["Data asset catalog", "Retention schedule"]},
+            {
+                "ref": "Art. 5(1)(f)",
+                "title": "Integrity and confidentiality",
+                "evidence": ["Access control policy", "Masking policy list"],
+            },
+            {
+                "ref": "Art. 30",
+                "title": "Records of processing",
+                "evidence": ["Data asset catalog", "Retention schedule"],
+            },
         ],
     },
     {
         "id": "PCI_DSS",
         "name": "PCI-DSS",
         "controls": [
-            {"ref": "Req. 7", "title": "Restrict access by business need to know",
-             "evidence": ["Role definitions", "Privileged access review"]},
-            {"ref": "Req. 10", "title": "Log and monitor all access",
-             "evidence": ["Audit trail export", "Log review records"]},
+            {
+                "ref": "Req. 7",
+                "title": "Restrict access by business need to know",
+                "evidence": ["Role definitions", "Privileged access review"],
+            },
+            {
+                "ref": "Req. 10",
+                "title": "Log and monitor all access",
+                "evidence": ["Audit trail export", "Log review records"],
+            },
         ],
     },
 ]
@@ -446,26 +582,66 @@ COMPLIANCE_FRAMEWORKS: List[Dict[str, Any]] = [
 # Training
 # ---------------------------------------------------------------------------
 
-TRAINING_ONBOARDING: List[Dict[str, str]] = [
-    {"phase": "Week 1", "task": "Understanding RBAC model & naming conventions",
-     "material": "RBAC Design Guide", "guide_id": "rbac-design", "duration": "4 hours"},
-    {"phase": "Week 1", "task": "Understanding RLS & when to apply it",
-     "material": "RLS Implementation Guide", "guide_id": "rls-implementation", "duration": "2 hours"},
-    {"phase": "Week 1", "task": "Understanding SoD & conflict detection",
-     "material": "SoD Framework Guide", "guide_id": "sod-framework", "duration": "3 hours"},
-    {"phase": "Week 2", "task": "First access request: file & approve",
-     "material": "Change Requests tab", "guide_id": "", "duration": "2 hours"},
-    {"phase": "Week 2", "task": "Shadow: monitoring & escalation procedures",
-     "material": "Monitoring page", "guide_id": "", "duration": "4 hours"},
-    {"phase": "Week 3", "task": "First health check: run & interpret results",
-     "material": "Health page", "guide_id": "", "duration": "3 hours"},
-    {"phase": "Week 3", "task": "First monitoring alert: detect & resolve",
-     "material": "Monitoring page", "guide_id": "", "duration": "2 hours"},
-    {"phase": "Week 4", "task": "Governance fundamentals review",
-     "material": "Best Practices library", "guide_id": "role-hierarchy-patterns", "duration": "1 hour"},
+TRAINING_ONBOARDING: list[dict[str, str]] = [
+    {
+        "phase": "Week 1",
+        "task": "Understanding RBAC model & naming conventions",
+        "material": "RBAC Design Guide",
+        "guide_id": "rbac-design",
+        "duration": "4 hours",
+    },
+    {
+        "phase": "Week 1",
+        "task": "Understanding RLS & when to apply it",
+        "material": "RLS Implementation Guide",
+        "guide_id": "rls-implementation",
+        "duration": "2 hours",
+    },
+    {
+        "phase": "Week 1",
+        "task": "Understanding SoD & conflict detection",
+        "material": "SoD Framework Guide",
+        "guide_id": "sod-framework",
+        "duration": "3 hours",
+    },
+    {
+        "phase": "Week 2",
+        "task": "First access request: file & approve",
+        "material": "Change Requests tab",
+        "guide_id": "",
+        "duration": "2 hours",
+    },
+    {
+        "phase": "Week 2",
+        "task": "Shadow: monitoring & escalation procedures",
+        "material": "Monitoring page",
+        "guide_id": "",
+        "duration": "4 hours",
+    },
+    {
+        "phase": "Week 3",
+        "task": "First health check: run & interpret results",
+        "material": "Health page",
+        "guide_id": "",
+        "duration": "3 hours",
+    },
+    {
+        "phase": "Week 3",
+        "task": "First monitoring alert: detect & resolve",
+        "material": "Monitoring page",
+        "guide_id": "",
+        "duration": "2 hours",
+    },
+    {
+        "phase": "Week 4",
+        "task": "Governance fundamentals review",
+        "material": "Best Practices library",
+        "guide_id": "role-hierarchy-patterns",
+        "duration": "1 hour",
+    },
 ]
 
-TRAINING_SCENARIOS: List[Dict[str, Any]] = [
+TRAINING_SCENARIOS: list[dict[str, Any]] = [
     {"id": "create-deploy-role", "title": "Create & deploy a simple role",
      "steps": ["Create role PRACTICE__ENGINEER__DEV", "Assign a practice user",
                "Test access to a sandbox database"],
@@ -479,7 +655,7 @@ TRAINING_SCENARIOS: List[Dict[str, Any]] = [
      "expected": "Health score improves"},
 ]
 
-TRAINING_UNAVAILABLE: List[str] = [
+TRAINING_UNAVAILABLE: list[str] = [
     "Video training library is not yet implemented (no hosted video content).",
     "Hands-on practice environment provisioning is not yet implemented.",
     "Learner progress/status tracking is not yet implemented.",

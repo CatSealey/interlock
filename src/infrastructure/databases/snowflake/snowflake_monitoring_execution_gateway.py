@@ -14,7 +14,7 @@ Reads Snowflake telemetry (``ACCOUNT_USAGE.TASK_HISTORY``, ``ALERT_HISTORY``,
 
 import json
 import logging
-from typing import Any, Dict, List, Optional, Tuple, cast
+from typing import Any, cast
 
 from src.domain.core.exceptions import AppError, DatabaseUnavailableError
 from src.domain.core.pagination import PageRequest
@@ -60,8 +60,8 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
             return False
 
     def _apply_page(
-        self, sql: str, params: Tuple[Any, ...], page: Optional[PageRequest]
-    ) -> Tuple[str, Tuple[Any, ...]]:
+        self, sql: str, params: tuple[Any, ...], page: PageRequest | None
+    ) -> tuple[str, tuple[Any, ...]]:
         """Append LIMIT/OFFSET for a page request, or return unchanged if None.
 
         Single place every paginated query composes paging from -- callers
@@ -71,7 +71,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
             return sql, params
         return sql + "\nLIMIT %s OFFSET %s", params + (page.fetch_limit, page.offset)
 
-    def _fetch_rows(self, sql: str, params: Any = None) -> List[Dict[str, Any]]:
+    def _fetch_rows(self, sql: str, params: Any = None) -> list[dict[str, Any]]:
         """Run a read and return dict rows, [] on any failure."""
         try:
             cursor, error = self._get_session().execute(sql, params)
@@ -84,7 +84,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
             logger.warning("Query raised: %s", str(e))
             return []
 
-    def _fetch_one_row(self, sql: str, params: Any = None) -> Dict[str, Any]:
+    def _fetch_one_row(self, sql: str, params: Any = None) -> dict[str, Any]:
         """Run a read and return the first row as a dict, {} on any failure."""
         try:
             cursor, error = self._get_session().execute(sql, params)
@@ -103,8 +103,8 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
     # =========================================================================
 
     def get_task_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[GatewayRow]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.TASK_HISTORY for the given lookback window.
 
         Excludes tasks owned by the ``SNOWFLAKE`` system database (Trust
@@ -126,7 +126,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         sql, params = self._apply_page(sql, (hours,), page)
         return self._fetch_rows(sql, params)
 
-    def get_serverless_task_credits(self, hours: int = 24) -> List[GatewayRow]:
+    def get_serverless_task_credits(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.SERVERLESS_TASK_HISTORY for the given lookback window."""
         sql = """
         SELECT TASK_NAME, CREDITS_USED
@@ -136,8 +136,8 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         return self._fetch_rows(sql, (hours,))
 
     def get_alert_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[GatewayRow]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.ALERT_HISTORY for the given lookback window.
 
         Selects every column rather than naming them: this view's exact
@@ -155,7 +155,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         sql, params = self._apply_page(sql, (hours,), page)
         return self._fetch_rows(sql, params)
 
-    def get_pipe_usage_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_pipe_usage_history(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY for the given lookback window."""
         sql = """
         SELECT PIPE_NAME, START_TIME, END_TIME, CREDITS_USED,
@@ -166,7 +166,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         """
         return self._fetch_rows(sql, (hours,))
 
-    def list_pipes(self) -> List[GatewayRow]:
+    def list_pipes(self) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.PIPES roster of currently-live pipes.
 
         Sourced from the object metadata view, not usage/copy history, so a
@@ -183,7 +183,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
 
     def get_pipe_execution_state(
         self, database_name: str, schema_name: str, pipe_name: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Parsed SYSTEM$PIPE_STATUS(...) for one pipe: executionState, pendingFileCount, etc.
 
         Catches execution-level failures (e.g. ``STOPPED_MISSING_TABLE``,
@@ -197,12 +197,12 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         if not raw_status:
             return {}
         try:
-            return cast(Dict[str, Any], json.loads(raw_status))
+            return cast(dict[str, Any], json.loads(raw_status))
         except (TypeError, ValueError) as e:
             logger.warning("Failed to parse SYSTEM$PIPE_STATUS for %s: %s", qualified_name, str(e))
             return {}
 
-    def get_copy_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_copy_history(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY for the given lookback window."""
         sql = """
         SELECT PIPE_NAME, FILE_NAME, STATUS, FIRST_ERROR_MESSAGE,
@@ -214,8 +214,8 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         return self._fetch_rows(sql, (hours,))
 
     def get_access_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[GatewayRow]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY for the given lookback window.
 
         ACCESS_HISTORY has no ROWS_PRODUCED, QUERY_TEXT, or ROLE_NAME columns
@@ -257,7 +257,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         sql, params = self._apply_page(sql, (hours, hours, exclude_pattern), page)
         return self._fetch_rows(sql, params)
 
-    def get_trust_center_findings(self, page: Optional[PageRequest] = None) -> List[GatewayRow]:
+    def get_trust_center_findings(self, page: PageRequest | None = None) -> list[GatewayRow]:
         """SNOWFLAKE.TRUST_CENTER.FINDINGS, deduped to each scanner's latest run.
 
         The raw view is a full evaluation history (one row per scan trigger,
@@ -323,7 +323,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         ddl = f"ALTER ALERT {alert_name} MODIFY CONDITION EXISTS ({condition_sql})"
         return self._execute_ddl(ddl, "modify_alert_condition")
 
-    def test_alert_condition(self, condition_sql: str) -> Dict[str, Any]:
+    def test_alert_condition(self, condition_sql: str) -> dict[str, Any]:
         """Dry-run an alert's condition SQL in a sandbox and return the result row."""
         return self._fetch_one_row(condition_sql)
 
@@ -349,16 +349,16 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
     # RBAC DRIFT DISCOVERY
     # =========================================================================
 
-    def get_managed_databases(self) -> List[GatewayRow]:
+    def get_managed_databases(self) -> list[GatewayRow]:
         """INTERLOCK_DB.INTERLOCK_CONTROLS.MANAGED_DATABASES registry."""
         table = self._control_schema.table("MANAGED_DATABASES")
         return self._fetch_rows(f"SELECT DATABASE_NAME FROM {table}")
 
-    def get_database_roles(self) -> List[GatewayRow]:
+    def get_database_roles(self) -> list[GatewayRow]:
         """SHOW DATABASE ROLES IN ACCOUNT - discovers SC__/DB__ role objects."""
         return self._fetch_rows("SHOW DATABASE ROLES IN ACCOUNT")
 
-    def get_account_role_grants(self) -> List[GatewayRow]:
+    def get_account_role_grants(self) -> list[GatewayRow]:
         """ACCOUNT_USAGE.GRANTS_TO_ROLES - account-role -> database-role grants."""
         sql = """
         SELECT GRANTEE_NAME, NAME, GRANTED_ON
@@ -367,7 +367,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         """
         return self._fetch_rows(sql)
 
-    def get_grant_revoke_ddl_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_grant_revoke_ddl_history(self, hours: int = 24) -> list[GatewayRow]:
         """QUERY_HISTORY filtered to GRANT/REVOKE statements for manual-activity tracking."""
         sql = """
         SELECT QUERY_ID, USER_NAME, ROLE_NAME, QUERY_TEXT, START_TIME
@@ -378,7 +378,7 @@ class SnowflakeMonitoringExecutionGateway(MonitoringExecutionGateway):
         """
         return self._fetch_rows(sql, (hours,))
 
-    def get_sensitive_objects(self) -> List[GatewayRow]:
+    def get_sensitive_objects(self) -> list[GatewayRow]:
         """INTERLOCK_DB.INTERLOCK_CONTROLS.SENSITIVE_OBJECTS registry."""
         table = self._control_schema.table("SENSITIVE_OBJECTS")
         return self._fetch_rows(f"SELECT OBJECT_NAME, COLUMN_NAME FROM {table}")

@@ -14,10 +14,9 @@ old installations may not migrate again until they've seen every entry
 since whatever version they last ran.
 """
 
-from typing import Dict, List, Tuple
 
 #: old_page_id -> new_page_id
-PAGE_RENAMES: Dict[str, str] = {
+PAGE_RENAMES: dict[str, str] = {
     "2_RLS_and_CLS_Planner": "2_FGAC_Planner",
 }
 
@@ -25,7 +24,7 @@ PAGE_RENAMES: Dict[str, str] = {
 #: old_page_id is the id the record was saved under *before* any page rename
 #: above, so a page rename and its tabs' renames migrate correctly together
 #: in one pass regardless of order.
-TAB_RENAMES: List[Tuple[str, str, str, str]] = [
+TAB_RENAMES: list[tuple[str, str, str, str]] = [
     (
         "2_RLS_and_CLS_Planner", "Masking Policies (CLS)",
         "2_FGAC_Planner", "Column-Level Security (CLS)",

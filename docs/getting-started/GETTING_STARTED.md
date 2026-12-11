@@ -15,7 +15,7 @@ From a fresh clone to a deployed change. For just running the app, use [QUICKSTA
 
 ```bash
 git clone <this-repository-url>
-cd interlock-database-governance
+cd interlock
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cd frontend && npm install && cd ..

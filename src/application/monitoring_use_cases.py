@@ -11,7 +11,7 @@ response DTO.
 # single responsibility rather than clarify it.
 
 from dataclasses import dataclass
-from typing import Any, Dict, Generic, List, Optional, TypeVar
+from typing import Any, Generic, TypeVar
 
 from src.domain.core.pagination import DEFAULT_PAGE_SIZE, Page, PageRequest
 from src.domain.monitoring.contracts import (
@@ -33,6 +33,7 @@ from src.domain.monitoring.service_contracts import (
     DataIngestionServiceProtocol,
     LoginHistoryServiceProtocol,
     MonitoringConfigServiceProtocol,
+    MonitoringDashboardServiceProtocol,
     NotificationServiceProtocol,
     RbacDriftServiceProtocol,
     TaskMonitoringServiceProtocol,
@@ -52,9 +53,9 @@ class PagedResponse(Generic[T]):
     the existing success/errors shape.
     """
     success: bool
-    items: Optional[List[T]] = None
+    items: list[T] | None = None
     has_more: bool = False
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 def _page_request(page: int, page_size: int) -> PageRequest:
@@ -75,8 +76,8 @@ class RunDriftScanRequest:
 class RunDriftScanResponse:
     """DTO for run drift scan response."""
     success: bool
-    findings: Optional[List[DriftFindingDTO]] = None
-    errors: Optional[List[str]] = None
+    findings: list[DriftFindingDTO] | None = None
+    errors: list[str] | None = None
 
 
 class RunDriftScanUseCase:
@@ -105,7 +106,7 @@ class RemediateDriftRequest:
 class RemediateDriftResponse:
     """DTO for remediate drift response."""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class RemediateDriftUseCase:
@@ -169,7 +170,7 @@ class ControlTaskRequest:
 class ControlTaskResponse:
     """DTO for control task response."""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class ControlTaskUseCase:
@@ -236,15 +237,15 @@ class ControlAlertRequest:
     """DTO for control alert request."""
     alert_name: str
     action: str  # RESUME | SUSPEND | MODIFY_CONDITION | TEST_CONDITION
-    condition_sql: Optional[str] = None
+    condition_sql: str | None = None
 
 
 @dataclass
 class ControlAlertResponse:
     """DTO for control alert response."""
     success: bool
-    condition_result: Optional[Dict[str, Any]] = None
-    errors: Optional[List[str]] = None
+    condition_result: dict[str, Any] | None = None
+    errors: list[str] | None = None
 
 
 class ControlAlertUseCase:
@@ -327,7 +328,7 @@ class ControlPipeRequest:
 class ControlPipeResponse:
     """DTO for control pipe response."""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class ControlPipeUseCase:
@@ -401,8 +402,8 @@ class ApproveTrustExceptionRequest:
 class ApproveTrustExceptionResponse:
     """DTO for approve trust exception response."""
     success: bool
-    finding: Optional[TrustFindingDTO] = None
-    errors: Optional[List[str]] = None
+    finding: TrustFindingDTO | None = None
+    errors: list[str] | None = None
 
 
 class ApproveTrustExceptionUseCase:
@@ -435,7 +436,7 @@ class ApproveTrustExceptionUseCase:
 class GetAccessHistoryRequest:
     """DTO for get access history request."""
     hours: int = 24
-    column_filter: Optional[str] = None
+    column_filter: str | None = None
     page: int = 1
     page_size: int = DEFAULT_PAGE_SIZE
 
@@ -515,7 +516,7 @@ class BlockIpRequest:
 class BlockIpResponse:
     """DTO for block IP response."""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class BlockIpUseCase:
@@ -541,15 +542,15 @@ class RegisterNotificationChannelRequest:
     channel_type: str
     endpoint_url: str
     min_severity: str
-    subscribed_categories: List[str]
+    subscribed_categories: list[str]
 
 
 @dataclass
 class RegisterNotificationChannelResponse:
     """DTO for register notification channel response."""
     success: bool
-    channel: Optional[NotificationChannelDTO] = None
-    errors: Optional[List[str]] = None
+    channel: NotificationChannelDTO | None = None
+    errors: list[str] | None = None
 
 
 class RegisterNotificationChannelUseCase:
@@ -584,8 +585,8 @@ class SendTestNotificationRequest:
 class SendTestNotificationResponse:
     """DTO for test notification channel response."""
     success: bool
-    attempt: Optional[DeliveryAttemptDTO] = None
-    errors: Optional[List[str]] = None
+    attempt: DeliveryAttemptDTO | None = None
+    errors: list[str] | None = None
 
 
 class SendTestNotificationUseCase:
@@ -618,8 +619,8 @@ class GetMonitoringConfigRequest:
 class GetMonitoringConfigResponse:
     """DTO for get monitoring config response."""
     success: bool
-    config: Optional[MonitoringConfigDTO] = None
-    errors: Optional[List[str]] = None
+    config: MonitoringConfigDTO | None = None
+    errors: list[str] | None = None
 
 
 class GetMonitoringConfigUseCase:
@@ -642,7 +643,7 @@ class UpdateMonitoringConfigRequest:
     """DTO for update monitoring config request."""
     assigned_warehouse: str
     monthly_credit_cap: int
-    schedules: Dict[str, str]
+    schedules: dict[str, str]
     log_retention_days: int
 
 
@@ -650,8 +651,8 @@ class UpdateMonitoringConfigRequest:
 class UpdateMonitoringConfigResponse:
     """DTO for update monitoring config response."""
     success: bool
-    config: Optional[MonitoringConfigDTO] = None
-    errors: Optional[List[str]] = None
+    config: MonitoringConfigDTO | None = None
+    errors: list[str] | None = None
 
 
 class UpdateMonitoringConfigUseCase:
@@ -685,14 +686,14 @@ class GetDashboardSummaryRequest:
 class GetDashboardSummaryResponse:
     """DTO for get dashboard summary response."""
     success: bool
-    summary: Optional[DashboardSummaryDTO] = None
-    errors: Optional[List[str]] = None
+    summary: DashboardSummaryDTO | None = None
+    errors: list[str] | None = None
 
 
 class GetDashboardSummaryUseCase:
     """Use case for aggregating the executive observability dashboard."""
 
-    def __init__(self, service: MonitoringConfigServiceProtocol) -> None:
+    def __init__(self, service: MonitoringDashboardServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 

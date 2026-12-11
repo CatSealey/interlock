@@ -1,9 +1,9 @@
 """Identity (Authentication roster) Service - Business logic orchestration"""
 
-from typing import List
-from src.domain.core.contracts import Result, AuditLogger
+
 from src.domain.auth_network.contracts import IdentityDTO, IdentityRepository
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 ADMIN_ROLE_MARKERS = {"ACCOUNTADMIN", "SECURITYADMIN", "SYSADMIN"}
@@ -28,18 +28,18 @@ class IdentityService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def list_identities(self) -> Result[List[IdentityDTO]]:
+    def list_identities(self) -> Result[list[IdentityDTO]]:
         """Discover the live identity roster from the provider and classify drift."""
         try:
             raw_users = self.gateway.list_users()
         except AppError as e:
             error_msg = f"Failed to fetch identities: {str(e)}"
             self.audit.log_failure("LIST_IDENTITIES", "all", [error_msg])
-            return Result[List[IdentityDTO]](success=False, errors=[error_msg])
+            return Result[list[IdentityDTO]](success=False, errors=[error_msg])
 
         identities = [self._classify(row) for row in raw_users]
         self.audit.log_success("LIST_IDENTITIES", "all")
-        return Result[List[IdentityDTO]](success=True, value=identities)
+        return Result[list[IdentityDTO]](success=True, value=identities)
 
     def _classify(self, row: dict) -> IdentityDTO:
         """Map a raw SHOW USERS row into a classified IdentityDTO."""

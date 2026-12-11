@@ -1,19 +1,18 @@
 """RLS Service - Orchestrates all RLS workflows"""
 
-from typing import List, Optional
 from uuid import uuid4
-from src.domain.core.contracts import Result
-from src.domain.rls.contracts import (
-    RLSPolicyRepository,
-    RLSAssignmentRepository,
-    RLSValidator,
-    RLSPolicyDTO,
-    RLSAssignmentDTO,
-    CoverageStatsDTO,
-    RLSExecutionGateway,
-)
-from src.domain.core.contracts import AuditLogger
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
+from src.domain.rls.contracts import (
+    CoverageStatsDTO,
+    RLSAssignmentDTO,
+    RLSAssignmentRepository,
+    RLSExecutionGateway,
+    RLSPolicyDTO,
+    RLSPolicyRepository,
+    RLSValidator,
+)
 from src.domain.security_governance.advanced import RLSDryRunService
 
 
@@ -26,7 +25,7 @@ class RLSService:
         assignment_repository: RLSAssignmentRepository,
         validator: RLSValidator,
         audit_logger: AuditLogger,
-        execution_gateway: Optional[RLSExecutionGateway] = None,
+        execution_gateway: RLSExecutionGateway | None = None,
     ) -> None:
         """Initialize the component."""
         self.policy_repo = policy_repository
@@ -42,7 +41,7 @@ class RLSService:
     # POLICY MANAGEMENT
     # =========================================================================
 
-    def _deploy_row_access_policy(self, policy_dto: RLSPolicyDTO) -> Optional[str]:
+    def _deploy_row_access_policy(self, policy_dto: RLSPolicyDTO) -> str | None:
         """Create the real row access policy in the provider.
 
         Returns an error message on failure, or None on success/skip. Only
@@ -51,11 +50,12 @@ class RLSService:
         columns_affected has nothing typed to build an argument list from, so
         it's left as a governance record only, same as before this existed.
         """
-        if self.execution_gateway is None:
-            return None
-        if not policy_dto.database_name or not policy_dto.schema_name:
-            return None
-        if not policy_dto.columns_affected:
+        if (
+            self.execution_gateway is None
+            or not policy_dto.database_name
+            or not policy_dto.schema_name
+            or not policy_dto.columns_affected
+        ):
             return None
 
         column_types = self.execution_gateway.get_column_types(
@@ -96,19 +96,33 @@ class RLSService:
         if already_attached:
             return None
 
-        attach_sql = self.execution_gateway.sql_add_row_access_policy_to_table(
-            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name,
+        return self._attach_row_access_policy(
+            self.execution_gateway, policy_dto, policy_dto.database_name, policy_dto.schema_name,
+            columns,
+        )
+
+    @staticmethod
+    def _attach_row_access_policy(
+        gateway: RLSExecutionGateway,
+        policy_dto: RLSPolicyDTO,
+        database_name: str,
+        schema_name: str,
+        columns: list[tuple[str, str]],
+    ) -> str | None:
+        """Attach a created policy to its table, rolling back on failure."""
+        attach_sql = gateway.sql_add_row_access_policy_to_table(
+            database_name, schema_name, policy_dto.table_name,
             policy_dto.policy_name, [column for column, _ in columns],
         )
-        attached, attach_error = self.execution_gateway.execute(attach_sql)
+        attached, attach_error = gateway.execute(attach_sql)
         if attached:
             return None
 
         # Half-deployed (created but unattached) is worse than not deployed at
         # all - it looks configured but filters nothing - so roll the create back.
-        drop_sql = self.execution_gateway.sql_drop_row_access_policy(
-            policy_dto.database_name, policy_dto.schema_name, policy_dto.policy_name)
-        self.execution_gateway.execute(drop_sql)
+        drop_sql = gateway.sql_drop_row_access_policy(
+            database_name, schema_name, policy_dto.policy_name)
+        gateway.execute(drop_sql)
         return f"Snowflake rejected attaching the policy to {policy_dto.table_name}: {attach_error}"
 
     def create_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
@@ -186,7 +200,7 @@ class RLSService:
             )
             return Result.fail([f"Error updating policy: {str(e)}"])
 
-    def get_all_policies(self) -> Result[List[RLSPolicyDTO]]:
+    def get_all_policies(self) -> Result[list[RLSPolicyDTO]]:
         """Get all RLS policies"""
         try:
             policies = self.policy_repo.find_all()
@@ -194,7 +208,7 @@ class RLSService:
         except AppError as e:
             return Result.fail([f"Error retrieving policies: {str(e)}"])
 
-    def get_policy(self, policy_name: str) -> Result[Optional[RLSPolicyDTO]]:
+    def get_policy(self, policy_name: str) -> Result[RLSPolicyDTO | None]:
         """Get policy by name"""
         try:
             policy = self.policy_repo.find_by_id(policy_name)
@@ -202,7 +216,7 @@ class RLSService:
         except AppError as e:
             return Result.fail([f"Error retrieving policy: {str(e)}"])
 
-    def get_policies_by_table(self, table_name: str) -> Result[List[RLSPolicyDTO]]:
+    def get_policies_by_table(self, table_name: str) -> Result[list[RLSPolicyDTO]]:
         """Get all policies for a table"""
         try:
             policies = self.policy_repo.find_by_table(table_name)
@@ -324,7 +338,7 @@ class RLSService:
             )
             return Result.fail([f"Error assigning policy: {str(e)}"])
 
-    def get_all_assignments(self) -> Result[List[RLSAssignmentDTO]]:
+    def get_all_assignments(self) -> Result[list[RLSAssignmentDTO]]:
         """Get all assignments"""
         try:
             assignments = self.assignment_repo.find_all()
@@ -334,7 +348,7 @@ class RLSService:
 
     def get_assignments_by_policy(
         self, policy_name: str
-    ) -> Result[List[RLSAssignmentDTO]]:
+    ) -> Result[list[RLSAssignmentDTO]]:
         """Get all assignments for a policy"""
         try:
             assignments = self.assignment_repo.find_by_policy(policy_name)
@@ -344,7 +358,7 @@ class RLSService:
 
     def get_assignments_by_grantee(
         self, grantee_name: str
-    ) -> Result[List[RLSAssignmentDTO]]:
+    ) -> Result[list[RLSAssignmentDTO]]:
         """Get all assignments for a grantee"""
         try:
             assignments = self.assignment_repo.find_by_grantee(grantee_name)

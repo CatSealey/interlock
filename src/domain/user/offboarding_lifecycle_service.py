@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional, Sequence
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.user.governance_contracts import (
     DEFAULT_GRACE_PERIOD_DAYS,
     OFFBOARDING_STAGE_PENDING,
@@ -34,11 +35,10 @@ from src.domain.user.governance_contracts import (
     OwnedObjectDTO,
     UserLifecycleGateway,
 )
-from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
-STEP_LABELS: Dict[str, str] = {
+STEP_LABELS: dict[str, str] = {
     STEP_SOFT_LOCK: "Soft-lock user and abort active sessions",
     STEP_REVOKE_ROLES: "Revoke all granted roles",
     STEP_REASSIGN_OBJECTS: "Reassign owned database objects",
@@ -71,11 +71,11 @@ class OffboardingLifecycleService:
     def open_case(
         self,
         user_name: str,
-        reason: Optional[str] = None,
-        idp_deactivated_at: Optional[str] = None,
-        reassignment_target_role: Optional[str] = None,
+        reason: str | None = None,
+        idp_deactivated_at: str | None = None,
+        reassignment_target_role: str | None = None,
         is_shared_service_account: bool = False,
-        application_owner: Optional[str] = None,
+        application_owner: str | None = None,
     ) -> Result[OffboardingCaseDTO]:
         """Create (or refresh) the offboarding case for a user."""
         try:
@@ -108,14 +108,14 @@ class OffboardingLifecycleService:
             logger.error("Failed to open offboarding case: %s", e)
             return Result.fail([f"Error opening offboarding case: {e}"])
 
-    def get_case(self, user_name: str) -> Result[Optional[OffboardingCaseDTO]]:
+    def get_case(self, user_name: str) -> Result[OffboardingCaseDTO | None]:
         """The current case for a user, if one exists."""
         try:
             return Result.ok(self.case_repo.find_by_user(user_name))
         except AppError as e:
             return Result.fail([f"Error retrieving offboarding case: {e}"])
 
-    def get_queue(self) -> Result[List[OffboardingCaseDTO]]:
+    def get_queue(self) -> Result[list[OffboardingCaseDTO]]:
         """Every open case, newest first."""
         try:
             cases = [c for c in self.case_repo.find_all() if c.stage != OFFBOARDING_STAGE_PURGED]
@@ -124,7 +124,7 @@ class OffboardingLifecycleService:
         except AppError as e:
             return Result.fail([f"Error retrieving offboarding queue: {e}"])
 
-    def get_owned_objects(self, user_name: str) -> Result[List[OwnedObjectDTO]]:
+    def get_owned_objects(self, user_name: str) -> Result[list[OwnedObjectDTO]]:
         """Objects owned by the user that block a clean drop."""
         try:
             return Result.ok(self.gateway.list_owned_objects(user_name))
@@ -196,7 +196,7 @@ class OffboardingLifecycleService:
             if case is None:
                 return Result.fail([f"No offboarding case open for '{user_name}'"])
 
-            errors: List[str] = []
+            errors: list[str] = []
             for step_id in STEP_ORDER:
                 if self._step_blockers(case, step_id):
                     continue
@@ -277,7 +277,7 @@ class OffboardingLifecycleService:
     # INTERNALS
     # ------------------------------------------------------------------
 
-    def _initial_steps(self) -> List[OffboardingStepDTO]:
+    def _initial_steps(self) -> list[OffboardingStepDTO]:
         """A fresh pipeline with the purge step locked."""
         return [
             OffboardingStepDTO(
@@ -293,8 +293,8 @@ class OffboardingLifecycleService:
         ]
 
     def _scan_owned_objects(
-        self, user_name: str, target_role: Optional[str]
-    ) -> List[OwnedObjectDTO]:
+        self, user_name: str, target_role: str | None
+    ) -> list[OwnedObjectDTO]:
         """Owned objects, pre-populated with the nominated target role."""
         try:
             objects = self.gateway.list_owned_objects(user_name)
@@ -310,8 +310,8 @@ class OffboardingLifecycleService:
 
     def _plan_for_step(self, case: OffboardingCaseDTO, step_id: str) -> DdlPlanDTO:
         """Statements plus blockers for one step of the pipeline."""
-        statements: List[DdlStatementDTO] = []
-        warnings: List[str] = []
+        statements: list[DdlStatementDTO] = []
+        warnings: list[str] = []
         blockers = self._step_blockers(case, step_id)
 
         if step_id == STEP_SOFT_LOCK:
@@ -350,9 +350,9 @@ class OffboardingLifecycleService:
 
         return DdlPlanDTO(statements=statements, warnings=warnings, blockers=blockers)
 
-    def _step_blockers(self, case: OffboardingCaseDTO, step_id: str) -> List[str]:
+    def _step_blockers(self, case: OffboardingCaseDTO, step_id: str) -> list[str]:
         """Why a step cannot run yet: ordering, grace period, shared accounts."""
-        blockers: List[str] = []
+        blockers: list[str] = []
         statuses = {s.step_id: s.status for s in case.steps}
 
         if statuses.get(step_id) == STEP_STATUS_COMPLETED:
@@ -386,7 +386,7 @@ class OffboardingLifecycleService:
     ) -> OffboardingCaseDTO:
         """Fold a step's result back into the case record."""
         status = STEP_STATUS_COMPLETED if outcome.is_complete else STEP_STATUS_FAILED
-        steps: List[OffboardingStepDTO] = []
+        steps: list[OffboardingStepDTO] = []
         for step in case.steps:
             if step.step_id != step_id:
                 steps.append(step)
@@ -406,7 +406,7 @@ class OffboardingLifecycleService:
 
         if step_id == STEP_SOFT_LOCK:
             grace_expiry = (
-                datetime.now(timezone.utc) + timedelta(days=self.grace_period_days)
+                datetime.now(UTC) + timedelta(days=self.grace_period_days)
             ).isoformat()
             sessions = [s.session_id for s in self._active_sessions(case.user_name)]
             updated = replace(
@@ -440,7 +440,7 @@ class OffboardingLifecycleService:
 
     def _unlock_purge_step(
         self, steps: Sequence[OffboardingStepDTO]
-    ) -> List[OffboardingStepDTO]:
+    ) -> list[OffboardingStepDTO]:
         """Move the purge step from LOCKED to PENDING once the clock starts."""
         return [
             replace(step, status=STEP_STATUS_PENDING)
@@ -449,16 +449,16 @@ class OffboardingLifecycleService:
             for step in steps
         ]
 
-    def _roles_from(self, outcome: ExecutionOutcomeDTO) -> List[str]:
+    def _roles_from(self, outcome: ExecutionOutcomeDTO) -> list[str]:
         """Role names recovered from executed revoke statements."""
-        roles: List[str] = []
+        roles: list[str] = []
         for statement in outcome.executed:
             tokens = statement.replace('"', "").split()
             if len(tokens) >= 3 and tokens[0].upper() == "REVOKE":
                 roles.append(tokens[2])
         return roles
 
-    def _active_sessions(self, user_name: str) -> List[ActiveSessionDTO]:
+    def _active_sessions(self, user_name: str) -> list[ActiveSessionDTO]:
         """Open sessions for the user; an unavailable view is not fatal."""
         try:
             return self.gateway.list_active_sessions(user_name)
@@ -466,7 +466,7 @@ class OffboardingLifecycleService:
             logger.warning("Session lookup failed for %s: %s", user_name, e)
             return []
 
-    def _grace_days_remaining(self, case: OffboardingCaseDTO) -> Optional[int]:
+    def _grace_days_remaining(self, case: OffboardingCaseDTO) -> int | None:
         """Days left before a hard purge is permitted."""
         if not case.grace_period_expires_at:
             return None
@@ -477,10 +477,10 @@ class OffboardingLifecycleService:
         except ValueError:
             return None
         if not expires.tzinfo:
-            expires = expires.replace(tzinfo=timezone.utc)
-        return max(0, (expires - datetime.now(timezone.utc)).days)
+            expires = expires.replace(tzinfo=UTC)
+        return max(0, (expires - datetime.now(UTC)).days)
 
     @staticmethod
     def _now() -> str:
         """Execute the now operation."""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()

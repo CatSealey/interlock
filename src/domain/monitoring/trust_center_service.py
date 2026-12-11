@@ -3,9 +3,10 @@
 See ``Documentation/Features/tabs/Monitoring/TRUST_CENTER.md``.
 """
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
+from datetime import UTC, datetime
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import TrustCenterRepository, TrustFindingDTO
@@ -31,7 +32,7 @@ class TrustCenterService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def get_findings(self, page: Optional[PageRequest] = None) -> Result[Page[TrustFindingDTO]]:
+    def get_findings(self, page: PageRequest | None = None) -> Result[Page[TrustFindingDTO]]:
         """Ingest Trust Center findings, sort by severity, and cache them.
 
         ``page`` is pushed down to SQL LIMIT/OFFSET: the QUALIFY dedup and
@@ -57,7 +58,7 @@ class TrustCenterService:
         return Result[Page[TrustFindingDTO]](success=True, value=result_page)
 
     @staticmethod
-    def _row_to_finding(row: Dict[str, Any]) -> TrustFindingDTO:
+    def _row_to_finding(row: dict[str, Any]) -> TrustFindingDTO:
         """Map a raw SNOWFLAKE.TRUST_CENTER.FINDINGS row into a TrustFindingDTO.
 
         Field names match that view's real columns (EVENT_ID, SCANNER_ID,
@@ -91,7 +92,7 @@ class TrustCenterService:
             remediation_ddl=None,
         )
 
-    def compute_posture_score(self, findings: List[TrustFindingDTO]) -> int:
+    def compute_posture_score(self, findings: list[TrustFindingDTO]) -> int:
         """Compute a 0-100 security posture score, weighted by open-finding severity."""
         severity_penalty = {"CRITICAL": 25, "HIGH": 15, "MEDIUM": 8, "LOW": 3}
         open_findings = [f for f in findings if f.status == "OPEN"]
@@ -152,7 +153,7 @@ class TrustCenterService:
             return Result[TrustFindingDTO](success=False, errors=[error_msg])
 
         expires_dt = self._parse_iso_datetime(expires_at)
-        if expires_dt is None or expires_dt <= datetime.now(timezone.utc):
+        if expires_dt is None or expires_dt <= datetime.now(UTC):
             error_msg = "expires_at must be a future ISO-8601 timestamp"
             self.audit.log_failure("APPROVE_TRUST_EXCEPTION", finding_id, [error_msg])
             return Result[TrustFindingDTO](success=False, errors=[error_msg])

@@ -1,12 +1,12 @@
 """Re-seed APP_FEATURE_SETTINGS based on current code labels."""
 
-import os
-import sys
 import json
 import logging
+import os
+import sys
 
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.domain.settings.pages_config import get_pages_config
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 
 # Add project root to path
 sys.path.append(os.getcwd())

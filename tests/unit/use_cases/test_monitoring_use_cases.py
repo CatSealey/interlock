@@ -1,8 +1,6 @@
 """Unit tests for Monitoring application use cases."""
 
-from typing import Any, List
-
-from src.domain.core.pagination import Page
+from typing import Any
 
 from src.application.monitoring_use_cases import (
     ApproveTrustExceptionRequest,
@@ -43,6 +41,7 @@ from src.application.monitoring_use_cases import (
     UpdateMonitoringConfigUseCase,
 )
 from src.domain.core.contracts import Result
+from src.domain.core.pagination import Page
 
 
 class StubService:
@@ -57,7 +56,7 @@ class StubService:
 
     def __init__(self, **method_results: Result) -> None:
         self._results = method_results
-        self.calls: List[Any] = []
+        self.calls: list[Any] = []
 
     def _call(self, name: str, *args: Any, **kwargs: Any) -> Any:
         self.calls.append((name, args, kwargs))

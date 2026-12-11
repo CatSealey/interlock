@@ -1,10 +1,9 @@
 """Data Governance Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
 from enum import Enum
-
+from typing import Any
 
 # ============================================================================
 # ENUMERATIONS
@@ -70,11 +69,11 @@ class DataAsset:
     asset_type: str
     classification: str
     owner: str
-    description: Optional[str] = None
-    tags: Optional[List[str]] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    last_modified_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    steward_email: Optional[str] = None
+    description: str | None = None
+    tags: list[str] | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_modified_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    steward_email: str | None = None
 
     # ============================================================================
     # BUSINESS RULES
@@ -104,7 +103,7 @@ class DataAsset:
     # VALIDATION
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """
         Validate asset definition against business rules.
         Returns list of errors (empty if valid).
@@ -121,11 +120,17 @@ class DataAsset:
 
         # Rule 2: Valid asset type
         if not self.is_valid_type():
-            errors.append(f"Invalid asset type '{self.asset_type}'. Must be one of: {', '.join(VALID_ASSET_TYPES)}")
+            errors.append(
+                f"Invalid asset type '{self.asset_type}'. "
+                f"Must be one of: {', '.join(VALID_ASSET_TYPES)}"
+            )
 
         # Rule 3: Valid classification
         if self.classification not in VALID_CLASSIFICATIONS:
-            errors.append(f"Invalid classification '{self.classification}'. Must be one of: {', '.join(VALID_CLASSIFICATIONS)}")
+            errors.append(
+                f"Invalid classification '{self.classification}'. "
+                f"Must be one of: {', '.join(VALID_CLASSIFICATIONS)}"
+            )
 
         # Rule 4: Steward requirement for sensitive data
         if self.requires_steward() and not self.steward_email:
@@ -141,7 +146,7 @@ class DataAsset:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'asset_id': self.asset_id,
@@ -152,24 +157,26 @@ class DataAsset:
             'description': self.description,
             'tags': self.tags or [],
             'created_at': self.created_at.isoformat() if self.created_at else None,
-            'last_modified_at': self.last_modified_at.isoformat() if self.last_modified_at else None,
+            'last_modified_at': self.last_modified_at.isoformat()
+            if self.last_modified_at
+            else None,
             'steward_email': self.steward_email,
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'DataAsset':
+    def from_dict(cls, data: dict[str, Any]) -> 'DataAsset':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.now(timezone.utc)
+            created_at = created_at or datetime.now(UTC)
 
         last_modified_at = data.get('last_modified_at')
         if isinstance(last_modified_at, str):
             last_modified_at = datetime.fromisoformat(last_modified_at)
         else:
-            last_modified_at = last_modified_at or datetime.now(timezone.utc)
+            last_modified_at = last_modified_at or datetime.now(UTC)
 
         return cls(
             asset_id=data['asset_id'],
@@ -196,8 +203,8 @@ class LineageFlow:
     source_asset_id: str
     target_asset_id: str
     relationship_type: str  # 'DEPENDS_ON', 'DERIVED_FROM', 'FEEDS_INTO'
-    description: Optional[str] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    description: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def is_upstream(self) -> bool:
         """Check if this is an upstream dependency"""
@@ -211,7 +218,7 @@ class LineageFlow:
         """Check if target is derived from source"""
         return self.relationship_type == "DERIVED_FROM"
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate lineage flow"""
         errors = []
 
@@ -228,7 +235,7 @@ class LineageFlow:
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'lineage_id': self.lineage_id,
@@ -240,13 +247,13 @@ class LineageFlow:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'LineageFlow':
+    def from_dict(cls, data: dict[str, Any]) -> 'LineageFlow':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.now(timezone.utc)
+            created_at = created_at or datetime.now(UTC)
 
         return cls(
             lineage_id=data['lineage_id'],
@@ -268,16 +275,16 @@ class Classification:
     classification_id: str
     classification_name: str
     level: str  # PUBLIC, INTERNAL, CONFIDENTIAL, RESTRICTED
-    description: Optional[str] = None
+    description: str | None = None
     retention_days: int = 2555  # 7 years default
     access_restricted: bool = False
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     def is_sensitive(self) -> bool:
         """Check if classification is sensitive"""
         return self.level in {"CONFIDENTIAL", "RESTRICTED"}
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate classification"""
         errors = []
 
@@ -292,7 +299,7 @@ class Classification:
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'classification_id': self.classification_id,
@@ -305,13 +312,13 @@ class Classification:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'Classification':
+    def from_dict(cls, data: dict[str, Any]) -> 'Classification':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.now(timezone.utc)
+            created_at = created_at or datetime.now(UTC)
 
         return cls(
             classification_id=data['classification_id'],
@@ -336,9 +343,9 @@ class QualityMetric:
     metric_name: str
     status: str  # EXCELLENT, GOOD, FAIR, POOR
     score: float  # 0-100
-    description: Optional[str] = None
-    measured_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    next_review_date: Optional[datetime] = None
+    description: str | None = None
+    measured_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    next_review_date: datetime | None = None
 
     def is_excellent(self) -> bool:
         """Check if quality is excellent (90-100)"""
@@ -360,7 +367,7 @@ class QualityMetric:
         """Check if quality needs improvement"""
         return self.score < 70
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate quality metric"""
         errors = []
 
@@ -370,14 +377,14 @@ class QualityMetric:
             errors.append("Asset ID is required")
         if not self.metric_name:
             errors.append("Metric name is required")
-        if not (0 <= self.score <= 100):
+        if not 0 <= self.score <= 100:
             errors.append("Score must be between 0 and 100")
         if self.status not in {"EXCELLENT", "GOOD", "FAIR", "POOR"}:
             errors.append(f"Invalid status: {self.status}")
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'metric_id': self.metric_id,
@@ -387,17 +394,19 @@ class QualityMetric:
             'score': self.score,
             'description': self.description,
             'measured_at': self.measured_at.isoformat() if self.measured_at else None,
-            'next_review_date': self.next_review_date.isoformat() if self.next_review_date else None,
+            'next_review_date': self.next_review_date.isoformat()
+            if self.next_review_date
+            else None,
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'QualityMetric':
+    def from_dict(cls, data: dict[str, Any]) -> 'QualityMetric':
         """Create from dictionary"""
         measured_at = data.get('measured_at')
         if isinstance(measured_at, str):
             measured_at = datetime.fromisoformat(measured_at)
         else:
-            measured_at = measured_at or datetime.now(timezone.utc)
+            measured_at = measured_at or datetime.now(UTC)
 
         next_review_date = data.get('next_review_date')
         if isinstance(next_review_date, str):

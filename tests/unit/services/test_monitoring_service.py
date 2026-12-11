@@ -1,9 +1,11 @@
 """Unit tests for Monitoring per-capability domain services."""
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 import pytest
 
+from src.domain.core.pagination import PageRequest
 from src.domain.monitoring.access_history_service import AccessHistoryService
 from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
 from src.domain.monitoring.contracts import (
@@ -12,10 +14,13 @@ from src.domain.monitoring.contracts import (
     TaskExecutionDTO,
     TrustFindingDTO,
 )
-from src.domain.core.pagination import PageRequest
 from src.domain.monitoring.data_ingestion_service import DataIngestionService
 from src.domain.monitoring.login_history_service import LoginHistoryService
 from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.monitoring_dashboard_service import (
+    DashboardReadSources,
+    MonitoringDashboardService,
+)
 from src.domain.monitoring.notification_service import NotificationService
 from src.domain.monitoring.rbac_drift_service import RbacDriftService
 from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
@@ -29,17 +34,17 @@ class MockAuditLogger:
     """Mock audit logger for testing."""
 
     def __init__(self) -> None:
-        self.logs: List[Dict[str, Any]] = []
+        self.logs: list[dict[str, Any]] = []
 
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any,
     ) -> None:
         """Log an event."""
@@ -49,9 +54,9 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any,
     ) -> None:
         """Log a successful event."""
@@ -61,17 +66,17 @@ class MockAuditLogger:
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any,
     ) -> None:
         """Log a failed event."""
         del errors, resource, reason, kwargs
         self.logs.append({"action": action, "target": target, "status": "FAILURE"})
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Return recent audit entries."""
         return self.logs[-limit:]
 
@@ -81,15 +86,15 @@ class GenericMockRepo:
 
     def __init__(self, id_attr: str) -> None:
         self._id_attr = id_attr
-        self.store: Dict[str, Any] = {}
-        self.delivery_attempts: List[Any] = []
+        self.store: dict[str, Any] = {}
+        self.delivery_attempts: list[Any] = []
 
     def save(self, entity: Any) -> Any:
         """Persist entity."""
         self.store[getattr(entity, self._id_attr)] = entity
         return entity
 
-    def save_many(self, entities: List[Any], update_on_match: bool = True) -> List[Any]:
+    def save_many(self, entities: list[Any], update_on_match: bool = True) -> list[Any]:
         """Persist many entities in one call."""
         for entity in entities:
             key = getattr(entity, self._id_attr)
@@ -97,11 +102,11 @@ class GenericMockRepo:
                 self.store[key] = entity
         return entities
 
-    def find_all(self) -> List[Any]:
+    def find_all(self) -> list[Any]:
         """Return all entities."""
         return list(self.store.values())
 
-    def find_by_id(self, entity_id: str) -> Optional[Any]:
+    def find_by_id(self, entity_id: str) -> Any | None:
         """Find entity by id."""
         return self.store.get(entity_id)
 
@@ -117,7 +122,7 @@ class GenericMockRepo:
         self.delivery_attempts.append(entity)
         return entity
 
-    def find_delivery_attempts(self, channel_id: str) -> List[Any]:
+    def find_delivery_attempts(self, channel_id: str) -> list[Any]:
         """Retrieve delivery attempts for a channel."""
         return [a for a in self.delivery_attempts if a.channel_id == channel_id]
 
@@ -125,18 +130,18 @@ class GenericMockRepo:
 class MockRoleRepository:
     """Mock RoleRepository backed by a fixed list of RoleDefinitionDTO."""
 
-    def __init__(self, roles: Optional[List[RoleDefinitionDTO]] = None) -> None:
+    def __init__(self, roles: list[RoleDefinitionDTO] | None = None) -> None:
         self.roles = roles or []
 
-    def find_all(self) -> List[RoleDefinitionDTO]:
+    def find_all(self) -> list[RoleDefinitionDTO]:
         """Return all control-layer roles."""
         return self.roles
 
-    def find_by_name(self, role_name: str) -> Optional[RoleDefinitionDTO]:
+    def find_by_name(self, role_name: str) -> RoleDefinitionDTO | None:
         """Find a role by name."""
         return next((r for r in self.roles if r.role_name == role_name), None)
 
-    def find_all_names(self) -> List[str]:
+    def find_all_names(self) -> list[str]:
         """Return all role names."""
         return [r.role_name for r in self.roles]
 
@@ -158,18 +163,20 @@ class MockRbacExecutor:
     session = None
 
     def __init__(self) -> None:
-        self.provider_roles: List[str] = []
-        self.hierarchy: Dict[str, List[str]] = {}
+        self.provider_roles: list[str] = []
+        self.hierarchy: dict[str, list[str]] = {}
 
-    def get_provider_roles(self) -> List[str]:
+    def get_provider_roles(self) -> list[str]:
         """Return configured provider roles."""
         return self.provider_roles
 
-    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+    def get_actual_role_hierarchy(self) -> dict[str, list[str]]:
         """Return configured hierarchy."""
         return self.hierarchy
 
 
+# The mock mirrors the full MonitoringExecutionGateway protocol (many methods) and records
+# per-method state, so its size follows the protocol it stands in for.
 class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """Mock MonitoringExecutionGateway for testing."""
 
@@ -177,82 +184,82 @@ class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too
     session = None
 
     def __init__(self) -> None:
-        self.task_history: List[Dict[str, Any]] = []
-        self.alert_history: List[Dict[str, Any]] = []
-        self.pipe_usage: List[Dict[str, Any]] = []
-        self.pipe_roster: List[Dict[str, Any]] = []
-        self.pipe_execution_states: Dict[str, Dict[str, Any]] = {}
-        self.copy_history: List[Dict[str, Any]] = []
-        self.access_history: List[Dict[str, Any]] = []
-        self.trust_findings: List[Dict[str, Any]] = []
-        self.managed_databases: List[Dict[str, Any]] = []
-        self.database_roles: List[Dict[str, Any]] = []
-        self.account_role_grants: List[Dict[str, Any]] = []
-        self.grant_revoke_history: List[Dict[str, Any]] = []
-        self.sensitive_objects: List[Dict[str, Any]] = []
-        self.condition_test_result: Dict[str, Any] = {}
+        self.task_history: list[dict[str, Any]] = []
+        self.alert_history: list[dict[str, Any]] = []
+        self.pipe_usage: list[dict[str, Any]] = []
+        self.pipe_roster: list[dict[str, Any]] = []
+        self.pipe_execution_states: dict[str, dict[str, Any]] = {}
+        self.copy_history: list[dict[str, Any]] = []
+        self.access_history: list[dict[str, Any]] = []
+        self.trust_findings: list[dict[str, Any]] = []
+        self.managed_databases: list[dict[str, Any]] = []
+        self.database_roles: list[dict[str, Any]] = []
+        self.account_role_grants: list[dict[str, Any]] = []
+        self.grant_revoke_history: list[dict[str, Any]] = []
+        self.sensitive_objects: list[dict[str, Any]] = []
+        self.condition_test_result: dict[str, Any] = {}
         self.control_should_succeed = True
-        self.executed_ddl: List[str] = []
-        self.blocked_ips: List[str] = []
-        self.serverless_task_credits: List[Dict[str, Any]] = []
+        self.executed_ddl: list[str] = []
+        self.blocked_ips: list[str] = []
+        self.serverless_task_credits: list[dict[str, Any]] = []
 
     @staticmethod
-    def _paged(rows: List[Dict[str, Any]], page: Optional[PageRequest]) -> List[Dict[str, Any]]:
+    def _paged(rows: list[dict[str, Any]], page: PageRequest | None) -> list[dict[str, Any]]:
         """Mimic SQL LIMIT/OFFSET so paging tests exercise real slicing."""
         if page is None:
             return rows
         return rows[page.offset: page.offset + page.fetch_limit]
 
     def get_task_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[Dict[str, Any]]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[dict[str, Any]]:
         """Return configured task history."""
         del hours
         return self._paged(self.task_history, page)
 
-    def get_serverless_task_credits(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_serverless_task_credits(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured serverless task credit usage."""
         del hours
         return self.serverless_task_credits
 
     def get_alert_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[Dict[str, Any]]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[dict[str, Any]]:
         """Return configured alert history."""
         del hours
         return self._paged(self.alert_history, page)
 
-    def get_pipe_usage_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_pipe_usage_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured pipe usage history."""
         del hours
         return self.pipe_usage
 
-    def list_pipes(self) -> List[Dict[str, Any]]:
+    def list_pipes(self) -> list[dict[str, Any]]:
         """Return the configured pipe roster."""
         return self.pipe_roster
 
     def get_pipe_execution_state(
         self, database_name: str, schema_name: str, pipe_name: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Return the configured execution state for a pipe."""
         del database_name, schema_name
         return self.pipe_execution_states.get(pipe_name, {})
 
-    def get_copy_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_copy_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured copy history."""
         del hours
         return self.copy_history
 
     def get_access_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[Dict[str, Any]]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[dict[str, Any]]:
         """Return configured access history."""
         del hours
         return self._paged(self.access_history, page)
 
     def get_trust_center_findings(
-        self, page: Optional[PageRequest] = None
-    ) -> List[Dict[str, Any]]:
+        self, page: PageRequest | None = None
+    ) -> list[dict[str, Any]]:
         """Return configured Trust Center findings."""
         return self._paged(self.trust_findings, page)
 
@@ -286,7 +293,7 @@ class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too
         del alert_name, condition_sql
         return self.control_should_succeed
 
-    def test_alert_condition(self, condition_sql: str) -> Dict[str, Any]:
+    def test_alert_condition(self, condition_sql: str) -> dict[str, Any]:
         """Return the configured dry-run result."""
         del condition_sql
         return self.condition_test_result
@@ -306,24 +313,24 @@ class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too
         self.executed_ddl.append(pipe_name)
         return self.control_should_succeed
 
-    def get_managed_databases(self) -> List[Dict[str, Any]]:
+    def get_managed_databases(self) -> list[dict[str, Any]]:
         """Return configured managed databases."""
         return self.managed_databases
 
-    def get_database_roles(self) -> List[Dict[str, Any]]:
+    def get_database_roles(self) -> list[dict[str, Any]]:
         """Return configured database roles."""
         return self.database_roles
 
-    def get_account_role_grants(self) -> List[Dict[str, Any]]:
+    def get_account_role_grants(self) -> list[dict[str, Any]]:
         """Return configured account role grants."""
         return self.account_role_grants
 
-    def get_grant_revoke_ddl_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_grant_revoke_ddl_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured grant/revoke DDL history."""
         del hours
         return self.grant_revoke_history
 
-    def get_sensitive_objects(self) -> List[Dict[str, Any]]:
+    def get_sensitive_objects(self) -> list[dict[str, Any]]:
         """Return configured sensitive objects."""
         return self.sensitive_objects
 
@@ -338,6 +345,7 @@ class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too
         return self.control_should_succeed
 
 
+# Stub implementing only the one gateway method the service under test calls.
 class MockAuthNetworkGateway:  # pylint: disable=too-few-public-methods
     """Mock AuthNetworkExecutionGateway for LoginHistoryService."""
 
@@ -345,23 +353,24 @@ class MockAuthNetworkGateway:  # pylint: disable=too-few-public-methods
     session = None
 
     def __init__(self) -> None:
-        self.login_history: List[Dict[str, Any]] = []
+        self.login_history: list[dict[str, Any]] = []
 
-    def get_login_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_login_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured login history."""
         del hours
         return self.login_history
 
 
+# Stub implementing only the one send method the service under test calls.
 class MockWebhookSender:  # pylint: disable=too-few-public-methods
     """Mock WebhookSender that never performs real network I/O."""
 
-    def __init__(self, outcome: Optional[WebhookDeliveryOutcome] = None) -> None:
+    def __init__(self, outcome: WebhookDeliveryOutcome | None = None) -> None:
         self.outcome = outcome or WebhookDeliveryOutcome(
             success=True, attempt_number=1, response_code=200,
             error_message=None, exhausted=False,
         )
-        self.sent: List[tuple] = []
+        self.sent: list[tuple] = []
 
     def send(self, endpoint_url: str, payload: dict) -> WebhookDeliveryOutcome:
         """Record the send call and return the configured outcome."""
@@ -795,7 +804,7 @@ def test_access_history_service_search_by_column(
 def test_login_history_service_flags_brute_force_ip(audit_logger: MockAuditLogger) -> None:
     """More than 10 failures from the same IP within 15 minutes are flagged."""
     auth_gateway = MockAuthNetworkGateway()
-    base_time = datetime.now(timezone.utc) - timedelta(minutes=1)
+    base_time = datetime.now(UTC) - timedelta(minutes=1)
     auth_gateway.login_history = [
         {
             "USER_NAME": f"U{i}", "CLIENT_IP": "1.2.3.4", "IS_SUCCESS": "NO",
@@ -899,18 +908,6 @@ def test_monitoring_config_service_update_and_get_round_trip() -> None:
     audit_logger = MockAuditLogger()
     service = MonitoringConfigService(
         config_repository=_SingletonRepo(),
-        drift_repository=GenericMockRepo("finding_id"),
-        task_repository=GenericMockRepo("task_name"),
-        alert_repository=GenericMockRepo("alert_name"),
-        ingestion_repository=GenericMockRepo("pipe_name"),
-        notification_repository=GenericMockRepo("channel_id"),
-        trust_center_service=TrustCenterService(
-            GenericMockRepo("finding_id"), MockMonitoringGateway(), audit_logger
-        ),
-        login_history_service=LoginHistoryService(
-            GenericMockRepo("client_ip"), MockAuthNetworkGateway(),
-            MockMonitoringGateway(), audit_logger,
-        ),
         audit_logger=audit_logger,
     )
 
@@ -929,18 +926,6 @@ def test_monitoring_config_service_rejects_invalid_update() -> None:
     audit_logger = MockAuditLogger()
     service = MonitoringConfigService(
         config_repository=_SingletonRepo(),
-        drift_repository=GenericMockRepo("finding_id"),
-        task_repository=GenericMockRepo("task_name"),
-        alert_repository=GenericMockRepo("alert_name"),
-        ingestion_repository=GenericMockRepo("pipe_name"),
-        notification_repository=GenericMockRepo("channel_id"),
-        trust_center_service=TrustCenterService(
-            GenericMockRepo("finding_id"), MockMonitoringGateway(), audit_logger
-        ),
-        login_history_service=LoginHistoryService(
-            GenericMockRepo("client_ip"), MockAuthNetworkGateway(),
-            MockMonitoringGateway(), audit_logger,
-        ),
         audit_logger=audit_logger,
     )
 
@@ -958,13 +943,14 @@ def test_monitoring_config_service_dashboard_summary_aggregates_all_pillars() ->
         task_name="T1", state="FAILED", error_code=None, error_message=None,
         duration_seconds=0,
     ))
-    service = MonitoringConfigService(
+    service = MonitoringDashboardService(
         config_repository=_SingletonRepo(),
-        drift_repository=drift_repo,
-        task_repository=task_repo,
-        alert_repository=GenericMockRepo("alert_name"),
-        ingestion_repository=GenericMockRepo("pipe_name"),
-        notification_repository=GenericMockRepo("channel_id"),
+        read_sources=DashboardReadSources(
+            drift=drift_repo,
+            tasks=task_repo,
+            ingestion=GenericMockRepo("pipe_name"),
+            notifications=GenericMockRepo("channel_id"),
+        ),
         trust_center_service=TrustCenterService(
             GenericMockRepo("finding_id"), MockMonitoringGateway(), audit_logger
         ),
@@ -988,7 +974,7 @@ class _SingletonRepo(GenericMockRepo):
     def __init__(self) -> None:
         super().__init__("assigned_warehouse")
 
-    def find_by_id(self, entity_id: str) -> Optional[Any]:
+    def find_by_id(self, entity_id: str) -> Any | None:
         """Return the single stored config regardless of the requested id."""
         del entity_id
         values = list(self.store.values())

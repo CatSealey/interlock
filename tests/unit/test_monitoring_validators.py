@@ -1,9 +1,8 @@
 """Unit tests for Monitoring domain validators."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from src.domain.monitoring.validators import MonitoringValidator
-
 
 # ============================================================================
 # BRUTE FORCE
@@ -21,7 +20,7 @@ def test_is_brute_force_at_threshold_not_flagged() -> None:
 
 def test_count_recent_failures_within_window() -> None:
     """Failures inside the 15-minute rolling window are counted."""
-    now = datetime(2026, 1, 1, 12, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     timestamps = [
         now - timedelta(minutes=1),
         now - timedelta(minutes=10),
@@ -113,23 +112,23 @@ def test_should_pause_for_credit_cap_zero_cap_never_pauses() -> None:
 
 def test_is_within_maintenance_window_true_inside_range() -> None:
     """A detection timestamp inside the maintenance window is suppressed."""
-    start = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
-    end = datetime(2026, 1, 1, 4, 0, tzinfo=timezone.utc)
-    detected = datetime(2026, 1, 1, 2, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
+    end = datetime(2026, 1, 1, 4, 0, tzinfo=UTC)
+    detected = datetime(2026, 1, 1, 2, 0, tzinfo=UTC)
     assert MonitoringValidator.is_within_maintenance_window(detected, start, end) is True
 
 
 def test_is_within_maintenance_window_false_outside_range() -> None:
     """A detection timestamp outside the maintenance window is not suppressed."""
-    start = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
-    end = datetime(2026, 1, 1, 4, 0, tzinfo=timezone.utc)
-    detected = datetime(2026, 1, 1, 5, 0, tzinfo=timezone.utc)
+    start = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
+    end = datetime(2026, 1, 1, 4, 0, tzinfo=UTC)
+    detected = datetime(2026, 1, 1, 5, 0, tzinfo=UTC)
     assert MonitoringValidator.is_within_maintenance_window(detected, start, end) is False
 
 
 def test_is_within_maintenance_window_false_when_unset() -> None:
     """No configured maintenance window means nothing is suppressed."""
-    detected = datetime(2026, 1, 1, 5, 0, tzinfo=timezone.utc)
+    detected = datetime(2026, 1, 1, 5, 0, tzinfo=UTC)
     assert MonitoringValidator.is_within_maintenance_window(detected, None, None) is False
 
 

@@ -1,14 +1,12 @@
 """API endpoints for authentication policy management."""
-# pylint: disable=duplicate-code
-# The Pydantic request model intentionally mirrors the domain DTO's field
-# shape; that similarity is a REST contract, not shared logic to extract.
 
-from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.domain.auth_network.services import AuthNetworkSecurityService
-from src.domain.auth_network.contracts import AuthenticationPolicyDTO
+
 from src.api.dependencies import get_auth_network_service
+from src.domain.auth_network.contracts import AuthenticationPolicyDTO
+from src.domain.auth_network.services import AuthNetworkSecurityService
 
 router = APIRouter(prefix="/api/v1/auth_network", tags=["auth_network"])
 
@@ -17,18 +15,18 @@ class CreateAuthPolicyRequest(BaseModel):
     """Request model for creating an authentication policy."""
     policy_id: str
     policy_name: str
-    description: Optional[str] = None
+    description: str | None = None
     requires_mfa: bool = False
     requires_sso: bool = False
     ip_restricted: bool = False
-    allowed_auth_methods: List[str] = []
-    created_by: Optional[str] = None
+    allowed_auth_methods: list[str] = []
+    created_by: str | None = None
     enforcement_mode: str = "STRICT"
-    client_types_allowed: List[str] = []
+    client_types_allowed: list[str] = []
     attached_user_count: int = 0
 
 
-@router.get("/auth-policies", response_model=List[AuthenticationPolicyDTO])
+@router.get("/auth-policies", response_model=list[AuthenticationPolicyDTO])
 async def list_auth_policies(
     service: AuthNetworkSecurityService = Depends(get_auth_network_service)):
     """Return list auth policies."""

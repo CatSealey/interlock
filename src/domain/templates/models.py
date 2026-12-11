@@ -1,10 +1,9 @@
 """Templates Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
 from enum import Enum
-
+from typing import Any
 
 # ============================================================================
 # ENUMERATIONS
@@ -76,9 +75,9 @@ class TemplateSection:
     content: str
     order: int
     is_required: bool = True
-    guidance: Optional[str] = None
+    guidance: str | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'section_id': self.section_id,
@@ -90,7 +89,7 @@ class TemplateSection:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'TemplateSection':
+    def from_dict(cls, data: dict[str, Any]) -> 'TemplateSection':
         """Create from dictionary"""
         return cls(
             section_id=data['section_id'],
@@ -119,15 +118,15 @@ class GovernanceTemplate:
     template_type: TemplateType
     category: TemplateCategory
     content: str
-    sections: List[TemplateSection] = field(default_factory=list)
-    description: Optional[str] = None
-    applicable_sectors: List[SectorType] = field(default_factory=list)
-    compliance_frameworks: List[ComplianceFramework] = field(default_factory=list)
+    sections: list[TemplateSection] = field(default_factory=list)
+    description: str | None = None
+    applicable_sectors: list[SectorType] = field(default_factory=list)
+    compliance_frameworks: list[ComplianceFramework] = field(default_factory=list)
     version: int = 1
     is_active: bool = True
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: Optional[str] = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    created_by: str | None = None
 
     # ============================================================================
     # BUSINESS RULES (encapsulated as methods)
@@ -145,7 +144,7 @@ class GovernanceTemplate:
         """Check if template can be exported"""
         return self.is_active and len(self.content) > 0
 
-    def get_required_sections(self) -> List[TemplateSection]:
+    def get_required_sections(self) -> list[TemplateSection]:
         """Get all required sections"""
         return [s for s in self.sections if s.is_required]
 
@@ -161,7 +160,7 @@ class GovernanceTemplate:
     # VALIDATION (business rule enforcement)
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """
         Validate template against business rules.
         Returns list of errors (empty if valid).
@@ -196,7 +195,7 @@ class GovernanceTemplate:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'template_id': self.template_id,
@@ -216,23 +215,25 @@ class GovernanceTemplate:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'GovernanceTemplate':
+    def from_dict(cls, data: dict[str, Any]) -> 'GovernanceTemplate':
         """Create from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.now(timezone.utc)
+            created_at = created_at or datetime.now(UTC)
 
         updated_at = data.get('updated_at')
         if isinstance(updated_at, str):
             updated_at = datetime.fromisoformat(updated_at)
         else:
-            updated_at = updated_at or datetime.now(timezone.utc)
+            updated_at = updated_at or datetime.now(UTC)
 
         sections = [TemplateSection.from_dict(s) for s in data.get('sections', [])]
         applicable_sectors = [SectorType(s) for s in data.get('applicable_sectors', [])]
-        compliance_frameworks = [ComplianceFramework(f) for f in data.get('compliance_frameworks', [])]
+        compliance_frameworks = [
+            ComplianceFramework(f) for f in data.get('compliance_frameworks', [])
+        ]
 
         return cls(
             template_id=data['template_id'],
@@ -262,21 +263,23 @@ class ComplianceDocument:
     document_id: str
     template_id: str
     document_type: str  # PDF, Word, Markdown, etc.
-    sector: Optional[SectorType] = None
-    compliance_framework: Optional[ComplianceFramework] = None
-    generated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    generated_by: Optional[str] = None
-    file_path: Optional[str] = None
+    sector: SectorType | None = None
+    compliance_framework: ComplianceFramework | None = None
+    generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    generated_by: str | None = None
+    file_path: str | None = None
     is_archived: bool = False
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'document_id': self.document_id,
             'template_id': self.template_id,
             'document_type': self.document_type,
             'sector': self.sector.value if self.sector else None,
-            'compliance_framework': self.compliance_framework.value if self.compliance_framework else None,
+            'compliance_framework': self.compliance_framework.value
+            if self.compliance_framework
+            else None,
             'generated_at': self.generated_at.isoformat(),
             'generated_by': self.generated_by,
             'file_path': self.file_path,
@@ -284,16 +287,20 @@ class ComplianceDocument:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'ComplianceDocument':
+    def from_dict(cls, data: dict[str, Any]) -> 'ComplianceDocument':
         """Create from dictionary"""
         generated_at = data.get('generated_at')
         if isinstance(generated_at, str):
             generated_at = datetime.fromisoformat(generated_at)
         else:
-            generated_at = generated_at or datetime.now(timezone.utc)
+            generated_at = generated_at or datetime.now(UTC)
 
         sector = SectorType(data['sector']) if data.get('sector') else None
-        framework = ComplianceFramework(data['compliance_framework']) if data.get('compliance_framework') else None
+        framework = (
+            ComplianceFramework(data['compliance_framework'])
+            if data.get('compliance_framework')
+            else None
+        )
 
         return cls(
             document_id=data['document_id'],
@@ -319,13 +326,13 @@ class AuditTrailEntry:
     entity_type: str
     entity_id: str
     action: AuditAction
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    user_id: Optional[str] = None
-    details: Optional[str] = None
-    changes: Optional[Dict[str, Any]] = None
-    ip_address: Optional[str] = None
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
+    user_id: str | None = None
+    details: str | None = None
+    changes: dict[str, Any] | None = None
+    ip_address: str | None = None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'trail_id': self.trail_id,
@@ -340,13 +347,13 @@ class AuditTrailEntry:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'AuditTrailEntry':
+    def from_dict(cls, data: dict[str, Any]) -> 'AuditTrailEntry':
         """Create from dictionary"""
         timestamp = data.get('timestamp')
         if isinstance(timestamp, str):
             timestamp = datetime.fromisoformat(timestamp)
         else:
-            timestamp = timestamp or datetime.now(timezone.utc)
+            timestamp = timestamp or datetime.now(UTC)
 
         return cls(
             trail_id=data['trail_id'],

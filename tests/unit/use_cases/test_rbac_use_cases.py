@@ -1,16 +1,21 @@
 """Unit tests for RBAC use cases"""
 
 import pytest
+
 from src.application.rbac_use_cases import (
+    CreateRoleRequest,
     CreateRoleUseCase,
+    GrantRoleRequest,
     GrantRoleUseCase,
     RevokeRoleUseCase,
-    CreateRoleRequest,
-    GrantRoleRequest,
 )
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
-from tests.unit.services.test_rbac_service import MockRoleRepository, MockBindingRepository, MockAuditLogger
+from tests.unit.services.test_rbac_service import (
+    MockAuditLogger,
+    MockBindingRepository,
+    MockRoleRepository,
+)
 
 
 @pytest.fixture
@@ -81,7 +86,9 @@ class TestCreateRoleUseCase:
         response = create_role_use_case.execute(request)
 
         assert not response.success
-        assert response.errors is not None and any("protected" in e.lower() for e in response.errors)
+        assert response.errors is not None and any(
+            "protected" in e.lower() for e in response.errors
+        )
 
 
 class TestGrantRoleUseCase:

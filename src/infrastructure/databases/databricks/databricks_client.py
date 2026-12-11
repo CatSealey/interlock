@@ -7,7 +7,7 @@ unavailable instead of treating every statement as having worked.
 
 from __future__ import annotations
 
-from typing import Any, Optional, Tuple
+from typing import Any
 
 from src.infrastructure.databases.base_client import BaseDatabaseClient
 
@@ -38,7 +38,7 @@ class DatabricksClient(BaseDatabaseClient):
         return False
 
     def execute(
-        self, sql: str, params: Optional[Any] = None, use_cache: bool = True
-    ) -> Tuple[Optional[Any], Optional[str]]:
+        self, sql: str, params: Any | None = None, use_cache: bool = True
+    ) -> tuple[Any | None, str | None]:
         """Execute the execute operation."""
         return None, NOT_IMPLEMENTED

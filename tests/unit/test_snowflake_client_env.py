@@ -9,11 +9,13 @@ _VARS = (
 
 
 def _clear(monkeypatch):
+    """Removes all Snowflake environment variables for the test."""
     for name in _VARS:
         monkeypatch.delenv(name, raising=False)
 
 
 def test_named_profile_from_environment(monkeypatch):
+    """Uses SNOWFLAKE_CONNECTION as the connection param and counts the client as configured."""
     _clear(monkeypatch)
     monkeypatch.setenv("SNOWFLAKE_CONNECTION", "personal-testing")
 
@@ -24,6 +26,7 @@ def test_named_profile_from_environment(monkeypatch):
 
 
 def test_no_environment_means_not_configured(monkeypatch):
+    """Has no connection param and is not configured when no Snowflake variables are set."""
     _clear(monkeypatch)
 
     client = SnowflakeClient()

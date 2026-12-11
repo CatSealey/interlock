@@ -6,23 +6,25 @@ Performs actual Snowflake checks and setup operations.
 
 import json
 import logging
-from typing import Any, Dict, Optional, Tuple, cast
+from typing import Any, cast
 
 from src.domain.rbac.standard_model import (
     seed_standard_grants_config,
     seed_standard_role_permissions,
     seed_standard_roles_config,
 )
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
-from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
+from src.domain.settings.pages_config import get_pages_config
 from src.infrastructure.databases.base_setup_service import BaseSetupService
+from src.infrastructure.databases.errors import DRIVER_ERRORS
+from src.infrastructure.databases.snowflake.bootstrap_validator import (
+    BootstrapValidator,
+)
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.initialization import AutoInitializer
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.domain.settings.pages_config import get_pages_config
-from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -32,9 +34,9 @@ class SnowflakeSetupService(BaseSetupService):
 
     def __init__(
         self,
-        client: Optional[SnowflakeClient],
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        client: SnowflakeClient | None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ):
         """Initialize the component."""
         super().__init__(client)
@@ -43,7 +45,7 @@ class SnowflakeSetupService(BaseSetupService):
         self.control_schema = control_schema or ControlSchema.from_env()
         self.dialect = dialect or SqlDialectFactory.create()
 
-    def check_all_stages(self) -> Dict[str, Any]:
+    def check_all_stages(self) -> dict[str, Any]:
         """Check all setup stages and return comprehensive status.
 
         Returns dict with:
@@ -81,7 +83,7 @@ class SnowflakeSetupService(BaseSetupService):
 
         return results
 
-    def _check_credentials(self) -> Dict[str, Any]:
+    def _check_credentials(self) -> dict[str, Any]:
         """Check if Snowflake credentials are configured."""
         try:
             success, msg = self.client.test_connection()
@@ -104,7 +106,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'account': None,
             }
 
-    def _check_database_schema(self) -> Dict[str, Any]:
+    def _check_database_schema(self) -> dict[str, Any]:
         """Check the control database and schema exist."""
         if not self.client.get_connection():
             return {
@@ -159,7 +161,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'schema': None,
             }
 
-    def _check_control_tables(self) -> Dict[str, Any]:
+    def _check_control_tables(self) -> dict[str, Any]:
         """Check if all required control tables exist and have correct schema."""
         if not self.client.get_connection():
             return {
@@ -206,7 +208,7 @@ class SnowflakeSetupService(BaseSetupService):
                 'tables_expected': 0,
             }
 
-    def check_permissions(self) -> Dict[str, Any]:
+    def check_permissions(self) -> dict[str, Any]:
         """Check if reference bindings and table permissions are granted."""
         if not self.client.get_connection():
             return {
@@ -232,7 +234,8 @@ class SnowflakeSetupService(BaseSetupService):
             _, error = self.client.execute(
                 f"""INSERT INTO {self.control_schema.table('GOVERNANCE_AUDIT_LOG')}
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
-                   VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_CHECK', CURRENT_USER(),
+                   VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'),
+                          'PERMISSION_CHECK', CURRENT_USER(),
                           'Permission verification', 'SUCCESS')"""
             )
 
@@ -258,23 +261,25 @@ class SnowflakeSetupService(BaseSetupService):
                 'governance_admin': False,
             }
 
-    def _seed_governance_tables(self) -> bool:
-        """Seed governance tables with standardized privilege and hierarchy definitions."""
+    def _control_table_row_count(self, table_name: str) -> int:
+        """Return the row count of a control table, or 0 if it cannot be read."""
         try:
-            # Check if DB_ACCESS_HIERARCHY is already seeded
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_ACCESS_HIERARCHY')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
+            cursor, err = self.client.execute(
+                *self.dialect.count_rows(self.control_schema.table(table_name)))
+            count = 0
+            if cursor and not err:
+                row = cursor.fetchone()
+                if row:
+                    count = row.get('CNT') or row.get('cnt') or 0
+            return count
+        except DRIVER_ERRORS:
+            return 0
 
-            if count == 0:
-                _, err = self.client.execute(f"""
+    def _seed_access_hierarchy(self) -> None:
+        """Seed DB_ACCESS_HIERARCHY when it is empty."""
+        if self._control_table_row_count('DB_ACCESS_HIERARCHY') != 0:
+            return
+        _, err = self.client.execute(f"""
                     INSERT INTO {self.control_schema.table('DB_ACCESS_HIERARCHY')}
                     VALUES
                         ('DATABASE', 'OWNER', 'PLATFORM', NULL),
@@ -286,97 +291,80 @@ class SnowflakeSetupService(BaseSetupService):
                         ('SCHEMA', 'READER', 'SCHEMA', 'WRITER'),
                         ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
                 """)
-                if err:
-                    logger.warning('Could not seed DB_ACCESS_HIERARCHY: %s', err)
+        if err:
+            logger.warning('Could not seed DB_ACCESS_HIERARCHY: %s', err)
 
-            # Seed DB_STANDARDIZED_ROLES
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_ROLES')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
-
-            if count == 0:
-                logger.info("Seeding DB_STANDARDIZED_ROLES...")
-                roles = seed_standard_roles_config()
-                values_clause = ",".join([
-                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{
-                        r['ROLE_LEVEL']}', '{r['DESCRIPTION']}', TRUE)"
-                    for r in roles
-                ])
-                _, err = self.client.execute(f"""
+    def _seed_standardized_roles(self) -> None:
+        """Seed DB_STANDARDIZED_ROLES when it is empty."""
+        if self._control_table_row_count('DB_STANDARDIZED_ROLES') != 0:
+            return
+        logger.info("Seeding DB_STANDARDIZED_ROLES...")
+        roles = seed_standard_roles_config()
+        values_clause = ",".join([
+            f"('{r['ROLE_ID']}', '{r['LAYER']}', '{r['ROLE_LEVEL']}', "
+            f"'{r['DESCRIPTION']}', TRUE)"
+            for r in roles
+        ])
+        _, err = self.client.execute(f"""
                     INSERT INTO {self.control_schema.table('DB_STANDARDIZED_ROLES')}
                     (ROLE_ID, LAYER, ROLE_LEVEL, DESCRIPTION, IS_ACTIVE)
                     VALUES {values_clause}
                 """)
-                if err:
-                    logger.warning('Could not seed DB_STANDARDIZED_ROLES: %s', err)
+        if err:
+            logger.warning('Could not seed DB_STANDARDIZED_ROLES: %s', err)
 
-            # Seed DB_STANDARDIZED_GRANTS
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_GRANTS')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
-
-            if count == 0:
-                logger.info("Seeding DB_STANDARDIZED_GRANTS...")
-                grants = seed_standard_grants_config()
-                values_clause = ",".join([
-                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', '{
-                        g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
-                    for g in grants
-                ])
-                _, err = self.client.execute(f"""
+    def _seed_standardized_grants(self) -> None:
+        """Seed DB_STANDARDIZED_GRANTS when it is empty."""
+        if self._control_table_row_count('DB_STANDARDIZED_GRANTS') != 0:
+            return
+        logger.info("Seeding DB_STANDARDIZED_GRANTS...")
+        grants = seed_standard_grants_config()
+        values_clause = ",".join([
+            f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', "
+            f"'{g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
+            for g in grants
+        ])
+        _, err = self.client.execute(f"""
                     INSERT INTO {self.control_schema.table('DB_STANDARDIZED_GRANTS')}
                     (GRANT_ID, LAYER, CHILD_LEVEL, PARENT_LEVEL, DESCRIPTION, IS_ACTIVE)
                     VALUES {values_clause}
                 """)
-                if err:
-                    logger.warning('Could not seed DB_STANDARDIZED_GRANTS: %s', err)
+        if err:
+            logger.warning('Could not seed DB_STANDARDIZED_GRANTS: %s', err)
 
-            # Seed DB_ROLE_PERMISSIONS
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_ROLE_PERMISSIONS')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
-
-            if count == 0:
-                logger.info("Seeding DB_ROLE_PERMISSIONS...")
-                permissions = seed_standard_role_permissions()
-                if permissions:
-                    values = []
-                    for p in permissions:
-                        child_obj_type = f"'{
-                            p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
-                        values.append(
-                            f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', '{
-                                p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
-                    values_clause = ",".join(values)
-                    _, err = self.client.execute(f"""
+    def _seed_role_permissions(self) -> None:
+        """Seed DB_ROLE_PERMISSIONS when it is empty."""
+        if self._control_table_row_count('DB_ROLE_PERMISSIONS') != 0:
+            return
+        logger.info("Seeding DB_ROLE_PERMISSIONS...")
+        permissions = seed_standard_role_permissions()
+        if not permissions:
+            return
+        values = []
+        for p in permissions:
+            child_obj_type = (
+                f"'{p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
+            )
+            values.append(
+                f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', "
+                f"'{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
+        values_clause = ",".join(values)
+        _, err = self.client.execute(f"""
                         INSERT INTO {self.control_schema.table('DB_ROLE_PERMISSIONS')}
-                        (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE, PRIVILEGE_TYPE, IS_ACTIVE)
+                        (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE,
+                         PRIVILEGE_TYPE, IS_ACTIVE)
                         VALUES {values_clause}
                     """)
-                    if err:
-                        logger.warning('Could not seed DB_ROLE_PERMISSIONS: %s', err)
+        if err:
+            logger.warning('Could not seed DB_ROLE_PERMISSIONS: %s', err)
 
+    def _seed_governance_tables(self) -> bool:
+        """Seed governance tables with standardized privilege and hierarchy definitions."""
+        try:
+            self._seed_access_hierarchy()
+            self._seed_standardized_roles()
+            self._seed_standardized_grants()
+            self._seed_role_permissions()
             return True
         except DRIVER_ERRORS as e:
             logger.error('Error in _seed_governance_tables: %s', str(e))
@@ -439,7 +427,7 @@ class SnowflakeSetupService(BaseSetupService):
             logger.error('Error in _seed_settings_table: %s', str(e), exc_info=True)
             return False
 
-    def create_database_and_schema(self) -> Tuple[bool, str]:
+    def create_database_and_schema(self) -> tuple[bool, str]:
         """Create the control database and schema if they don't exist."""
         try:
             for sql, params in (
@@ -453,7 +441,7 @@ class SnowflakeSetupService(BaseSetupService):
         except DRIVER_ERRORS as e:
             return False, f"Error creating database/schema: {str(e)}"
 
-    def create_control_tables(self) -> Tuple[bool, str]:
+    def create_control_tables(self) -> tuple[bool, str]:
         """Create all control tables and repair mismatched schemas."""
         try:
             # Use AutoInitializer for the heavy lifting
@@ -547,7 +535,7 @@ class SnowflakeSetupService(BaseSetupService):
             logger.exception("Error in create_control_tables")
             return False, f"Error creating/repairing tables: {str(e)}"
 
-    def grant_permissions(self) -> Tuple[bool, str]:
+    def grant_permissions(self) -> tuple[bool, str]:
         """Grant necessary permissions on database, schema, and tables."""
         try:
             _, use_error = self.client.execute(
@@ -558,7 +546,8 @@ class SnowflakeSetupService(BaseSetupService):
             _, error = self.client.execute(
                 f"""INSERT INTO {self.control_schema.table('GOVERNANCE_AUDIT_LOG')}
                    (LOG_ID, ACTION, WHO, WHAT, STATUS)
-                   VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'), 'PERMISSION_GRANT', CURRENT_USER(),
+                   VALUES ('TEST_' || TO_CHAR(CURRENT_TIMESTAMP(), 'YYYYMMDDHH24MISS'),
+                          'PERMISSION_GRANT', CURRENT_USER(),
                           'Permission grant verification', 'SUCCESS')"""
             )
 
@@ -569,7 +558,7 @@ class SnowflakeSetupService(BaseSetupService):
         except DRIVER_ERRORS as e:
             return False, f"Error granting permissions: {str(e)}"
 
-    def get_environment_metadata(self) -> Dict[str, Any]:
+    def get_environment_metadata(self) -> dict[str, Any]:
         """
         Fetch current environment metadata including account, role, warehouse, and database info.
 

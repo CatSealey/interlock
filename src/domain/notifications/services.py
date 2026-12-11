@@ -1,6 +1,6 @@
 """Notification Service - Manages alerts and notifications"""
 
-from typing import Any, Dict, List
+from typing import Any
 from uuid import uuid4
 
 
@@ -10,7 +10,7 @@ class NotificationService:
     def __init__(self, audit_logger: Any) -> None:
         """Initialize the component."""
         self.audit_logger = audit_logger
-        self._notifications: List[Dict[str, Any]] = []
+        self._notifications: list[dict[str, Any]] = []
 
     def send_notification(
         self,
@@ -30,7 +30,7 @@ class NotificationService:
         })
         return True
 
-    def get_notifications(self, user: str, unread_only: bool = False) -> List[Dict[str, Any]]:
+    def get_notifications(self, user: str, unread_only: bool = False) -> list[dict[str, Any]]:
         """Retrieve notifications for a user."""
         return [
             notification.copy()
@@ -52,7 +52,7 @@ class NotificationService:
         alert_type: str,
         severity: str,
         message: str,
-        recipients: List[str],
+        recipients: list[str],
     ) -> bool:
         """Send an alert to multiple recipients."""
         for recipient in recipients:

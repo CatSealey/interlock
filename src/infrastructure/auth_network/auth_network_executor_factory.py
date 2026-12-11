@@ -5,13 +5,14 @@ from __future__ import annotations
 from typing import Any, cast
 
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
-from src.infrastructure.provider_config import resolve_provider
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.snowflake.snowflake_auth_network_execution_gateway import (
     SnowflakeAuthNetworkExecutionGateway,
 )
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.provider_config import resolve_provider
 
 
+# A factory exposes one `create` entry point by design.
 class AuthNetworkExecutionGatewayFactory:  # pylint: disable=too-few-public-methods
     """Create an Auth/Network Security execution gateway for the configured provider.
 

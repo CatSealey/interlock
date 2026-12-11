@@ -1,11 +1,12 @@
 """API endpoints for network security policy management."""
 
-from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.domain.auth_network.services import AuthNetworkSecurityService
-from src.domain.auth_network.contracts import NetworkPolicyDTO
+
 from src.api.dependencies import get_auth_network_service
+from src.domain.auth_network.contracts import NetworkPolicyDTO
+from src.domain.auth_network.services import AuthNetworkSecurityService
 
 router = APIRouter(prefix="/api/v1/auth_network", tags=["auth_network"])
 
@@ -15,17 +16,17 @@ class CreateNetworkPolicyRequest(BaseModel):
     policy_id: str
     policy_name: str
     policy_type: str = "network"
-    description: Optional[str] = None
-    ip_whitelist_entries: List[str] = []
-    vpc_rules: List[str] = []
-    created_by: Optional[str] = None
+    description: str | None = None
+    ip_whitelist_entries: list[str] = []
+    vpc_rules: list[str] = []
+    created_by: str | None = None
     scope: str = "ACCOUNT"
-    bound_entities: List[str] = []
-    blocked_ip_list: List[str] = []
-    expiration_date: Optional[str] = None
+    bound_entities: list[str] = []
+    blocked_ip_list: list[str] = []
+    expiration_date: str | None = None
 
 
-@router.get("/network-policies", response_model=List[NetworkPolicyDTO])
+@router.get("/network-policies", response_model=list[NetworkPolicyDTO])
 async def list_network_policies(
     service: AuthNetworkSecurityService = Depends(get_auth_network_service)):
     """Return list network policies."""

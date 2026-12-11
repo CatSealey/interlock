@@ -1,9 +1,9 @@
 """RLS (Row-Level Security) Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Optional, List, Dict, Any
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 
 class PolicyType(Enum):
@@ -19,19 +19,19 @@ class RLSPolicyDefinition:
     table_name: str
     policy_type: str  # MASKING or ROW_ACCESS
     expression: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    columns_affected: Optional[List[str]] = None
-    description: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    columns_affected: list[str] | None = None
+    description: str | None = None
     is_enabled: bool = True
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: Optional[str] = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    created_by: str | None = None
 
     # ============================================================================
     # VALIDATION
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate policy against business rules"""
         errors = []
 
@@ -62,7 +62,7 @@ class RLSPolicyDefinition:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'policy_name': self.policy_name,
@@ -79,12 +79,12 @@ class RLSPolicyDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'RLSPolicyDefinition':
+    def from_dict(cls, data: dict[str, Any]) -> 'RLSPolicyDefinition':
         """Deserialize from dictionary"""
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
         else:
-            created_at = data.get('created_at', datetime.now(timezone.utc))
+            created_at = data.get('created_at', datetime.now(UTC))
 
         return cls(
             policy_name=data['policy_name'],
@@ -108,17 +108,17 @@ class RLSPolicyAssignment:
     policy_name: str
     grantee_type: str  # USER or ROLE
     grantee_name: str
-    assignment_reason: Optional[str] = None
+    assignment_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    approved_by: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     is_active: bool = True
 
     # ============================================================================
     # VALIDATION
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate assignment"""
         errors = []
 
@@ -141,7 +141,7 @@ class RLSPolicyAssignment:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'assignment_id': self.assignment_id,
@@ -156,12 +156,12 @@ class RLSPolicyAssignment:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'RLSPolicyAssignment':
+    def from_dict(cls, data: dict[str, Any]) -> 'RLSPolicyAssignment':
         """Deserialize from dictionary"""
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
         else:
-            created_at = data.get('created_at', datetime.now(timezone.utc))
+            created_at = data.get('created_at', datetime.now(UTC))
 
         return cls(
             assignment_id=data['assignment_id'],

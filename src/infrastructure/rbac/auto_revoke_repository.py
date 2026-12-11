@@ -1,13 +1,13 @@
 """Auto-Revoke Configuration Repository - Persist auto-revoke settings"""
 
-from typing import Optional
 import logging
+
 from src.domain.rbac.auto_revoke_service import AutoRevokeConfig
+from src.infrastructure.databases.errors import DRIVER_ERRORS, raise_for_execute_error
+from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
-from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.infrastructure.databases.errors import DRIVER_ERRORS, raise_for_execute_error
 
 logger = logging.getLogger(__name__)
 
@@ -18,8 +18,8 @@ class AutoRevokeConfigRepository:
     def __init__(
         self,
         client: DatabaseClientProtocol,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -27,7 +27,7 @@ class AutoRevokeConfigRepository:
         self.dialect = dialect or SqlDialectFactory.create()
         self.table = self.control_schema.table("AUTO_REVOKE_CONFIG")
 
-    def get_config(self) -> Optional[AutoRevokeConfig]:
+    def get_config(self) -> AutoRevokeConfig | None:
         """Get current auto-revoke configuration"""
         try:
             sql, params = self.dialect.select_rows(self.table, limit=1)

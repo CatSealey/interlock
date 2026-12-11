@@ -2,8 +2,7 @@
 
 from collections import Counter
 from dataclasses import replace
-from datetime import datetime, timezone
-from typing import Dict, List
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends
 
@@ -23,6 +22,7 @@ from src.api.v1.data_governance.schemas import (
     TrackLineageRequest,
 )
 from src.api.v1.result_http import unwrap, unwrap_validated
+from src.domain.core.contracts import Result
 from src.domain.core.exceptions import ResourceNotFoundError
 from src.domain.data_governance.models import (
     Classification,
@@ -31,7 +31,6 @@ from src.domain.data_governance.models import (
     QualityMetric,
 )
 from src.domain.data_governance.services import DataGovernanceService
-from src.domain.core.contracts import Result
 
 router = APIRouter(prefix="/api/v1/data_governance", tags=["data_governance"])
 
@@ -42,8 +41,8 @@ def _asset(a: DataAsset) -> AssetResponse:
     return AssetResponse(**a.to_dict())
 
 
-def _lineage(l: LineageFlow) -> LineageResponse:
-    return LineageResponse(**l.to_dict())
+def _lineage(flow: LineageFlow) -> LineageResponse:
+    return LineageResponse(**flow.to_dict())
 
 
 def _classification(c: Classification) -> ClassificationResponse:
@@ -104,10 +103,10 @@ async def get_summary(
 # ----------------------------------------------------------------------------
 
 
-@router.get("/assets", response_model=List[AssetResponse])
+@router.get("/assets", response_model=list[AssetResponse])
 async def list_assets(
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> List[AssetResponse]:
+) -> list[AssetResponse]:
     """List every registered asset."""
     return [_asset(a) for a in service.get_all_assets()]
 
@@ -146,7 +145,7 @@ async def get_asset(
 async def delete_asset(
     asset_id: str,
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> Dict[str, bool]:
+) -> dict[str, bool]:
     """Delete an asset."""
     _get_asset_or_404(service, asset_id)
     unwrap(service.delete_asset(asset_id))
@@ -165,7 +164,7 @@ async def apply_label(
         asset,
         classification=body.classification,
         steward_email=body.steward_email or asset.steward_email,
-        last_modified_at=datetime.now(timezone.utc),
+        last_modified_at=datetime.now(UTC),
     )
     return _asset(unwrap_validated(service.register_asset(updated)))
 
@@ -175,12 +174,12 @@ async def apply_label(
 # ----------------------------------------------------------------------------
 
 
-@router.get("/lineage", response_model=List[LineageResponse])
+@router.get("/lineage", response_model=list[LineageResponse])
 async def list_lineage(
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> List[LineageResponse]:
+) -> list[LineageResponse]:
     """List all tracked lineage flows."""
-    return [_lineage(l) for l in service.get_all_lineage()]
+    return [_lineage(flow) for flow in service.get_all_lineage()]
 
 
 @router.post("/lineage", response_model=LineageResponse, status_code=201)
@@ -198,7 +197,7 @@ async def track_lineage(
 async def delete_lineage(
     lineage_id: str,
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> Dict[str, bool]:
+) -> dict[str, bool]:
     """Delete a lineage flow."""
     result = service.delete_lineage(lineage_id)
     if not result.success and any("not found" in e for e in result.errors or []):
@@ -217,8 +216,8 @@ async def get_asset_lineage(
     upstream, downstream = service.get_asset_lineage(asset_id)
     return AssetLineageResponse(
         asset_id=asset_id,
-        upstream=[_lineage(l) for l in upstream],
-        downstream=[_lineage(l) for l in downstream],
+        upstream=[_lineage(flow) for flow in upstream],
+        downstream=[_lineage(flow) for flow in downstream],
     )
 
 
@@ -227,10 +226,10 @@ async def get_asset_lineage(
 # ----------------------------------------------------------------------------
 
 
-@router.get("/quality", response_model=List[QualityMetricResponse])
+@router.get("/quality", response_model=list[QualityMetricResponse])
 async def list_quality_metrics(
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> List[QualityMetricResponse]:
+) -> list[QualityMetricResponse]:
     """List all recorded quality metrics."""
     return [_metric(m) for m in service.get_all_quality_metrics()]
 
@@ -245,11 +244,11 @@ async def record_quality_metric(
     return _metric(unwrap_validated(service.record_quality_metric(metric)))
 
 
-@router.get("/assets/{asset_id}/quality", response_model=List[QualityMetricResponse])
+@router.get("/assets/{asset_id}/quality", response_model=list[QualityMetricResponse])
 async def get_asset_quality(
     asset_id: str,
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> List[QualityMetricResponse]:
+) -> list[QualityMetricResponse]:
     """Quality metrics for one asset."""
     _get_asset_or_404(service, asset_id)
     return [_metric(m) for m in service.get_asset_quality_metrics(asset_id)]
@@ -260,10 +259,10 @@ async def get_asset_quality(
 # ----------------------------------------------------------------------------
 
 
-@router.get("/classifications", response_model=List[ClassificationResponse])
+@router.get("/classifications", response_model=list[ClassificationResponse])
 async def list_classifications(
     service: DataGovernanceService = Depends(get_data_governance_service),
-) -> List[ClassificationResponse]:
+) -> list[ClassificationResponse]:
     """List defined classifications."""
     return [_classification(c) for c in service.get_all_classifications()]
 

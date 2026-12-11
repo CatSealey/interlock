@@ -1,29 +1,30 @@
 """API endpoints for Access History monitoring."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 
+from src.api.dependencies import get_access_history_service
+from src.api.pagination import PageParams, set_has_more_header
 from src.application.monitoring_use_cases import (
     GetAccessHistoryRequest,
     GetAccessHistoryUseCase,
 )
-from src.domain.monitoring.contracts import AccessEventDTO
 from src.domain.monitoring.access_history_service import AccessHistoryService
+from src.domain.monitoring.contracts import AccessEventDTO
 from src.domain.monitoring.validators import DEFAULT_LOOKBACK_HOURS_ACCESS_HISTORY
-from src.api.dependencies import get_access_history_service
-from src.api.pagination import PageParams, set_has_more_header
 
 router = APIRouter(prefix="/api/v1/monitoring/access-history", tags=["monitoring"])
 
 
-@router.get("/events", response_model=List[AccessEventDTO])
+@router.get("/events", response_model=list[AccessEventDTO])
 async def list_events(
     response: Response,
     hours: int = DEFAULT_LOOKBACK_HOURS_ACCESS_HISTORY,
-    column: Optional[str] = None,
+    column: str | None = None,
     page_params: PageParams = Depends(),
     service: AccessHistoryService = Depends(get_access_history_service),
-) -> List[AccessEventDTO]:
+) -> list[AccessEventDTO]:
     """Return column-level access history events, optionally filtered by column name."""
     use_case = GetAccessHistoryUseCase(service)
     result = use_case.execute(GetAccessHistoryRequest(
@@ -36,10 +37,10 @@ async def list_events(
     return result.items or []
 
 
-@router.get("/exfiltration", response_model=List[AccessEventDTO])
+@router.get("/exfiltration", response_model=list[AccessEventDTO])
 async def list_exfiltration_flags(
     service: AccessHistoryService = Depends(get_access_history_service),
-) -> List[AccessEventDTO]:
+) -> list[AccessEventDTO]:
     """Return events flagged as data-exfiltration risk."""
     result = service.get_exfiltration_flags()
     if not result.success:
@@ -51,7 +52,7 @@ async def list_exfiltration_flags(
 async def get_lineage(
     query_id: str,
     service: AccessHistoryService = Depends(get_access_history_service),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Return the base-table -> view -> query lineage flow for one event."""
     result = service.get_lineage(query_id)
     if not result.success:

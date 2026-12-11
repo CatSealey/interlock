@@ -5,11 +5,9 @@ registration order are unchanged.
 """
 
 
-from typing import Optional
-from fastapi import APIRouter, HTTPException, Depends
 
-from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
-from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
+from fastapi import APIRouter, Depends, HTTPException
+
 from src.api.dependencies import (
     get_database_role_governance_service,
 )
@@ -28,6 +26,10 @@ from src.api.v1.rbac.schemas import (
     StandardizedRoleResponse,
     StandardizedRolesResponse,
 )
+from src.domain.rbac.database_role_governance_service import (
+    DatabaseRoleGovernanceService,
+)
+from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 
 router = APIRouter(tags=["rbac"])
 
@@ -148,7 +150,7 @@ async def save_standardized_role(
 async def toggle_standardized_role_active(
     role_id: str,
     is_active: bool,
-    reason: Optional[str] = None,
+    reason: str | None = None,
     database_role_governance_service: DatabaseRoleGovernanceService =
         Depends(get_database_role_governance_service),
 ) -> OperationResponse:
@@ -182,7 +184,7 @@ async def toggle_standardized_role_active(
 @router.delete("/database-roles/standardized/role/{role_id}", response_model=OperationResponse)
 async def delete_standardized_role(
     role_id: str,
-    reason: Optional[str] = None,
+    reason: str | None = None,
     database_role_governance_service: DatabaseRoleGovernanceService =
         Depends(get_database_role_governance_service),
 ) -> OperationResponse:

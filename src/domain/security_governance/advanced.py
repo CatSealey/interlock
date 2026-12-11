@@ -1,12 +1,14 @@
 """Pure advanced governance algorithms with no database or framework coupling."""
 
-from dataclasses import dataclass
-from difflib import unified_diff
-import re
-from typing import Any, Iterable, Optional, Sequence
-from datetime import datetime, timedelta, timezone
 import csv
 import io
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from difflib import unified_diff
+from typing import Any
+
 from src.domain.core.contracts import AuditLogger
 from src.domain.core.exceptions import GovernanceViolationError
 
@@ -214,8 +216,8 @@ class AdvancedMaskingExpressionBuilder:
         """Execute the json path mask operation."""
         if not path or not path.replace("_", "").isalnum():
             raise ValueError("Invalid JSON path")
-        return f"OBJECT_INSERT({
-            value_expression}, '{path}', '{replacement.replace(chr(39), chr(39) * 2)}')"
+        escaped = replacement.replace(chr(39), chr(39) * 2)
+        return f"OBJECT_INSERT({value_expression}, '{path}', '{escaped}')"
 
     @staticmethod
     def noise_addition(value_expression: str, standard_deviation: float) -> str:
@@ -233,7 +235,7 @@ class AdvancedMaskingExpressionBuilder:
 class TagConflictResolver:
     """Resolve conflicts between multiple tags for the same column."""
     def resolve(
-        self, tag_values: Sequence[str], override: Optional[str] = None) -> dict[str, object]:
+        self, tag_values: Sequence[str], override: str | None = None) -> dict[str, object]:
         """Execute the resolve operation."""
         ranked = TagPriorityService().rank(tag_values)
         selected = override if override in tag_values else (ranked[0][0] if ranked else None)
@@ -311,7 +313,7 @@ class ProductionExecutionGuard:
         self,
         environment: str,
         approved: bool,
-        break_glass_ticket: Optional[str] = None) -> None:
+        break_glass_ticket: str | None = None) -> None:
         """Execute the assert allowed operation."""
         if environment.upper() == "PRODUCTION" and not approved and not break_glass_ticket:
             raise GovernanceViolationError(
@@ -358,9 +360,9 @@ class BreakGlassService:
         self.requests[request.request_id] = request
         return request
 
-    def expire(self, now: Optional[datetime] = None) -> list[str]:
+    def expire(self, now: datetime | None = None) -> list[str]:
         """Execute the expire operation."""
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         expired: list[str] = []
         for request in self.requests.values():
             if request.active and datetime.fromisoformat(request.expires_at) <= current:
@@ -374,10 +376,10 @@ class AttestationService:
     def due_items(
             self,
             policies: Iterable[dict[str, object]],
-            now: Optional[datetime] = None,
+            now: datetime | None = None,
             notice_days: int = 14) -> list[dict[str, object]]:
         """Execute the due items operation."""
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         due: list[dict[str, object]] = []
         for policy in policies:
             expires_at = policy.get("expires_at")
@@ -415,7 +417,7 @@ class ComplianceReportService:
             self,
             policies: Iterable[dict[str, object]],
             reviews: Iterable[dict[str, object]],
-            frameworks: Optional[Sequence[str]] = None) -> dict[str, Any]:
+            frameworks: Sequence[str] | None = None) -> dict[str, Any]:
         """Execute the compliance pack operation."""
         supported = ["SOC2", "HIPAA", "GDPR", "ISO27001", "PCI-DSS"]
         selected = [framework for framework in (frameworks or supported) if framework in supported]
@@ -503,7 +505,7 @@ class SecurityGapScanner:
             cls_columns: Iterable[dict[str, object]],
             bindings: Iterable[dict[str, object]],
             policy_reviews: Iterable[dict[str, object]],
-            now: Optional[datetime] = None) -> list[dict[str, object]]:
+            now: datetime | None = None) -> list[dict[str, object]]:
         """Execute the scan operation."""
         del bindings  # Reserved for tag-coverage checks in the scanner contract.
         protected = set(rls_tables)
@@ -514,7 +516,7 @@ class SecurityGapScanner:
         gaps.extend(
             {"asset": table, "reason": "table lacks RLS"} for
             table in sorted({str(column.get("table_name")) for column in cls_columns} - protected))
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         for review in policy_reviews:
             created_at = review.get("created_at")
             if review.get("state") == "DRAFT" \
@@ -560,7 +562,7 @@ class TagLineageService:
             asset_name: str,
             confirmed: bool,
             second_confirmation: bool = False,
-            audit_logger: Optional[AuditLogger] = None) -> None:
+            audit_logger: AuditLogger | None = None) -> None:
         """Execute the remove operation."""
         if not confirmed or not second_confirmation:
             raise GovernanceViolationError(
@@ -581,9 +583,9 @@ class GovernanceScheduler:
             self,
             policies: Iterable[dict[str, object]],
             reviews: Iterable[dict[str, object]],
-            now: Optional[datetime] = None) -> dict[str, object]:
+            now: datetime | None = None) -> dict[str, object]:
         """Execute the run operation."""
-        current = now or datetime.now(timezone.utc)
+        current = now or datetime.now(UTC)
         return {
             "run_at": current.isoformat(),
             "draft_gaps": SecurityGapScanner().scan([], [], [], reviews, current),

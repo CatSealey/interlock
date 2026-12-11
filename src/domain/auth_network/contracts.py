@@ -3,9 +3,8 @@
 # These DTOs intentionally mirror wide Snowflake object schemas (policies,
 # whitelist entries); splitting them would not improve cohesion.
 
-from typing import Protocol, List, Optional, Union, Dict, Any
 from dataclasses import dataclass, field
-
+from typing import Any, Protocol
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -17,15 +16,15 @@ class NetworkPolicyDTO:
     policy_id: str
     policy_name: str
     policy_type: str
-    description: Optional[str] = None
+    description: str | None = None
     is_enabled: bool = True
-    ip_whitelist_entries: List[str] = field(default_factory=list)
-    vpc_rules: List[str] = field(default_factory=list)
-    created_by: Optional[str] = None
+    ip_whitelist_entries: list[str] = field(default_factory=list)
+    vpc_rules: list[str] = field(default_factory=list)
+    created_by: str | None = None
     scope: str = "ACCOUNT"
-    bound_entities: List[str] = field(default_factory=list)
-    blocked_ip_list: List[str] = field(default_factory=list)
-    expiration_date: Optional[str] = None
+    bound_entities: list[str] = field(default_factory=list)
+    blocked_ip_list: list[str] = field(default_factory=list)
+    expiration_date: str | None = None
 
 
 @dataclass(frozen=True)
@@ -33,15 +32,15 @@ class AuthenticationPolicyDTO:
     """DTO for authentication policy"""
     policy_id: str
     policy_name: str
-    description: Optional[str] = None
+    description: str | None = None
     requires_mfa: bool = False
     requires_sso: bool = False
     ip_restricted: bool = False
-    allowed_auth_methods: List[str] = field(default_factory=list)
-    created_by: Optional[str] = None
+    allowed_auth_methods: list[str] = field(default_factory=list)
+    created_by: str | None = None
     is_enabled: bool = True
     enforcement_mode: str = "STRICT"
-    client_types_allowed: List[str] = field(default_factory=list)
+    client_types_allowed: list[str] = field(default_factory=list)
     attached_user_count: int = 0
 
 
@@ -54,18 +53,18 @@ class IdentityDTO:
     sso_enforced: bool = False
     mfa_enrolled: bool = False
     has_admin_privileges: bool = False
-    drift_flag: Optional[str] = None
+    drift_flag: str | None = None
 
 
 @dataclass(frozen=True)
 class NetworkSubnetDTO:
     """DTO for a network subnet observed in the topology explorer"""
     subnet_cidr: str
-    policy_associations: List[str] = field(default_factory=list)
-    last_active_timestamp: Optional[str] = None
+    policy_associations: list[str] = field(default_factory=list)
+    last_active_timestamp: str | None = None
     connection_count_30d: int = 0
     risk_score: str = "LOW"
-    risk_reason: Optional[str] = None
+    risk_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -76,17 +75,17 @@ class AuditEventDTO:
     category: str
     event_name: str
     actor: str
-    client_ip: Optional[str] = None
-    session_id: Optional[str] = None
+    client_ip: str | None = None
+    session_id: str | None = None
     severity: str = "INFO"
-    details: Dict[str, Any] = field(default_factory=dict)
+    details: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class ServicePrincipalDTO:
     """DTO for a non-human service principal / service account"""
     service_account_id: str
-    owner_email: Optional[str] = None
+    owner_email: str | None = None
     auth_type: str = "KEY_PAIR"
     key_age_days: int = 0
     rotation_status: str = "CURRENT"
@@ -98,10 +97,10 @@ class SessionDTO:
     """DTO for an active database session"""
     session_id: str
     user_name: str
-    initial_ip: Optional[str] = None
-    current_ip: Optional[str] = None
+    initial_ip: str | None = None
+    current_ip: str | None = None
     session_age_hours: float = 0.0
-    anomaly_flag: Optional[str] = None
+    anomaly_flag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -112,8 +111,8 @@ class DriftEventDTO:
     event_type: str
     severity: str
     affected_object: str
-    compliance_framework_impact: List[str] = field(default_factory=list)
-    remediation_ddl: Optional[str] = None
+    compliance_framework_impact: list[str] = field(default_factory=list)
+    remediation_ddl: str | None = None
 
 
 @dataclass(frozen=True)
@@ -122,9 +121,9 @@ class EvidencePackDTO:
     evidence_pack_id: str
     framework: str
     generated_at: str
-    generated_by: Optional[str] = None
-    included_controls: List[str] = field(default_factory=list)
-    artifact_uri: Optional[str] = None
+    generated_by: str | None = None
+    included_controls: list[str] = field(default_factory=list)
+    artifact_uri: str | None = None
 
 
 @dataclass(frozen=True)
@@ -133,9 +132,9 @@ class ComplianceRuleDTO:
     rule_id: str
     rule_name: str
     framework: str
-    description: Optional[str] = None
-    validation_criteria: Optional[str] = None
-    remediation_steps: Optional[str] = None
+    description: str | None = None
+    validation_criteria: str | None = None
+    remediation_steps: str | None = None
     severity: str = "MEDIUM"
     is_mandatory: bool = True
 
@@ -147,9 +146,9 @@ class ComplianceValidationDTO:
     is_compliant: bool
     compliance_score: float
     framework: str
-    failed_rules: List[str] = field(default_factory=list)
-    passed_rules: List[str] = field(default_factory=list)
-    remediation_required: List[str] = field(default_factory=list)
+    failed_rules: list[str] = field(default_factory=list)
+    passed_rules: list[str] = field(default_factory=list)
+    remediation_required: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -157,10 +156,10 @@ class IPWhitelistEntryDTO:
     """DTO for IP whitelist entry"""
     entry_id: str
     ip_address: str
-    cidr_notation: Optional[str] = None
-    description: Optional[str] = None
-    department: Optional[str] = None
-    approved_by: Optional[str] = None
+    cidr_notation: str | None = None
+    description: str | None = None
+    department: str | None = None
+    approved_by: str | None = None
     is_active: bool = True
 
 
@@ -176,18 +175,18 @@ class AuthNetworkSecurityRepository(Protocol):
     """
 
     def save(
-        self, entity: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]
-    ) -> Union[NetworkPolicyDTO, AuthenticationPolicyDTO]:
+        self, entity: NetworkPolicyDTO | AuthenticationPolicyDTO
+    ) -> NetworkPolicyDTO | AuthenticationPolicyDTO:
         """Persist policy (network or authentication)"""
         ...
 
-    def find_all(self) -> List[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]]:
+    def find_all(self) -> list[NetworkPolicyDTO | AuthenticationPolicyDTO]:
         """Retrieve all policies"""
         ...
 
     def find_by_id(
         self, entity_id: str
-    ) -> Optional[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]]:
+    ) -> NetworkPolicyDTO | AuthenticationPolicyDTO | None:
         """Retrieve policy by ID"""
         ...
 
@@ -195,23 +194,23 @@ class AuthNetworkSecurityRepository(Protocol):
         """Delete policy by ID"""
         ...
 
-    def find_compliance_rules(self, framework: str) -> List[ComplianceRuleDTO]:
+    def find_compliance_rules(self, framework: str) -> list[ComplianceRuleDTO]:
         """Retrieve compliance rules for framework"""
         ...
 
-    def find_all_network_policies(self) -> List[NetworkPolicyDTO]:
+    def find_all_network_policies(self) -> list[NetworkPolicyDTO]:
         """Retrieve all network policies"""
         ...
 
-    def find_network_policy_by_id(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
+    def find_network_policy_by_id(self, policy_id: str) -> NetworkPolicyDTO | None:
         """Retrieve network policy by ID"""
         ...
 
-    def find_all_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
+    def find_all_authentication_policies(self) -> list[AuthenticationPolicyDTO]:
         """Retrieve all authentication policies"""
         ...
 
-    def find_authentication_policy_by_id(self, policy_id: str) -> Optional[AuthenticationPolicyDTO]:
+    def find_authentication_policy_by_id(self, policy_id: str) -> AuthenticationPolicyDTO | None:
         """Retrieve authentication policy by ID"""
         ...
 
@@ -226,7 +225,7 @@ class NetworkPolicyDiscoveryRepository(Protocol):
     (Interface Segregation) keeps its test doubles minimal.
     """
 
-    def find_all_network_policies(self) -> List[NetworkPolicyDTO]:
+    def find_all_network_policies(self) -> list[NetworkPolicyDTO]:
         """Retrieve all network policies"""
         ...
 
@@ -238,15 +237,15 @@ class IPWhitelistRepository(Protocol):
         """Persist IP whitelist entry"""
         ...
 
-    def find_all(self) -> List[IPWhitelistEntryDTO]:
+    def find_all(self) -> list[IPWhitelistEntryDTO]:
         """Retrieve all IP entries"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[IPWhitelistEntryDTO]:
+    def find_by_id(self, entity_id: str) -> IPWhitelistEntryDTO | None:
         """Retrieve entry by ID"""
         ...
 
-    def find_by_ip(self, ip_address: str) -> Optional[IPWhitelistEntryDTO]:
+    def find_by_ip(self, ip_address: str) -> IPWhitelistEntryDTO | None:
         """Retrieve entry by IP address"""
         ...
 
@@ -262,11 +261,11 @@ class IdentityRepository(Protocol):
         """Persist identity"""
         ...
 
-    def find_all(self) -> List[IdentityDTO]:
+    def find_all(self) -> list[IdentityDTO]:
         """Retrieve all identities"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[IdentityDTO]:
+    def find_by_id(self, entity_id: str) -> IdentityDTO | None:
         """Retrieve identity by user name"""
         ...
 
@@ -282,11 +281,11 @@ class NetworkExplorerRepository(Protocol):
         """Persist subnet snapshot"""
         ...
 
-    def find_all(self) -> List[NetworkSubnetDTO]:
+    def find_all(self) -> list[NetworkSubnetDTO]:
         """Retrieve all subnet snapshots"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[NetworkSubnetDTO]:
+    def find_by_id(self, entity_id: str) -> NetworkSubnetDTO | None:
         """Retrieve subnet snapshot by CIDR"""
         ...
 
@@ -302,11 +301,11 @@ class AuditRepository(Protocol):
         """Persist audit event"""
         ...
 
-    def find_all(self) -> List[AuditEventDTO]:
+    def find_all(self) -> list[AuditEventDTO]:
         """Retrieve all audit events"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[AuditEventDTO]:
+    def find_by_id(self, entity_id: str) -> AuditEventDTO | None:
         """Retrieve audit event by ID"""
         ...
 
@@ -322,11 +321,11 @@ class ServicePrincipalRepository(Protocol):
         """Persist service principal"""
         ...
 
-    def find_all(self) -> List[ServicePrincipalDTO]:
+    def find_all(self) -> list[ServicePrincipalDTO]:
         """Retrieve all service principals"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[ServicePrincipalDTO]:
+    def find_by_id(self, entity_id: str) -> ServicePrincipalDTO | None:
         """Retrieve service principal by account ID"""
         ...
 
@@ -342,11 +341,11 @@ class SessionRepository(Protocol):
         """Persist session snapshot"""
         ...
 
-    def find_all(self) -> List[SessionDTO]:
+    def find_all(self) -> list[SessionDTO]:
         """Retrieve all session snapshots"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[SessionDTO]:
+    def find_by_id(self, entity_id: str) -> SessionDTO | None:
         """Retrieve session snapshot by session ID"""
         ...
 
@@ -362,33 +361,33 @@ class SessionRepository(Protocol):
 class AuthNetworkValidator(Protocol):
     """Validator protocol for auth/network security"""
 
-    def validate_network_policy(self, policy: NetworkPolicyDTO) -> List[str]:
+    def validate_network_policy(self, policy: NetworkPolicyDTO) -> list[str]:
         """Validate network security policy business rules"""
         ...
 
-    def validate_auth_policy(self, policy: AuthenticationPolicyDTO) -> List[str]:
+    def validate_auth_policy(self, policy: AuthenticationPolicyDTO) -> list[str]:
         """Validate authentication policy business rules"""
         ...
 
-    def validate_compliance_rule(self, rule: ComplianceRuleDTO) -> List[str]:
+    def validate_compliance_rule(self, rule: ComplianceRuleDTO) -> list[str]:
         """Validate compliance rule business rules"""
         ...
 
     def validate_policies_for_compliance(
-        self, policies: List[NetworkPolicyDTO]
-    ) -> List[str]:
+        self, policies: list[NetworkPolicyDTO]
+    ) -> list[str]:
         """Validate policies for compliance readiness"""
         ...
 
     def validate_admin_lockout_prevention(
-        self, policy: AuthenticationPolicyDTO, admin_identities: List[IdentityDTO]
-    ) -> List[str]:
+        self, policy: AuthenticationPolicyDTO, admin_identities: list[IdentityDTO]
+    ) -> list[str]:
         """Reject an admin auth policy change that would remove all enforced MFA"""
         ...
 
     def validate_admin_self_lockout(
-        self, policy: NetworkPolicyDTO, caller_ip: Optional[str]
-    ) -> List[str]:
+        self, policy: NetworkPolicyDTO, caller_ip: str | None
+    ) -> list[str]:
         """Reject a network policy save that would lock out the caller's own IP"""
         ...
 
@@ -403,11 +402,11 @@ class AuthNetworkValidator(Protocol):
         *,
         is_nat_exception: bool = False,
         is_owner_tagged: bool = False,
-    ) -> List[str]:
+    ) -> list[str]:
         """Guard against purging a legitimate infrequent NAT exception"""
         ...
 
-    def validate_key_rotation_state(self, key_age_days: int) -> List[str]:
+    def validate_key_rotation_state(self, key_age_days: int) -> list[str]:
         """Validate a service principal key's age against rotation thresholds"""
         ...
 

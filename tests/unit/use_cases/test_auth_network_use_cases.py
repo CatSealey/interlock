@@ -1,50 +1,50 @@
 """Unit tests for Auth/Network Security application use cases"""
 
-from typing import List, Optional
-from src.domain.core.contracts import Result
+
+from src.application.auth_network_use_cases import (
+    DetectDriftRequest,
+    DetectDriftUseCase,
+    ExportAuditToSiemRequest,
+    ExportAuditToSiemUseCase,
+    GenerateEvidencePackRequest,
+    GenerateEvidencePackUseCase,
+    KillSessionRequest,
+    KillSessionUseCase,
+    ListAuditEventsRequest,
+    ListAuditEventsUseCase,
+    ListIdentitiesRequest,
+    ListIdentitiesUseCase,
+    ListNetworkTopologyRequest,
+    ListNetworkTopologyUseCase,
+    ListServicePrincipalsRequest,
+    ListServicePrincipalsUseCase,
+    ListSessionsRequest,
+    ListSessionsUseCase,
+    PurgeStaleIPRequest,
+    PurgeStaleIPUseCase,
+    RegisterServicePrincipalRequest,
+    RegisterServicePrincipalUseCase,
+    RemediateIdentityDriftRequest,
+    RemediateIdentityDriftUseCase,
+    RotateKeyPairRequest,
+    RotateKeyPairUseCase,
+)
 from src.domain.auth_network.contracts import (
-    IdentityDTO,
-    NetworkSubnetDTO,
     AuditEventDTO,
-    ServicePrincipalDTO,
-    SessionDTO,
     DriftEventDTO,
     EvidencePackDTO,
+    IdentityDTO,
+    NetworkSubnetDTO,
+    ServicePrincipalDTO,
+    SessionDTO,
 )
-from src.application.auth_network_use_cases import (
-    ListIdentitiesUseCase,
-    ListIdentitiesRequest,
-    RemediateIdentityDriftUseCase,
-    RemediateIdentityDriftRequest,
-    ListNetworkTopologyUseCase,
-    ListNetworkTopologyRequest,
-    PurgeStaleIPUseCase,
-    PurgeStaleIPRequest,
-    ListAuditEventsUseCase,
-    ListAuditEventsRequest,
-    ExportAuditToSiemUseCase,
-    ExportAuditToSiemRequest,
-    ListServicePrincipalsUseCase,
-    ListServicePrincipalsRequest,
-    RegisterServicePrincipalUseCase,
-    RegisterServicePrincipalRequest,
-    RotateKeyPairUseCase,
-    RotateKeyPairRequest,
-    ListSessionsUseCase,
-    ListSessionsRequest,
-    KillSessionUseCase,
-    KillSessionRequest,
-    DetectDriftUseCase,
-    DetectDriftRequest,
-    GenerateEvidencePackUseCase,
-    GenerateEvidencePackRequest,
-)
+from src.domain.core.contracts import Result
 
 
 class StubIdentityService:
     """Stub IdentityService returning canned Results"""
 
-    def __init__(self, list_result: Result, remediate_result: Optional[Result] = None) -> None:
+    def __init__(self, list_result: Result, remediate_result: Result | None = None) -> None:
         self._list_result = list_result
         self._remediate_result = remediate_result
 
@@ -91,7 +91,7 @@ def test_remediate_identity_drift_use_case_success() -> None:
 class StubNetworkExplorerService:
     """Stub NetworkExplorerService returning canned Results"""
 
-    def __init__(self, topology_result: Result, purge_result: Optional[Result] = None) -> None:
+    def __init__(self, topology_result: Result, purge_result: Result | None = None) -> None:
         self._topology_result = topology_result
         self._purge_result = purge_result
 
@@ -134,7 +134,7 @@ def test_purge_stale_ip_use_case_success() -> None:
 class StubAuditService:
     """Stub AuditService returning canned Results"""
 
-    def __init__(self, list_result: Result, export_result: Optional[Result] = None) -> None:
+    def __init__(self, list_result: Result, export_result: Result | None = None) -> None:
         self._list_result = list_result
         self._export_result = export_result
 
@@ -143,7 +143,7 @@ class StubAuditService:
         del hours
         return self._list_result
 
-    def export_to_siem(self, destination: str, events: List[AuditEventDTO]) -> Result:
+    def export_to_siem(self, destination: str, events: list[AuditEventDTO]) -> Result:
         """Return canned export result"""
         del destination, events
         assert self._export_result is not None
@@ -189,9 +189,9 @@ class StubServicePrincipalService:
     def __init__(
         self,
         list_result: Result,
-        register_result: Optional[Result] = None,
-        rotate_result: Optional[Result] = None,
-        clear_result: Optional[Result] = None,
+        register_result: Result | None = None,
+        rotate_result: Result | None = None,
+        clear_result: Result | None = None,
     ) -> None:
         self._list_result = list_result
         self._register_result = register_result
@@ -264,7 +264,7 @@ def test_rotate_key_pair_use_case_success() -> None:
 class StubSessionSecurityService:
     """Stub SessionSecurityService returning canned Results"""
 
-    def __init__(self, list_result: Result, kill_result: Optional[Result] = None) -> None:
+    def __init__(self, list_result: Result, kill_result: Result | None = None) -> None:
         self._list_result = list_result
         self._kill_result = kill_result
 
@@ -307,7 +307,7 @@ def test_kill_session_use_case_success() -> None:
 class StubComplianceService:
     """Stub ComplianceService returning canned Results"""
 
-    def __init__(self, drift_result: Result, evidence_result: Optional[Result] = None) -> None:
+    def __init__(self, drift_result: Result, evidence_result: Result | None = None) -> None:
         self._drift_result = drift_result
         self._evidence_result = evidence_result
 
@@ -316,7 +316,7 @@ class StubComplianceService:
         return self._drift_result
 
     def generate_evidence_pack(
-        self, framework: str, generated_by: str, events: List[AuditEventDTO]
+        self, framework: str, generated_by: str, events: list[AuditEventDTO]
     ) -> Result:
         """Return canned evidence pack result"""
         del framework, generated_by, events
