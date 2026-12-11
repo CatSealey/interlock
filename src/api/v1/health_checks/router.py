@@ -1,6 +1,7 @@
 """API endpoints for health checks."""
 
 import dataclasses
+from collections.abc import Mapping
 from datetime import datetime
 from enum import Enum
 from typing import Any
@@ -47,12 +48,18 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+def _as_row(value: Any) -> dict[str, Any]:
+    """A violation as a plain dict, whether it is a dataclass instance or a mapping."""
+    if isinstance(value, Mapping):
+        return dict(value)
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return dataclasses.asdict(value)
+    raise TypeError(f"Cannot convert {type(value).__name__} to a violation row")
+
+
 def _scan_response(scan_id: str, scan_type: ScanType, result: Result[list[Any]]) -> ScanRunResponse:
     violations = unwrap(result)
-    rows: list[dict[str, Any]] = [
-        _jsonable(dataclasses.asdict(v) if dataclasses.is_dataclass(v) else dict(v))
-        for v in violations
-    ]
+    rows: list[dict[str, Any]] = [_jsonable(_as_row(v)) for v in violations]
     return ScanRunResponse(
         scan_id=scan_id,
         scan_type=scan_type.value,

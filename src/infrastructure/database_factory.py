@@ -1,3 +1,5 @@
+"""Factory that builds the database client for the configured provider."""
+
 from __future__ import annotations
 
 from src.infrastructure.databases.databricks.databricks_client import DatabricksClient

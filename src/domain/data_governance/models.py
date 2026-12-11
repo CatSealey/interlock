@@ -377,7 +377,7 @@ class QualityMetric:
             errors.append("Asset ID is required")
         if not self.metric_name:
             errors.append("Metric name is required")
-        if not (0 <= self.score <= 100):
+        if not 0 <= self.score <= 100:
             errors.append("Score must be between 0 and 100")
         if self.status not in {"EXCELLENT", "GOOD", "FAIR", "POOR"}:
             errors.append(f"Invalid status: {self.status}")

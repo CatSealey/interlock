@@ -171,7 +171,6 @@ venv.bak/
 .mypy_cache/
 .dmypy.json
 dmypy.json
-pyrightconfig.json
 
 # Pyre type checker
 .pyre/
@@ -226,3 +225,6 @@ docs-internal/
 
 # Extension
 .VSCodeCounter
+
+# Vite dependency pre-bundling cache
+frontend/.vite/

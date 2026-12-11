@@ -1,7 +1,4 @@
 """API endpoints for authentication policy management."""
-# pylint: disable=duplicate-code
-# The Pydantic request model intentionally mirrors the domain DTO's field
-# shape; that similarity is a REST contract, not shared logic to extract.
 
 
 from fastapi import APIRouter, Depends, HTTPException

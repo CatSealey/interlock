@@ -35,6 +35,7 @@ class WebhookDeliveryOutcome:
     exhausted: bool
 
 
+# A sender has one job (`send`); a second public method would only be padding.
 class WebhookSender:  # pylint: disable=too-few-public-methods
     """Sends a JSON payload to a webhook endpoint with retry and backoff.
 

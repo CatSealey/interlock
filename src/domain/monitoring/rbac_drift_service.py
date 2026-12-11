@@ -469,8 +469,9 @@ class RbacDriftService:
                 return remainder.split("__", maxsplit=1)[0].upper()
         return ""
 
+    # Keyword-only, and the six arguments are exactly the DTO's caller-supplied fields.
     @staticmethod
-    def _build_finding(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    def _build_finding(  # pylint: disable=too-many-arguments
         *,
         entity_type: str,
         entity_name: str,

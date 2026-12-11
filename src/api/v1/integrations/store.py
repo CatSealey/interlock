@@ -24,6 +24,7 @@ MAX_VALUE_LEN = 500
 
 
 def now_iso() -> str:
+    """Return the current UTC time as an ISO 8601 string."""
     return datetime.now(UTC).isoformat()
 
 
@@ -82,13 +83,16 @@ class IntegrationStore:
 
     # ----------------------------------------------------------------- reads
     def all_records(self) -> list[IntegrationDTO]:
+        """Return all stored integration records."""
         return list(unwrap_optional(self.service.get_all_integrations()) or [])
 
     def get_record(self, name: str) -> IntegrationDTO | None:
+        """Return the integration record with this name, or None."""
         return unwrap_optional(self.service.get_integration(name))
 
     @staticmethod
     def decode(record: IntegrationDTO) -> dict[str, Any]:
+        """Parse the JSON settings in a record's description; empty dict if invalid."""
         try:
             data = json.loads(record.description or "{}")
         except (TypeError, ValueError):
@@ -99,6 +103,7 @@ class IntegrationStore:
     def save_provider(
         self, spec: catalog.ProviderSpec, config: dict[str, Any], enabled: bool
     ) -> IntegrationDTO:
+        """Validate and create or update a provider integration, then log it."""
         clean = validate_provider_config(spec, config)
         endpoint = clean.get(spec.url_field or "") or f"provider://{spec.provider}"
         existed = self.get_record(spec.provider) is not None
@@ -121,6 +126,7 @@ class IntegrationStore:
         return saved
 
     def save_webhook(self, payload: dict[str, Any], create: bool) -> IntegrationDTO:
+        """Validate and create or update a webhook integration, then log it."""
         name = WEBHOOK_PREFIX + payload["name"]
         if not _is_http_url(payload["target_url"]):
             raise ValidationError("Invalid webhook", errors=["Target URL must be an http(s) URL"])
@@ -157,6 +163,7 @@ class IntegrationStore:
         return saved
 
     def delete(self, name: str) -> None:
+        """Delete an integration by name, raising ResourceNotFoundError if absent."""
         if self.get_record(name) is None:
             raise ResourceNotFoundError(message=f"Integration '{name}' not found")
         unwrap_optional(self.service.delete_integration(name))
@@ -171,10 +178,12 @@ class IntegrationStore:
                 log_id="", integration_name=name, action=action, status=status,
                 details=json.dumps({"at": now_iso(), "message": message}),
                 error_message=error))
-        except Exception:  # noqa: BLE001 - logging must not mask the real result
+        except Exception:  # pylint: disable=broad-exception-caught
+            # Deliberate: a failing activity log must never mask the real result.
             return
 
     def logs(self) -> list[dict[str, Any]]:
+        """Return activity log rows as dicts with decoded message/timestamp, newest first."""
         rows = unwrap_optional(self.service.get_all_logs()) or []
         out: list[dict[str, Any]] = []
         for row in rows:

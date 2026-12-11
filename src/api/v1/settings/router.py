@@ -12,10 +12,12 @@ from src.domain.settings.services import SettingsService
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 class PageSetting(BaseModel):
+    """Visibility of a page and optionally of its individual tabs."""
     visible: bool = True
     tabs: dict[str, bool] | None = None
 
 class BatchSettings(BaseModel):
+    """Payload of settings key/value pairs to save in one call."""
     settings: dict[str, Any]
 
 

@@ -1,9 +1,11 @@
 """Characterization tests pinning DatabaseRoleServiceImpl status/plan/verify behaviour."""
 
-# pylint: disable=unused-argument,protected-access,use-implicit-booleaness-not-comparison
+# pylint: disable=protected-access
 # unused-argument: the fakes mirror the gateway/repository signatures exactly.
 # protected-access: _verify_privileges_granted is private but has no other entry point.
 # use-implicit-booleaness-not-comparison: `== []` deliberately pins the exact empty-list return.
+
+from typing import Any
 
 from src.domain.core.exceptions import AppError
 from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
@@ -77,62 +79,63 @@ class Gateway:
         self.roles, self.on_role = roles, on_role or {}
         self.to_role, self.future, self.exists = to_role or {}, future or {}, exists
 
-    def database_exists(self, database_name):
+    def database_exists(self, _database_name):
         """Exists."""
         return self.exists
 
-    def list_database_roles(self, database_name):
+    def list_database_roles(self, _database_name):
         """Roles."""
         return list(self.roles)
 
-    def get_grants_on_database_role(self, database_name, role_name):
+    def get_grants_on_database_role(self, _database_name, role_name):
         """Grants on role."""
         return self.on_role.get(role_name.lower(), [])
 
-    def get_grants_to_database_role(self, database_name, role_name):
+    def get_grants_to_database_role(self, _database_name, role_name):
         """Grants to role."""
         return self.to_role.get(role_name.lower(), [])
 
-    def get_future_grants_to_database_role(self, database_name, role_name):
+    def get_future_grants_to_database_role(self, _database_name, role_name):
         """Future grants."""
         return self.future.get(role_name.lower(), [])
 
-    def sql_create_database_role(self, db, role):
+    def sql_create_database_role(self, _db, role):
         """SQL."""
         return f"CREATE {role}"
 
-    def sql_grant_database_role_to_role(self, db, child, parent):
+    def sql_grant_database_role_to_role(self, _db, child, parent):
         """SQL."""
         return f"GRANT {child} TO {parent}"
 
-    def sql_grant_database_role_to_account_role(self, db, role, account):
+    def sql_grant_database_role_to_account_role(self, _db, role, account):
         """SQL."""
         return f"GRANT {role} TO ACCOUNT {account}"
 
-    def sql_grant_privilege_on_database(self, priv, db, role):
+    def sql_grant_privilege_on_database(self, priv, _db, role):
         """SQL."""
         return f"DB {priv} {role}"
 
-    def sql_grant_privilege_on_all_schemas(self, priv, db, role, revoke_current_grants=False):
+    def sql_grant_privilege_on_all_schemas(self, priv, _db, role, revoke_current_grants=False):
         """SQL."""
         return f"ALLSCH {priv} {role} {revoke_current_grants}"
 
-    def sql_grant_privilege_on_future_schemas(self, priv, db, role):
+    def sql_grant_privilege_on_future_schemas(self, priv, _db, role):
         """SQL."""
         return f"FUTSCH {priv} {role}"
 
-    def sql_grant_privilege_on_all_objects(self, priv, typ, db, role, revoke_current_grants=False):
+    def sql_grant_privilege_on_all_objects(self, priv, typ, _db, role, revoke_current_grants=False):
         """SQL."""
         return f"ALLOBJ {priv} {typ} {role} {revoke_current_grants}"
 
-    def sql_grant_privilege_on_future_objects(self, priv, typ, db, role):
+    def sql_grant_privilege_on_future_objects(self, priv, typ, _db, role):
         """SQL."""
         return f"FUTOBJ {priv} {typ} {role}"
 
 
 def _svc(gateway, repo=None):
     """Build the service."""
-    return DatabaseRoleServiceImpl(repo or Repo(), gateway=gateway)  # type: ignore[arg-type]
+    fake_repo: Any = repo or Repo()  # partial fake of GovernanceRepository
+    return DatabaseRoleServiceImpl(fake_repo, gateway=gateway)
 
 
 ALL_ROLES = ["SALES__db_OWNER", "SALES__db_READER", "SALES__sch_OWNER", "SALES__sch_READER"]
@@ -206,13 +209,14 @@ def test_plan_returns_empty_list_on_app_error():
             """Fail."""
             raise AppError("boom")
 
-    assert _svc(Boom([])).calculate_deployment_plan(DB) == []
+    assert len(_svc(Boom([])).calculate_deployment_plan(DB)) == 0
 
 
 def test_plan_without_gateway_returns_empty_list():
     """A missing gateway is a ConfigurationError, which the plan degrades on."""
-    service = DatabaseRoleServiceImpl(Repo())  # type: ignore[arg-type]
-    assert service.calculate_deployment_plan(DB) == []
+    fake_repo: Any = Repo()  # partial fake of GovernanceRepository
+    service = DatabaseRoleServiceImpl(fake_repo)
+    assert len(service.calculate_deployment_plan(DB)) == 0
 
 
 # ---- get_database_role_status / _verify_privileges_granted ----

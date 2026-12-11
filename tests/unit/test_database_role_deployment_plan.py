@@ -2,6 +2,8 @@
 database produces no statements, and an OWNERSHIP transfer never lands after
 the grants it would revoke."""
 
+from typing import Any
+
 from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
 from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway import (
     SnowflakeRBACExecutionGateway,
@@ -57,6 +59,7 @@ class RepoStub:
 class GatewayStub(SnowflakeRBACExecutionGateway):
     """Real statement construction, scripted provider state."""
 
+    # The real __init__ needs a live Snowflake client; the stub scripts provider state instead.
     # pylint: disable=super-init-not-called
     def __init__(self, roles, grants_to_role, future_grants_to_role=None):
         """Initialize with the roles and grants the provider should report."""
@@ -87,13 +90,12 @@ class GatewayStub(SnowflakeRBACExecutionGateway):
 
 def _plan(roles, grants_to_role, future_grants_to_role=None):
     """Build a plan against the scripted provider state."""
+    # RepoStub only implements the subset of GovernanceRepository that
+    # calculate_deployment_plan calls, so it is typed Any rather than padded out
+    # with unused no-op methods.
+    repo: Any = RepoStub()
     service = DatabaseRoleServiceImpl(
-        # RepoStub only implements the subset of GovernanceRepository that
-        # calculate_deployment_plan calls, not the full protocol - Pylance
-        # flags the gap, but pytest doesn't run Pylance, so this is silenced
-        # here rather than padded out with unused no-op methods.
-        RepoStub(),  # type: ignore[arg-type]
-        gateway=GatewayStub(roles, grants_to_role, future_grants_to_role))
+        repo, gateway=GatewayStub(roles, grants_to_role, future_grants_to_role))
     return service.calculate_deployment_plan(DATABASE)
 
 

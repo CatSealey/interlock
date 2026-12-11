@@ -34,10 +34,12 @@ router = APIRouter(prefix="/api/v1/integrations", tags=["integrations"])
 
 
 def _store(service: IntegrationService = Depends(get_integration_service)) -> IntegrationStore:
+    """Build an IntegrationStore over the injected integration service."""
     return IntegrationStore(service)
 
 
 def _spec(provider: str) -> catalog.ProviderSpec:
+    """Look up a provider spec by name; raise ResourceNotFoundError if unknown."""
     spec = catalog.PROVIDER_INDEX.get(provider)
     if spec is None:
         raise ResourceNotFoundError(message=f"Unknown integration provider '{provider}'")
@@ -75,6 +77,7 @@ async def list_providers(
 @router.get("/providers/{provider}", response_model=ProviderResponse)
 async def get_provider(provider: str, store: IntegrationStore = Depends(_store)
                        ) -> ProviderResponse:
+    """Return one catalogue provider merged with its saved non-secret configuration."""
     spec = _spec(provider)
     return _provider_response(spec, store.get_record(provider), store)
 
@@ -90,6 +93,7 @@ async def save_provider(provider: str, request: ProviderConfigRequest,
 
 @router.delete("/providers/{provider}", status_code=204)
 async def delete_provider(provider: str, store: IntegrationStore = Depends(_store)) -> None:
+    """Delete a provider's saved configuration; 404 if the provider is unknown."""
     _spec(provider)
     store.delete(provider)
 
@@ -123,12 +127,14 @@ def _webhook_response(record: Any, store: IntegrationStore) -> WebhookResponse:
 
 @router.get("/webhooks/meta", response_model=WebhookMetaResponse)
 async def webhook_meta() -> WebhookMetaResponse:
+    """Return the supported webhook events and authentication methods."""
     return WebhookMetaResponse(events=catalog.WEBHOOK_EVENTS,
                                auth_methods=catalog.WEBHOOK_AUTH_METHODS)
 
 
 @router.get("/webhooks", response_model=list[WebhookResponse])
 async def list_webhooks(store: IntegrationStore = Depends(_store)) -> list[WebhookResponse]:
+    """List saved webhooks (target URLs masked)."""
     return [_webhook_response(r, store) for r in store.all_records()
             if r.integration_name.startswith(WEBHOOK_PREFIX)]
 
@@ -136,12 +142,14 @@ async def list_webhooks(store: IntegrationStore = Depends(_store)) -> list[Webho
 @router.post("/webhooks", response_model=WebhookResponse, status_code=201)
 async def create_webhook(request: WebhookRequest, store: IntegrationStore = Depends(_store)
                          ) -> WebhookResponse:
+    """Create a webhook; fails validation if one with that name already exists."""
     return _webhook_response(store.save_webhook(request.model_dump(), create=True), store)
 
 
 @router.put("/webhooks/{name}", response_model=WebhookResponse)
 async def update_webhook(name: str, request: WebhookRequest,
                          store: IntegrationStore = Depends(_store)) -> WebhookResponse:
+    """Update the existing webhook named in the path."""
     payload = request.model_dump()
     payload["name"] = name
     return _webhook_response(store.save_webhook(payload, create=False), store)
@@ -149,11 +157,13 @@ async def update_webhook(name: str, request: WebhookRequest,
 
 @router.delete("/webhooks/{name}", status_code=204)
 async def delete_webhook(name: str, store: IntegrationStore = Depends(_store)) -> None:
+    """Delete the named webhook."""
     store.delete(WEBHOOK_PREFIX + name)
 
 
 @router.post("/webhooks/{name}/test", response_model=ActionResponse)
 async def test_webhook(name: str, store: IntegrationStore = Depends(_store)) -> ActionResponse:
+    """Report that webhook test delivery is not implemented; 404 if missing."""
     if store.get_record(WEBHOOK_PREFIX + name) is None:
         raise ResourceNotFoundError(message=f"Webhook '{name}' not found")
     return ActionResponse(provider=WEBHOOK_PREFIX + name, action="test", status="not_implemented",
@@ -166,6 +176,7 @@ async def list_logs(
     status: str | None = None, limit: int = Query(default=200, ge=1, le=1000),
     store: IntegrationStore = Depends(_store),
 ) -> list[IntegrationLogResponse]:
+    """List activity logs, newest first, filtered by integration, action and status."""
     rows = [r for r in store.logs()
             if (not integration or r["integration_name"] == integration)
             and (not action or r["action"] == action)
@@ -175,6 +186,7 @@ async def list_logs(
 
 @router.get("/logs/summary", response_model=LogSummaryResponse)
 async def log_summary(store: IntegrationStore = Depends(_store)) -> LogSummaryResponse:
+    """Summarise integration activity logs: totals, success rate and counts by action."""
     rows = store.logs()
     ok = sum(1 for r in rows if r["status"] == "SUCCESS")
     by_action: dict[str, int] = {}
@@ -206,6 +218,7 @@ async def network_rules(store: IntegrationStore = Depends(_store)) -> NetworkRul
 
 @router.get("/certificates", response_model=CertificatesResponse)
 async def certificates() -> CertificatesResponse:
+    """Report that TLS certificate inventory is not implemented."""
     return CertificatesResponse(
         note="TLS certificate inventory and renewal are not implemented. Key-pair "
              "credentials are managed under Credentials & Tokens.")

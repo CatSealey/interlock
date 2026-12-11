@@ -278,7 +278,7 @@ class ResourceViolation:
             errors.append("Monthly cost cannot be negative")
         if self.estimated_savings < 0:
             errors.append("Estimated savings cannot be negative")
-        if not (0 <= self.efficiency_score <= 100):
+        if not 0 <= self.efficiency_score <= 100:
             errors.append("Efficiency score must be between 0 and 100")
         if self.violation_type not in ["OVERSIZED", "INEFFICIENT", "WASTEFUL"]:
             errors.append(f"Invalid violation type: {self.violation_type}")
@@ -314,7 +314,7 @@ class HealthScanResult:
         """Validate result"""
         errors = []
 
-        if not (0 <= self.health_score <= 100):
+        if not 0 <= self.health_score <= 100:
             errors.append("Health score must be between 0 and 100")
         if self.total_violations < 0:
             errors.append("Total violations cannot be negative")

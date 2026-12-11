@@ -1,6 +1,5 @@
 """Tests for Remediation Service"""
 
-# pylint: disable=unused-argument
 # The mock gateway/repository methods mirror the real signatures (comment, reason, grantee_*),
 # so parameters the mocks don't use are intentional.
 
@@ -64,21 +63,22 @@ class MockExecutor:
         """Matches RBACExecutionGateway.create_account_role, which is what the
         service calls. The previous create_role() never matched, so every
         remediation action silently failed."""
+        del comment  # accepted for signature parity; the fake does not record it
         self.created_roles.append(role_name)
         self.actual_roles.add(role_name)
         return True
 
-    def delete_role(self, role_name, reason=None):
+    def delete_role(self, role_name, _reason=None):
         """Delete role."""
         self.deleted_roles.append(role_name)
         self.actual_roles.discard(role_name)
         return True
 
-    def grant_role(self, role_name, grantee_name, grantee_type, reason=None):
+    def grant_role(self, _role_name, _grantee_name, _grantee_type, _reason=None):
         """Grant role."""
         return True
 
-    def revoke_role(self, role_name, grantee_name, grantee_type, reason=None):
+    def revoke_role(self, _role_name, _grantee_name, _grantee_type, _reason=None):
         """Revoke role."""
         return True
 

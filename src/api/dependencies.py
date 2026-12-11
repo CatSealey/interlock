@@ -19,6 +19,7 @@ from src.domain.monitoring.alert_monitoring_service import AlertMonitoringServic
 from src.domain.monitoring.data_ingestion_service import DataIngestionService
 from src.domain.monitoring.login_history_service import LoginHistoryService
 from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.monitoring_dashboard_service import MonitoringDashboardService
 from src.domain.monitoring.notification_service import NotificationService
 from src.domain.monitoring.rbac_drift_service import RbacDriftService
 from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
@@ -259,6 +260,11 @@ async def get_notification_service() -> NotificationService:
 async def get_monitoring_config_service() -> MonitoringConfigService:
     """FastAPI dependency for MonitoringConfigService"""
     return get_container().monitoring_config_service
+
+
+async def get_monitoring_dashboard_service() -> MonitoringDashboardService:
+    """FastAPI dependency for MonitoringDashboardService"""
+    return get_container().monitoring_dashboard_service
 
 
 async def get_health_check_service() -> HealthCheckService:

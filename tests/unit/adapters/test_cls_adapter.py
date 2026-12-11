@@ -4,13 +4,13 @@ from typing import Any
 
 import pytest
 
+from src.domain.column_level_security.adapter import CLSServiceAdapter
+from src.domain.column_level_security.services import CLSService
+
 
 @pytest.fixture
 def cls_adapter(cls_validator: Any, audit_logger: Any) -> Any:
     """Create CLS adapter with mocked dependencies."""
-    from src.domain.column_level_security.adapter import CLSServiceAdapter
-    from src.domain.column_level_security.services import CLSService
-
     # Mock database session
     mock_db: Any | None = None
     service = CLSService(audit_logger=audit_logger, validator=cls_validator)

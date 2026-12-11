@@ -168,6 +168,8 @@ export function ProvisionUserForm({
   useEffect(() => {
     buildPlan.reset()
     setFeedback(null)
+    // Keyed on identityType only: buildPlan's identity changes as its state changes, so listing
+    // it would clear the plan and feedback on every mutation update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [identityType])
 

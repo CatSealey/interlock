@@ -20,7 +20,7 @@ import csv
 import io
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -171,7 +171,7 @@ def _is_conforming(name: str) -> bool:
     return name.upper().startswith(TARGET_PREFIXES)
 
 
-def _find_cycles(graph: dict[str, Sequence[str]]) -> list[str]:
+def _find_cycles(graph: Mapping[str, Sequence[str]]) -> list[str]:
     return MigrationValidator.detect_cycles({k: list(v) for k, v in graph.items()})
 
 

@@ -8,6 +8,7 @@ ConfigValue = bool | str
 
 
 class FieldSpecResponse(BaseModel):
+    """Describes one configurable field of a provider (key, label, kind, default)."""
     key: str
     label: str
     kind: str
@@ -51,6 +52,7 @@ class ActionResponse(BaseModel):
 
 
 class WebhookRequest(BaseModel):
+    """Payload to create or update a webhook; the target URL is stored but never returned."""
     name: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.-]+$")
     target_url: str = Field(min_length=1, max_length=500)
     auth_method: str = "Bearer Token"
@@ -64,6 +66,7 @@ class WebhookRequest(BaseModel):
 
 
 class WebhookResponse(BaseModel):
+    """A saved webhook with its target URL masked."""
     name: str
     target_url_masked: str
     auth_method: str
@@ -77,11 +80,13 @@ class WebhookResponse(BaseModel):
 
 
 class WebhookMetaResponse(BaseModel):
+    """Supported webhook events and authentication methods."""
     events: list[str]
     auth_methods: list[str]
 
 
 class IntegrationLogResponse(BaseModel):
+    """One integration activity log entry."""
     log_id: str
     integration_name: str
     action: str
@@ -92,6 +97,7 @@ class IntegrationLogResponse(BaseModel):
 
 
 class LogSummaryResponse(BaseModel):
+    """Aggregate counts of integration activity log outcomes."""
     total_events: int
     success_count: int
     failure_count: int
@@ -111,12 +117,14 @@ class NetworkRuleResponse(BaseModel):
 
 
 class NetworkRulesResponse(BaseModel):
+    """Derived egress rules plus whether enforcement is supported."""
     rules: list[NetworkRuleResponse]
     enforcement_supported: bool = False
     note: str
 
 
 class CertificatesResponse(BaseModel):
+    """Certificate inventory response; reports whether it is supported."""
     supported: bool = False
     certificates: list[dict[str, str]] = Field(default_factory=list)
     note: str

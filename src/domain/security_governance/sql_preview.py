@@ -164,9 +164,12 @@ class PolicySQLPreviewService:
         for policy in policies:
             for rule in policy.masking_rules:
                 target = (
-                    f"{policy.database_name}.{policy.schema_name}.{policy.table_name}.{rule.column_id}")
+                    f"{policy.database_name}.{policy.schema_name}"
+                    f".{policy.table_name}.{rule.column_id}"
+                )
                 item = PreviewItem(
-                    CLSService._masking_policy_name(policy.table_name, rule.column_id), target)
+                    CLSService.masking_policy_name(policy.table_name, rule.column_id), target
+                )
                 preview.items.append(item)
                 try:
                     item.statements = self._masking_statements(

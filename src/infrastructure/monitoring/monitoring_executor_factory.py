@@ -12,6 +12,7 @@ from src.infrastructure.databases.snowflake.snowflake_monitoring_execution_gatew
 from src.infrastructure.provider_config import resolve_provider
 
 
+# A factory exposes one `create` entry point by design.
 class MonitoringExecutorFactory:  # pylint: disable=too-few-public-methods
     """Create a Monitoring execution gateway for the configured provider.
 

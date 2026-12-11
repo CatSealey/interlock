@@ -73,9 +73,9 @@ def _make_repo():
     implement the handful of methods migrate_renamed_ids calls, not the
     full provider contract - the same trade-off as any minimal test double.
     """
-    repo = SettingsRepository.__new__(SettingsRepository)
-    repo.client = FakeClient()  # type: ignore[assignment]
-    repo.dialect = FakeDialect()  # type: ignore[assignment]
+    repo: Any = SettingsRepository.__new__(SettingsRepository)
+    repo.client = FakeClient()
+    repo.dialect = FakeDialect()
     repo.table = "APP_FEATURE_SETTINGS"
     return repo
 

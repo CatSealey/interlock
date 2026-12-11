@@ -17,7 +17,7 @@ def test_authentication_policy_dto_defaults() -> None:
     """AuthenticationPolicyDTO exposes the extended enforcement fields"""
     policy = AuthenticationPolicyDTO(policy_id="p1", policy_name="POL")
     assert policy.enforcement_mode == "STRICT"
-    assert policy.client_types_allowed == []
+    assert len(policy.client_types_allowed) == 0
     assert policy.attached_user_count == 0
 
 
@@ -39,8 +39,8 @@ def test_network_policy_dto_defaults() -> None:
     """NetworkPolicyDTO exposes the extended scope/binding fields"""
     policy = NetworkPolicyDTO(policy_id="n1", policy_name="NET", policy_type="IP_WHITELIST")
     assert policy.scope == "ACCOUNT"
-    assert policy.bound_entities == []
-    assert policy.blocked_ip_list == []
+    assert len(policy.bound_entities) == 0
+    assert len(policy.blocked_ip_list) == 0
     assert policy.expiration_date is None
 
 

@@ -59,7 +59,13 @@ def unwrap(result: Result[Any]) -> Any:
     return result.value
 
 
-def unwrap_optional(result: Result[T | None]) -> T | None:
+@overload
+def unwrap_optional(result: Result[T | None]) -> T | None: ...
+@overload
+def unwrap_optional(result: Result[T]) -> T | None: ...
+
+
+def unwrap_optional(result: Result[Any]) -> Any:
     """The result's value, allowing ``None`` as a legitimate answer."""
     if not result.success:
         _raise_failure(result, OperationFailedError)

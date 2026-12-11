@@ -30,7 +30,7 @@ class FieldSpec:
     label: str
     kind: str = "text"  # text | url | bool | textarea
     placeholder: str = ""
-    default: object | None = None
+    default: bool | str | None = None
 
 
 @dataclass(frozen=True)

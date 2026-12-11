@@ -2,6 +2,9 @@
 
 import pytest
 
+from src.domain.column_level_security.services import CLSService
+from src.domain.rls.services import RLSService
+from src.domain.rls.validators import RLSValidator
 from tests.fixtures.builders import (
     CLSPolicyBuilder,
     RBACRoleBuilder,
@@ -205,9 +208,6 @@ def cleanup_mocks(
 @pytest.fixture
 def rls_service(rls_policy_repo, rls_assignment_repo, audit_logger):
     """Provide an RLS service wired to mock persistence and a real validator."""
-    from src.domain.rls.services import RLSService
-    from src.domain.rls.validators import RLSValidator
-
     return RLSService(
         policy_repository=rls_policy_repo,
         assignment_repository=rls_assignment_repo,
@@ -219,6 +219,4 @@ def rls_service(rls_policy_repo, rls_assignment_repo, audit_logger):
 @pytest.fixture
 def cls_service(cls_validator, audit_logger):
     """Provide a CLS service wired to mocked dependencies."""
-    from src.domain.column_level_security.services import CLSService
-
     return CLSService(audit_logger, cls_validator)

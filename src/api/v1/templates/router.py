@@ -36,6 +36,7 @@ from src.api.v1.templates.schemas import (
     ChecklistItem,
     ComplianceDocsResponse,
     ComplianceDocumentResponse,
+    ComplianceFramework,
     CreateTemplateRequest,
     GuideDetail,
     GuideSummary,
@@ -45,6 +46,8 @@ from src.api.v1.templates.schemas import (
     SectorGuidance,
     TemplateResponse,
     TrainingResponse,
+    TrainingScenario,
+    TrainingTask,
     UnavailableItem,
     WorkflowListResponse,
     WorkflowRecord,
@@ -212,9 +215,11 @@ async def get_guide(guide_id: str) -> GuideDetail:
 
 
 @router.get("/guides/{guide_id}/download")
-async def download_guide(guide_id: str, format: str = Query("markdown")) -> Response:
+async def download_guide(
+    guide_id: str, export_format: str = Query("markdown", alias="format")
+) -> Response:
     """Download a built-in guide (markdown or html)."""
-    fmt = _normalise_format(format)
+    fmt = _normalise_format(export_format)
     guide = _guide(guide_id)
     body, media, ext = _render(guide["title"], guide["content"], fmt)
     return _download(body, media, f"{guide_id}.{ext}")
@@ -315,13 +320,13 @@ async def delete_template(
 @router.get("/templates/{template_id}/export")
 async def export_template(
     template_id: str,
-    format: str = Query("markdown"),
+    export_format: str = Query("markdown", alias="format"),
     sector: str | None = None,
     framework: str | None = None,
     service: TemplateService = Depends(get_data_governance_template_service),
 ) -> Response:
     """Render a saved template to a downloadable document and record the export."""
-    fmt = _normalise_format(format)
+    fmt = _normalise_format(export_format)
     template = unwrap(service.get_template(template_id))
     # Service validates formats against PDF/DOCX/MARKDOWN/HTML; we only reach here for the
     # latter two.
@@ -359,9 +364,11 @@ async def list_sectors() -> list[SectorGuidance]:
 
 
 @router.get("/sectors/{sector_id}/guide")
-async def download_sector_guide(sector_id: str, format: str = Query("markdown")) -> Response:
+async def download_sector_guide(
+    sector_id: str, export_format: str = Query("markdown", alias="format")
+) -> Response:
     """Download a sector RBAC guide generated from the reference content."""
-    fmt = _normalise_format(format)
+    fmt = _normalise_format(export_format)
     sector = next((s for s in ref.SECTORS if s["id"] == sector_id), None)
     if sector is None:
         raise ResourceNotFoundError(f"Sector '{sector_id}' not found")
@@ -398,8 +405,8 @@ async def export_access_review_checklist() -> Response:
 async def get_training() -> TrainingResponse:
     """Training curriculum."""
     return TrainingResponse(
-        onboarding=ref.TRAINING_ONBOARDING,  # type: ignore[arg-type]
-        scenarios=ref.TRAINING_SCENARIOS,  # type: ignore[arg-type]
+        onboarding=[TrainingTask.model_validate(row) for row in ref.TRAINING_ONBOARDING],
+        scenarios=[TrainingScenario.model_validate(row) for row in ref.TRAINING_SCENARIOS],
         unavailable=ref.TRAINING_UNAVAILABLE,
     )
 
@@ -409,7 +416,7 @@ async def get_compliance_docs() -> ComplianceDocsResponse:
     """Framework requirement/evidence checklists and recorded exports."""
     docs = await list_documents()
     return ComplianceDocsResponse(
-        frameworks=ref.COMPLIANCE_FRAMEWORKS,  # type: ignore[arg-type]
+        frameworks=[ComplianceFramework.model_validate(f) for f in ref.COMPLIANCE_FRAMEWORKS],
         documents=docs,
         assessment_note=(
             "Not yet implemented: automated compliance assessment. The controls and evidence "
@@ -425,10 +432,10 @@ async def get_compliance_docs() -> ComplianceDocsResponse:
 
 @router.get("/compliance/{framework_id}/export")
 async def export_compliance_checklist(
-    framework_id: str, format: str = Query("markdown")
+    framework_id: str, export_format: str = Query("markdown", alias="format")
 ) -> Response:
     """Download a framework requirement/evidence checklist."""
-    fmt = _normalise_format(format)
+    fmt = _normalise_format(export_format)
     fw = next((f for f in ref.COMPLIANCE_FRAMEWORKS if f["id"] == framework_id.upper()), None)
     if fw is None:
         raise ResourceNotFoundError(f"Framework '{framework_id}' not found")
@@ -493,13 +500,13 @@ async def get_role_register(
 
 @router.get("/role-register/export")
 async def export_role_register(
-    format: str = Query("csv"),
+    export_format: str = Query("csv", alias="format"),
     scope: str | None = None,
     search: str | None = None,
     rbac_service: RBACService = Depends(get_rbac_service),
 ) -> Response:
     """Export the role register as CSV, JSON or markdown."""
-    fmt = format.strip().lower()
+    fmt = export_format.strip().lower()
     entries = [e.model_dump() for e in _register_entries(rbac_service, scope, search)]
     columns = list(RoleRegisterEntry.model_fields.keys())
     if fmt == "csv":
@@ -518,7 +525,8 @@ async def export_role_register(
     else:
         _normalise_format(fmt)  # raises 501 for pdf/docx, 422 otherwise
         raise ValidationError(
-            f"Unsupported format '{format}'", errors=[f"Unsupported format '{format}'"]
+            f"Unsupported format '{export_format}'",
+            errors=[f"Unsupported format '{export_format}'"],
         )
     _record_audit("ROLE_REGISTER", "role_register", "EXPORT",
                   f"Exported role register ({len(entries)} roles) as {fmt}")
@@ -688,7 +696,7 @@ async def get_audit_summary(period: str = Query("month")) -> AuditSummaryRespons
 
 @router.get("/audit-trail/export")
 async def export_audit_trail(
-    format: str = Query("csv"),
+    export_format: str = Query("csv", alias="format"),
     user: str | None = None,
     action: str | None = None,
     entity_type: str | None = None,
@@ -696,11 +704,11 @@ async def export_audit_trail(
     until: str | None = None,
 ) -> Response:
     """Export the (filtered) audit trail as CSV or JSON."""
-    fmt = format.strip().lower()
+    fmt = export_format.strip().lower()
     if fmt == "pdf":
         raise NotImplementedFeature("PDF export is not yet implemented. Use csv or json.")
     if fmt not in ("csv", "json"):
-        raise ValidationError(f"Unsupported format '{format}'", errors=["Use csv or json"])
+        raise ValidationError(f"Unsupported format '{export_format}'", errors=["Use csv or json"])
     rows = [e.__dict__ for e in _filtered_audit(user, action, entity_type, since, until)]
     if fmt == "json":
         return _download(json.dumps(rows, indent=2, default=str).encode(), "application/json",

@@ -3,6 +3,10 @@
 from datetime import UTC, datetime
 from typing import Any
 
+from src.domain.rbac.models import RoleDefinition, RoleScope
+from src.domain.rls.models import RLSPolicyDefinition
+from src.domain.sod.models import SoDConstraintDefinition
+
 
 class RLSPolicyBuilder:
     """Builder pattern for creating RLS policies in tests."""
@@ -27,54 +31,67 @@ class RLSPolicyBuilder:
         self.created_at = datetime.now(UTC)
 
     def with_policy_name(self, name: str) -> "RLSPolicyBuilder":
+        """Sets the policy name and returns the builder."""
         self.policy_name = name
         return self
 
     def with_table_name(self, table: str) -> "RLSPolicyBuilder":
+        """Sets the target table name and returns the builder."""
         self.table_name = table
         return self
 
     def with_policy_type(self, ptype: str) -> "RLSPolicyBuilder":
+        """Sets the policy type (e.g. ROW_ACCESS) and returns the builder."""
         self.policy_type = ptype
         return self
 
     def with_expression(self, expr: str) -> "RLSPolicyBuilder":
+        """Sets the policy filter expression and returns the builder."""
         self.expression = expr
         return self
 
     def with_schema_name(self, schema: str) -> "RLSPolicyBuilder":
+        """Sets the schema name and returns the builder."""
         self.schema_name = schema
         return self
 
     def with_database_name(self, db: str) -> "RLSPolicyBuilder":
+        """Sets the database name and returns the builder."""
         self.database_name = db
         return self
 
     def with_columns_affected(self, *columns: Any) -> "RLSPolicyBuilder":
+        """Sets the affected columns from the arguments (empty list if none)."""
         self.columns_affected = list(columns) if columns else []
         return self
 
     def with_description(self, desc: str) -> "RLSPolicyBuilder":
+        """Sets the free-text description and returns the builder."""
         self.description = desc
         return self
 
     def with_enabled(self, enabled: bool) -> "RLSPolicyBuilder":
+        """Sets whether the object is enabled and returns the builder."""
         self.is_enabled = enabled
         return self
 
     def with_roles(self, *roles: Any) -> "RLSPolicyBuilder":
+        """Sets the roles from the arguments (empty list if none)."""
         self.roles = list(roles) if roles else []
         return self
 
     def with_column_filters(self, *filters: Any) -> "RLSPolicyBuilder":
+        """Sets the column filters from the arguments (empty list if none)."""
         self.column_filters = list(filters) if filters else []
         return self
 
     def with_workflow_state(self, state: str) -> "RLSPolicyBuilder":
+        """Sets the workflow state and returns the builder."""
         self.workflow_state = state
         return self
 
     def with_approval(self, approved_by: str, comment: str | None = None) -> "RLSPolicyBuilder":
+        """Records the approver and comment, marks it ACTIVE with a timestamp."""
         self.approved_by = approved_by
         self.approval_comment = comment
         self.workflow_state = "ACTIVE"
@@ -83,8 +100,6 @@ class RLSPolicyBuilder:
 
     def build(self) -> Any:
         """Build the RLS policy."""
-        from src.domain.rls.models import RLSPolicyDefinition
-
         return RLSPolicyDefinition(
             policy_name=self.policy_name,
             table_name=self.table_name,
@@ -120,38 +135,47 @@ class CLSPolicyBuilder:
         self.created_at = datetime.now(UTC)
 
     def with_table_name(self, table: str) -> "CLSPolicyBuilder":
+        """Sets the target table name and returns the builder."""
         self.table_name = table
         return self
 
     def with_policy_name(self, name: str) -> "CLSPolicyBuilder":
+        """Sets the policy name and returns the builder."""
         self.policy_name = name
         return self
 
     def with_description(self, desc: str) -> "CLSPolicyBuilder":
+        """Sets the free-text description and returns the builder."""
         self.description = desc
         return self
 
     def with_columns(self, *columns: Any) -> "CLSPolicyBuilder":
+        """Sets the covered columns from the arguments (empty list if none)."""
         self.columns = list(columns) if columns else []
         return self
 
     def with_masking_rules(self, *rules: Any) -> "CLSPolicyBuilder":
+        """Sets the masking rules from the arguments (empty list if none)."""
         self.masking_rules = list(rules) if rules else []
         return self
 
     def with_permissions(self, *permissions: Any) -> "CLSPolicyBuilder":
+        """Sets the permissions from the arguments (empty list if none)."""
         self.permissions = list(permissions) if permissions else []
         return self
 
     def with_enabled(self, enabled: bool) -> "CLSPolicyBuilder":
+        """Sets whether the object is enabled and returns the builder."""
         self.is_enabled = enabled
         return self
 
     def with_workflow_state(self, state: str) -> "CLSPolicyBuilder":
+        """Sets the workflow state and returns the builder."""
         self.workflow_state = state
         return self
 
     def with_approval(self, approved_by: str, comment: str | None = None) -> "CLSPolicyBuilder":
+        """Records the approver and comment, marks it ACTIVE with a timestamp."""
         self.approved_by = approved_by
         self.approval_comment = comment
         self.workflow_state = "ACTIVE"
@@ -191,34 +215,38 @@ class RBACRoleBuilder:
         self.is_protected = False
 
     def with_role_name(self, name: str) -> "RBACRoleBuilder":
+        """Sets the role name and returns the builder."""
         self.role_name = name
         return self
 
     def with_scope(self, scope: str) -> "RBACRoleBuilder":
+        """Sets the role scope (e.g. ACCOUNT) and returns the builder."""
         self.role_scope = scope
         return self
 
     def with_access_level(self, level: str) -> "RBACRoleBuilder":
+        """Sets the access level (e.g. READER) and returns the builder."""
         self.access_level = level
         return self
 
     def with_database_name(self, db: str) -> "RBACRoleBuilder":
+        """Sets the database name and returns the builder."""
         self.database_name = db
         return self
 
     def with_business_owner(self, owner: str) -> "RBACRoleBuilder":
+        """Sets the business owner and flags the role as bespoke."""
         self.business_owner = owner
         self.is_bespoke = True
         return self
 
     def with_bespoke(self, is_bespoke: bool) -> "RBACRoleBuilder":
+        """Sets whether the role is bespoke and returns the builder."""
         self.is_bespoke = is_bespoke
         return self
 
     def build(self) -> Any:
         """Build the RBAC role."""
-        from src.domain.rbac.models import RoleDefinition, RoleScope
-
         return RoleDefinition(
             role_name=self.role_name,
             role_scope=RoleScope(self.role_scope),
@@ -243,38 +271,43 @@ class SoDConstraintBuilder:
         self.is_enabled = True
 
     def with_constraint_name(self, name: str) -> "SoDConstraintBuilder":
+        """Sets the constraint name and returns the builder."""
         self.constraint_name = name
         return self
 
     def with_constraint_type(self, ctype: str) -> "SoDConstraintBuilder":
+        """Sets the constraint type and returns the builder."""
         self.constraint_type = ctype
         return self
 
     def with_roles(self, role_a: str, role_b: str) -> "SoDConstraintBuilder":
+        """Sets the two conflicting roles/functions and returns the builder."""
         self.role_or_function_a = role_a
         self.role_or_function_b = role_b
         return self
 
     def with_description(self, desc: str) -> "SoDConstraintBuilder":
+        """Sets the description and returns the builder."""
         self.description = desc
         return self
 
     def with_severity(self, severity: str) -> "SoDConstraintBuilder":
+        """Sets the severity and returns the builder."""
         self.severity = severity
         return self
 
     def with_enforced_on(self, enforced_on: str) -> "SoDConstraintBuilder":
+        """Sets the enforcement target and returns the builder."""
         self.enforced_on = enforced_on
         return self
 
     def with_enabled(self, enabled: bool) -> "SoDConstraintBuilder":
+        """Sets whether the constraint is enabled and returns the builder."""
         self.is_enabled = enabled
         return self
 
     def build(self) -> Any:
         """Build the SoD constraint."""
-        from src.domain.sod.models import SoDConstraintDefinition
-
         return SoDConstraintDefinition(
             constraint_name=self.constraint_name,
             constraint_type=self.constraint_type,

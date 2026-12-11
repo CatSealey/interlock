@@ -236,7 +236,7 @@ class WebhookSenderProtocol(Protocol):
 
 
 class MonitoringConfigServiceProtocol(Protocol):
-    """Contract for Configuration & Dashboard use cases."""
+    """Contract for Configuration use cases."""
 
     def get_config(self) -> Result[MonitoringConfigDTO]:
         """Return the current monitoring configuration."""
@@ -252,10 +252,14 @@ class MonitoringConfigServiceProtocol(Protocol):
         """Update the monitoring configuration."""
         ...
 
-    def get_dashboard_summary(self) -> Result[DashboardSummaryDTO]:
-        """Aggregate a consolidated dashboard summary across all pillars."""
-        ...
-
     def is_category_paused(self, category: str) -> bool:
         """Whether a monitoring category is paused by the credit-cap guardrail."""
+        ...
+
+
+class MonitoringDashboardServiceProtocol(Protocol):
+    """Contract for the consolidated executive dashboard use case."""
+
+    def get_dashboard_summary(self) -> Result[DashboardSummaryDTO]:
+        """Aggregate a consolidated dashboard summary across all pillars."""
         ...

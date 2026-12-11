@@ -369,6 +369,8 @@ function GrantRoleModal({ databaseName, onClose }: GrantRoleModalProps) {
       setAccountRoleName('')
       grantMutation.reset()
     }
+    // Keyed on databaseName only: grantMutation's identity changes as its state changes, so
+    // listing it would re-run this reset on every mutation update.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [databaseName])
 

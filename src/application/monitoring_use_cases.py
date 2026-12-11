@@ -33,6 +33,7 @@ from src.domain.monitoring.service_contracts import (
     DataIngestionServiceProtocol,
     LoginHistoryServiceProtocol,
     MonitoringConfigServiceProtocol,
+    MonitoringDashboardServiceProtocol,
     NotificationServiceProtocol,
     RbacDriftServiceProtocol,
     TaskMonitoringServiceProtocol,
@@ -692,7 +693,7 @@ class GetDashboardSummaryResponse:
 class GetDashboardSummaryUseCase:
     """Use case for aggregating the executive observability dashboard."""
 
-    def __init__(self, service: MonitoringConfigServiceProtocol) -> None:
+    def __init__(self, service: MonitoringDashboardServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 

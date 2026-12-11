@@ -25,6 +25,10 @@ from src.domain.monitoring.alert_monitoring_service import AlertMonitoringServic
 from src.domain.monitoring.data_ingestion_service import DataIngestionService
 from src.domain.monitoring.login_history_service import LoginHistoryService
 from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.monitoring_dashboard_service import (
+    DashboardReadSources,
+    MonitoringDashboardService,
+)
 from src.domain.monitoring.notification_service import NotificationService
 from src.domain.monitoring.rbac_drift_service import RbacDriftService
 from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
@@ -533,11 +537,17 @@ class ServiceContainer:
 
         self.monitoring_config_service = MonitoringConfigService(
             config_repository=self.monitoring_config_repository,
-            drift_repository=self.monitoring_drift_repository,
-            task_repository=self.monitoring_task_repository,
-            alert_repository=self.monitoring_alert_repository,
-            ingestion_repository=self.monitoring_ingestion_repository,
-            notification_repository=self.monitoring_notification_repository,
+            audit_logger=self.audit_logger,
+        )
+
+        self.monitoring_dashboard_service = MonitoringDashboardService(
+            config_repository=self.monitoring_config_repository,
+            read_sources=DashboardReadSources(
+                drift=self.monitoring_drift_repository,
+                tasks=self.monitoring_task_repository,
+                ingestion=self.monitoring_ingestion_repository,
+                notifications=self.monitoring_notification_repository,
+            ),
             trust_center_service=self.trust_center_service,
             login_history_service=self.login_history_service,
             audit_logger=self.audit_logger,

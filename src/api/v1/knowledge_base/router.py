@@ -21,11 +21,13 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import TypedDict
 
 from fastapi import APIRouter, Depends, Query
 
 from src.api.v1.knowledge_base.schemas import (
     CategorySummary,
+    ContentType,
     DocumentDetail,
     DocumentSummary,
     GuideResponse,
@@ -41,7 +43,12 @@ router = APIRouter(prefix="/api/v1/knowledge-base", tags=["knowledge-base"])
 
 _GUIDE_ID = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 _PREVIEW_CHARS = 500
-_CONTENT_TYPES = {".md": "markdown", ".txt": "text", ".html": "html", ".pdf": "pdf"}
+_CONTENT_TYPES: dict[str, ContentType] = {
+    ".md": "markdown",
+    ".txt": "text",
+    ".html": "html",
+    ".pdf": "pdf",
+}
 
 
 @lru_cache(maxsize=1)
@@ -54,7 +61,18 @@ def get_documentation_loader() -> DocumentationLoader:
     return _loader()
 
 
-def _summary_fields(doc: Document) -> dict[str, object]:
+class _SummaryFields(TypedDict):
+    id: str
+    name: str
+    category: str
+    filename: str
+    file_type: str
+    content_type: ContentType
+    size: int
+    modified: str
+
+
+def _summary_fields(doc: Document) -> _SummaryFields:
     path = Path(doc.path)
     return {
         "id": f"{doc.category}/{path.name}",
@@ -98,6 +116,7 @@ def _categories(docs: list[Document]) -> list[CategorySummary]:
 async def list_categories(
     loader: DocumentationLoader = Depends(get_documentation_loader),
 ) -> list[CategorySummary]:
+    """List document categories with counts and total sizes."""
     return _categories(loader.list_documents())
 
 
@@ -141,6 +160,7 @@ async def search_documents(
 async def get_info(
     loader: DocumentationLoader = Depends(get_documentation_loader),
 ) -> KnowledgeBaseInfo:
+    """Return overall knowledge base statistics, categories and document summaries."""
     docs = loader.list_documents()
     return KnowledgeBaseInfo(
         total_documents=len(docs),

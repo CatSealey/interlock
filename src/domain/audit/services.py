@@ -29,7 +29,8 @@ class AuditService:
         )
 
     def get_audit_trail(self, limit: int = 100) -> list[dict[str, Any]]:
-        """Retrieve recent audit log entries."""
+        """Retrieve recent audit log entries (the trail is not persisted yet, so always empty)."""
+        del limit  # accepted for the interface; nothing is stored to limit
         return []
 
     def export_audit_report(self, start_date: datetime, end_date: datetime) -> dict[str, Any]:

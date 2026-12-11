@@ -319,6 +319,7 @@ class SoDService:
         read constraints, bindings or the hierarchy returns a failed Result.
         """
         # Imported here: the user domain imports the sod contracts.
+        # pylint: disable-next=import-outside-toplevel
         from src.domain.user.role_assignment_service import expand_roles  # noqa: PLC0415
 
         if self.binding_repo is None or self.hierarchy_gateway is None:

@@ -19,7 +19,7 @@ class BaseMock(ABC):
         self.calls.clear()
         self._call_count.clear()
 
-    def record_call(self, method_name: str, *args: Any, **kwargs: Any) -> None:
+    def record_call(self, method_name: str, *_args: Any, **_kwargs: Any) -> None:
         """Record a method call for verification."""
         self.calls.append(method_name)
         self._call_count[method_name] = self._call_count.get(method_name, 0) + 1

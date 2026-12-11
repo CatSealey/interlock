@@ -4,7 +4,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from src.api.dependencies import get_monitoring_config_service
+from src.api.dependencies import get_monitoring_config_service, get_monitoring_dashboard_service
 from src.application.monitoring_use_cases import (
     GetDashboardSummaryRequest,
     GetDashboardSummaryUseCase,
@@ -15,6 +15,7 @@ from src.application.monitoring_use_cases import (
 )
 from src.domain.monitoring.contracts import DashboardSummaryDTO, MonitoringConfigDTO
 from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.monitoring_dashboard_service import MonitoringDashboardService
 
 router = APIRouter(prefix="/api/v1/monitoring/config", tags=["monitoring"])
 
@@ -59,7 +60,7 @@ async def update_config(
 
 @router.get("/dashboard", response_model=DashboardSummaryDTO)
 async def get_dashboard(
-    service: MonitoringConfigService = Depends(get_monitoring_config_service),
+    service: MonitoringDashboardService = Depends(get_monitoring_dashboard_service),
 ) -> DashboardSummaryDTO:
     """Return the consolidated executive observability dashboard summary."""
     use_case = GetDashboardSummaryUseCase(service)

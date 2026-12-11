@@ -17,6 +17,10 @@ from src.domain.monitoring.contracts import (
 from src.domain.monitoring.data_ingestion_service import DataIngestionService
 from src.domain.monitoring.login_history_service import LoginHistoryService
 from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.monitoring_dashboard_service import (
+    DashboardReadSources,
+    MonitoringDashboardService,
+)
 from src.domain.monitoring.notification_service import NotificationService
 from src.domain.monitoring.rbac_drift_service import RbacDriftService
 from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
@@ -171,6 +175,8 @@ class MockRbacExecutor:
         return self.hierarchy
 
 
+# The mock mirrors the full MonitoringExecutionGateway protocol (many methods) and records
+# per-method state, so its size follows the protocol it stands in for.
 class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """Mock MonitoringExecutionGateway for testing."""
 
@@ -339,6 +345,7 @@ class MockMonitoringGateway:  # pylint: disable=too-many-instance-attributes,too
         return self.control_should_succeed
 
 
+# Stub implementing only the one gateway method the service under test calls.
 class MockAuthNetworkGateway:  # pylint: disable=too-few-public-methods
     """Mock AuthNetworkExecutionGateway for LoginHistoryService."""
 
@@ -354,6 +361,7 @@ class MockAuthNetworkGateway:  # pylint: disable=too-few-public-methods
         return self.login_history
 
 
+# Stub implementing only the one send method the service under test calls.
 class MockWebhookSender:  # pylint: disable=too-few-public-methods
     """Mock WebhookSender that never performs real network I/O."""
 
@@ -900,18 +908,6 @@ def test_monitoring_config_service_update_and_get_round_trip() -> None:
     audit_logger = MockAuditLogger()
     service = MonitoringConfigService(
         config_repository=_SingletonRepo(),
-        drift_repository=GenericMockRepo("finding_id"),
-        task_repository=GenericMockRepo("task_name"),
-        alert_repository=GenericMockRepo("alert_name"),
-        ingestion_repository=GenericMockRepo("pipe_name"),
-        notification_repository=GenericMockRepo("channel_id"),
-        trust_center_service=TrustCenterService(
-            GenericMockRepo("finding_id"), MockMonitoringGateway(), audit_logger
-        ),
-        login_history_service=LoginHistoryService(
-            GenericMockRepo("client_ip"), MockAuthNetworkGateway(),
-            MockMonitoringGateway(), audit_logger,
-        ),
         audit_logger=audit_logger,
     )
 
@@ -930,18 +926,6 @@ def test_monitoring_config_service_rejects_invalid_update() -> None:
     audit_logger = MockAuditLogger()
     service = MonitoringConfigService(
         config_repository=_SingletonRepo(),
-        drift_repository=GenericMockRepo("finding_id"),
-        task_repository=GenericMockRepo("task_name"),
-        alert_repository=GenericMockRepo("alert_name"),
-        ingestion_repository=GenericMockRepo("pipe_name"),
-        notification_repository=GenericMockRepo("channel_id"),
-        trust_center_service=TrustCenterService(
-            GenericMockRepo("finding_id"), MockMonitoringGateway(), audit_logger
-        ),
-        login_history_service=LoginHistoryService(
-            GenericMockRepo("client_ip"), MockAuthNetworkGateway(),
-            MockMonitoringGateway(), audit_logger,
-        ),
         audit_logger=audit_logger,
     )
 
@@ -959,13 +943,14 @@ def test_monitoring_config_service_dashboard_summary_aggregates_all_pillars() ->
         task_name="T1", state="FAILED", error_code=None, error_message=None,
         duration_seconds=0,
     ))
-    service = MonitoringConfigService(
+    service = MonitoringDashboardService(
         config_repository=_SingletonRepo(),
-        drift_repository=drift_repo,
-        task_repository=task_repo,
-        alert_repository=GenericMockRepo("alert_name"),
-        ingestion_repository=GenericMockRepo("pipe_name"),
-        notification_repository=GenericMockRepo("channel_id"),
+        read_sources=DashboardReadSources(
+            drift=drift_repo,
+            tasks=task_repo,
+            ingestion=GenericMockRepo("pipe_name"),
+            notifications=GenericMockRepo("channel_id"),
+        ),
         trust_center_service=TrustCenterService(
             GenericMockRepo("finding_id"), MockMonitoringGateway(), audit_logger
         ),

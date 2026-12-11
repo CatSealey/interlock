@@ -1,6 +1,6 @@
 """Unit tests for CLS domain models."""
 
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -168,8 +168,6 @@ class TestCLSColumnPermission:
 
     def test_permission_with_expiration(self) -> None:
         """Test permission with expiration date."""
-        from datetime import datetime, timedelta
-
         expires_at = datetime.now(UTC) + timedelta(days=30)
         perm: CLSColumnPermission = CLSColumnPermission(
             permission_id="perm_123",

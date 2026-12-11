@@ -12,6 +12,7 @@ from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeCli
 from src.infrastructure.provider_config import resolve_provider
 
 
+# A factory exposes one `create` entry point by design.
 class AuthNetworkExecutionGatewayFactory:  # pylint: disable=too-few-public-methods
     """Create an Auth/Network Security execution gateway for the configured provider.
 

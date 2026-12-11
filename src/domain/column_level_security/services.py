@@ -256,7 +256,7 @@ class CLSService:
     # =========================================================================
 
     @staticmethod
-    def _masking_policy_name(table_name: str, column_name: str) -> str:
+    def masking_policy_name(table_name: str, column_name: str) -> str:
         """Deterministic masking-policy name for a column.
 
         Unlike RLS (many conditions can target the same column), a column can
@@ -299,7 +299,7 @@ class CLSService:
         except UnsupportedMaskingStrategyError as e:
             return str(e)
 
-        policy_name = self._masking_policy_name(policy.table_name, rule.column_id)
+        policy_name = self.masking_policy_name(policy.table_name, rule.column_id)
         create_sql = self.execution_gateway.sql_create_masking_policy(
             policy.database_name, policy.schema_name, policy_name,
             data_type, expression, rule.description or "",

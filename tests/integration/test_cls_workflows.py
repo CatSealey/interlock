@@ -24,7 +24,7 @@ class TestCLSMaskingRuleLifecycle:
         ),
         strict=False,
     )
-    def test_complete_masking_rule_workflow(self, cls_service: Any, audit_logger: Any) -> None:
+    def test_complete_masking_rule_workflow(self, cls_service: Any) -> None:
         """Test full lifecycle: create, update, delete masking rule."""
         # Create policy
         policy_result = cls_service.create_policy(
@@ -107,7 +107,7 @@ class TestCLSMaskingRuleLifecycle:
         assert len(policy.value.masking_rules) == 3
 
         # Update middle rule
-        mid_col, mid_rule_id = rules[1]
+        _, mid_rule_id = rules[1]
         update = cls_service.update_masking_rule(
             policy_id=policy_id,
             rule_id=mid_rule_id,
@@ -117,7 +117,7 @@ class TestCLSMaskingRuleLifecycle:
         assert update.is_success()
 
         # Delete first rule
-        first_col, first_rule_id = rules[0]
+        _, first_rule_id = rules[0]
         delete = cls_service.delete_masking_rule(policy_id, first_rule_id)
         assert delete.is_success()
 
