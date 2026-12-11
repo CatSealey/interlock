@@ -1,21 +1,24 @@
 """Settings API endpoints"""
 
-from typing import Dict, Any, Optional
-from fastapi import APIRouter, HTTPException, Depends
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.domain.settings.services import SettingsService
+
 from src.api.dependencies import get_settings_service
+from src.domain.settings.services import SettingsService
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 class PageSetting(BaseModel):
     visible: bool = True
-    tabs: Optional[Dict[str, bool]] = None
+    tabs: dict[str, bool] | None = None
 
 class BatchSettings(BaseModel):
-    settings: Dict[str, Any]
+    settings: dict[str, Any]
 
 from src.domain.settings.pages_config import get_pages_config as load_pages_config
+
 
 @router.get("/config")
 async def get_pages_config():
@@ -28,7 +31,9 @@ async def get_all_settings(service: SettingsService = Depends(get_settings_servi
     return service.get_all_settings()
 
 @router.post("/batch")
-async def save_batch_settings(payload: BatchSettings, service: SettingsService = Depends(get_settings_service)):
+async def save_batch_settings(
+    payload: BatchSettings, service: SettingsService = Depends(get_settings_service)
+):
     """Apply the save batch settings operation."""
     success = service.save_batch_settings(payload.settings)
     if not success:
@@ -50,7 +55,9 @@ async def get_page_settings(page_id: str, service: SettingsService = Depends(get
     return settings.get(page_id, {"visible": True})
 
 @router.post("/{page_id}")
-async def update_page_settings(page_id: str, setting: PageSetting, service: SettingsService = Depends(get_settings_service)):
+async def update_page_settings(
+    page_id: str, setting: PageSetting, service: SettingsService = Depends(get_settings_service)
+):
     """Apply the update page settings operation."""
     success = service.set_page_visibility(page_id, setting.visible)
     if not success:

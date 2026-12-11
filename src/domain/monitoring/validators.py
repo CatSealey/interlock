@@ -5,8 +5,8 @@ duplicating threshold logic (DRY), mirroring
 ``src.domain.auth_network.validators``.
 """
 
-from datetime import datetime, timezone
-from typing import Iterable, List, Optional, Sequence
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
 
 #: Temporary "show everything" default lookback window for monitoring reads,
 #: used in place of a real 24-hour default until per-tab lookback UX lands.
@@ -53,10 +53,10 @@ class MonitoringValidator:
 
     @staticmethod
     def count_recent_failures(
-        failure_timestamps: Sequence[datetime], *, reference: Optional[datetime] = None
+        failure_timestamps: Sequence[datetime], *, reference: datetime | None = None
     ) -> int:
         """Count failures within the brute-force rolling window ending at ``reference``."""
-        now = reference or datetime.now(timezone.utc)
+        now = reference or datetime.now(UTC)
         cutoff_seconds = BRUTE_FORCE_WINDOW_MINUTES * 60
         return sum(
             1
@@ -66,7 +66,7 @@ class MonitoringValidator:
 
     @staticmethod
     def is_exfiltration_risk(
-        rows_produced: int, query_text: Optional[str] = None
+        rows_produced: int, query_text: str | None = None
     ) -> bool:
         """Access History 3.3: bulk PII read (>100k rows) or COPY INTO/UNLOAD usage."""
         if rows_produced > EXFILTRATION_ROW_THRESHOLD:
@@ -92,7 +92,7 @@ class MonitoringValidator:
         return len(TRUST_SEVERITY_ORDER)
 
     @staticmethod
-    def sort_by_severity(severities: Iterable[str]) -> List[str]:
+    def sort_by_severity(severities: Iterable[str]) -> list[str]:
         """Sort a collection of severities from most to least critical."""
         return sorted(severities, key=MonitoringValidator.triage_severity)
 
@@ -114,8 +114,8 @@ class MonitoringValidator:
     @staticmethod
     def is_within_maintenance_window(
         detected_at: datetime,
-        window_start: Optional[datetime],
-        window_end: Optional[datetime],
+        window_start: datetime | None,
+        window_end: datetime | None,
     ) -> bool:
         """RBAC Drift 6.1 edge case: suppress drift alerts during a maintenance window."""
         if window_start is None or window_end is None:
@@ -125,9 +125,9 @@ class MonitoringValidator:
     @staticmethod
     def validate_notification_channel(
         endpoint_url: str, min_severity: str, subscribed_categories: Sequence[str]
-    ) -> List[str]:
+    ) -> list[str]:
         """Validate a notification channel registration before persistence."""
-        errors: List[str] = []
+        errors: list[str] = []
         if not endpoint_url or not endpoint_url.startswith(("http://", "https://")):
             errors.append("endpoint_url must be a valid http(s) URL")
         if min_severity.upper() not in TRUST_SEVERITY_ORDER:
@@ -139,9 +139,9 @@ class MonitoringValidator:
     @staticmethod
     def validate_monitoring_config(
         monthly_credit_cap: int, log_retention_days: int
-    ) -> List[str]:
+    ) -> list[str]:
         """Validate monitoring configuration values before persistence."""
-        errors: List[str] = []
+        errors: list[str] = []
         if monthly_credit_cap <= 0:
             errors.append("monthly_credit_cap must be a positive integer")
         if log_retention_days <= 0:

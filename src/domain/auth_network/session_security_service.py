@@ -1,11 +1,12 @@
 """Session & Token Security Service - Business logic orchestration"""
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List
-from src.domain.core.contracts import Result, AuditLogger
+from datetime import UTC, datetime
+from typing import Any
+
 from src.domain.auth_network.contracts import SessionDTO, SessionRepository
 from src.domain.auth_network.ddl_generators import generate_abort_session
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 
@@ -28,21 +29,21 @@ class SessionSecurityService:
         self.gateway = gateway
         self.audit = audit_logger
 
-    def list_sessions(self) -> Result[List[SessionDTO]]:
+    def list_sessions(self) -> Result[list[SessionDTO]]:
         """Discover active sessions from the provider and flag anomalies."""
         try:
             raw_sessions = self.gateway.get_active_sessions()
         except AppError as e:
             error_msg = f"Failed to fetch active sessions: {str(e)}"
             self.audit.log_failure("LIST_SESSIONS", "all", [error_msg])
-            return Result[List[SessionDTO]](success=False, errors=[error_msg])
+            return Result[list[SessionDTO]](success=False, errors=[error_msg])
 
         sessions = [self._classify(row) for row in raw_sessions]
         self.audit.log_success("LIST_SESSIONS", "all")
-        return Result[List[SessionDTO]](success=True, value=sessions)
+        return Result[list[SessionDTO]](success=True, value=sessions)
 
     @staticmethod
-    def _classify(row: Dict[str, Any]) -> SessionDTO:
+    def _classify(row: dict[str, Any]) -> SessionDTO:
         """Map a raw SESSIONS row into a classified SessionDTO."""
         session_id = str(row.get("SESSION_ID") or row.get("session_id") or "")
         user_name = str(row.get("USER_NAME") or row.get("user_name") or "")
@@ -55,9 +56,9 @@ class SessionSecurityService:
             try:
                 parsed = datetime.fromisoformat(str(created_on).replace("Z", "+00:00"))
                 if parsed.tzinfo is None:
-                    parsed = parsed.replace(tzinfo=timezone.utc)
+                    parsed = parsed.replace(tzinfo=UTC)
                 session_age_hours = round(
-                    (datetime.now(timezone.utc) - parsed).total_seconds() / 3600, 2
+                    (datetime.now(UTC) - parsed).total_seconds() / 3600, 2
                 )
             except ValueError:
                 session_age_hours = 0.0

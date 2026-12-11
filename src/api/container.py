@@ -2,43 +2,175 @@
 
 from functools import lru_cache
 
+from src.domain.auth_network.audit_service import AuditService
+from src.domain.auth_network.compliance_service import ComplianceService
+from src.domain.auth_network.identity_service import IdentityService
+from src.domain.auth_network.network_explorer_service import NetworkExplorerService
+from src.domain.auth_network.service_principal_service import ServicePrincipalService
+from src.domain.auth_network.services import AuthNetworkSecurityService
+from src.domain.auth_network.session_security_service import SessionSecurityService
+from src.domain.auth_network.validators import AuthNetworkValidator
+from src.domain.column_level_security.services import CLSService
+from src.domain.data_governance.services import DataGovernanceService
+from src.domain.data_governance.validators import DataGovernanceValidator
+from src.domain.health_checks.services import HealthCheckService
+from src.domain.health_checks.validators import HealthCheckValidatorImpl
+from src.domain.integrations.services import IntegrationService
+from src.domain.integrations.validators import IntegrationValidator
+from src.domain.migration.services import MigrationService
+from src.domain.migration.studio import MigrationStudioService
+from src.domain.migration.validators import MigrationValidator
+from src.domain.monitoring.access_history_service import AccessHistoryService
+from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
+from src.domain.monitoring.data_ingestion_service import DataIngestionService
+from src.domain.monitoring.login_history_service import LoginHistoryService
+from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.notification_service import NotificationService
+from src.domain.monitoring.rbac_drift_service import RbacDriftService
+from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
+from src.domain.monitoring.trust_center_service import TrustCenterService
+from src.domain.monitoring.webhook_sender import WebhookSender
+from src.domain.rbac.auto_revoke_service import AutoRevokeService
+from src.domain.rbac.database_role_governance_service import (
+    DatabaseRoleGovernanceService,
+)
+from src.domain.rbac.guardrail_service import GuardrailService
+from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
+from src.domain.rbac.mutation_service import MutationService
+from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.reconciliation import ReconciliationService
+from src.domain.rbac.remediation_service import RemediationService
+from src.domain.rbac.role_grants_service import RoleGrantsService
+
+# Services
+from src.domain.rbac.services import RBACService
+from src.domain.rbac.template_service import TemplateService
+from src.domain.rbac.validators import RBACValidator
+from src.domain.rls.services import RLSService
+from src.domain.rls.validators import RLSValidator
+from src.domain.security_governance.services import SecurityGovernanceService
+from src.domain.settings.services import SettingsService
+from src.domain.sod.services import SoDService
+from src.domain.sod.validators import SoDValidator
+from src.domain.templates.services import (
+    TemplateService as DataGovernanceTemplateService,
+)
+from src.domain.templates.validators import TemplateValidator
+from src.domain.user.credential_governance_service import CredentialGovernanceService
+from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
+from src.domain.user.partner_access_service import PartnerAccessService
+from src.domain.user.provisioning_service import ProvisioningService
+from src.domain.user.role_assignment_service import RoleAssignmentService
+from src.domain.user.service_account_service import ServiceAccountService
+from src.domain.user.services import UserService
+from src.domain.user.validators import UserValidator
+from src.infrastructure.auth_network.audit_repository import (
+    AuditRepositoryImpl as AuditEventRepositoryImpl,
+)
+from src.infrastructure.auth_network.auth_network_executor_factory import (
+    AuthNetworkExecutionGatewayFactory,
+)
+from src.infrastructure.auth_network.auth_network_repository import (
+    PolicyRepositoryImpl as NetworkPolicyRepositoryImpl,
+)
+from src.infrastructure.auth_network.identity_repository import IdentityRepositoryImpl
+from src.infrastructure.auth_network.network_explorer_repository import (
+    NetworkExplorerRepositoryImpl,
+)
+from src.infrastructure.auth_network.service_principal_repository import (
+    ServicePrincipalRepositoryImpl as AuthNetworkServicePrincipalRepositoryImpl,
+)
+from src.infrastructure.auth_network.session_repository import (
+    SessionRepositoryImpl as AuthNetworkSessionRepositoryImpl,
+)
+from src.infrastructure.column_level_security.cls_repository import (
+    CLSPolicyRepositoryImpl,
+)
+from src.infrastructure.data_governance.data_governance_repository import (
+    AssetRepositoryImpl,
+    ClassificationRepositoryImpl,
+    LineageRepositoryImpl,
+    QualityMetricRepositoryImpl,
+)
 from src.infrastructure.database_factory import DatabaseClientFactory
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
-from src.infrastructure.databases.snowflake.snowflake_rls_execution_gateway import (
-    SnowflakeRLSExecutionGateway,
-)
 from src.infrastructure.databases.snowflake.snowflake_cls_execution_gateway import (
     SnowflakeCLSExecutionGateway,
 )
+from src.infrastructure.databases.snowflake.snowflake_rls_execution_gateway import (
+    SnowflakeRLSExecutionGateway,
+)
+from src.infrastructure.health_checks.health_checks_repository import (
+    HealthScanRepositoryImpl,
+    ViolationRepositoryImpl,
+)
+from src.infrastructure.integrations.integrations_repository import (
+    IntegrationLogRepositoryImpl,
+    IntegrationRepositoryImpl,
+)
+from src.infrastructure.migration.migration_repository import (
+    PlanRepositoryImpl as MigrationPlanRepositoryImpl,
+)
+from src.infrastructure.monitoring.access_history_repository import (
+    AccessHistoryRepositoryImpl,
+)
+from src.infrastructure.monitoring.alert_repository import (
+    AlertRepositoryImpl as MonitoringAlertRepositoryImpl,
+)
+from src.infrastructure.monitoring.ingestion_repository import IngestionRepositoryImpl
+from src.infrastructure.monitoring.login_anomaly_repository import (
+    LoginAnomalyRepositoryImpl,
+)
+from src.infrastructure.monitoring.monitoring_config_repository import (
+    MonitoringConfigRepositoryImpl,
+)
+from src.infrastructure.monitoring.monitoring_executor_factory import (
+    MonitoringExecutorFactory,
+)
+from src.infrastructure.monitoring.notification_channel_repository import (
+    NotificationChannelRepositoryImpl,
+)
+from src.infrastructure.monitoring.rbac_drift_repository import RbacDriftRepositoryImpl
+from src.infrastructure.monitoring.task_repository import TaskRepositoryImpl
+from src.infrastructure.monitoring.trust_center_repository import (
+    TrustCenterRepositoryImpl,
+)
+from src.infrastructure.persistence.api_audit_logger import APIAuditLogger
+from src.infrastructure.rbac.governance_repository import GovernanceRepositoryImpl
+from src.infrastructure.rbac.rbac_executor_factory import RBACExecutionGatewayFactory
+
 # Repositories
 from src.infrastructure.rbac.rbac_repository import (
-    RoleRepositoryImpl,
-    RoleBindingRepositoryImpl,
     MutationRequestRepositoryImpl,
+    RoleBindingRepositoryImpl,
+    RoleRepositoryImpl,
 )
-from src.infrastructure.rbac.governance_repository import GovernanceRepositoryImpl
 from src.infrastructure.rls.rls_repository import (
+    RLSAssignmentRepositoryImpl,
     RLSPolicyRepositoryImpl,
-    RLSAssignmentRepositoryImpl
 )
-from src.infrastructure.security_governance.security_governance_repository import (
-    TagBindingRepositoryImpl,
-    PolicyReviewRepositoryImpl,
-)
-from src.infrastructure.column_level_security.cls_repository import CLSPolicyRepositoryImpl
 from src.infrastructure.security_governance.security_audit_repository import (
     SecurityAuditRepositoryImpl,
 )
+from src.infrastructure.security_governance.security_governance_repository import (
+    PolicyReviewRepositoryImpl,
+    TagBindingRepositoryImpl,
+)
+from src.infrastructure.settings.settings_repository import SettingsRepository
+from src.infrastructure.setup_service_factory import SetupServiceFactory
 from src.infrastructure.sod.sod_repository import (
     SoDConstraintRepositoryImpl,
     SoDViolationRepositoryImpl,
 )
-from src.infrastructure.user.user_repository import (
-    UserRepositoryImpl,
-    AuthPolicyRepositoryImpl,
-    PartnerAccessRepositoryImpl,
-    UserCredentialRepositoryImpl,
-    SCIMRepositoryImpl
+from src.infrastructure.templates.templates_repository import (
+    AuditRepositoryImpl as TemplateAuditRepositoryImpl,
+)
+from src.infrastructure.templates.templates_repository import (
+    ComplianceDocumentRepositoryImpl,
+    TemplateRepositoryImpl,
+)
+from src.infrastructure.user.user_governance_gateway_factory import (
+    UserGovernanceGatewayFactory,
 )
 from src.infrastructure.user.user_governance_repository import (
     KeyRotationRepositoryImpl,
@@ -47,133 +179,13 @@ from src.infrastructure.user.user_governance_repository import (
     ServiceAccountRegistryRepositoryImpl,
     SoDExceptionRequestRepositoryImpl,
 )
-from src.infrastructure.integrations.integrations_repository import (
-    IntegrationRepositoryImpl,
-    IntegrationLogRepositoryImpl,
+from src.infrastructure.user.user_repository import (
+    AuthPolicyRepositoryImpl,
+    PartnerAccessRepositoryImpl,
+    SCIMRepositoryImpl,
+    UserCredentialRepositoryImpl,
+    UserRepositoryImpl,
 )
-from src.infrastructure.auth_network.auth_network_repository import (
-    PolicyRepositoryImpl as NetworkPolicyRepositoryImpl,
-)
-from src.infrastructure.auth_network.identity_repository import IdentityRepositoryImpl
-from src.infrastructure.auth_network.audit_repository import (
-    AuditRepositoryImpl as AuditEventRepositoryImpl,
-)
-from src.infrastructure.auth_network.service_principal_repository import (
-    ServicePrincipalRepositoryImpl as AuthNetworkServicePrincipalRepositoryImpl,
-)
-from src.infrastructure.auth_network.session_repository import (
-    SessionRepositoryImpl as AuthNetworkSessionRepositoryImpl,
-)
-from src.infrastructure.auth_network.network_explorer_repository import (
-    NetworkExplorerRepositoryImpl,
-)
-from src.infrastructure.auth_network.auth_network_executor_factory import (
-    AuthNetworkExecutionGatewayFactory,
-)
-from src.infrastructure.monitoring.rbac_drift_repository import RbacDriftRepositoryImpl
-from src.infrastructure.monitoring.task_repository import TaskRepositoryImpl
-from src.infrastructure.monitoring.alert_repository import (
-    AlertRepositoryImpl as MonitoringAlertRepositoryImpl,
-)
-from src.infrastructure.monitoring.ingestion_repository import IngestionRepositoryImpl
-from src.infrastructure.monitoring.trust_center_repository import TrustCenterRepositoryImpl
-from src.infrastructure.monitoring.access_history_repository import (
-    AccessHistoryRepositoryImpl,
-)
-from src.infrastructure.monitoring.login_anomaly_repository import (
-    LoginAnomalyRepositoryImpl,
-)
-from src.infrastructure.monitoring.notification_channel_repository import (
-    NotificationChannelRepositoryImpl,
-)
-from src.infrastructure.monitoring.monitoring_config_repository import (
-    MonitoringConfigRepositoryImpl,
-)
-from src.infrastructure.monitoring.monitoring_executor_factory import (
-    MonitoringExecutorFactory,
-)
-from src.infrastructure.health_checks.health_checks_repository import (
-    HealthScanRepositoryImpl,
-    ViolationRepositoryImpl,
-)
-from src.infrastructure.data_governance.data_governance_repository import (
-    AssetRepositoryImpl,
-    LineageRepositoryImpl,
-    ClassificationRepositoryImpl,
-    QualityMetricRepositoryImpl,
-)
-from src.infrastructure.migration.migration_repository import (
-    PlanRepositoryImpl as MigrationPlanRepositoryImpl,
-)
-from src.infrastructure.templates.templates_repository import (
-    TemplateRepositoryImpl,
-    ComplianceDocumentRepositoryImpl,
-    AuditRepositoryImpl as TemplateAuditRepositoryImpl,
-)
-from src.infrastructure.settings.settings_repository import SettingsRepository
-
-# Services
-from src.domain.rbac.services import RBACService
-from src.domain.rbac.role_grants_service import RoleGrantsService
-from src.domain.rbac.offboarding import OffboardingService
-from src.domain.rbac.template_service import TemplateService
-from src.domain.rbac.reconciliation import ReconciliationService
-from src.domain.rbac.remediation_service import RemediationService
-from src.domain.rbac.validators import RBACValidator
-from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
-from src.domain.rbac.auto_revoke_service import AutoRevokeService
-from src.domain.rbac.guardrail_service import GuardrailService
-from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
-from src.domain.rbac.mutation_service import MutationService
-from src.domain.rls.services import RLSService
-from src.domain.column_level_security.services import CLSService
-from src.domain.security_governance.services import SecurityGovernanceService
-from src.domain.rls.validators import RLSValidator
-from src.domain.sod.services import SoDService
-from src.domain.sod.validators import SoDValidator
-from src.domain.user.services import UserService
-from src.domain.user.validators import UserValidator
-from src.domain.user.provisioning_service import ProvisioningService
-from src.domain.user.role_assignment_service import RoleAssignmentService
-from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
-from src.domain.user.credential_governance_service import CredentialGovernanceService
-from src.domain.user.partner_access_service import PartnerAccessService
-from src.domain.user.service_account_service import ServiceAccountService
-from src.domain.integrations.services import IntegrationService
-from src.domain.integrations.validators import IntegrationValidator
-from src.domain.auth_network.services import AuthNetworkSecurityService
-from src.domain.auth_network.validators import AuthNetworkValidator
-from src.domain.auth_network.identity_service import IdentityService
-from src.domain.auth_network.network_explorer_service import NetworkExplorerService
-from src.domain.auth_network.audit_service import AuditService
-from src.domain.auth_network.service_principal_service import ServicePrincipalService
-from src.domain.auth_network.session_security_service import SessionSecurityService
-from src.domain.auth_network.compliance_service import ComplianceService
-from src.domain.monitoring.rbac_drift_service import RbacDriftService
-from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
-from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
-from src.domain.monitoring.data_ingestion_service import DataIngestionService
-from src.domain.monitoring.trust_center_service import TrustCenterService
-from src.domain.monitoring.access_history_service import AccessHistoryService
-from src.domain.monitoring.login_history_service import LoginHistoryService
-from src.domain.monitoring.notification_service import NotificationService
-from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
-from src.domain.monitoring.webhook_sender import WebhookSender
-from src.domain.health_checks.services import HealthCheckService
-from src.domain.health_checks.validators import HealthCheckValidatorImpl
-from src.domain.data_governance.services import DataGovernanceService
-from src.domain.data_governance.validators import DataGovernanceValidator
-from src.domain.migration.services import MigrationService
-from src.domain.migration.studio import MigrationStudioService
-from src.domain.migration.validators import MigrationValidator
-from src.domain.templates.services import TemplateService as DataGovernanceTemplateService
-from src.domain.templates.validators import TemplateValidator
-from src.domain.settings.services import SettingsService
-
-from src.infrastructure.persistence.api_audit_logger import APIAuditLogger
-from src.infrastructure.rbac.rbac_executor_factory import RBACExecutionGatewayFactory
-from src.infrastructure.setup_service_factory import SetupServiceFactory
-from src.infrastructure.user.user_governance_gateway_factory import UserGovernanceGatewayFactory
 
 
 class ServiceContainer:

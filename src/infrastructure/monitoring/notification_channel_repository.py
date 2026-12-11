@@ -1,6 +1,7 @@
 """Notification channel + delivery-attempt repository, backed by JSON control-layer tables."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from src.domain.monitoring.contracts import (
     DeliveryAttemptDTO,
     NotificationChannelDTO,
@@ -17,7 +18,7 @@ class _DeliveryAttemptStore(GenericJsonRepository[DeliveryAttemptDTO]):
         """Initialize the component."""
         super().__init__(client, "MONITORING_NOTIFICATION_DELIVERY_ATTEMPTS")
 
-    def _to_dict(self, entity: DeliveryAttemptDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: DeliveryAttemptDTO) -> dict[str, Any]:
         """Convert delivery attempt to dict for storage."""
         return {
             "attempt_id": entity.attempt_id,
@@ -31,7 +32,7 @@ class _DeliveryAttemptStore(GenericJsonRepository[DeliveryAttemptDTO]):
             "next_retry_at": entity.next_retry_at,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> DeliveryAttemptDTO:
+    def _from_dict(self, data: dict[str, Any]) -> DeliveryAttemptDTO:
         """Convert dict to delivery attempt DTO."""
         return DeliveryAttemptDTO(
             attempt_id=str(data.get("attempt_id", "")),
@@ -60,7 +61,7 @@ class NotificationChannelRepositoryImpl(
         super().__init__(client, "MONITORING_NOTIFICATION_CHANNELS")
         self._attempts = _DeliveryAttemptStore(client)
 
-    def _to_dict(self, entity: NotificationChannelDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: NotificationChannelDTO) -> dict[str, Any]:
         """Convert notification channel to dict for storage."""
         return {
             "channel_id": entity.channel_id,
@@ -71,9 +72,9 @@ class NotificationChannelRepositoryImpl(
             "status": entity.status,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> NotificationChannelDTO:
+    def _from_dict(self, data: dict[str, Any]) -> NotificationChannelDTO:
         """Convert dict to notification channel DTO."""
-        categories: List[str] = list(data.get("subscribed_categories") or [])
+        categories: list[str] = list(data.get("subscribed_categories") or [])
         return NotificationChannelDTO(
             channel_id=str(data.get("channel_id", "")),
             type=str(data.get("type", "")),
@@ -91,13 +92,13 @@ class NotificationChannelRepositoryImpl(
         """Persist a delivery attempt (retry/DLQ log entry)."""
         return self._attempts.save(entity)
 
-    def find_delivery_attempts(self, channel_id: str) -> List[DeliveryAttemptDTO]:
+    def find_delivery_attempts(self, channel_id: str) -> list[DeliveryAttemptDTO]:
         """Retrieve delivery attempts for a channel."""
         return [
             attempt for attempt in self._attempts.find_all()
             if attempt.channel_id == channel_id
         ]
 
-    def find_delivery_attempt_by_id(self, attempt_id: str) -> Optional[DeliveryAttemptDTO]:
+    def find_delivery_attempt_by_id(self, attempt_id: str) -> DeliveryAttemptDTO | None:
         """Retrieve a single delivery attempt by ID."""
         return self._attempts.find_by_id(attempt_id)

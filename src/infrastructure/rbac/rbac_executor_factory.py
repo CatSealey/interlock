@@ -5,14 +5,14 @@ from __future__ import annotations
 from typing import Any, cast
 
 from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
-from src.infrastructure.provider_config import resolve_provider
+from src.infrastructure.databases.databricks.databricks_rbac_execution_gateway import (
+    DatabricksRBACExecutionGateway,
+)
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
 from src.infrastructure.databases.snowflake.snowflake_rbac_execution_gateway import (
-    SnowflakeRBACExecutionGateway
+    SnowflakeRBACExecutionGateway,
 )
-from src.infrastructure.databases.databricks.databricks_rbac_execution_gateway import (
-    DatabricksRBACExecutionGateway
-)
+from src.infrastructure.provider_config import resolve_provider
 
 
 class RBACExecutionGatewayFactory:

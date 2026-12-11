@@ -1,9 +1,10 @@
 """Tests for the Integrations API router (endpoint functions called directly)."""
 
-import pytest
 import asyncio
-
 import importlib
+
+import pytest
+
 r = importlib.import_module("src.api.v1.integrations.router")
 from src.api.v1.integrations.schemas import ProviderConfigRequest, WebhookRequest
 from src.api.v1.integrations.store import IntegrationStore
@@ -57,7 +58,9 @@ def run(coro):
 
 
 def put(store, provider, config, enabled=True):
-    return run(r.save_provider(provider, ProviderConfigRequest(config=config, enabled=enabled), store))
+    return run(
+        r.save_provider(provider, ProviderConfigRequest(config=config, enabled=enabled), store)
+    )
 
 
 def hook(name="role_hook", **kw):
@@ -113,7 +116,9 @@ def test_webhook_lifecycle_masks_url(store):
         run(r.create_webhook(hook(), store))
     assert len(run(r.list_webhooks(store))) == 1
     assert len(run(r.list_providers(None, store))) == 11
-    assert run(r.update_webhook("role_hook", hook(events=["Alert Raised"]), store)).events == ["Alert Raised"]
+    assert run(r.update_webhook("role_hook", hook(events=["Alert Raised"]), store)).events == [
+        "Alert Raised"
+    ]
     with pytest.raises(ResourceNotFoundError):
         run(r.update_webhook("missing", hook(), store))
     assert run(r.test_webhook("role_hook", store)).status == "not_implemented"

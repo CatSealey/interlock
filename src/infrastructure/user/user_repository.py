@@ -1,21 +1,22 @@
 """User Management Repository Implementations"""
 
 import logging
-from typing import List, Dict, Any
-from src.infrastructure.persistence.json_repository import GenericJsonRepository
+from typing import Any
+
+from src.domain.core.exceptions import ValidationError
 from src.domain.user.contracts import (
-    UserDTO,
     AuthPolicyDTO,
     PartnerAccessDTO,
+    SCIMActivityDTO,
     UserCredentialDTO,
-    SCIMActivityDTO
+    UserDTO,
 )
-from src.domain.core.exceptions import ValidationError
 from src.infrastructure.databases.errors import (
     DRIVER_ERRORS,
     raise_for_execute_error,
     raise_translated,
 )
+from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
 logger = logging.getLogger(__name__)
@@ -26,17 +27,17 @@ _SCIM_PROVISIONER_OWNERS = frozenset(
 )
 
 
-def _field(row: Dict[str, Any], name: str) -> Any:
+def _field(row: dict[str, Any], name: str) -> Any:
     """A ``SHOW``-result column, tolerating either casing from the connector."""
     return row.get(name) or row.get(name.upper())
 
 
-def _flag(row: Dict[str, Any], name: str) -> bool:
+def _flag(row: dict[str, Any], name: str) -> bool:
     """A ``SHOW``-result column read as a boolean."""
     return str(_field(row, name)).lower() == 'true'
 
 
-def _text(row: Dict[str, Any], name: str) -> str:
+def _text(row: dict[str, Any], name: str) -> str:
     """A ``SHOW``-result column read as a string, absent becoming empty."""
     return str(_field(row, name) or "")
 
@@ -48,7 +49,7 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
         """Initialize the component."""
         super().__init__(client, "USER_PROFILES")
 
-    def _to_dict(self, entity: UserDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: UserDTO) -> dict[str, Any]:
         """Convert user DTO to dictionary"""
         return {
             'user_name': entity.user_name,
@@ -62,7 +63,7 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
             'must_change_password': entity.must_change_password,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> UserDTO:
+    def _from_dict(self, data: dict[str, Any]) -> UserDTO:
         """Convert dictionary to user DTO"""
         return UserDTO(
             user_name=data['user_name'],
@@ -80,12 +81,12 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
         """Extract ID from user"""
         return entity.user_name
 
-    def find_by_type(self, user_type: str) -> List[UserDTO]:
+    def find_by_type(self, user_type: str) -> list[UserDTO]:
         """Get users by type"""
         all_users = self.find_all()
         return [u for u in all_users if u.user_type == user_type]
 
-    def find_native_users(self) -> List[UserDTO]:
+    def find_native_users(self) -> list[UserDTO]:
         """Retrieve actual users from Snowflake catalog to sync with governance definitions.
 
         Raises a ``DatabaseError`` subclass if the catalog cannot be read.
@@ -112,7 +113,7 @@ class UserRepositoryImpl(GenericJsonRepository[UserDTO]):
             raise_translated(err, "list users from the account catalog")
 
     @staticmethod
-    def _user_from_show_row(row: Dict[str, Any]) -> UserDTO:
+    def _user_from_show_row(row: dict[str, Any]) -> UserDTO:
         """Map one ``SHOW USERS`` row to a ``UserDTO``.
 
         Snowflake returns these columns in either case depending on the
@@ -244,7 +245,7 @@ class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
         """Initialize the component."""
         super().__init__(client, "AUTH_POLICIES")
 
-    def _to_dict(self, entity: AuthPolicyDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: AuthPolicyDTO) -> dict[str, Any]:
         """Convert policy DTO to dictionary"""
         return {
             'policy_id': entity.policy_id,
@@ -258,7 +259,7 @@ class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
             'is_active': entity.is_active,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> AuthPolicyDTO:
+    def _from_dict(self, data: dict[str, Any]) -> AuthPolicyDTO:
         """Convert dictionary to policy DTO"""
         return AuthPolicyDTO(
             policy_id=data['policy_id'],
@@ -276,7 +277,7 @@ class AuthPolicyRepositoryImpl(GenericJsonRepository[AuthPolicyDTO]):
         """Extract ID from policy"""
         return entity.policy_id
 
-    def find_by_user(self, user_name: str) -> List[AuthPolicyDTO]:
+    def find_by_user(self, user_name: str) -> list[AuthPolicyDTO]:
         """Get policies for a user"""
         all_policies = self.find_all()
         return [p for p in all_policies if p.user_name == user_name]
@@ -289,7 +290,7 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
         """Initialize the component."""
         super().__init__(client, "PARTNER_ACCESS")
 
-    def _to_dict(self, entity: PartnerAccessDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: PartnerAccessDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             'partner_id': entity.partner_id,
@@ -302,7 +303,7 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
             'details': entity.details,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> PartnerAccessDTO:
+    def _from_dict(self, data: dict[str, Any]) -> PartnerAccessDTO:
         """Execute the from dict operation."""
         return PartnerAccessDTO(
             partner_id=data['partner_id'],
@@ -319,7 +320,7 @@ class PartnerAccessRepositoryImpl(GenericJsonRepository[PartnerAccessDTO]):
         """Execute the get id operation."""
         return entity.partner_id
 
-    def find_by_user(self, user_name: str) -> List[PartnerAccessDTO]:
+    def find_by_user(self, user_name: str) -> list[PartnerAccessDTO]:
         """Return find by user."""
         all_data = self.find_all()
         return [d for d in all_data if d.user_name == user_name]
@@ -332,7 +333,7 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
         """Initialize the component."""
         super().__init__(client, "USER_CREDENTIALS")
 
-    def _to_dict(self, entity: UserCredentialDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: UserCredentialDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             'credential_id': entity.credential_id,
@@ -345,7 +346,7 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
             'status': entity.status,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> UserCredentialDTO:
+    def _from_dict(self, data: dict[str, Any]) -> UserCredentialDTO:
         """Execute the from dict operation."""
         return UserCredentialDTO(
             credential_id=data['credential_id'],
@@ -362,12 +363,12 @@ class UserCredentialRepositoryImpl(GenericJsonRepository[UserCredentialDTO]):
         """Execute the get id operation."""
         return entity.credential_id
 
-    def find_by_user(self, user_name: str) -> List[UserCredentialDTO]:
+    def find_by_user(self, user_name: str) -> list[UserCredentialDTO]:
         """Return find by user."""
         all_data = self.find_all()
         return [d for d in all_data if d.user_name == user_name]
 
-    def find_by_type(self, credential_type: str) -> List[UserCredentialDTO]:
+    def find_by_type(self, credential_type: str) -> list[UserCredentialDTO]:
         """Credentials of one type (RSA key-pair, PAT, local password)."""
         wanted = (credential_type or "").upper()
         return [d for d in self.find_all() if (d.credential_type or "").upper() == wanted]
@@ -380,7 +381,7 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
         """Initialize the component."""
         super().__init__(client, "SCIM_ACTIVITY")
 
-    def _to_dict(self, entity: SCIMActivityDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: SCIMActivityDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             'id': entity.id,
@@ -392,7 +393,7 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
             'source': entity.source,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> SCIMActivityDTO:
+    def _from_dict(self, data: dict[str, Any]) -> SCIMActivityDTO:
         """Execute the from dict operation."""
         return SCIMActivityDTO(
             id=data['id'],
@@ -408,7 +409,7 @@ class SCIMRepositoryImpl(GenericJsonRepository[SCIMActivityDTO]):
         """Execute the get id operation."""
         return entity.id
 
-    def find_recent_activity(self, limit: int = 10) -> List[SCIMActivityDTO]:
+    def find_recent_activity(self, limit: int = 10) -> list[SCIMActivityDTO]:
         """Get recent SCIM activity"""
         # In a real implementation, this would use a sorted query with limit
         all_data = self.find_all()

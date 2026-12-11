@@ -10,8 +10,8 @@ import logging
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -30,8 +30,8 @@ class WebhookDeliveryOutcome:
     """Outcome of a single webhook delivery attempt, used to build a DeliveryAttemptDTO."""
     success: bool
     attempt_number: int
-    response_code: Optional[int]
-    error_message: Optional[str]
+    response_code: int | None
+    error_message: str | None
     exhausted: bool
 
 
@@ -42,7 +42,7 @@ class WebhookSender:  # pylint: disable=too-few-public-methods
     (``NotificationService``) own DLQ persistence of the final outcome.
     """
 
-    def __init__(self, sleep_fn: Optional[SleepFn] = None) -> None:
+    def __init__(self, sleep_fn: SleepFn | None = None) -> None:
         """Initialize the component."""
         self._sleep = sleep_fn or time.sleep
 
@@ -54,8 +54,8 @@ class WebhookSender:  # pylint: disable=too-few-public-methods
         route to the dead-letter queue when ``exhausted`` is True.
         """
         backoff = INITIAL_BACKOFF_SECONDS
-        last_code: Optional[int] = None
-        last_error: Optional[str] = None
+        last_code: int | None = None
+        last_error: str | None = None
 
         for attempt_number in range(1, MAX_DELIVERY_ATTEMPTS + 1):
             success, code, error = self._post_once(endpoint_url, payload)
@@ -92,7 +92,7 @@ class WebhookSender:  # pylint: disable=too-few-public-methods
     @staticmethod
     def _post_once(
         endpoint_url: str, payload: dict
-    ) -> tuple[bool, Optional[int], Optional[str]]:
+    ) -> tuple[bool, int | None, str | None]:
         """Perform a single HTTP POST attempt, returning (success, code, error)."""
         body = json.dumps(payload).encode("utf-8")
         request = urllib.request.Request(

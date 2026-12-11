@@ -1,7 +1,8 @@
 """Unit tests for User domain models"""
 
 import pytest
-from src.domain.user.models import UserDefinition, AuthenticationPolicy, UserType
+
+from src.domain.user.models import AuthenticationPolicy, UserDefinition, UserType
 
 
 class TestUserDefinition:

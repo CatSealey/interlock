@@ -1,14 +1,15 @@
 """Settings Repository - Persistence for app feature visibility settings"""
 
-import logging
 import json
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+import logging
+from collections.abc import Sequence
+from typing import Any
 
+from src.infrastructure.databases.errors import DRIVER_ERRORS
+from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
-from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +29,8 @@ class SettingsRepository:
     def __init__(
         self,
         client: DatabaseClientProtocol,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -41,7 +42,7 @@ class SettingsRepository:
     # Reading
     # ------------------------------------------------------------------
 
-    def _load_records(self) -> List[Dict[str, Any]]:
+    def _load_records(self) -> list[dict[str, Any]]:
         """Read every settings record and decode its payload."""
         sql, params = self.dialect.select_json_records(self.table)
         cursor, error = self.client.execute(sql, params)
@@ -49,7 +50,7 @@ class SettingsRepository:
             logger.warning('Error fetching settings: %s', error)
             return []
 
-        records: List[Dict[str, Any]] = []
+        records: list[dict[str, Any]] = []
         if cursor:
             for row in cursor.fetchall():
                 raw = row.get("RECORD_DATA") if isinstance(row, dict) else row[1]
@@ -64,7 +65,7 @@ class SettingsRepository:
         return records
 
     @staticmethod
-    def _is_active(payload: Dict[str, Any]) -> bool:
+    def _is_active(payload: dict[str, Any]) -> bool:
         """Execute the is active operation."""
         value = payload.get("is_active")
         return True if value is None else bool(value)
@@ -103,10 +104,10 @@ class SettingsRepository:
             logger.error('Error getting tab visibility for %s/%s: %s', page_id, tab_name, str(e))
             return True
 
-    def get_all_settings(self) -> Dict[str, Dict]:
+    def get_all_settings(self) -> dict[str, dict]:
         """Get all page and tab visibility settings as a dictionary."""
         try:
-            settings: Dict[str, Any] = {}
+            settings: dict[str, Any] = {}
             for payload in self._load_records():
                 feature_type = payload.get("feature_type")
                 page_id = payload.get("page_id")
@@ -139,8 +140,8 @@ class SettingsRepository:
 
     @staticmethod
     def _record(
-        setting_id: str, feature_type: str, page_id: str, tab_name: Optional[str],
-        is_active: Any) -> Tuple[str, str]:
+        setting_id: str, feature_type: str, page_id: str, tab_name: str | None,
+        is_active: Any) -> tuple[str, str]:
         """Build a (record_id, payload) pair for one setting."""
         payload = {
             "setting_id": setting_id,
@@ -162,7 +163,7 @@ class SettingsRepository:
         return f"TAB_{page_id}_{tab_name}"
 
     def _write_records(
-            self, records: List[Tuple[str, str]], preserve_existing: bool, context: str) -> bool:
+            self, records: list[tuple[str, str]], preserve_existing: bool, context: str) -> bool:
         """Write a batch of records in one statement."""
         if not records:
             return True
@@ -195,9 +196,9 @@ class SettingsRepository:
             [record], preserve_existing=False, context=f"tab={page_id}/{tab_name}"
         )
 
-    def save_batch_settings(self, settings_payload: Dict[str, Dict]) -> bool:
+    def save_batch_settings(self, settings_payload: dict[str, dict]) -> bool:
         """Save all page and tab visibility settings in one statement."""
-        records: List[Tuple[str, str]] = []
+        records: list[tuple[str, str]] = []
 
         for setting_key, config in settings_payload.items():
             if setting_key == "13_Settings":
@@ -236,12 +237,12 @@ class SettingsRepository:
 
         return self._write_records(records, preserve_existing=False, context="batch")
 
-    def sync_and_initialize_settings(self, pages_config: Dict[str, Dict]) -> bool:
+    def sync_and_initialize_settings(self, pages_config: dict[str, dict]) -> bool:
         """Insert records for newly discovered pages and tabs.
 
         Existing user preferences are preserved.
         """
-        records: List[Tuple[str, str]] = []
+        records: list[tuple[str, str]] = []
 
         for page_id, meta in pages_config.items():
             try:
@@ -269,8 +270,8 @@ class SettingsRepository:
 
     def migrate_renamed_ids(
         self,
-        page_renames: Dict[str, str],
-        tab_renames: Sequence[Tuple[str, str, str, str]],
+        page_renames: dict[str, str],
+        tab_renames: Sequence[tuple[str, str, str, str]],
     ) -> bool:
         """Carry existing visibility settings forward onto renamed ids.
 
@@ -299,8 +300,8 @@ class SettingsRepository:
                 for old_page, old_tab, new_page, new_tab in tab_renames
             }
 
-            migrated: List[Tuple[str, str]] = []
-            obsolete_ids: List[str] = []
+            migrated: list[tuple[str, str]] = []
+            obsolete_ids: list[str] = []
 
             for payload in self._load_records():
                 feature_type = payload.get("feature_type")

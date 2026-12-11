@@ -1,16 +1,16 @@
 """Tests for Remediation Service"""
 
+from unittest.mock import Mock
+
 import pytest
-from unittest.mock import Mock, MagicMock, patch
-from datetime import datetime
-from src.domain.rbac.remediation_service import (
-    RemediationService,
-    RemediationAction,
-    RemediationResult,
-    RemediationType,
-    RemediationStatus,
-)
+
 from src.domain.core.contracts import AuditLogger
+from src.domain.rbac.remediation_service import (
+    RemediationAction,
+    RemediationService,
+    RemediationStatus,
+    RemediationType,
+)
 
 
 class MockRoleRepository:
@@ -79,7 +79,17 @@ class MockAuditLogger(AuditLogger):
     def __init__(self):
         self.logs = []
 
-    def log(self, action, target=None, details=None, entity_type=None, entity_id=None, resource=None, reason=None, **kwargs):
+    def log(
+        self,
+        action,
+        target=None,
+        details=None,
+        entity_type=None,
+        entity_id=None,
+        resource=None,
+        reason=None,
+        **kwargs,
+    ):
         self.logs.append({
             "action": action,
             "target": target,
@@ -127,8 +137,12 @@ class TestRemediationService:
         """Create mock role repository"""
         repo = MockRoleRepository()
         # Add some control layer roles
-        repo.add_role("ROLE_CONTROL_1", MockRole("ROLE_CONTROL_1", "GLOBAL", None, "owner@example.com"))
-        repo.add_role("ROLE_CONTROL_2", MockRole("ROLE_CONTROL_2", "GLOBAL", None, "owner@example.com"))
+        repo.add_role(
+            "ROLE_CONTROL_1", MockRole("ROLE_CONTROL_1", "GLOBAL", None, "owner@example.com")
+        )
+        repo.add_role(
+            "ROLE_CONTROL_2", MockRole("ROLE_CONTROL_2", "GLOBAL", None, "owner@example.com")
+        )
         return repo
 
     @pytest.fixture
@@ -348,7 +362,9 @@ class TestRemediationService:
 
         # Check that reason is in audit logs (check for batch log with reason)
         # The batch log should include the reason
-        batch_logs = [log for log in audit_logger.logs if "REMEDIATE_DRIFT_BATCH" in log.get("action", "")]
+        batch_logs = [
+            log for log in audit_logger.logs if "REMEDIATE_DRIFT_BATCH" in log.get("action", "")
+        ]
         assert len(batch_logs) > 0
         # At least one log should have this action recorded
         assert len(audit_logger.logs) > 0

@@ -1,13 +1,14 @@
 """RLS Validator - Validates policies and assignments"""
 
-from typing import Any, List
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
+from typing import Any
+
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
 
 
 class RLSValidator:
     """Validates RLS policies and assignments"""
 
-    def validate_policy(self, policy: RLSPolicyDTO) -> List[str]:
+    def validate_policy(self, policy: RLSPolicyDTO) -> list[str]:
         """Validate policy definition"""
         errors = []
 
@@ -22,7 +23,7 @@ class RLSValidator:
 
         return errors
 
-    def validate_assignment(self, assignment: Any) -> List[str]:
+    def validate_assignment(self, assignment: Any) -> list[str]:
         """Validate assignment"""
         if not isinstance(assignment, RLSAssignmentDTO):
             return ["Invalid assignment type"]

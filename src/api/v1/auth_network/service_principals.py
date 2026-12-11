@@ -1,19 +1,20 @@
 """API endpoints for service principal / key-pair governance."""
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+
+from src.api.dependencies import get_auth_network_service_principal_service
 from src.application.auth_network_use_cases import (
-    ListServicePrincipalsUseCase,
     ListServicePrincipalsRequest,
-    RegisterServicePrincipalUseCase,
+    ListServicePrincipalsUseCase,
     RegisterServicePrincipalRequest,
-    RotateKeyPairUseCase,
+    RegisterServicePrincipalUseCase,
     RotateKeyPairRequest,
+    RotateKeyPairUseCase,
 )
 from src.domain.auth_network.contracts import ServicePrincipalDTO
 from src.domain.auth_network.service_principal_service import ServicePrincipalService
-from src.api.dependencies import get_auth_network_service_principal_service
 
 router = APIRouter(prefix="/api/v1/auth_network/service-principals", tags=["auth_network"])
 
@@ -30,10 +31,10 @@ class RotateKeyPairBody(BaseModel):
     public_key_pem: str
 
 
-@router.get("", response_model=List[ServicePrincipalDTO])
+@router.get("", response_model=list[ServicePrincipalDTO])
 async def list_service_principals(
     service: ServicePrincipalService = Depends(get_auth_network_service_principal_service)
-) -> List[ServicePrincipalDTO]:
+) -> list[ServicePrincipalDTO]:
     """Return the service principal registry."""
     use_case = ListServicePrincipalsUseCase(service)
     result = use_case.execute(ListServicePrincipalsRequest())

@@ -1,11 +1,14 @@
 """Network Explorer Service - Business logic orchestration"""
 
 from collections import defaultdict
-from typing import Dict, List, Optional, Tuple
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.auth_network.contracts import NetworkSubnetDTO, NetworkExplorerRepository
+
+from src.domain.auth_network.contracts import (
+    NetworkExplorerRepository,
+    NetworkSubnetDTO,
+)
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
 from src.domain.auth_network.validators import AuthNetworkValidator
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 
@@ -30,7 +33,7 @@ class NetworkExplorerService:
         self.validator = validator
         self.audit = audit_logger
 
-    def list_topology(self) -> Result[List[NetworkSubnetDTO]]:
+    def list_topology(self) -> Result[list[NetworkSubnetDTO]]:
         """Build the subnet analysis grid from live login history and network policies."""
         try:
             login_history = self.gateway.get_login_history(hours=24 * 30)
@@ -38,7 +41,7 @@ class NetworkExplorerService:
         except AppError as e:
             error_msg = f"Failed to build network topology: {str(e)}"
             self.audit.log_failure("LIST_NETWORK_TOPOLOGY", "all", [error_msg])
-            return Result[List[NetworkSubnetDTO]](success=False, errors=[error_msg])
+            return Result[list[NetworkSubnetDTO]](success=False, errors=[error_msg])
 
         connection_counts, last_seen = self._aggregate_login_history(login_history)
         policy_names = self._policy_names(network_policies)
@@ -48,15 +51,15 @@ class NetworkExplorerService:
         ]
 
         self.audit.log_success("LIST_NETWORK_TOPOLOGY", "all")
-        return Result[List[NetworkSubnetDTO]](success=True, value=subnets)
+        return Result[list[NetworkSubnetDTO]](success=True, value=subnets)
 
     @staticmethod
     def _aggregate_login_history(
-        login_history: List[Dict[str, str]]
-    ) -> Tuple[Dict[str, int], Dict[str, str]]:
+        login_history: list[dict[str, str]]
+    ) -> tuple[dict[str, int], dict[str, str]]:
         """Aggregate per-IP connection counts and last-seen timestamps."""
-        connection_counts: Dict[str, int] = defaultdict(int)
-        last_seen: Dict[str, str] = {}
+        connection_counts: dict[str, int] = defaultdict(int)
+        last_seen: dict[str, str] = {}
         for row in login_history:
             client_ip = row.get("CLIENT_IP") or row.get("client_ip")
             if not client_ip:
@@ -69,7 +72,7 @@ class NetworkExplorerService:
         return connection_counts, last_seen
 
     @staticmethod
-    def _policy_names(network_policies: List[Dict[str, str]]) -> List[str]:
+    def _policy_names(network_policies: list[dict[str, str]]) -> list[str]:
         """Extract policy names from raw SHOW NETWORK POLICIES rows."""
         names = []
         for policy in network_policies:
@@ -79,7 +82,7 @@ class NetworkExplorerService:
         return names
 
     def _build_subnet(
-        self, ip_address: str, count: int, last_active: Optional[str], policy_names: List[str]
+        self, ip_address: str, count: int, last_active: str | None, policy_names: list[str]
     ) -> NetworkSubnetDTO:
         """Build a single NetworkSubnetDTO for an observed IP."""
         risk_score = self.validator.score_cidr_risk(f"{ip_address}/32")

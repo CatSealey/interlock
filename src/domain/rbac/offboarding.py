@@ -1,12 +1,16 @@
 """Offboarding Service - Handle graceful user offboarding with grace periods"""
 
 import logging
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from typing import Any, Dict, Optional
-from datetime import datetime, timedelta, timezone
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
+from src.domain.rbac.contracts import (
+    RBACExecutionGateway,
+    RoleBindingDTO,
+    RoleBindingRepository,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -17,8 +21,8 @@ class OffboardingService:
     def __init__(
         self,
         binding_repository: RoleBindingRepository,
-        executor: Optional[RBACExecutionGateway] = None,
-        audit_logger: Optional[AuditLogger] = None,
+        executor: RBACExecutionGateway | None = None,
+        audit_logger: AuditLogger | None = None,
     ):
         """Initialize the component."""
         self.binding_repo = binding_repository
@@ -30,7 +34,7 @@ class OffboardingService:
         user_name: str,
         grace_period_days: int = 0,
         reason: str = "",
-    ) -> Result[Dict[str, Any]]:
+    ) -> Result[dict[str, Any]]:
         """
         Offboard a user by revoking all role bindings.
 
@@ -58,7 +62,7 @@ class OffboardingService:
 
             revoked_count = 0
             scheduled_count = 0
-            revocation_date: Optional[datetime] = None
+            revocation_date: datetime | None = None
 
             if grace_period_days <= 0:
                 # Immediate revocation
@@ -68,7 +72,7 @@ class OffboardingService:
                         revoked_count += 1
             else:
                 # Scheduled revocation - mark for future revocation
-                revocation_date = datetime.now(timezone.utc) + timedelta(days=grace_period_days)
+                revocation_date = datetime.now(UTC) + timedelta(days=grace_period_days)
                 for binding in user_bindings:
                     self._schedule_revocation(binding, revocation_date)
                     scheduled_count += 1
@@ -121,7 +125,7 @@ class OffboardingService:
             )
             return False
 
-    def process_scheduled_revocations(self) -> Result[Dict[str, Any]]:
+    def process_scheduled_revocations(self) -> Result[dict[str, Any]]:
         """
         Process Any scheduled revocations that have expired.
 
@@ -131,7 +135,7 @@ class OffboardingService:
         try:
             # Get all bindings that are scheduled for revocation
             all_bindings = self.binding_repo.find_all()
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
 
             expired_bindings = [
                 b for b in all_bindings if self._is_revocation_due(b, now)

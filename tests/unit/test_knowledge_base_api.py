@@ -5,13 +5,12 @@ package that is not installed in this environment).
 """
 
 import asyncio
+import importlib
 
 import pytest
 
-import importlib
 from src.domain.core.exceptions import ResourceNotFoundError
 from src.domain.documentation import DocumentationLoader
-
 
 kb = importlib.import_module("src.api.v1.knowledge_base.router")
 
@@ -24,16 +23,24 @@ def run(coro):
 def loader(tmp_path):
     (tmp_path / "guides").mkdir()
     (tmp_path / "compliance").mkdir()
-    (tmp_path / "guides" / "rbac_guide.md").write_text("# RBAC Guide\nroles and RBAC", encoding="utf-8")
+    (tmp_path / "guides" / "rbac_guide.md").write_text(
+        "# RBAC Guide\nroles and RBAC", encoding="utf-8"
+    )
     (tmp_path / "guides" / "other.md").write_text("nothing", encoding="utf-8")
-    (tmp_path / "compliance" / "stmt.html").write_text("<script>alert(1)</script>", encoding="utf-8")
+    (tmp_path / "compliance" / "stmt.html").write_text(
+        "<script>alert(1)</script>", encoding="utf-8"
+    )
     (tmp_path / "secret.md").write_text("top secret", encoding="utf-8")
     return DocumentationLoader(str(tmp_path))
 
 
 def test_list_and_category_filter(loader):
     docs = run(kb.list_documents(None, loader))
-    assert {d.id for d in docs} == {"guides/rbac_guide.md", "guides/other.md", "compliance/stmt.html"}
+    assert {d.id for d in docs} == {
+        "guides/rbac_guide.md",
+        "guides/other.md",
+        "compliance/stmt.html",
+    }
     assert not hasattr(docs[0], "path")
     assert len(run(kb.list_documents("guides", loader))) == 2
 

@@ -1,13 +1,11 @@
 """Unit tests for the Health Checks API router (service stubbed)."""
 
 import asyncio
-from typing import List
+import importlib
 from unittest.mock import MagicMock
 
 import pytest
 from pydantic import ValidationError
-
-import importlib
 
 r = importlib.import_module("src.api.v1.health_checks.router")
 from src.api.v1.health_checks.schemas import (
@@ -15,8 +13,8 @@ from src.api.v1.health_checks.schemas import (
     DormancyScanRequest,
     PrivilegeScanRequest,
 )
-from src.domain.core.exceptions import AppError
 from src.domain.core.contracts import Result
+from src.domain.core.exceptions import AppError
 from src.domain.health_checks.contracts import HealthScanDefinitionDTO
 from src.domain.health_checks.models import InactivityViolation, ViolationSeverity
 from src.domain.health_checks.services import HealthCheckService
@@ -28,7 +26,7 @@ class _Audit:
 
 
 class _ScanRepo:
-    def __init__(self, scans: List[HealthScanDefinitionDTO]) -> None:
+    def __init__(self, scans: list[HealthScanDefinitionDTO]) -> None:
         self.scans = scans
 
     def find_all(self):

@@ -1,6 +1,7 @@
 """Audit Repository - Persistence for exported/staged audit events"""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.auth_network.contracts import AuditEventDTO, AuditRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditEventDTO], AuditRepository)
         """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_AUDIT_EVENTS")
 
-    def _to_dict(self, entity: AuditEventDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: AuditEventDTO) -> dict[str, Any]:
         """Convert audit event to dict for storage"""
         return {
             "audit_event_id": entity.audit_event_id,
@@ -27,7 +28,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditEventDTO], AuditRepository)
             "details": entity.details,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> AuditEventDTO:
+    def _from_dict(self, data: dict[str, Any]) -> AuditEventDTO:
         """Convert dict to audit event DTO"""
         return AuditEventDTO(
             audit_event_id=str(data.get("audit_event_id", "")),

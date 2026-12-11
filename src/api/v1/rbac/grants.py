@@ -5,9 +5,8 @@ registration order are unchanged.
 """
 
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
-from src.domain.rbac.role_grants_service import RoleGrantsService
 from src.api.dependencies import (
     get_role_grants_service,
 )
@@ -23,6 +22,7 @@ from src.api.v1.rbac.schemas import (
     PrivilegeRevokeRequest,
     RoleGrantsResponse,
 )
+from src.domain.rbac.role_grants_service import RoleGrantsService
 
 router = APIRouter(tags=["rbac"])
 

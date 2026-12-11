@@ -1,15 +1,15 @@
 """Unit tests for Auth/Network Security DTOs"""
 
 from src.domain.auth_network.contracts import (
-    AuthenticationPolicyDTO,
-    NetworkPolicyDTO,
-    IdentityDTO,
-    NetworkSubnetDTO,
     AuditEventDTO,
-    ServicePrincipalDTO,
-    SessionDTO,
+    AuthenticationPolicyDTO,
     DriftEventDTO,
     EvidencePackDTO,
+    IdentityDTO,
+    NetworkPolicyDTO,
+    NetworkSubnetDTO,
+    ServicePrincipalDTO,
+    SessionDTO,
 )
 
 

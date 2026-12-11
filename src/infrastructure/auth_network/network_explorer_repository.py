@@ -1,7 +1,11 @@
 """Network Explorer Repository - Persistence for subnet/topology snapshots"""
 
-from typing import Any, Dict
-from src.domain.auth_network.contracts import NetworkSubnetDTO, NetworkExplorerRepository
+from typing import Any
+
+from src.domain.auth_network.contracts import (
+    NetworkExplorerRepository,
+    NetworkSubnetDTO,
+)
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
@@ -15,7 +19,7 @@ class NetworkExplorerRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_SUBNETS")
 
-    def _to_dict(self, entity: NetworkSubnetDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: NetworkSubnetDTO) -> dict[str, Any]:
         """Convert subnet snapshot to dict for storage"""
         return {
             "subnet_cidr": entity.subnet_cidr,
@@ -26,7 +30,7 @@ class NetworkExplorerRepositoryImpl(
             "risk_reason": entity.risk_reason,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> NetworkSubnetDTO:
+    def _from_dict(self, data: dict[str, Any]) -> NetworkSubnetDTO:
         """Convert dict to subnet snapshot DTO"""
         return NetworkSubnetDTO(
             subnet_cidr=str(data.get("subnet_cidr", "")),

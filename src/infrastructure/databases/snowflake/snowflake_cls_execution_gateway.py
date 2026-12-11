@@ -5,13 +5,12 @@ distinct Snowflake object type from row access policies, attached to a single
 column rather than a whole table.
 """
 
-from typing import Dict, Tuple
 
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
-from src.infrastructure.databases.errors import DRIVER_ERRORS
-from src.infrastructure.sql_identifiers import validate_identifier
-from src.infrastructure.databases.snowflake.snowflake_catalog import get_column_types
 from src.domain.core.exceptions import AppError
+from src.infrastructure.databases.errors import DRIVER_ERRORS
+from src.infrastructure.databases.snowflake.snowflake_catalog import get_column_types
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.sql_identifiers import validate_identifier
 
 
 class SnowflakeCLSExecutionGateway:
@@ -36,7 +35,7 @@ class SnowflakeCLSExecutionGateway:
         return f'"{name}"'
 
     def get_column_types(
-            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+            self, database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
         """Column name -> a type keyword usable in a policy's argument list."""
         return get_column_types(self._session, database_name, schema_name, table_name)
 
@@ -99,7 +98,7 @@ class SnowflakeCLSExecutionGateway:
         return f"ALTER TABLE {db}.{schema}.{table} MODIFY COLUMN {column} UNSET MASKING POLICY;"
 
     def get_masking_policy_references(
-            self, database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+            self, database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
         """Column name -> masking policy name, for the columns that have one attached.
 
         Used to keep attaching idempotent - re-adding an already-attached
@@ -119,7 +118,7 @@ class SnowflakeCLSExecutionGateway:
             cursor, error = self._session.execute(sql)
             if error or not cursor:
                 return {}
-            attached: Dict[str, str] = {}
+            attached: dict[str, str] = {}
             for row in cursor.fetchall():
                 column = row.get('REF_COLUMN_NAME') or row.get('ref_column_name')
                 policy = row.get('POLICY_NAME') or row.get('policy_name')
@@ -129,7 +128,7 @@ class SnowflakeCLSExecutionGateway:
         except (*DRIVER_ERRORS, AppError):
             return {}
 
-    def execute(self, sql: str) -> Tuple[bool, str]:
+    def execute(self, sql: str) -> tuple[bool, str]:
         """Run a statement built by this gateway. Returns (success, error)."""
         try:
             _, error = self._session.execute(sql)

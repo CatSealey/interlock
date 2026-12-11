@@ -1,11 +1,13 @@
 """Tests for AutoRevokeService with expiration detection and transaction safety"""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
+
 import pytest
+
 from src.domain.rbac.auto_revoke_service import (
-    AutoRevokeService,
     AutoRevokeConfig,
+    AutoRevokeService,
 )
 from src.domain.rbac.contracts import RoleBindingDTO
 
@@ -85,7 +87,7 @@ class TestAutoRevokeService:
 
     def test_detect_expiring_bindings(self, auto_revoke_service, mock_binding_repo):
         """Test detection of bindings expiring soon"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expiring_date = now + timedelta(hours=24)
 
         binding = RoleBindingDTO(
@@ -108,7 +110,7 @@ class TestAutoRevokeService:
 
     def test_detect_expired_bindings(self, auto_revoke_service, mock_binding_repo):
         """Test detection of already expired bindings"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired_date = now - timedelta(days=2)
 
         binding = RoleBindingDTO(
@@ -130,7 +132,7 @@ class TestAutoRevokeService:
     def test_revoke_expired_bindings_dry_run(
             self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test dry-run revocation of expired bindings (no changes applied)"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired_date = now - timedelta(days=1)
 
         binding = RoleBindingDTO(
@@ -146,10 +148,14 @@ class TestAutoRevokeService:
 
         assert result.success is True
         assert result.data["dry_run"] is True
-        assert result.data["planned_revocations"] == [{
-            "role_name": "ANALYST_ROLE", "grantee_name": "test@example.com",
-            "grantee_type": "USER", "binding_id": result.data["planned_revocations"][0]["binding_id"],
-        }]
+        assert result.data["planned_revocations"] == [
+            {
+                "role_name": "ANALYST_ROLE",
+                "grantee_name": "test@example.com",
+                "grantee_type": "USER",
+                "binding_id": result.data["planned_revocations"][0]["binding_id"],
+            }
+        ]
         assert "Dry run" in result.data["message"]
         # In dry-run, executor should not be called
         mock_executor.revoke_role_from_user.assert_not_called()
@@ -158,7 +164,7 @@ class TestAutoRevokeService:
     def test_revoke_expired_bindings_apply(
             self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test actual revocation of expired bindings (transaction-safe)"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired_date = now - timedelta(days=1)
 
         binding = RoleBindingDTO(
@@ -183,7 +189,7 @@ class TestAutoRevokeService:
     def test_revoke_expired_bindings_partial_failure(
             self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test revocation with partial failures (transaction-safe rollback)"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expired_date = now - timedelta(days=1)
 
         binding1 = RoleBindingDTO(
@@ -215,7 +221,7 @@ class TestAutoRevokeService:
         self, auto_revoke_service, mock_binding_repo, mock_executor):
         """Test that circuit breaker disables auto-revoke if
         too many expired bindings are detected"""
-        expired_date = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        expired_date = (datetime.now(UTC) - timedelta(days=1)).isoformat()
         auto_revoke_service.config.max_revocations_per_run = 1
         mock_binding_repo.find_all.return_value = [
             RoleBindingDTO("ROLE1", "USER", "user1", expiration_date=expired_date),
@@ -232,7 +238,7 @@ class TestAutoRevokeService:
 
     def test_get_expiration_status(self, auto_revoke_service, mock_binding_repo):
         """Test comprehensive expiration status"""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         expiring_binding = RoleBindingDTO(
             role_name="EXPIRING_ROLE",

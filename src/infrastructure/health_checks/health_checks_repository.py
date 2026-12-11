@@ -1,11 +1,12 @@
 """Health Checks Repository - Health scan and violation persistence"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from src.domain.health_checks.contracts import (
-    HealthScanRepository,
-    ViolationRepository,
     HealthScanDefinitionDTO,
+    HealthScanRepository,
     ViolationDTO,
+    ViolationRepository,
 )
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -19,11 +20,11 @@ class HealthScanRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "HEALTH_SCAN_DEFINITIONS")
 
-    def _to_dict(self, entity: HealthScanDefinitionDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: HealthScanDefinitionDTO) -> dict[str, Any]:
         """Convert scan to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: Dict[str, Any]) -> HealthScanDefinitionDTO:
+    def _from_dict(self, data: dict[str, Any]) -> HealthScanDefinitionDTO:
         """Convert dict to scan"""
         return HealthScanDefinitionDTO(**data)
 
@@ -35,12 +36,12 @@ class HealthScanRepositoryImpl(
     # SCAN-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_type(self, scan_type: str) -> List[HealthScanDefinitionDTO]:
+    def find_by_type(self, scan_type: str) -> list[HealthScanDefinitionDTO]:
         """Find scans by type"""
         all_scans = self.find_all()
         return [scan for scan in all_scans if scan.scan_type == scan_type]
 
-    def find_active_scans(self) -> List[HealthScanDefinitionDTO]:
+    def find_active_scans(self) -> list[HealthScanDefinitionDTO]:
         """Find all active scans"""
         all_scans = self.find_all()
         return [scan for scan in all_scans if scan.is_active]
@@ -53,11 +54,11 @@ class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepo
         """Initialize the component."""
         super().__init__(client, "HEALTH_CHECK_VIOLATIONS")
 
-    def _to_dict(self, entity: ViolationDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: ViolationDTO) -> dict[str, Any]:
         """Convert violation to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: Dict[str, Any]) -> ViolationDTO:
+    def _from_dict(self, data: dict[str, Any]) -> ViolationDTO:
         """Convert dict to violation"""
         return ViolationDTO(**data)
 
@@ -69,7 +70,7 @@ class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepo
     # VIOLATION-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_scan_id(self, scan_id: str) -> List[dict]:
+    def find_by_scan_id(self, scan_id: str) -> list[dict]:
         """Find all violations for a scan"""
         all_violations = self.find_all()
         violations_list = [
@@ -86,7 +87,7 @@ class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepo
         ]
         return violations_list
 
-    def find_by_severity(self, severity: str) -> List[dict]:
+    def find_by_severity(self, severity: str) -> list[dict]:
         """Find violations by severity level"""
         all_violations = self.find_all()
         violations_list = [
@@ -103,7 +104,7 @@ class ViolationRepositoryImpl(GenericJsonRepository[ViolationDTO], ViolationRepo
         ]
         return violations_list
 
-    def mark_acknowledged(self, violation_id: str, notes: Optional[str] = None) -> bool:
+    def mark_acknowledged(self, violation_id: str, notes: str | None = None) -> bool:
         """Mark violation as acknowledged"""
         violation = self.find_by_id(violation_id)
         if not violation:

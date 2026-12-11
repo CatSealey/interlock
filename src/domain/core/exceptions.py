@@ -23,8 +23,8 @@ anything that is not an ``AppError`` as an unexpected 500.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, Mapping, Optional
-
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 # ============================================================================
 # BASE
@@ -44,22 +44,22 @@ class AppError(Exception):
 
     def __init__(
         self,
-        message: Optional[str] = None,
+        message: str | None = None,
         *,
-        details: Optional[Mapping[str, Any]] = None,
-        status_code: Optional[int] = None,
-        error_code: Optional[str] = None,
+        details: Mapping[str, Any] | None = None,
+        status_code: int | None = None,
+        error_code: str | None = None,
     ) -> None:
         """Initialise the error, falling back to the subclass defaults."""
         self.message = message or type(self).message
-        self.details: Dict[str, Any] = dict(details) if details else {}
+        self.details: dict[str, Any] = dict(details) if details else {}
         if status_code is not None:
             self.status_code = status_code
         if error_code is not None:
             self.error_code = error_code
         super().__init__(self.message)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """The wire representation used by the framework error handlers."""
         return {
             "error": {
@@ -90,15 +90,15 @@ class ValidationError(AppError):
 
     def __init__(
         self,
-        message: Optional[str] = None,
+        message: str | None = None,
         *,
-        errors: Optional[Iterable[str]] = None,
-        field: Optional[str] = None,
-        details: Optional[Mapping[str, Any]] = None,
+        errors: Iterable[str] | None = None,
+        field: str | None = None,
+        details: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Accept a list of validation messages and/or an offending field."""
-        merged: Dict[str, Any] = dict(details) if details else {}
+        merged: dict[str, Any] = dict(details) if details else {}
         collected = list(errors) if errors else []
         if collected:
             merged.setdefault("errors", collected)
@@ -123,15 +123,15 @@ class PolicyValidationError(ValidationError):
 
     def __init__(
         self,
-        message: Optional[str] = None,
+        message: str | None = None,
         *,
-        policy_type: Optional[str] = None,
-        policy_id: Optional[str] = None,
-        details: Optional[Mapping[str, Any]] = None,
+        policy_type: str | None = None,
+        policy_id: str | None = None,
+        details: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Initialise, recording which policy was rejected."""
-        merged: Dict[str, Any] = dict(details) if details else {}
+        merged: dict[str, Any] = dict(details) if details else {}
         if policy_type:
             merged.setdefault("policy_type", policy_type)
         if policy_id:
@@ -148,15 +148,15 @@ class ResourceNotFoundError(AppError):
 
     def __init__(
         self,
-        resource_type: Optional[str] = None,
-        identifier: Optional[str] = None,
+        resource_type: str | None = None,
+        identifier: str | None = None,
         *,
-        message: Optional[str] = None,
-        details: Optional[Mapping[str, Any]] = None,
+        message: str | None = None,
+        details: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Build a message from the resource type and identifier when given."""
-        merged: Dict[str, Any] = dict(details) if details else {}
+        merged: dict[str, Any] = dict(details) if details else {}
         if resource_type:
             merged.setdefault("resource_type", resource_type)
         if identifier:
@@ -216,15 +216,15 @@ class GovernanceViolationError(AppError):
 
     def __init__(
         self,
-        message: Optional[str] = None,
+        message: str | None = None,
         *,
-        guardrail: Optional[str] = None,
-        remediation: Optional[str] = None,
-        details: Optional[Mapping[str, Any]] = None,
+        guardrail: str | None = None,
+        remediation: str | None = None,
+        details: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Initialise, naming the guardrail and how to proceed legitimately."""
-        merged: Dict[str, Any] = dict(details) if details else {}
+        merged: dict[str, Any] = dict(details) if details else {}
         if guardrail:
             merged.setdefault("guardrail", guardrail)
         if remediation:
@@ -253,15 +253,15 @@ class DatabaseError(InfrastructureError):
 
     def __init__(
         self,
-        message: Optional[str] = None,
+        message: str | None = None,
         *,
-        operation: Optional[str] = None,
-        driver_errno: Optional[Any] = None,
-        details: Optional[Mapping[str, Any]] = None,
+        operation: str | None = None,
+        driver_errno: Any | None = None,
+        details: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Initialise, recording the logical operation and driver error number."""
-        merged: Dict[str, Any] = dict(details) if details else {}
+        merged: dict[str, Any] = dict(details) if details else {}
         if operation:
             merged.setdefault("operation", operation)
         if driver_errno is not None:
@@ -320,14 +320,14 @@ class ExternalServiceError(InfrastructureError):
 
     def __init__(
         self,
-        message: Optional[str] = None,
+        message: str | None = None,
         *,
-        service: Optional[str] = None,
-        details: Optional[Mapping[str, Any]] = None,
+        service: str | None = None,
+        details: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> None:
         """Initialise, naming the service that failed."""
-        merged: Dict[str, Any] = dict(details) if details else {}
+        merged: dict[str, Any] = dict(details) if details else {}
         if service:
             merged.setdefault("service", service)
         super().__init__(message, details=merged, **kwargs)

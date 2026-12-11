@@ -1,11 +1,10 @@
 """User Management Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
-from src.domain.user.contracts import UserDTO, AuthPolicyDTO
-from src.domain.user.services import UserService
-from src.domain.core.exceptions import AppError
 
+from src.domain.core.exceptions import AppError
+from src.domain.user.contracts import AuthPolicyDTO, UserDTO
+from src.domain.user.services import UserService
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -17,16 +16,16 @@ class CreateUserRequest:
     user_name: str
     user_type: str
     email: str
-    login_name: Optional[str] = None
-    display_name: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    description: Optional[str] = None
-    default_warehouse: Optional[str] = None
-    default_namespace: Optional[str] = None
-    default_role: Optional[str] = None
-    default_secondary_roles: Optional[str] = None
-    mins_to_bypass_mfa: Optional[int] = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    description: str | None = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    default_secondary_roles: str | None = None
+    mins_to_bypass_mfa: int | None = None
     must_change_password: bool = False
     break_glass: bool = False
 
@@ -35,8 +34,8 @@ class CreateUserRequest:
 class CreateUserResponse:
     """DTO for create user response"""
     success: bool
-    user: Optional[UserDTO] = None
-    errors: Optional[List[str]] = None
+    user: UserDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -49,19 +48,19 @@ class AssignAuthPolicyRequest:
     """DTO for assign auth policy request"""
     user_name: str
     policy_type: str
-    description: Optional[str] = None
+    description: str | None = None
     requires_mfa: bool = True
     requires_sso: bool = True
     ip_restricted: bool = False
-    allowed_ips: Optional[List[str]] = None
+    allowed_ips: list[str] | None = None
 
 
 @dataclass
 class AssignAuthPolicyResponse:
     """DTO for assign auth policy response"""
     success: bool
-    policy: Optional[AuthPolicyDTO] = None
-    errors: Optional[List[str]] = None
+    policy: AuthPolicyDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:

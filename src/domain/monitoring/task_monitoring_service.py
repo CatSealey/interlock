@@ -3,8 +3,9 @@
 See ``Documentation/Features/tabs/Monitoring/TASK_MONITORING.md``.
 """
 
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import TaskExecutionDTO, TaskRepository
@@ -31,7 +32,7 @@ class TaskMonitoringService:
         self.audit = audit_logger
 
     def get_fleet(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[TaskExecutionDTO]]:
         """Fetch the account-wide task fleet from TASK_HISTORY and cache it.
 
@@ -48,7 +49,7 @@ class TaskMonitoringService:
             self.audit.log_failure("GET_TASK_FLEET", "all", [error_msg])
             return Result[Page[TaskExecutionDTO]](success=False, errors=[error_msg])
 
-        by_task: Dict[str, List[Dict[str, Any]]] = {}
+        by_task: dict[str, list[dict[str, Any]]] = {}
         for row in rows:
             name = str(row.get("NAME") or row.get("name") or "")
             by_task.setdefault(name, []).append(row)
@@ -70,8 +71,8 @@ class TaskMonitoringService:
         return Result[Page[TaskExecutionDTO]](success=True, value=result_page)
 
     def _merge_unresolved_failures(
-        self, fresh_tasks: List[TaskExecutionDTO]
-    ) -> List[TaskExecutionDTO]:
+        self, fresh_tasks: list[TaskExecutionDTO]
+    ) -> list[TaskExecutionDTO]:
         """Keep surfacing tasks that last failed and haven't run again since.
 
         A task whose last run failed outside the lookback window (e.g. it
@@ -94,14 +95,14 @@ class TaskMonitoringService:
         ]
         return fresh_tasks + stale_failures
 
-    def _get_serverless_credits_by_task(self, hours: int) -> Dict[str, float]:
+    def _get_serverless_credits_by_task(self, hours: int) -> dict[str, float]:
         """Sum SERVERLESS_TASK_HISTORY credits per task over the lookback window."""
         try:
             rows = self.gateway.get_serverless_task_credits(hours=hours)
         except AppError:
             return {}
 
-        credits_by_task: Dict[str, float] = {}
+        credits_by_task: dict[str, float] = {}
         for row in rows:
             name = str(row.get("TASK_NAME") or row.get("task_name") or "")
             credits_used = float(row.get("CREDITS_USED") or row.get("credits_used") or 0.0)
@@ -109,7 +110,7 @@ class TaskMonitoringService:
         return credits_by_task
 
     @staticmethod
-    def _is_credit_spike(task_name: str, credits_by_task: Dict[str, float]) -> bool:
+    def _is_credit_spike(task_name: str, credits_by_task: dict[str, float]) -> bool:
         """Flag a task whose credits exceed 3x the baseline of all *other* tasks."""
         task_credits = credits_by_task.get(task_name, 0.0)
         other_credits = [
@@ -123,9 +124,9 @@ class TaskMonitoringService:
     def _build_task_dto(
         self,
         task_name: str,
-        rows: List[Dict[str, Any]],
-        all_rows: List[Dict[str, Any]],
-        credits_by_task: Dict[str, float],
+        rows: list[dict[str, Any]],
+        all_rows: list[dict[str, Any]],
+        credits_by_task: dict[str, float],
     ) -> TaskExecutionDTO:
         """Build a TaskExecutionDTO from the most recent TASK_HISTORY row for a task."""
         latest = max(
@@ -147,14 +148,14 @@ class TaskMonitoringService:
         )
 
     @staticmethod
-    def _stringify(value: Any) -> Optional[str]:
+    def _stringify(value: Any) -> str | None:
         """Coerce a raw Snowflake value (e.g. a NUMBER error code) to str, or None."""
         return None if value is None else str(value)
 
     @staticmethod
     def _cancelled_siblings(
-        task_name: str, latest_row: Dict[str, Any], all_rows: List[Dict[str, Any]]
-    ) -> List[str]:
+        task_name: str, latest_row: dict[str, Any], all_rows: list[dict[str, Any]]
+    ) -> list[str]:
         """Find sibling tasks in the same DAG run cancelled by this task's failure.
 
         Snowflake's ``TASK_HISTORY`` groups a DAG run under
@@ -175,7 +176,7 @@ class TaskMonitoringService:
         ]
 
     @staticmethod
-    def _duration_seconds(row: Dict[str, Any]) -> int:
+    def _duration_seconds(row: dict[str, Any]) -> int:
         """Compute a task run's duration in seconds from its history row."""
         completed = row.get("COMPLETED_TIME") or row.get("completed_time")
         scheduled = row.get("SCHEDULED_TIME") or row.get("scheduled_time")
@@ -192,13 +193,13 @@ class TaskMonitoringService:
                 return 0
         return 0
 
-    def get_dag(self, task_name: str) -> Result[Dict[str, Any]]:
+    def get_dag(self, task_name: str) -> Result[dict[str, Any]]:
         """Build a simple parent/failure-cascade view for one task's cached history."""
         task = self.task_repo.find_by_id(task_name)
         if task is None:
             error_msg = f"Task {task_name} not found in cached fleet"
             self.audit.log_failure("GET_TASK_DAG", task_name, [error_msg])
-            return Result[Dict[str, Any]](success=False, errors=[error_msg])
+            return Result[dict[str, Any]](success=False, errors=[error_msg])
 
         dag = {
             "root_task": task.task_name,
@@ -207,7 +208,7 @@ class TaskMonitoringService:
             "cascade_detected": task.state == "FAILED" and bool(task.child_tasks_affected),
         }
         self.audit.log_success("GET_TASK_DAG", task_name)
-        return Result[Dict[str, Any]](success=True, value=dag)
+        return Result[dict[str, Any]](success=True, value=dag)
 
     def resume_task(self, task_name: str) -> Result[bool]:
         """ALTER TASK <name> RESUME"""

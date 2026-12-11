@@ -52,14 +52,22 @@ def _r(name, parent=None, **kw):
 
 
 def _svc(executor=None):
-    repo = _Roles([
-        _r("TOP__A"),
-        _r("MID__B", "TOP__A", business_justification="why", review_frequency_days=30, is_bespoke=True,
-           business_owner="o@x.com"),
-        _r("LEAF__C", "MID__B"),
-        _r("OTHER__D"),
-        _r("SYSADMIN"),
-    ])
+    repo = _Roles(
+        [
+            _r("TOP__A"),
+            _r(
+                "MID__B",
+                "TOP__A",
+                business_justification="why",
+                review_frequency_days=30,
+                is_bespoke=True,
+                business_owner="o@x.com",
+            ),
+            _r("LEAF__C", "MID__B"),
+            _r("OTHER__D"),
+            _r("SYSADMIN"),
+        ]
+    )
     return RBACService(repo, None, RBACValidator(repo), _Audit(), executor), repo
 
 
@@ -143,18 +151,26 @@ def test_handlers_map_results():
     out = asyncio.run(mod.update_role_parent(
         "MID__B", mod.UpdateRoleParentRequest(new_parent="OTHER__D"), svc))
     assert out.role.parent_role == "OTHER__D" and not out.provider_synced
-    out = asyncio.run(mod.update_role_owner("MID__B", mod.UpdateRoleOwnerRequest(business_owner="z@x.com"), svc))
+    out = asyncio.run(
+        mod.update_role_owner("MID__B", mod.UpdateRoleOwnerRequest(business_owner="z@x.com"), svc)
+    )
     assert out.role.business_owner == "z@x.com"
 
 
 def test_handlers_error_statuses():
     svc, _ = _svc()
     with pytest.raises(AppError) as e:
-        asyncio.run(mod.update_role_parent("NOPE__X", mod.UpdateRoleParentRequest(new_parent=None), svc))
+        asyncio.run(
+            mod.update_role_parent("NOPE__X", mod.UpdateRoleParentRequest(new_parent=None), svc)
+        )
     assert e.value.status_code == 404
     with pytest.raises(AppError) as e:
-        asyncio.run(mod.update_role_parent("TOP__A", mod.UpdateRoleParentRequest(new_parent="LEAF__C"), svc))
+        asyncio.run(
+            mod.update_role_parent("TOP__A", mod.UpdateRoleParentRequest(new_parent="LEAF__C"), svc)
+        )
     assert e.value.status_code == 422
     with pytest.raises(AppError) as e:
-        asyncio.run(mod.update_role_owner("MID__B", mod.UpdateRoleOwnerRequest(business_owner=" "), svc))
+        asyncio.run(
+            mod.update_role_owner("MID__B", mod.UpdateRoleOwnerRequest(business_owner=" "), svc)
+        )
     assert e.value.status_code == 422

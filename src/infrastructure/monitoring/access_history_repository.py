@@ -1,6 +1,7 @@
 """Access history event repository, backed by the JSON control-layer table."""
 
-from typing import Any, Dict, List
+from typing import Any
+
 from src.domain.monitoring.contracts import AccessEventDTO, AccessHistoryRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -15,7 +16,7 @@ class AccessHistoryRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "MONITORING_ACCESS_HISTORY_EVENTS")
 
-    def _to_dict(self, entity: AccessEventDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: AccessEventDTO) -> dict[str, Any]:
         """Convert access event to dict for storage."""
         return {
             "query_id": entity.query_id,
@@ -29,9 +30,9 @@ class AccessHistoryRepositoryImpl(
             "exfiltration_flag": entity.exfiltration_flag,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> AccessEventDTO:
+    def _from_dict(self, data: dict[str, Any]) -> AccessEventDTO:
         """Convert dict to access event DTO."""
-        columns: List[str] = list(data.get("base_columns_read") or [])
+        columns: list[str] = list(data.get("base_columns_read") or [])
         return AccessEventDTO(
             query_id=str(data.get("query_id", "")),
             user_name=str(data.get("user_name", "")),

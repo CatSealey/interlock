@@ -1,7 +1,7 @@
 """Templates-specific contracts and interfaces"""
 
-from typing import Protocol, List, Optional, Dict, Any
 from dataclasses import dataclass, field
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
@@ -12,9 +12,9 @@ class TemplateDTO:
     template_type: str
     category: str
     content: str
-    description: Optional[str] = None
-    sectors: List[str] = field(default_factory=list)
-    frameworks: List[str] = field(default_factory=list)
+    description: str | None = None
+    sectors: list[str] = field(default_factory=list)
+    frameworks: list[str] = field(default_factory=list)
     version: int = 1
     is_active: bool = True
 
@@ -25,11 +25,11 @@ class ComplianceDocumentDTO:
     document_id: str
     template_id: str
     document_type: str
-    sector: Optional[str] = None
-    compliance_framework: Optional[str] = None
-    generated_by: Optional[str] = None
-    generated_at: Optional[str] = None
-    file_path: Optional[str] = None
+    sector: str | None = None
+    compliance_framework: str | None = None
+    generated_by: str | None = None
+    generated_at: str | None = None
+    file_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -40,9 +40,9 @@ class AuditTrailDTO:
     entity_id: str
     action: str
     timestamp: str
-    user_id: Optional[str] = None
-    details: Optional[str] = None
-    changes: Optional[Dict[str, Any]] = None
+    user_id: str | None = None
+    details: str | None = None
+    changes: dict[str, Any] | None = None
 
 
 # ============================================================================
@@ -56,19 +56,19 @@ class TemplateRepository(Protocol):
         """Persist template"""
         ...
 
-    def find_all(self) -> List[TemplateDTO]:
+    def find_all(self) -> list[TemplateDTO]:
         """Get all templates"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[TemplateDTO]:
+    def find_by_id(self, entity_id: str) -> TemplateDTO | None:
         """Get template by ID"""
         ...
 
-    def find_by_type(self, template_type: str) -> List[TemplateDTO]:
+    def find_by_type(self, template_type: str) -> list[TemplateDTO]:
         """Get templates by type"""
         ...
 
-    def find_by_sector(self, sector: str) -> List[TemplateDTO]:
+    def find_by_sector(self, sector: str) -> list[TemplateDTO]:
         """Get templates by sector"""
         ...
 
@@ -84,15 +84,15 @@ class ComplianceDocumentRepository(Protocol):
         """Persist document"""
         ...
 
-    def find_all(self) -> List[ComplianceDocumentDTO]:
+    def find_all(self) -> list[ComplianceDocumentDTO]:
         """Get all documents"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[ComplianceDocumentDTO]:
+    def find_by_id(self, entity_id: str) -> ComplianceDocumentDTO | None:
         """Get document by ID"""
         ...
 
-    def find_by_template(self, template_id: str) -> List[ComplianceDocumentDTO]:
+    def find_by_template(self, template_id: str) -> list[ComplianceDocumentDTO]:
         """Get documents for a template"""
         ...
 
@@ -108,15 +108,15 @@ class AuditRepository(Protocol):
         """Persist audit entry"""
         ...
 
-    def find_all(self) -> List[AuditTrailDTO]:
+    def find_all(self) -> list[AuditTrailDTO]:
         """Get all audit entries"""
         ...
 
-    def find_by_entity(self, entity_id: str) -> List[AuditTrailDTO]:
+    def find_by_entity(self, entity_id: str) -> list[AuditTrailDTO]:
         """Get audit entries for an entity"""
         ...
 
-    def find_by_action(self, action: str) -> List[AuditTrailDTO]:
+    def find_by_action(self, action: str) -> list[AuditTrailDTO]:
         """Get audit entries by action type"""
         ...
 
@@ -128,15 +128,15 @@ class AuditRepository(Protocol):
 class TemplateValidator(Protocol):
     """Contract for template validation"""
 
-    def validate_template(self, template: TemplateDTO) -> List[str]:
+    def validate_template(self, template: TemplateDTO) -> list[str]:
         """Validate template"""
         ...
 
-    def validate_document_export(self, document: ComplianceDocumentDTO) -> List[str]:
+    def validate_document_export(self, document: ComplianceDocumentDTO) -> list[str]:
         """Validate document for export"""
         ...
 
-    def validate_audit_trail(self, entry: AuditTrailDTO) -> List[str]:
+    def validate_audit_trail(self, entry: AuditTrailDTO) -> list[str]:
         """Validate audit trail entry"""
         ...
 

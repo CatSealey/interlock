@@ -1,9 +1,10 @@
 """API endpoints for Notifications & webhook integrations."""
 
-from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from src.api.dependencies import get_notification_service
 from src.application.monitoring_use_cases import (
     RegisterNotificationChannelRequest,
     RegisterNotificationChannelUseCase,
@@ -12,7 +13,6 @@ from src.application.monitoring_use_cases import (
 )
 from src.domain.monitoring.contracts import DeliveryAttemptDTO, NotificationChannelDTO
 from src.domain.monitoring.notification_service import NotificationService
-from src.api.dependencies import get_notification_service
 
 router = APIRouter(prefix="/api/v1/monitoring/notifications", tags=["monitoring"])
 
@@ -22,13 +22,13 @@ class CreateChannelRequest(BaseModel):
     channel_type: str
     endpoint_url: str
     min_severity: str
-    subscribed_categories: List[str]
+    subscribed_categories: list[str]
 
 
-@router.get("/channels", response_model=List[NotificationChannelDTO])
+@router.get("/channels", response_model=list[NotificationChannelDTO])
 async def list_channels(
     service: NotificationService = Depends(get_notification_service),
-) -> List[NotificationChannelDTO]:
+) -> list[NotificationChannelDTO]:
     """Return all registered notification channels."""
     result = service.list_channels()
     if not result.success:
@@ -67,11 +67,11 @@ async def test_channel(
     return result.attempt
 
 
-@router.get("/channels/{channel_id}/delivery-log", response_model=List[DeliveryAttemptDTO])
+@router.get("/channels/{channel_id}/delivery-log", response_model=list[DeliveryAttemptDTO])
 async def get_delivery_log(
     channel_id: str,
     service: NotificationService = Depends(get_notification_service),
-) -> List[DeliveryAttemptDTO]:
+) -> list[DeliveryAttemptDTO]:
     """Return the delivery/DLQ log for one channel."""
     result = service.get_delivery_log(channel_id)
     if not result.success:

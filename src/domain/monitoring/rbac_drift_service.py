@@ -9,10 +9,10 @@ features that ReconciliationService does not cover.
 """
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List
+from datetime import UTC, datetime
+from typing import Any
 
-from src.domain.core.contracts import Result, AuditLogger
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.monitoring.contracts import DriftFindingDTO, RbacDriftRepository
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
@@ -54,10 +54,10 @@ class RbacDriftService:
     # 3.1 Drift scanning (all 9 categories)
     # ------------------------------------------------------------------
 
-    def run_drift_scan(self) -> Result[List[DriftFindingDTO]]:
+    def run_drift_scan(self) -> Result[list[DriftFindingDTO]]:
         """Run all 9 RBAC drift detection categories and persist findings."""
         try:
-            findings: List[DriftFindingDTO] = []
+            findings: list[DriftFindingDTO] = []
             findings.extend(self._role_existence_findings())
             findings.extend(self._hierarchy_findings())
             findings.extend(self._missing_managed_database_findings())
@@ -73,14 +73,14 @@ class RbacDriftService:
         except AppError as e:
             error_msg = f"RBAC drift scan failed: {str(e)}"
             self.audit.log_failure("RUN_DRIFT_SCAN", "all", [error_msg])
-            return Result[List[DriftFindingDTO]](success=False, errors=[error_msg])
+            return Result[list[DriftFindingDTO]](success=False, errors=[error_msg])
 
         self.audit.log_success("RUN_DRIFT_SCAN", "all", {"finding_count": len(findings)})
-        return Result[List[DriftFindingDTO]](success=True, value=findings)
+        return Result[list[DriftFindingDTO]](success=True, value=findings)
 
-    def list_findings(self) -> Result[List[DriftFindingDTO]]:
+    def list_findings(self) -> Result[list[DriftFindingDTO]]:
         """Return all persisted drift findings."""
-        return Result[List[DriftFindingDTO]](success=True, value=self.finding_repo.find_all())
+        return Result[list[DriftFindingDTO]](success=True, value=self.finding_repo.find_all())
 
     def remediate_finding(self, finding_id: str) -> Result[bool]:
         """Execute a finding's remediation DDL and mark it resolved."""
@@ -147,10 +147,10 @@ class RbacDriftService:
     # Category 1 + 8: role existence / hierarchy (delegated)
     # ------------------------------------------------------------------
 
-    def _role_existence_findings(self) -> List[DriftFindingDTO]:
+    def _role_existence_findings(self) -> list[DriftFindingDTO]:
         """Categories 1 & (partially) 5: missing/rogue roles via ReconciliationService."""
         drift = self.reconciliation.check_drift()
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for role_name in drift.rogue_roles:
             findings.append(self._build_finding(
                 entity_type="ROLE",
@@ -162,10 +162,10 @@ class RbacDriftService:
             ))
         return findings
 
-    def _hierarchy_findings(self) -> List[DriftFindingDTO]:
+    def _hierarchy_findings(self) -> list[DriftFindingDTO]:
         """Category 8: missing role-hierarchy grants via ReconciliationService."""
         hierarchy = self.reconciliation.get_role_hierarchy_drift()
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for issue in hierarchy.get("issues", []):
             parent = str(issue.get("parent", ""))
             for child in issue.get("missing_children", []):
@@ -183,14 +183,14 @@ class RbacDriftService:
     # Category 2: missing managed databases
     # ------------------------------------------------------------------
 
-    def _missing_managed_database_findings(self) -> List[DriftFindingDTO]:
+    def _missing_managed_database_findings(self) -> list[DriftFindingDTO]:
         """Category 2: database exists in Snowflake but is not registered as managed."""
         managed_rows = self.gateway.get_managed_databases()
         managed_names = {
             str(row.get("DATABASE_NAME") or row.get("database_name") or "").upper()
             for row in managed_rows
         }
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for role_name in self._control_layer_role_names():
             database_name = self._infer_database_from_role(role_name)
             if database_name and database_name not in managed_names:
@@ -211,17 +211,17 @@ class RbacDriftService:
     # Category 3 & 4: missing SC__/DB__ roles
     # ------------------------------------------------------------------
 
-    def _missing_schema_role_findings(self) -> List[DriftFindingDTO]:
+    def _missing_schema_role_findings(self) -> list[DriftFindingDTO]:
         """Category 3: control layer expects a SC__ schema role that does not exist."""
         return self._missing_prefixed_role_findings(SCHEMA_ROLE_PREFIX, "MISSING_SCHEMA_ROLE")
 
-    def _missing_database_role_findings(self) -> List[DriftFindingDTO]:
+    def _missing_database_role_findings(self) -> list[DriftFindingDTO]:
         """Category 4: control layer expects a DB__ database role that does not exist."""
         return self._missing_prefixed_role_findings(DATABASE_ROLE_PREFIX, "MISSING_DATABASE_ROLE")
 
     def _missing_prefixed_role_findings(
         self, prefix: str, drift_type: str
-    ) -> List[DriftFindingDTO]:
+    ) -> list[DriftFindingDTO]:
         """Shared logic for the SC__/DB__ missing-role categories."""
         actual_roles = {
             str(row.get("name") or row.get("NAME") or "").upper()
@@ -247,7 +247,7 @@ class RbacDriftService:
     # Category 5: missing account-role -> database-role grants
     # ------------------------------------------------------------------
 
-    def _missing_grant_findings(self) -> List[DriftFindingDTO]:
+    def _missing_grant_findings(self) -> list[DriftFindingDTO]:
         """Category 5: account role missing an expected database-role grant."""
         grant_rows = self.gateway.get_account_role_grants()
         actual_grants = {
@@ -257,7 +257,7 @@ class RbacDriftService:
             )
             for row in grant_rows
         }
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for role in self.role_repo.find_all():
             if not role.parent_role_name:
                 continue
@@ -279,14 +279,14 @@ class RbacDriftService:
     # Category 6: stale roles
     # ------------------------------------------------------------------
 
-    def _stale_role_findings(self) -> List[DriftFindingDTO]:
+    def _stale_role_findings(self) -> list[DriftFindingDTO]:
         """Category 6: roles referencing schemas/databases that no longer exist."""
         managed_rows = self.gateway.get_managed_databases()
         managed_names = {
             str(row.get("DATABASE_NAME") or row.get("database_name") or "").upper()
             for row in managed_rows
         }
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for row in self.gateway.get_database_roles():
             role_name = str(row.get("name") or row.get("NAME") or "")
             database_name = self._infer_database_from_role(role_name)
@@ -305,14 +305,14 @@ class RbacDriftService:
     # Category 7: convention bleed
     # ------------------------------------------------------------------
 
-    def _convention_bleed_findings(self) -> List[DriftFindingDTO]:
+    def _convention_bleed_findings(self) -> list[DriftFindingDTO]:
         """Category 7: managed-style role naming used in an unmanaged database."""
         managed_rows = self.gateway.get_managed_databases()
         managed_names = {
             str(row.get("DATABASE_NAME") or row.get("database_name") or "").upper()
             for row in managed_rows
         }
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for row in self.gateway.get_database_roles():
             role_name = str(row.get("name") or row.get("NAME") or "")
             if not (role_name.startswith(SCHEMA_ROLE_PREFIX)
@@ -336,13 +336,13 @@ class RbacDriftService:
     # Category 9: orphaned config
     # ------------------------------------------------------------------
 
-    def _orphaned_config_findings(self) -> List[DriftFindingDTO]:
+    def _orphaned_config_findings(self) -> list[DriftFindingDTO]:
         """Category 9: control table row referencing a non-existent target."""
         actual_role_names = {
             str(row.get("name") or row.get("NAME") or "").upper()
             for row in self.gateway.get_database_roles()
         }
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for role in self.role_repo.find_all():
             if role.role_name.upper() not in actual_role_names and (
                 role.role_name.startswith(SCHEMA_ROLE_PREFIX)
@@ -364,9 +364,9 @@ class RbacDriftService:
     # Additional category: invalid access levels
     # ------------------------------------------------------------------
 
-    def _invalid_access_level_findings(self) -> List[DriftFindingDTO]:
+    def _invalid_access_level_findings(self) -> list[DriftFindingDTO]:
         """Invalid/unsupported access-level suffix on a control-layer role."""
-        findings: List[DriftFindingDTO] = []
+        findings: list[DriftFindingDTO] = []
         for role in self.role_repo.find_all():
             level = role.role_name.rsplit("__", maxsplit=1)[-1]
             if (
@@ -391,15 +391,15 @@ class RbacDriftService:
     # ------------------------------------------------------------------
 
     def track_manual_activity(
-        self, hours: int = 24, *, additional_whitelist: List[str] | None = None
-    ) -> Result[List[Dict[str, Any]]]:
+        self, hours: int = 24, *, additional_whitelist: list[str] | None = None
+    ) -> Result[list[dict[str, Any]]]:
         """Surface GRANT/REVOKE statements executed outside the centralized sync process."""
         try:
             rows = self.gateway.get_grant_revoke_ddl_history(hours=hours)
         except AppError as e:
             error_msg = f"Failed to fetch manual RBAC activity: {str(e)}"
             self.audit.log_failure("TRACK_MANUAL_ACTIVITY", "all", [error_msg])
-            return Result[List[Dict[str, Any]]](success=False, errors=[error_msg])
+            return Result[list[dict[str, Any]]](success=False, errors=[error_msg])
 
         whitelist = DEFAULT_PROCESS_WHITELIST | set(additional_whitelist or [])
         manual_events = [
@@ -417,13 +417,13 @@ class RbacDriftService:
         self.audit.log_success(
             "TRACK_MANUAL_ACTIVITY", "all", {"event_count": len(manual_events)}
         )
-        return Result[List[Dict[str, Any]]](success=True, value=manual_events)
+        return Result[list[dict[str, Any]]](success=True, value=manual_events)
 
     # ------------------------------------------------------------------
     # 3.2 Periodic review reporting
     # ------------------------------------------------------------------
 
-    def generate_periodic_review(self, lookback_days: int = 7) -> Result[Dict[str, Any]]:
+    def generate_periodic_review(self, lookback_days: int = 7) -> Result[dict[str, Any]]:
         """Generate the weekly/monthly RBAC periodic review report."""
         try:
             manual_activity = self.track_manual_activity(hours=lookback_days * 24)
@@ -432,10 +432,10 @@ class RbacDriftService:
         except AppError as e:
             error_msg = f"Failed to generate periodic review: {str(e)}"
             self.audit.log_failure("GENERATE_PERIODIC_REVIEW", "all", [error_msg])
-            return Result[Dict[str, Any]](success=False, errors=[error_msg])
+            return Result[dict[str, Any]](success=False, errors=[error_msg])
 
         report = {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "generated_at": datetime.now(UTC).isoformat(),
             "lookback_days": lookback_days,
             "unresolved_drift_count": sum(1 for f in findings if f.status == "OPEN"),
             "manual_activity_count": len(manual_activity.value or []),
@@ -443,9 +443,9 @@ class RbacDriftService:
             "widest_blast_radius_roles": self._widest_blast_radius(),
         }
         self.audit.log_success("GENERATE_PERIODIC_REVIEW", "all")
-        return Result[Dict[str, Any]](success=True, value=report)
+        return Result[dict[str, Any]](success=True, value=report)
 
-    def _widest_blast_radius(self) -> List[str]:
+    def _widest_blast_radius(self) -> list[str]:
         """Rank control-layer roles by number of child grants (blast radius)."""
         hierarchy = self.reconciliation.get_role_hierarchy_drift()
         expected = hierarchy.get("expected_hierarchy", {})
@@ -456,7 +456,7 @@ class RbacDriftService:
     # Shared helpers
     # ------------------------------------------------------------------
 
-    def _control_layer_role_names(self) -> List[str]:
+    def _control_layer_role_names(self) -> list[str]:
         """All role names defined in the control layer."""
         return [role.role_name for role in self.role_repo.find_all()]
 
@@ -488,6 +488,6 @@ class RbacDriftService:
             detected_grant=detected_grant,
             risk_severity=risk_severity,
             remediation_ddl=remediation_ddl,
-            detected_at=datetime.now(timezone.utc).isoformat(),
+            detected_at=datetime.now(UTC).isoformat(),
             status="OPEN",
         )

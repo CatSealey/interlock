@@ -3,18 +3,6 @@
 import pytest
 
 from src.domain.core.exceptions import GovernanceViolationError
-
-from src.domain.security_governance.engine import (
-    DatabricksSecurityEngineAdapter,
-    PostgreSQLSecurityEngineAdapter,
-    SnowflakeSecurityEngineAdapter,
-)
-from src.domain.security_governance.advanced import (
-    SQLDiffService,
-    SQLPolicyValidator,
-    TagDiscoveryService,
-    TagPriorityService,
-)
 from src.domain.security_governance.advanced import (
     AdvancedMaskingExpressionBuilder,
     ApprovalChainService,
@@ -31,16 +19,25 @@ from src.domain.security_governance.advanced import (
     ProductionExecutionGuard,
     QueryImpactAnalyzer,
     RLSDryRunService,
-    SQLAstParser,
     SecurityGapScanner,
+    SQLAstParser,
+    SQLDiffService,
+    SQLPolicyValidator,
     TagConflictResolver,
+    TagDiscoveryService,
     TagLineageService,
+    TagPriorityService,
+)
+from src.domain.security_governance.deployment import SecurityDeploymentService
+from src.domain.security_governance.engine import (
+    DatabricksSecurityEngineAdapter,
+    PostgreSQLSecurityEngineAdapter,
+    SnowflakeSecurityEngineAdapter,
 )
 from src.domain.security_governance.expressions import (
     MaskingExpressionBuilder,
     RLSExpressionBuilder,
 )
-from src.domain.security_governance.deployment import SecurityDeploymentService
 
 
 def test_snowflake_security_ddl_generation() -> None:

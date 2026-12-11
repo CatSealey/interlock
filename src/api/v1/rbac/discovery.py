@@ -5,15 +5,8 @@ registration order are unchanged.
 """
 
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
-from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
-from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
-from src.domain.rbac.standard_model import (
-    STANDARD_DATABASE_GRANTS,
-    STANDARD_PERMISSIONS,
-    STANDARD_SCHEMA_GRANTS,
-)
 from src.api.dependencies import (
     get_database_role_governance_service,
 )
@@ -30,6 +23,15 @@ from src.api.v1.rbac.schemas import (
     PermissionCounts,
     RoleCount,
     StandardizeResponse,
+)
+from src.domain.rbac.database_role_governance_service import (
+    DatabaseRoleGovernanceService,
+)
+from src.domain.rbac.database_role_service import DatabaseRoleServiceImpl
+from src.domain.rbac.standard_model import (
+    STANDARD_DATABASE_GRANTS,
+    STANDARD_PERMISSIONS,
+    STANDARD_SCHEMA_GRANTS,
 )
 
 router = APIRouter(tags=["rbac"])

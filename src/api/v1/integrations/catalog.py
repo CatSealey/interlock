@@ -8,15 +8,14 @@ provisioned out-of-band; this API never accepts, stores, logs or returns it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from dataclasses import dataclass
 
 CATEGORY_NOTIFICATIONS = "notifications"
 CATEGORY_DATA_TOOLS = "data_tools"
 CATEGORY_IDP = "identity_providers"
 
 # integration_type values accepted by the existing IntegrationDefinition model
-TYPE_BY_CATEGORY: Dict[str, str] = {
+TYPE_BY_CATEGORY: dict[str, str] = {
     CATEGORY_NOTIFICATIONS: "EXTERNAL_SERVICE",
     CATEGORY_DATA_TOOLS: "ETL_PIPELINE",
     CATEGORY_IDP: "EXTERNAL_SERVICE",
@@ -31,7 +30,7 @@ class FieldSpec:
     label: str
     kind: str = "text"  # text | url | bool | textarea
     placeholder: str = ""
-    default: Optional[object] = None
+    default: object | None = None
 
 
 @dataclass(frozen=True)
@@ -41,13 +40,13 @@ class ProviderSpec:
     provider: str
     label: str
     category: str
-    fields: Tuple[FieldSpec, ...]
-    secret_fields: Tuple[str, ...] = ()
-    actions: Tuple[str, ...] = ("test",)
-    url_field: Optional[str] = None  # field stored as the record's endpoint_url
+    fields: tuple[FieldSpec, ...]
+    secret_fields: tuple[str, ...] = ()
+    actions: tuple[str, ...] = ("test",)
+    url_field: str | None = None  # field stored as the record's endpoint_url
 
 
-PROVIDERS: Tuple[ProviderSpec, ...] = (
+PROVIDERS: tuple[ProviderSpec, ...] = (
     ProviderSpec(
         "slack", "Slack", CATEGORY_NOTIFICATIONS,
         (FieldSpec("workspace_url", "Workspace URL", "url", "https://myworkspace.slack.com"),
@@ -112,15 +111,15 @@ PROVIDERS: Tuple[ProviderSpec, ...] = (
         ("bearer_token",), ("test",), "endpoint"),
 )
 
-PROVIDER_INDEX: Dict[str, ProviderSpec] = {p.provider: p for p in PROVIDERS}
+PROVIDER_INDEX: dict[str, ProviderSpec] = {p.provider: p for p in PROVIDERS}
 
-WEBHOOK_EVENTS: List[str] = [
+WEBHOOK_EVENTS: list[str] = [
     "Role Created", "Role Modified", "Role Deleted",
     "User Provisioned", "User Deprovisioned",
     "SoD Exception Approved", "SoD Exception Denied",
     "Health Check Completed", "Alert Raised", "Alert Resolved",
 ]
-WEBHOOK_AUTH_METHODS: List[str] = ["Bearer Token", "API Key", "OAuth 2.0", "None"]
+WEBHOOK_AUTH_METHODS: list[str] = ["Bearer Token", "API Key", "OAuth 2.0", "None"]
 
 NOT_IMPLEMENTED_MESSAGE = (
     "Live connectivity checks and sync/trigger actions are not implemented yet; "

@@ -4,8 +4,9 @@ See ``Documentation/Features/tabs/Monitoring/ACCESS_HISTORY.md``.
 """
 
 import json
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import AccessEventDTO, AccessHistoryRepository
@@ -33,7 +34,7 @@ class AccessHistoryService:
         self.audit = audit_logger
 
     def get_events(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[AccessEventDTO]]:
         """Fetch and parse ACCESS_HISTORY rows into column-level access events.
 
@@ -63,7 +64,7 @@ class AccessHistoryService:
         )
         return Result[Page[AccessEventDTO]](success=True, value=result_page)
 
-    def _row_to_event(self, row: Dict[str, Any]) -> AccessEventDTO:
+    def _row_to_event(self, row: dict[str, Any]) -> AccessEventDTO:
         """Parse one ACCESS_HISTORY row's JSON payloads into an AccessEventDTO."""
         direct_objects = self._parse_json_field(
             row.get("DIRECT_OBJECTS_ACCESSED") or row.get("direct_objects_accessed")
@@ -95,7 +96,7 @@ class AccessHistoryService:
         )
 
     @staticmethod
-    def _parse_json_field(raw: Any) -> List[Dict[str, Any]]:
+    def _parse_json_field(raw: Any) -> list[dict[str, Any]]:
         """Decode an ACCESS_HISTORY JSON array column, tolerating strings or lists."""
         if raw is None:
             return []
@@ -109,16 +110,16 @@ class AccessHistoryService:
         return decoded if isinstance(decoded, list) else []
 
     @staticmethod
-    def _first_object_name(objects: List[Dict[str, Any]]) -> Optional[str]:
+    def _first_object_name(objects: list[dict[str, Any]]) -> str | None:
         """Return the fully-qualified object name from the first accessed object."""
         if not objects:
             return None
         return str(objects[0].get("objectName") or objects[0].get("OBJECT_NAME") or "") or None
 
     @staticmethod
-    def _extract_columns(objects: List[Dict[str, Any]]) -> List[str]:
+    def _extract_columns(objects: list[dict[str, Any]]) -> list[str]:
         """Flatten the columns accessed across all base objects in a payload."""
-        columns: List[str] = []
+        columns: list[str] = []
         for obj in objects:
             for column in obj.get("columns") or obj.get("COLUMNS") or []:
                 name = column.get("columnName") or column.get("COLUMN_NAME")
@@ -126,7 +127,7 @@ class AccessHistoryService:
                     columns.append(str(name))
         return columns
 
-    def search_by_column(self, column_name: str) -> Result[List[AccessEventDTO]]:
+    def search_by_column(self, column_name: str) -> Result[list[AccessEventDTO]]:
         """ACCESS_HISTORY.md 3.1: instant search by column name across cached events."""
         events = [
             event
@@ -134,15 +135,15 @@ class AccessHistoryService:
             if column_name.upper() in [c.upper() for c in event.base_columns_read]
         ]
         self.audit.log_success("SEARCH_ACCESS_BY_COLUMN", column_name, {"count": len(events)})
-        return Result[List[AccessEventDTO]](success=True, value=events)
+        return Result[list[AccessEventDTO]](success=True, value=events)
 
-    def get_lineage(self, query_id: str) -> Result[Dict[str, Any]]:
+    def get_lineage(self, query_id: str) -> Result[dict[str, Any]]:
         """ACCESS_HISTORY.md 3.2: build a base-table -> view -> query lineage flow."""
         event = self.access_repo.find_by_id(query_id)
         if event is None:
             error_msg = f"Access event {query_id} not found"
             self.audit.log_failure("GET_ACCESS_LINEAGE", query_id, [error_msg])
-            return Result[Dict[str, Any]](success=False, errors=[error_msg])
+            return Result[dict[str, Any]](success=False, errors=[error_msg])
 
         lineage = {
             "base_table": event.base_table_accessed,
@@ -152,10 +153,10 @@ class AccessHistoryService:
             "exfiltration_flag": event.exfiltration_flag,
         }
         self.audit.log_success("GET_ACCESS_LINEAGE", query_id)
-        return Result[Dict[str, Any]](success=True, value=lineage)
+        return Result[dict[str, Any]](success=True, value=lineage)
 
-    def get_exfiltration_flags(self) -> Result[List[AccessEventDTO]]:
+    def get_exfiltration_flags(self) -> Result[list[AccessEventDTO]]:
         """ACCESS_HISTORY.md 3.3: return only events flagged as exfiltration risk."""
         flagged = [event for event in self.access_repo.find_all() if event.exfiltration_flag]
         self.audit.log_success("GET_EXFILTRATION_FLAGS", "all", {"count": len(flagged)})
-        return Result[List[AccessEventDTO]](success=True, value=flagged)
+        return Result[list[AccessEventDTO]](success=True, value=flagged)

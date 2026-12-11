@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from src.domain.user.governance_contracts import (
     ROTATION_STAGE_COMPLETED,
@@ -29,7 +29,7 @@ class ProvisioningRequestRepositoryImpl(GenericJsonRepository[ProvisioningReques
         """Initialize the component."""
         super().__init__(client, "PROVISIONING_REQUESTS")
 
-    def _to_dict(self, entity: ProvisioningRequestDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: ProvisioningRequestDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             "request_id": entity.request_id,
@@ -62,7 +62,7 @@ class ProvisioningRequestRepositoryImpl(GenericJsonRepository[ProvisioningReques
             "requested_by": entity.requested_by,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> ProvisioningRequestDTO:
+    def _from_dict(self, data: dict[str, Any]) -> ProvisioningRequestDTO:
         """Execute the from dict operation."""
         attributes = data.get("scim_attributes") or {}
         return ProvisioningRequestDTO(
@@ -108,7 +108,7 @@ class SoDExceptionRequestRepositoryImpl(GenericJsonRepository[SoDExceptionReques
         """Initialize the component."""
         super().__init__(client, "SOD_EXCEPTION_REQUESTS")
 
-    def _to_dict(self, entity: SoDExceptionRequestDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: SoDExceptionRequestDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             "exception_id": entity.exception_id,
@@ -130,7 +130,7 @@ class SoDExceptionRequestRepositoryImpl(GenericJsonRepository[SoDExceptionReques
             "executed_at": entity.executed_at,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> SoDExceptionRequestDTO:
+    def _from_dict(self, data: dict[str, Any]) -> SoDExceptionRequestDTO:
         """Execute the from dict operation."""
         return SoDExceptionRequestDTO(
             exception_id=data["exception_id"],
@@ -156,7 +156,7 @@ class SoDExceptionRequestRepositoryImpl(GenericJsonRepository[SoDExceptionReques
         """Execute the get id operation."""
         return entity.exception_id
 
-    def find_by_user(self, user_name: str) -> List[SoDExceptionRequestDTO]:
+    def find_by_user(self, user_name: str) -> list[SoDExceptionRequestDTO]:
         """Exception requests raised for one user."""
         return [
             e
@@ -172,7 +172,7 @@ class OffboardingCaseRepositoryImpl(GenericJsonRepository[OffboardingCaseDTO]):
         """Initialize the component."""
         super().__init__(client, "OFFBOARDING_CASES")
 
-    def _to_dict(self, entity: OffboardingCaseDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: OffboardingCaseDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             "case_id": entity.case_id,
@@ -209,7 +209,7 @@ class OffboardingCaseRepositoryImpl(GenericJsonRepository[OffboardingCaseDTO]):
             "aborted_sessions": entity.aborted_sessions,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> OffboardingCaseDTO:
+    def _from_dict(self, data: dict[str, Any]) -> OffboardingCaseDTO:
         """Execute the from dict operation."""
         return OffboardingCaseDTO(
             case_id=data["case_id"],
@@ -250,7 +250,7 @@ class OffboardingCaseRepositoryImpl(GenericJsonRepository[OffboardingCaseDTO]):
         """Execute the get id operation."""
         return entity.case_id
 
-    def find_by_user(self, user_name: str) -> Optional[OffboardingCaseDTO]:
+    def find_by_user(self, user_name: str) -> OffboardingCaseDTO | None:
         """The most recent case for one user."""
         cases = [
             c
@@ -268,7 +268,7 @@ class KeyRotationRepositoryImpl(GenericJsonRepository[KeyRotationDTO]):
         """Initialize the component."""
         super().__init__(client, "KEY_ROTATIONS")
 
-    def _to_dict(self, entity: KeyRotationDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: KeyRotationDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             "rotation_id": entity.rotation_id,
@@ -284,7 +284,7 @@ class KeyRotationRepositoryImpl(GenericJsonRepository[KeyRotationDTO]):
             "notes": entity.notes,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> KeyRotationDTO:
+    def _from_dict(self, data: dict[str, Any]) -> KeyRotationDTO:
         """Execute the from dict operation."""
         return KeyRotationDTO(
             rotation_id=data["rotation_id"],
@@ -304,7 +304,7 @@ class KeyRotationRepositoryImpl(GenericJsonRepository[KeyRotationDTO]):
         """Execute the get id operation."""
         return entity.rotation_id
 
-    def find_active_by_user(self, user_name: str) -> Optional[KeyRotationDTO]:
+    def find_active_by_user(self, user_name: str) -> KeyRotationDTO | None:
         """The rotation still in flight for one user, if any."""
         rotations = [
             r
@@ -325,7 +325,7 @@ class ServiceAccountRegistryRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "SERVICE_ACCOUNT_REGISTRY")
 
-    def _to_dict(self, entity: ServiceAccountRegistrationDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: ServiceAccountRegistrationDTO) -> dict[str, Any]:
         """Execute the to dict operation."""
         return {
             "account_name": entity.account_name,
@@ -339,7 +339,7 @@ class ServiceAccountRegistryRepositoryImpl(
             "registered_by": entity.registered_by,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> ServiceAccountRegistrationDTO:
+    def _from_dict(self, data: dict[str, Any]) -> ServiceAccountRegistrationDTO:
         """Execute the from dict operation."""
         return ServiceAccountRegistrationDTO(
             account_name=data["account_name"],

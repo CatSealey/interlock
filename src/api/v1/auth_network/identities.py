@@ -1,17 +1,18 @@
 """API endpoints for the authentication identity roster."""
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+
+from src.api.dependencies import get_identity_service
 from src.application.auth_network_use_cases import (
-    ListIdentitiesUseCase,
     ListIdentitiesRequest,
-    RemediateIdentityDriftUseCase,
+    ListIdentitiesUseCase,
     RemediateIdentityDriftRequest,
+    RemediateIdentityDriftUseCase,
 )
 from src.domain.auth_network.contracts import IdentityDTO
 from src.domain.auth_network.identity_service import IdentityService
-from src.api.dependencies import get_identity_service
 
 router = APIRouter(prefix="/api/v1/auth_network/identities", tags=["auth_network"])
 
@@ -21,9 +22,9 @@ class RemediateIdentityRequest(BaseModel):
     action: str
 
 
-@router.get("", response_model=List[IdentityDTO])
+@router.get("", response_model=list[IdentityDTO])
 async def list_identities(
-    service: IdentityService = Depends(get_identity_service)) -> List[IdentityDTO]:
+    service: IdentityService = Depends(get_identity_service)) -> list[IdentityDTO]:
     """Return the live authentication identity roster."""
     use_case = ListIdentitiesUseCase(service)
     result = use_case.execute(ListIdentitiesRequest())

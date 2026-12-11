@@ -1,11 +1,13 @@
 import json
 import unittest
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any
 
+from src.infrastructure.databases.snowflake.snowflake_sql_dialect import (
+    SnowflakeSqlDialect,
+)
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
-from src.infrastructure.databases.snowflake.snowflake_sql_dialect import SnowflakeSqlDialect
 
 
 @dataclass
@@ -15,13 +17,13 @@ class Thing:
 
 
 class FakeCursor:
-    def __init__(self, rows: List[Any]) -> None:
+    def __init__(self, rows: list[Any]) -> None:
         self._rows = rows
 
-    def fetchall(self) -> List[Any]:
+    def fetchall(self) -> list[Any]:
         return self._rows
 
-    def fetchone(self) -> Optional[Any]:
+    def fetchone(self) -> Any | None:
         return self._rows[0] if self._rows else None
 
 
@@ -30,12 +32,12 @@ class RecordingClient:
 
     provider = "fake"
 
-    def __init__(self, rows: Optional[List[Any]] = None, error: Optional[str] = None) -> None:
+    def __init__(self, rows: list[Any] | None = None, error: str | None = None) -> None:
         self.rows = rows if rows is not None else []
         self.error = error
-        self.calls: List[Tuple[str, Any]] = []
+        self.calls: list[tuple[str, Any]] = []
 
-    def execute(self, sql: str, params: Optional[Any] = None, use_cache: bool = True):
+    def execute(self, sql: str, params: Any | None = None, use_cache: bool = True):
         self.calls.append((sql, params))
         if self.error:
             return None, self.error
@@ -45,16 +47,16 @@ class RecordingClient:
     def get_connection(self) -> Any: return None
     def connect(self) -> bool: return True
     def is_configured(self) -> bool: return True
-    def get_missing_credentials(self) -> List[str]: return []
-    def test_connection(self) -> Tuple[bool, str]: return True, "ok"
+    def get_missing_credentials(self) -> list[str]: return []
+    def test_connection(self) -> tuple[bool, str]: return True, "ok"
     def close(self) -> None: return None
 
 
 class ThingRepository(GenericJsonRepository[Thing]):
-    def _to_dict(self, entity: Thing) -> Dict[str, Any]:
+    def _to_dict(self, entity: Thing) -> dict[str, Any]:
         return {"thing_id": entity.thing_id, "label": entity.label}
 
-    def _from_dict(self, data: Dict[str, Any]) -> Thing:
+    def _from_dict(self, data: dict[str, Any]) -> Thing:
         return Thing(thing_id=data["thing_id"], label=data["label"])
 
     def _get_id(self, entity: Thing) -> str:

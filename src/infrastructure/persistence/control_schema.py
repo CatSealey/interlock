@@ -30,7 +30,7 @@ class ControlSchema:
         self.schema = schema
 
     @classmethod
-    def from_env(cls) -> "ControlSchema":
+    def from_env(cls) -> ControlSchema:
         """Build from environment, falling back to the standard InterLock names."""
         return cls(
             database=os.getenv(DATABASE_ENV_VAR) or DEFAULT_CONTROL_DATABASE,

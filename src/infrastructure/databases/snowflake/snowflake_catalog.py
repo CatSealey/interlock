@@ -6,12 +6,11 @@ both gateways agree on it rather than drifting.
 """
 
 import json
-from typing import Dict
 
-from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
-from src.infrastructure.databases.errors import DRIVER_ERRORS
-from src.infrastructure.sql_identifiers import validate_identifier
 from src.domain.core.exceptions import AppError
+from src.infrastructure.databases.errors import DRIVER_ERRORS
+from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
+from src.infrastructure.sql_identifiers import validate_identifier
 
 # SHOW COLUMNS' data_type JSON reports Snowflake's internal type names, not
 # the SQL keywords a policy's typed argument list expects.
@@ -24,7 +23,7 @@ SHOW_COLUMNS_TYPE_MAP = {
 
 def get_column_types(
         session: SnowflakeClient,
-        database_name: str, schema_name: str, table_name: str) -> Dict[str, str]:
+        database_name: str, schema_name: str, table_name: str) -> dict[str, str]:
     """Column name -> a type keyword usable in a policy's argument list.
 
     Uses SHOW COLUMNS (proven to work for the app's column-picker dropdowns)
@@ -39,7 +38,7 @@ def get_column_types(
         cursor, error = session.execute(f"SHOW COLUMNS IN TABLE {qualified}")
         if error or not cursor:
             return {}
-        types: Dict[str, str] = {}
+        types: dict[str, str] = {}
         for row in cursor.fetchall():
             name = row.get('column_name') or row.get('COLUMN_NAME')
             raw_type = row.get('data_type') or row.get('DATA_TYPE')

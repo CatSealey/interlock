@@ -1,10 +1,9 @@
 """Health Checks Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
-from enum import Enum
 from datetime import datetime
-
+from enum import Enum
+from typing import Any
 
 # ============================================================================
 # ENUMERATIONS
@@ -61,10 +60,10 @@ class HealthScanDefinition:
     dormant_days_threshold: int = 180
     accountadmin_limit: int = 4
     created_at: datetime = field(default_factory=datetime.now)
-    last_executed_at: Optional[datetime] = None
+    last_executed_at: datetime | None = None
     is_active: bool = True
-    description: Optional[str] = None
-    notes: Optional[str] = None
+    description: str | None = None
+    notes: str | None = None
 
     # ============================================================================
     # BUSINESS RULES (encapsulated as methods)
@@ -94,7 +93,7 @@ class HealthScanDefinition:
         """Check if this is a resource auditor scan"""
         return self.scan_type == ScanType.RESOURCE_AUDITOR
 
-    def validate_thresholds(self) -> List[str]:
+    def validate_thresholds(self) -> list[str]:
         """Validate threshold values"""
         errors = []
 
@@ -124,12 +123,12 @@ class InactivityViolation:
     affected_entity: str
     severity: ViolationSeverity
     days_inactive: int
-    last_activity: Optional[datetime]
-    details: Dict[str, Any] = field(default_factory=dict)
-    remediation: Optional[str] = None
+    last_activity: datetime | None
+    details: dict[str, Any] = field(default_factory=dict)
+    remediation: str | None = None
     discovered_at: datetime = field(default_factory=datetime.now)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate violation"""
         errors = []
 
@@ -160,11 +159,11 @@ class PrivilegeViolation:
     account_holders_count: int
     threshold_value: int
     severity: ViolationSeverity
-    affected_entities: List[str] = field(default_factory=list)
-    remediation: Optional[str] = None
+    affected_entities: list[str] = field(default_factory=list)
+    remediation: str | None = None
     discovered_at: datetime = field(default_factory=datetime.now)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate violation"""
         errors = []
 
@@ -197,11 +196,11 @@ class FutureGrantsViolation:
     configured_grants_count: int
     expected_grants_count: int
     severity: ViolationSeverity
-    details: Dict[str, Any] = field(default_factory=dict)
-    remediation: Optional[str] = None
+    details: dict[str, Any] = field(default_factory=dict)
+    remediation: str | None = None
     discovered_at: datetime = field(default_factory=datetime.now)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate violation"""
         errors = []
 
@@ -229,12 +228,12 @@ class NetworkViolation:
     resource_type: str  # "NETWORK_POLICY", "DATA_SHARE", "MANAGED_ACCOUNT"
     violation_type: str
     severity: ViolationSeverity
-    exposed_to: List[str] = field(default_factory=list)
-    sensitivity_level: Optional[str] = None
-    remediation: Optional[str] = None
+    exposed_to: list[str] = field(default_factory=list)
+    sensitivity_level: str | None = None
+    remediation: str | None = None
     discovered_at: datetime = field(default_factory=datetime.now)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate violation"""
         errors = []
 
@@ -261,15 +260,15 @@ class ResourceViolation:
     warehouse_name: str
     violation_type: str  # "OVERSIZED", "INEFFICIENT", "WASTEFUL"
     current_size: str
-    recommended_size: Optional[str]
+    recommended_size: str | None
     monthly_cost: float
     estimated_savings: float
     severity: ViolationSeverity
     efficiency_score: float
-    remediation: Optional[str] = None
+    remediation: str | None = None
     discovered_at: datetime = field(default_factory=datetime.now)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate violation"""
         errors = []
 
@@ -308,10 +307,10 @@ class HealthScanResult:
     info_count: int
     health_score: float  # 0-100
     executed_at: datetime = field(default_factory=datetime.now)
-    duration_seconds: Optional[float] = None
-    error_message: Optional[str] = None
+    duration_seconds: float | None = None
+    error_message: str | None = None
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate result"""
         errors = []
 

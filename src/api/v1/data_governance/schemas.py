@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -21,11 +21,11 @@ class AssetResponse(BaseModel):
     asset_type: str
     classification: str
     owner: str
-    description: Optional[str] = None
-    tags: List[str] = Field(default_factory=list)
-    created_at: Optional[datetime] = None
-    last_modified_at: Optional[datetime] = None
-    steward_email: Optional[str] = None
+    description: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    created_at: datetime | None = None
+    last_modified_at: datetime | None = None
+    steward_email: str | None = None
 
 
 class RegisterAssetRequest(BaseModel):
@@ -36,16 +36,16 @@ class RegisterAssetRequest(BaseModel):
     asset_type: AssetTypeLiteral
     classification: ClassificationLiteral
     owner: str = Field(min_length=1, description="Owner email address")
-    description: Optional[str] = None
-    tags: List[str] = Field(default_factory=list)
-    steward_email: Optional[str] = None
+    description: str | None = None
+    tags: list[str] = Field(default_factory=list)
+    steward_email: str | None = None
 
 
 class ApplyLabelRequest(BaseModel):
     """Payload for applying a sensitivity label to an existing asset."""
 
     classification: ClassificationLiteral
-    steward_email: Optional[str] = None
+    steward_email: str | None = None
 
 
 class LineageResponse(BaseModel):
@@ -55,8 +55,8 @@ class LineageResponse(BaseModel):
     source_asset_id: str
     target_asset_id: str
     relationship_type: str
-    description: Optional[str] = None
-    created_at: Optional[datetime] = None
+    description: str | None = None
+    created_at: datetime | None = None
 
 
 class TrackLineageRequest(BaseModel):
@@ -66,15 +66,15 @@ class TrackLineageRequest(BaseModel):
     source_asset_id: str = Field(min_length=1)
     target_asset_id: str = Field(min_length=1)
     relationship_type: RelationshipLiteral
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class AssetLineageResponse(BaseModel):
     """Upstream and downstream flows for one asset."""
 
     asset_id: str
-    upstream: List[LineageResponse]
-    downstream: List[LineageResponse]
+    upstream: list[LineageResponse]
+    downstream: list[LineageResponse]
 
 
 class ClassificationResponse(BaseModel):
@@ -83,10 +83,10 @@ class ClassificationResponse(BaseModel):
     classification_id: str
     classification_name: str
     level: str
-    description: Optional[str] = None
+    description: str | None = None
     retention_days: int
     access_restricted: bool
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 class CreateClassificationRequest(BaseModel):
@@ -95,7 +95,7 @@ class CreateClassificationRequest(BaseModel):
     classification_id: str = Field(min_length=1)
     classification_name: str = Field(min_length=1)
     level: ClassificationLiteral
-    description: Optional[str] = None
+    description: str | None = None
     retention_days: int = Field(default=2555, ge=0)
     access_restricted: bool = False
 
@@ -108,9 +108,9 @@ class QualityMetricResponse(BaseModel):
     metric_name: str
     status: str
     score: float
-    description: Optional[str] = None
-    measured_at: Optional[datetime] = None
-    next_review_date: Optional[datetime] = None
+    description: str | None = None
+    measured_at: datetime | None = None
+    next_review_date: datetime | None = None
 
 
 class RecordQualityMetricRequest(BaseModel):
@@ -121,8 +121,8 @@ class RecordQualityMetricRequest(BaseModel):
     metric_name: str = Field(min_length=1)
     status: QualityStatusLiteral
     score: float = Field(ge=0, le=100)
-    description: Optional[str] = None
-    next_review_date: Optional[datetime] = None
+    description: str | None = None
+    next_review_date: datetime | None = None
 
 
 class ClassificationCoverage(BaseModel):
@@ -140,9 +140,9 @@ class GovernanceSummaryResponse(BaseModel):
     sensitive_assets: int
     assets_with_steward: int
     steward_coverage_pct: float
-    assets_by_type: Dict[str, int]
-    classification_coverage: List[ClassificationCoverage]
+    assets_by_type: dict[str, int]
+    classification_coverage: list[ClassificationCoverage]
     lineage_flows: int
     quality_metric_count: int
-    average_quality_score: Optional[float] = None
-    quality_by_status: Dict[str, int]
+    average_quality_score: float | None = None
+    quality_by_status: dict[str, int]

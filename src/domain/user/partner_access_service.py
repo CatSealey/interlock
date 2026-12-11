@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.user.contracts import (
     PartnerAccessDTO,
     PartnerAccessRepository,
@@ -29,7 +30,6 @@ from src.domain.user.governance_contracts import (
     PartnerSummaryDTO,
     UserNetworkPolicyGateway,
 )
-from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ class PartnerAccessService:
     # ROSTER
     # ------------------------------------------------------------------
 
-    def get_roster(self) -> Result[List[PartnerAccessDTO]]:
+    def get_roster(self) -> Result[list[PartnerAccessDTO]]:
         """Partner accounts with derived status and risk, soonest expiry first."""
         try:
             partners = [self._decorate(p) for p in self.partner_repo.find_all()]
@@ -107,15 +107,15 @@ class PartnerAccessService:
         vendor_organization: str,
         internal_sponsor_email: str,
         contract_expiration_date: str,
-        assigned_role: Optional[str] = None,
-        allowed_cidr_blocks: Optional[List[str]] = None,
-        network_policy_name: Optional[str] = None,
-        contract_reference: Optional[str] = None,
+        assigned_role: str | None = None,
+        allowed_cidr_blocks: list[str] | None = None,
+        network_policy_name: str | None = None,
+        contract_reference: str | None = None,
         data_masking_enforced: bool = False,
     ) -> Result[PartnerAccessDTO]:
         """Register a partner identity with a mandatory sponsor and end date."""
         try:
-            errors: List[str] = []
+            errors: list[str] = []
             if not user_name:
                 errors.append("Partner user name is required")
             if not vendor_organization:
@@ -176,7 +176,7 @@ class PartnerAccessService:
 
             cidrs = self._cidrs(partner)
             policy_name = self._network_policy(partner) or self._default_policy_name(partner)
-            blockers: List[str] = []
+            blockers: list[str] = []
             if not cidrs:
                 blockers.append(
                     "At least one vendor CIDR block is required to isolate partner access"
@@ -193,7 +193,7 @@ class PartnerAccessService:
             return Result.fail([f"Error building isolation plan: {e}"])
 
     def apply_network_isolation(
-        self, partner_id: str, allowed_cidr_blocks: Optional[List[str]] = None
+        self, partner_id: str, allowed_cidr_blocks: list[str] | None = None
     ) -> Result[PartnerAccessDTO]:
         """Create and bind the partner network policy on the target engine."""
         try:
@@ -229,7 +229,7 @@ class PartnerAccessService:
         except AppError as e:
             return Result.fail([f"Error applying network isolation: {e}"])
 
-    def verify_masking(self, partner_id: str) -> Result[Dict[str, Any]]:
+    def verify_masking(self, partner_id: str) -> Result[dict[str, Any]]:
         """Check the partner's role is one bound to masked or row-filtered data."""
         try:
             partner = self.partner_repo.find_by_id(partner_id)
@@ -269,7 +269,7 @@ class PartnerAccessService:
             if days <= 0:
                 return Result.fail(["Extension must be a positive number of days"])
 
-            base = self._parse(partner.expiration_date) or datetime.now(timezone.utc)
+            base = self._parse(partner.expiration_date) or datetime.now(UTC)
             extended = (base + timedelta(days=days)).isoformat()
             saved = self.partner_repo.save(
                 replace(
@@ -313,12 +313,12 @@ class PartnerAccessService:
         except AppError as e:
             return Result.fail([f"Error revoking partner access: {e}"])
 
-    def audit_expirations(self) -> Result[Dict[str, Any]]:
+    def audit_expirations(self) -> Result[dict[str, Any]]:
         """Tear down partner accounts whose contract end date has passed."""
         try:
-            torn_down: List[str] = []
-            warnings: List[str] = []
-            errors: List[str] = []
+            torn_down: list[str] = []
+            warnings: list[str] = []
+            errors: list[str] = []
 
             for partner in self.partner_repo.find_all():
                 if partner.connection_status == PARTNER_STATUS_REVOKED:
@@ -362,7 +362,7 @@ class PartnerAccessService:
             if not attested_by:
                 return Result.fail(["The attesting sponsor must be identified"])
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             saved = self.partner_repo.save(
                 self._with_details(
                     partner,
@@ -416,7 +416,7 @@ class PartnerAccessService:
         except AppError as e:
             return Result.fail([f"Error reassigning sponsor: {e}"])
 
-    def find_orphaned_sponsorships(self) -> Result[List[PartnerAccessDTO]]:
+    def find_orphaned_sponsorships(self) -> Result[list[PartnerAccessDTO]]:
         """Partners whose sponsor is missing or no longer active."""
         try:
             orphaned = [
@@ -453,7 +453,7 @@ class PartnerAccessService:
         details["risk"] = self._risk(partner, days)
         return replace(partner, connection_status=status, details=details)
 
-    def _risk(self, partner: PartnerAccessDTO, days: Optional[int]) -> str:
+    def _risk(self, partner: PartnerAccessDTO, days: int | None) -> str:
         """Risk weighting from sponsorship, perimeter, masking and expiry."""
         if not self._sponsor_email(partner) or not self._masking_enforced(partner):
             return RISK_CRITICAL
@@ -465,7 +465,7 @@ class PartnerAccessService:
             return RISK_MEDIUM
         return RISK_LOW
 
-    def _sponsor_exists(self, sponsor_email: Optional[str]) -> bool:
+    def _sponsor_exists(self, sponsor_email: str | None) -> bool:
         """Whether the sponsor maps to an enabled internal identity."""
         if not sponsor_email:
             return False
@@ -478,7 +478,7 @@ class PartnerAccessService:
         return False
 
     def _with_details(
-        self, partner: PartnerAccessDTO, updates: Dict[str, Any]
+        self, partner: PartnerAccessDTO, updates: dict[str, Any]
     ) -> PartnerAccessDTO:
         """Merge governance metadata into the partner record."""
         details = dict(partner.details or {})
@@ -486,18 +486,18 @@ class PartnerAccessService:
         return replace(partner, details=details)
 
     @staticmethod
-    def _detail(partner: PartnerAccessDTO, key: str) -> Optional[object]:
+    def _detail(partner: PartnerAccessDTO, key: str) -> object | None:
         """Execute the detail operation."""
         return (partner.details or {}).get(key)
 
     @classmethod
-    def _sponsor_email(cls, partner: PartnerAccessDTO) -> Optional[str]:
+    def _sponsor_email(cls, partner: PartnerAccessDTO) -> str | None:
         """Execute the sponsor email operation."""
         value = cls._detail(partner, "internal_sponsor_email")
         return str(value) if value else None
 
     @classmethod
-    def _network_policy(cls, partner: PartnerAccessDTO) -> Optional[str]:
+    def _network_policy(cls, partner: PartnerAccessDTO) -> str | None:
         """Execute the network policy operation."""
         value = cls._detail(partner, "network_policy_name")
         return str(value) if value else None
@@ -508,7 +508,7 @@ class PartnerAccessService:
         return bool(cls._detail(partner, "data_masking_enforced"))
 
     @classmethod
-    def _cidrs(cls, partner: PartnerAccessDTO) -> List[str]:
+    def _cidrs(cls, partner: PartnerAccessDTO) -> list[str]:
         """Execute the cidrs operation."""
         value = cls._detail(partner, "allowed_cidr_blocks")
         if isinstance(value, list):
@@ -538,7 +538,7 @@ class PartnerAccessService:
         return f"PARTNER_{vendor}_IP"
 
     @staticmethod
-    def _parse(value: Optional[str]) -> Optional[datetime]:
+    def _parse(value: str | None) -> datetime | None:
         """Execute the parse operation."""
         if not value:
             return None
@@ -546,17 +546,17 @@ class PartnerAccessService:
             parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
         except ValueError:
             return None
-        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
     @classmethod
-    def _days_until(cls, value: Optional[str]) -> Optional[int]:
+    def _days_until(cls, value: str | None) -> int | None:
         """Execute the days until operation."""
         parsed = cls._parse(value)
         if parsed is None:
             return None
-        return (parsed - datetime.now(timezone.utc)).days
+        return (parsed - datetime.now(UTC)).days
 
     @staticmethod
     def _now() -> str:
         """Execute the now operation."""
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()

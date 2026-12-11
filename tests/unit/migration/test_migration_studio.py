@@ -3,14 +3,17 @@
 import asyncio
 import importlib
 import io
-from typing import Dict, List
 
 import pytest
 from fastapi import UploadFile
 
 router_mod = importlib.import_module("src.api.v1.migration.router")
 from src.api.v1.migration import schemas as sc
-from src.domain.core.exceptions import ConflictError, ResourceNotFoundError, ValidationError
+from src.domain.core.exceptions import (
+    ConflictError,
+    ResourceNotFoundError,
+    ValidationError,
+)
 from src.domain.migration.studio import (
     MigrationStudioService,
     RoleMapping,
@@ -22,11 +25,11 @@ from src.domain.migration.studio import (
 class FakeExecutor:
     PROTECTED_ROLES = {"ACCOUNTADMIN"}
 
-    def __init__(self, roles: List[str], hierarchy: Dict[str, List[str]] = None, fail=()):
+    def __init__(self, roles: list[str], hierarchy: dict[str, list[str]] = None, fail=()):
         self.roles = list(roles)
         self.hierarchy = hierarchy or {}
         self.fail = set(fail)
-        self.calls: List[tuple] = []
+        self.calls: list[tuple] = []
 
     def get_provider_roles(self):
         return list(self.roles)
@@ -86,7 +89,10 @@ def test_parse_upload_validation():
     with pytest.raises(ValidationError):
         parse_legacy_upload("x.txt", b"a" * (1024 * 1024 + 1))
     rows = parse_legacy_upload("x.csv", b"legacy_role,parent_role\nA,B\nC,\n")
-    assert rows == [{"legacy_role": "A", "parent_role": "B"}, {"legacy_role": "C", "parent_role": ""}]
+    assert rows == [
+        {"legacy_role": "A", "parent_role": "B"},
+        {"legacy_role": "C", "parent_role": ""},
+    ]
     assert len(parse_legacy_upload("x.txt", b"# c\nA\nB\n")) == 2
 
 

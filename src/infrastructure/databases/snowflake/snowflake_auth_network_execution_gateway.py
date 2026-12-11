@@ -6,7 +6,7 @@ reads live identity/session/audit telemetry from Snowflake system views.
 """
 
 import logging
-from typing import Any, Dict, List, cast
+from typing import Any, cast
 
 from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
 from src.domain.core.exceptions import AppError, DatabaseUnavailableError
@@ -47,7 +47,7 @@ class SnowflakeAuthNetworkExecutionGateway(AuthNetworkExecutionGateway):
             logger.warning("%s raised: %s", action, str(e))
             return False
 
-    def _fetch_rows(self, sql: str, params: Any = None) -> List[Dict[str, Any]]:
+    def _fetch_rows(self, sql: str, params: Any = None) -> list[dict[str, Any]]:
         """Run a read and return dict rows, [] on any failure."""
         try:
             cursor, error = self._get_session().execute(sql, params)
@@ -108,19 +108,19 @@ class SnowflakeAuthNetworkExecutionGateway(AuthNetworkExecutionGateway):
     # READ-HEAVY DISCOVERY QUERIES
     # =========================================================================
 
-    def list_users(self) -> List[Dict[str, Any]]:
+    def list_users(self) -> list[dict[str, Any]]:
         """SHOW USERS - identity roster and service principal source data"""
         return self._fetch_rows("SHOW USERS")
 
-    def list_network_policies(self) -> List[Dict[str, Any]]:
+    def list_network_policies(self) -> list[dict[str, Any]]:
         """SHOW NETWORK POLICIES"""
         return self._fetch_rows("SHOW NETWORK POLICIES")
 
-    def list_authentication_policies(self) -> List[Dict[str, Any]]:
+    def list_authentication_policies(self) -> list[dict[str, Any]]:
         """SHOW AUTHENTICATION POLICIES"""
         return self._fetch_rows("SHOW AUTHENTICATION POLICIES")
 
-    def get_login_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_login_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY for the given lookback window"""
         sql = """
         SELECT EVENT_ID, EVENT_TIMESTAMP, USER_NAME, CLIENT_IP,
@@ -131,7 +131,7 @@ class SnowflakeAuthNetworkExecutionGateway(AuthNetworkExecutionGateway):
         """
         return self._fetch_rows(sql, (hours,))
 
-    def get_active_sessions(self) -> List[Dict[str, Any]]:
+    def get_active_sessions(self) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.SESSIONS currently active"""
         sql = """
         SELECT SESSION_ID, USER_NAME, CLIENT_IP, CREATED_ON
@@ -141,7 +141,7 @@ class SnowflakeAuthNetworkExecutionGateway(AuthNetworkExecutionGateway):
         """
         return self._fetch_rows(sql)
 
-    def get_query_history_ddl(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_query_history_ddl(self, hours: int = 24) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY filtered to DDL for audit trail"""
         sql = """
         SELECT QUERY_ID, START_TIME, USER_NAME, SESSION_ID, QUERY_TEXT

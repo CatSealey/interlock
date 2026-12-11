@@ -1,8 +1,9 @@
 """Migration Repository - Plan and assessment persistence"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from src.domain.migration.contracts import MigrationRepository
-from src.domain.migration.models import MigrationPlan, AssessmentResult, MigrationStatus
+from src.domain.migration.models import AssessmentResult, MigrationPlan, MigrationStatus
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
 
@@ -14,7 +15,7 @@ class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationReposito
         """Initialize the component."""
         super().__init__(client, "MIGRATION_PLANS")
 
-    def _to_dict(self, entity: MigrationPlan) -> Dict[str, Any]:
+    def _to_dict(self, entity: MigrationPlan) -> dict[str, Any]:
         """Convert plan to dict"""
         return {
             "plan_id": entity.plan_id,
@@ -29,7 +30,7 @@ class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationReposito
             "updated_by": entity.updated_by,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> MigrationPlan:
+    def _from_dict(self, data: dict[str, Any]) -> MigrationPlan:
         """Convert dict to plan"""
         return MigrationPlan(
             plan_id=data["plan_id"],
@@ -48,7 +49,7 @@ class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationReposito
         """Extract ID (plan ID) from entity"""
         return entity.plan_id
 
-    def find_by_name(self, plan_name: str) -> Optional[MigrationPlan]:
+    def find_by_name(self, plan_name: str) -> MigrationPlan | None:
         """Find plan by name"""
         plans = self.find_all()
         for plan in plans:
@@ -56,7 +57,7 @@ class PlanRepositoryImpl(GenericJsonRepository[MigrationPlan], MigrationReposito
                 return plan
         return None
 
-    def find_by_status(self, status: str) -> List[MigrationPlan]:
+    def find_by_status(self, status: str) -> list[MigrationPlan]:
         """Find plans by status"""
         plans = self.find_all()
         return [p for p in plans if p.status.value == status]
@@ -69,7 +70,7 @@ class AssessmentRepositoryImpl(GenericJsonRepository[AssessmentResult], Migratio
         """Initialize the component."""
         super().__init__(client, "MIGRATION_ASSESSMENTS")
 
-    def _to_dict(self, entity: AssessmentResult) -> Dict[str, Any]:
+    def _to_dict(self, entity: AssessmentResult) -> dict[str, Any]:
         """Convert assessment to dict"""
         return {
             "assessment_id": entity.assessment_id,
@@ -81,7 +82,7 @@ class AssessmentRepositoryImpl(GenericJsonRepository[AssessmentResult], Migratio
             "status": entity.status,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> AssessmentResult:
+    def _from_dict(self, data: dict[str, Any]) -> AssessmentResult:
         """Convert dict to assessment"""
         return AssessmentResult(
             assessment_id=data["assessment_id"],
@@ -97,12 +98,12 @@ class AssessmentRepositoryImpl(GenericJsonRepository[AssessmentResult], Migratio
         """Extract ID (assessment ID) from entity"""
         return entity.assessment_id
 
-    def find_by_plan_id(self, plan_id: str) -> List[AssessmentResult]:
+    def find_by_plan_id(self, plan_id: str) -> list[AssessmentResult]:
         """Find assessments by plan ID"""
         assessments = self.find_all()
         return [a for a in assessments if a.migration_plan_id == plan_id]
 
-    def find_latest_by_plan(self, plan_id: str) -> Optional[AssessmentResult]:
+    def find_latest_by_plan(self, plan_id: str) -> AssessmentResult | None:
         """Find latest assessment for plan"""
         assessments = self.find_by_plan_id(plan_id)
         if assessments:

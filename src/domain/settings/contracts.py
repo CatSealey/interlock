@@ -1,12 +1,12 @@
 """Settings-specific contracts and interfaces"""
 
-from typing import Dict, Protocol
+from typing import Protocol
 
 
 class SettingsRepository(Protocol):
     """Contract for app feature visibility persistence"""
 
-    def get_all_settings(self) -> Dict[str, Dict]:
+    def get_all_settings(self) -> dict[str, dict]:
         """Fetch every page and tab visibility setting"""
         ...
 
@@ -18,7 +18,7 @@ class SettingsRepository(Protocol):
         """Toggle visibility of a tab within a page"""
         ...
 
-    def save_batch_settings(self, settings_payload: Dict[str, Dict]) -> bool:
+    def save_batch_settings(self, settings_payload: dict[str, dict]) -> bool:
         """Persist multiple visibility settings in one operation"""
         ...
 

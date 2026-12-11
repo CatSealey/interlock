@@ -1,24 +1,23 @@
 """Health Checks Validators - Encapsulate validation logic"""
 
-from typing import Any, List
-from src.domain.health_checks.models import (
-    InactivityViolation,
-    PrivilegeViolation,
-    FutureGrantsViolation,
-    NetworkViolation,
-    ResourceViolation,
-    ScanType,
-)
 from src.domain.health_checks.contracts import (
     HealthCheckValidator,
     HealthScanDefinitionDTO,
+)
+from src.domain.health_checks.models import (
+    FutureGrantsViolation,
+    InactivityViolation,
+    NetworkViolation,
+    PrivilegeViolation,
+    ResourceViolation,
+    ScanType,
 )
 
 
 class HealthCheckValidatorImpl(HealthCheckValidator):
     """Health check validation logic"""
 
-    def validate_scan_definition(self, scan: HealthScanDefinitionDTO) -> List[str]:
+    def validate_scan_definition(self, scan: HealthScanDefinitionDTO) -> list[str]:
         """Validate health scan definition"""
         errors = []
 
@@ -45,23 +44,23 @@ class HealthCheckValidatorImpl(HealthCheckValidator):
 
         return errors
 
-    def validate_inactivity_violation(self, violation: InactivityViolation) -> List[str]:
+    def validate_inactivity_violation(self, violation: InactivityViolation) -> list[str]:
         """Validate inactivity violation"""
         return violation.validate()
 
-    def validate_privilege_violation(self, violation: PrivilegeViolation) -> List[str]:
+    def validate_privilege_violation(self, violation: PrivilegeViolation) -> list[str]:
         """Validate privilege violation"""
         return violation.validate()
 
-    def validate_future_grants_violation(self, violation: FutureGrantsViolation) -> List[str]:
+    def validate_future_grants_violation(self, violation: FutureGrantsViolation) -> list[str]:
         """Validate future grants violation"""
         return violation.validate()
 
-    def validate_network_violation(self, violation: NetworkViolation) -> List[str]:
+    def validate_network_violation(self, violation: NetworkViolation) -> list[str]:
         """Validate network violation"""
         return violation.validate()
 
-    def validate_resource_violation(self, violation: ResourceViolation) -> List[str]:
+    def validate_resource_violation(self, violation: ResourceViolation) -> list[str]:
         """Validate resource violation"""
         return violation.validate()
 

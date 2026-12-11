@@ -6,7 +6,6 @@ any preview endpoint that needs to show the statement before it runs.
 """
 
 import re
-from typing import List, Optional
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")
 
@@ -18,7 +17,7 @@ def _identifier(name: str) -> str:
     return name
 
 
-def _quoted_list(values: List[str]) -> str:
+def _quoted_list(values: list[str]) -> str:
     """Render a list of strings as a single-quoted, comma-separated SQL list."""
     escaped = [str(v).replace("'", "''") for v in values]
     return ", ".join(f"'{v}'" for v in escaped)
@@ -26,11 +25,11 @@ def _quoted_list(values: List[str]) -> str:
 
 def generate_create_authentication_policy(
     policy_name: str,
-    allowed_auth_methods: List[str],
+    allowed_auth_methods: list[str],
     *,
     mfa_required: bool = False,
-    client_types_allowed: Optional[List[str]] = None,
-    comment: Optional[str] = None,
+    client_types_allowed: list[str] | None = None,
+    comment: str | None = None,
 ) -> str:
     """Build a CREATE AUTHENTICATION POLICY statement."""
     name = _identifier(policy_name)
@@ -63,9 +62,9 @@ def generate_attach_authentication_policy(
 
 def generate_create_network_policy(
     policy_name: str,
-    allowed_ip_list: List[str],
-    blocked_ip_list: Optional[List[str]] = None,
-    comment: Optional[str] = None,
+    allowed_ip_list: list[str],
+    blocked_ip_list: list[str] | None = None,
+    comment: str | None = None,
 ) -> str:
     """Build a CREATE NETWORK POLICY statement."""
     name = _identifier(policy_name)

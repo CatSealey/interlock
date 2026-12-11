@@ -1,20 +1,21 @@
 """API endpoints for Alert Monitoring."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 
+from src.api.dependencies import get_alert_monitoring_service
+from src.api.pagination import PageParams, set_has_more_header
 from src.application.monitoring_use_cases import (
     ControlAlertRequest,
     ControlAlertUseCase,
     GetAlertFleetRequest,
     GetAlertFleetUseCase,
 )
-from src.domain.monitoring.contracts import AlertExecutionDTO
 from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
+from src.domain.monitoring.contracts import AlertExecutionDTO
 from src.domain.monitoring.validators import DEFAULT_LOOKBACK_HOURS_ALL
-from src.api.dependencies import get_alert_monitoring_service
-from src.api.pagination import PageParams, set_has_more_header
 
 router = APIRouter(prefix="/api/v1/monitoring/alerts", tags=["monitoring"])
 
@@ -29,13 +30,13 @@ class TestConditionRequest(BaseModel):
     condition_sql: str
 
 
-@router.get("", response_model=List[AlertExecutionDTO])
+@router.get("", response_model=list[AlertExecutionDTO])
 async def list_alerts(
     response: Response,
     hours: int = DEFAULT_LOOKBACK_HOURS_ALL,
     page_params: PageParams = Depends(),
     service: AlertMonitoringService = Depends(get_alert_monitoring_service),
-) -> List[AlertExecutionDTO]:
+) -> list[AlertExecutionDTO]:
     """Return the account-wide alert fleet."""
     use_case = GetAlertFleetUseCase(service)
     result = use_case.execute(GetAlertFleetRequest(
@@ -51,7 +52,7 @@ async def list_alerts(
 async def resume_alert(
     alert_name: str,
     service: AlertMonitoringService = Depends(get_alert_monitoring_service),
-) -> Dict[str, bool]:
+) -> dict[str, bool]:
     """ALTER ALERT <name> RESUME"""
     return _run_control(service, alert_name, "RESUME")
 
@@ -60,7 +61,7 @@ async def resume_alert(
 async def suspend_alert(
     alert_name: str,
     service: AlertMonitoringService = Depends(get_alert_monitoring_service),
-) -> Dict[str, bool]:
+) -> dict[str, bool]:
     """ALTER ALERT <name> SUSPEND"""
     return _run_control(service, alert_name, "SUSPEND")
 
@@ -70,7 +71,7 @@ async def modify_condition(
     alert_name: str,
     request: ModifyConditionRequest,
     service: AlertMonitoringService = Depends(get_alert_monitoring_service),
-) -> Dict[str, bool]:
+) -> dict[str, bool]:
     """ALTER ALERT <name> MODIFY CONDITION ..."""
     return _run_control(service, alert_name, "MODIFY_CONDITION", request.condition_sql)
 
@@ -80,7 +81,7 @@ async def test_condition(
     alert_name: str,
     request: TestConditionRequest,
     service: AlertMonitoringService = Depends(get_alert_monitoring_service),
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Dry-run an alert's condition SQL in a sandbox without firing its action."""
     use_case = ControlAlertUseCase(service)
     result = use_case.execute(ControlAlertRequest(
@@ -95,8 +96,8 @@ def _run_control(
     service: AlertMonitoringService,
     alert_name: str,
     action: str,
-    condition_sql: Optional[str] = None,
-) -> Dict[str, bool]:
+    condition_sql: str | None = None,
+) -> dict[str, bool]:
     """Shared control-endpoint handler for alert lifecycle actions."""
     use_case = ControlAlertUseCase(service)
     result = use_case.execute(ControlAlertRequest(

@@ -5,13 +5,15 @@ endpoint modules import from here so no schema is defined twice.
 """
 
 
-from typing import Dict, Any, List, Optional, Protocol
+from typing import Any, Protocol
+
 from pydantic import BaseModel
+
 
 class HierarchyServiceProtocol(Protocol):
     """Minimum hierarchy capability required by reconciliation endpoints."""
 
-    def build_hierarchy_tree(self, rbac_source: str) -> List[Any]:
+    def build_hierarchy_tree(self, rbac_source: str) -> list[Any]:
         """Build a hierarchy tree for the specified RBAC source."""
         raise NotImplementedError
 
@@ -42,13 +44,13 @@ class CreateRoleRequest(BaseModel):
     """Request to create a new role"""
     role_name: str
     role_scope: str
-    access_level: Optional[str] = None
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    parent_role_name: Optional[str] = None
+    access_level: str | None = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    parent_role_name: str | None = None
     is_bespoke: bool = False
-    business_owner: Optional[str] = None
-    business_justification: Optional[str] = None
+    business_owner: str | None = None
+    business_justification: str | None = None
     review_frequency_days: int = 90
 
 
@@ -58,23 +60,23 @@ class RoleDefinition(BaseModel):
     role_name: str
     role_type: str
     role_scope: str
-    parent_role: Optional[str] = None
-    business_owner: Optional[str] = None
+    parent_role: str | None = None
+    business_owner: str | None = None
     is_enabled: bool
     is_bespoke: bool = False
-    business_justification: Optional[str] = None
-    review_frequency_days: Optional[int] = None
+    business_justification: str | None = None
+    review_frequency_days: int | None = None
 
 
 class RoleDetailsResponse(BaseModel):
     """Operational details for one managed role."""
     role: RoleDefinition
-    parent_roles: List[str]
-    child_roles: List[str]
+    parent_roles: list[str]
+    child_roles: list[str]
     active_users_count: int
     has_expiring_grants: bool
     compliance_status: str
-    last_query_execution: Optional[str] = None
+    last_query_execution: str | None = None
 
 
 class GovernanceCapabilityResponse(BaseModel):
@@ -85,12 +87,12 @@ class GovernanceCapabilityResponse(BaseModel):
     requirement: str
     detail: str
     category: str
-    activation_steps: List[str]
+    activation_steps: list[str]
 
 
 class GovernanceReadinessResponse(BaseModel):
     """Capabilities that are active or intentionally blocked pending configuration."""
-    capabilities: List[GovernanceCapabilityResponse]
+    capabilities: list[GovernanceCapabilityResponse]
 
 
 class LifecycleSummaryResponse(BaseModel):
@@ -98,7 +100,7 @@ class LifecycleSummaryResponse(BaseModel):
     managed_roles_count: int
     bespoke_roles_count: int
     disabled_roles_count: int
-    review_cycles: Dict[str, int]
+    review_cycles: dict[str, int]
 
 
 class StageMutationRequest(BaseModel):
@@ -106,8 +108,8 @@ class StageMutationRequest(BaseModel):
     role_name: str
     object_type: str
     object_name: str
-    grants_to_add: List[str] = []
-    grants_to_revoke: List[str] = []
+    grants_to_add: list[str] = []
+    grants_to_revoke: list[str] = []
 
 
 class StagedMutationResponse(BaseModel):
@@ -116,8 +118,8 @@ class StagedMutationResponse(BaseModel):
     role_name: str
     object_type: str
     object_name: str
-    grants_to_add: List[str]
-    grants_to_revoke: List[str]
+    grants_to_add: list[str]
+    grants_to_revoke: list[str]
     requested_by: str
     status: str
     created_at: str
@@ -126,8 +128,8 @@ class StagedMutationResponse(BaseModel):
 class CreateRoleResponse(BaseModel):
     """Response for role creation"""
     success: bool
-    role: Optional[RoleDefinition] = None
-    errors: Optional[List[str]] = None
+    role: RoleDefinition | None = None
+    errors: list[str] | None = None
 
 
 class GrantRoleRequest(BaseModel):
@@ -135,9 +137,9 @@ class GrantRoleRequest(BaseModel):
     role_name: str
     grantee_type: str  # USER or ROLE
     grantee_name: str
-    binding_reason: Optional[str] = None
+    binding_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
 
 
 class RoleBinding(BaseModel):
@@ -145,17 +147,17 @@ class RoleBinding(BaseModel):
     binding_id: str
     role_id: str
     user_name: str
-    binding_reason: Optional[str] = None
+    binding_reason: str | None = None
     binding_date: str
-    expiration_date: Optional[str] = None
+    expiration_date: str | None = None
     is_active: bool
 
 
 class GrantRoleResponse(BaseModel):
     """Response for role grant operation"""
     success: bool
-    binding: Optional[RoleBinding] = None
-    errors: Optional[List[str]] = None
+    binding: RoleBinding | None = None
+    errors: list[str] | None = None
 
 
 class OffboardUserRequest(BaseModel):
@@ -168,19 +170,19 @@ class OffboardUserRequest(BaseModel):
 class OffboardUserResponse(BaseModel):
     """Response for user offboarding"""
     success: bool
-    user_name: Optional[str] = None
+    user_name: str | None = None
     revoked_count: int = 0
     scheduled_count: int = 0
-    revocation_date: Optional[str] = None
+    revocation_date: str | None = None
     grace_period_days: int = 0
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class DeployTemplateRequest(BaseModel):
     """Request to deploy an RBAC template"""
     template_type: str
     resolution_strategy: str = "MERGE_AND_APPEND"
-    confirmation_text: Optional[str] = None
+    confirmation_text: str | None = None
     requires_mfa: bool = False
     approval_ready: bool = False
 
@@ -188,12 +190,12 @@ class DeployTemplateRequest(BaseModel):
 class DeployTemplateResponse(BaseModel):
     """Response for template deployment"""
     success: bool
-    template_name: Optional[str] = None
+    template_name: str | None = None
     roles_created: int = 0
     grants_applied: int = 0
-    role_names: Optional[List[str]] = None
-    errors: Optional[List[str]] = None
-    actions_taken: Optional[List[str]] = None
+    role_names: list[str] | None = None
+    errors: list[str] | None = None
+    actions_taken: list[str] | None = None
     dry_run: bool = False
     unmanaged_roles_count: int = 0
     migration_redirect_recommended: bool = False
@@ -203,9 +205,9 @@ class RoleHierarchyNode(BaseModel):
     """Node in role hierarchy tree"""
     role_name: str
     role_scope: str
-    parent_role: Optional[str] = None
+    parent_role: str | None = None
     is_app_managed: bool = False
-    children: List['RoleHierarchyNode'] = []
+    children: list['RoleHierarchyNode'] = []
 
 
 RoleHierarchyNode.model_rebuild()
@@ -213,7 +215,7 @@ RoleHierarchyNode.model_rebuild()
 
 class RoleHierarchyResponse(BaseModel):
     """Response for role hierarchy"""
-    roles: List[RoleHierarchyNode]
+    roles: list[RoleHierarchyNode]
     total_count: int
 
 
@@ -223,14 +225,14 @@ class DriftItem(BaseModel):
     expected_state: str
     actual_state: str
     severity: str  # CRITICAL, HIGH, MEDIUM, LOW
-    details: Dict[str, Any]
+    details: dict[str, Any]
 
 
 class ReconciliationDriftResponse(BaseModel):
     """Response for reconciliation drift status"""
     drift_count: int
-    drift_items: List[DriftItem]
-    last_reconciliation: Optional[str] = None
+    drift_items: list[DriftItem]
+    last_reconciliation: str | None = None
     health_score: float  # 0-100
 
 
@@ -241,12 +243,12 @@ class TemplateInfo(BaseModel):
     documentation: str
     role_count: int
     grant_count: int
-    use_cases: List[str]
+    use_cases: list[str]
 
 
 class TemplatesResponse(BaseModel):
     """Response listing available templates"""
-    templates: Dict[str, TemplateInfo]
+    templates: dict[str, TemplateInfo]
     total_count: int
 
 
@@ -262,31 +264,31 @@ class ManagedDatabase(BaseModel):
 
 class ManagedDatabasesResponse(BaseModel):
     """Response listing managed databases"""
-    databases: List[ManagedDatabase]
+    databases: list[ManagedDatabase]
     total_count: int
 
 
 class UnmanagedDatabasesResponse(BaseModel):
     """Response listing unmanaged databases"""
-    databases: List[str]
+    databases: list[str]
     total_count: int
 
 
 class SchemasResponse(BaseModel):
     """Response listing schemas within a database"""
-    schemas: List[str]
+    schemas: list[str]
     total_count: int
 
 
 class TablesResponse(BaseModel):
     """Response listing tables within a database schema"""
-    tables: List[str]
+    tables: list[str]
     total_count: int
 
 
 class ColumnsResponse(BaseModel):
     """Response listing columns within a table"""
-    columns: List[str]
+    columns: list[str]
     total_count: int
 
 
@@ -295,8 +297,8 @@ class DatabaseRoleRequest(BaseModel):
     role_id: str
     layer: str  # "DATABASE" or "SCHEMA"
     role_level: str  # e.g., OWNER, WRITER, READER, METADATA
-    description: Optional[str] = None
-    reason: Optional[str] = None
+    description: str | None = None
+    reason: str | None = None
 
 
 class DatabaseRoleResponse(BaseModel):
@@ -304,35 +306,35 @@ class DatabaseRoleResponse(BaseModel):
     role_id: str
     layer: str
     role_level: str
-    description: Optional[str] = None
+    description: str | None = None
     is_active: bool
 
 
 class DatabaseRolesResponse(BaseModel):
     """Response listing database roles"""
-    roles: List[DatabaseRoleResponse]
+    roles: list[DatabaseRoleResponse]
     total_count: int
 
 
 class RolePermissionRequest(BaseModel):
     """Request to add a permission to a role"""
     privilege: str
-    child_object_type: Optional[str] = None
-    privilege_type: Optional[str] = None
+    child_object_type: str | None = None
+    privilege_type: str | None = None
 
 
 class RolePermissionResponse(BaseModel):
     """Response for permission operation"""
     role_id: str
     privilege: str
-    child_object_type: Optional[str] = None
-    privilege_type: Optional[str] = None
+    child_object_type: str | None = None
+    privilege_type: str | None = None
     status: str
 
 
 class AvailablePrivilegesResponse(BaseModel):
     """Response listing available privileges for a role"""
-    privileges: List[Dict[str, Any]]
+    privileges: list[dict[str, Any]]
     total_count: int
 
 
@@ -341,15 +343,15 @@ class StandardizedRoleResponse(BaseModel):
     role_id: str
     layer: str
     role_level: str
-    description: Optional[str] = None
+    description: str | None = None
     is_active: bool
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 class StandardizedRolesResponse(BaseModel):
     """Response listing standardized roles"""
-    roles: List[StandardizedRoleResponse]
+    roles: list[StandardizedRoleResponse]
     total_count: int
 
 
@@ -359,22 +361,22 @@ class StandardizedGrantResponse(BaseModel):
     layer: str
     child_level: str
     parent_level: str
-    description: Optional[str] = None
+    description: str | None = None
     is_active: bool
-    created_at: Optional[str] = None
-    updated_at: Optional[str] = None
+    created_at: str | None = None
+    updated_at: str | None = None
 
 
 class StandardizedGrantsResponse(BaseModel):
     """Response listing standardized grants"""
-    grants: List[StandardizedGrantResponse]
+    grants: list[StandardizedGrantResponse]
     total_count: int
 
 
 class DeploymentPlanResponse(BaseModel):
     """Response for deployment plan"""
     database_name: str
-    statements: List[str]
+    statements: list[str]
     total_statements: int
 
 
@@ -385,13 +387,13 @@ class AuditLogEntry(BaseModel):
     object_id: str
     action: str
     changed_by: str
-    changed_at: Optional[str] = None
-    reason: Optional[str] = None
+    changed_at: str | None = None
+    reason: str | None = None
 
 
 class AuditTrailResponse(BaseModel):
     """Response listing audit trail"""
-    entries: List[AuditLogEntry]
+    entries: list[AuditLogEntry]
     total_count: int
 
 
@@ -409,8 +411,8 @@ class RoleCount(BaseModel):
 class GrantCount(BaseModel):
     """Count of grants with status"""
     count: int
-    present: Optional[int] = None
-    total: Optional[int] = None
+    present: int | None = None
+    total: int | None = None
     status: str  # "✓", "⚠️", "❌"
 
 
@@ -437,14 +439,14 @@ class PermissionCounts(BaseModel):
 
 class DatabaseDiscoveryResponse(BaseModel):
     """Response for database discovery with multiple rows"""
-    databases: List[DatabaseRoleStatusRow]
+    databases: list[DatabaseRoleStatusRow]
     permission_counts: PermissionCounts
     total_count: int
 
 
 class BulkDatabaseStatusRequest(BaseModel):
     """Request to compute status rows for many databases in one call"""
-    database_names: List[str]
+    database_names: list[str]
 
 
 class DeployResponse(BaseModel):
@@ -454,7 +456,7 @@ class DeployResponse(BaseModel):
     statements_executed: int
     failed_statements: int
     message: str
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class AccountRoleMappingResponse(BaseModel):
@@ -467,7 +469,7 @@ class AccountRoleMappingResponse(BaseModel):
 
 class AccountRoleMappingsResponse(BaseModel):
     """Response listing account role mappings"""
-    mappings: List[AccountRoleMappingResponse]
+    mappings: list[AccountRoleMappingResponse]
     total_count: int
 
 
@@ -479,7 +481,7 @@ class AccountRoleMappingRequest(BaseModel):
 
 class DatabaseRoleNamesResponse(BaseModel):
     """Response listing the database roles actually deployed in a database"""
-    roles: List[str]
+    roles: list[str]
     total_count: int
 
 
@@ -497,17 +499,17 @@ class GrantDatabaseRoleResponse(BaseModel):
     account_role_name: str
     sql: str
     message: str
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class StandardizeResponse(BaseModel):
     """Response for standardization operation"""
     success: bool
     database_name: str
-    non_standard_roles: List[str]
+    non_standard_roles: list[str]
     actions_taken: int
     message: str
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class OffboardResponse(BaseModel):
@@ -516,7 +518,7 @@ class OffboardResponse(BaseModel):
     database_name: str
     roles_removed: int
     message: str
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class DatabaseManagementRequest(BaseModel):
@@ -536,8 +538,8 @@ class OperationResponse(BaseModel):
     """Generic response for successful operations"""
     success: bool
     message: str
-    data: Optional[Dict[str, Any]] = None
-    errors: Optional[List[str]] = None
+    data: dict[str, Any] | None = None
+    errors: list[str] | None = None
 
 
 # ============================================================================
@@ -546,13 +548,13 @@ class OperationResponse(BaseModel):
 
 class AutoRevokeConfigRequest(BaseModel):
     """Request to update auto-revoke configuration"""
-    enabled: Optional[bool] = None
-    grace_period_days: Optional[int] = None
-    check_frequency_hours: Optional[int] = None
-    auto_revoke_on_expiration: Optional[bool] = None
-    notify_before_hours: Optional[int] = None
-    require_approval: Optional[bool] = None
-    max_revocations_per_run: Optional[int] = None
+    enabled: bool | None = None
+    grace_period_days: int | None = None
+    check_frequency_hours: int | None = None
+    auto_revoke_on_expiration: bool | None = None
+    notify_before_hours: int | None = None
+    require_approval: bool | None = None
+    max_revocations_per_run: int | None = None
 
 
 class AutoRevokeConfigResponse(BaseModel):
@@ -577,7 +579,7 @@ class ExpirationStatusResponse(BaseModel):
     expiration_date: str
     days_until_expiry: int
     is_expired: bool
-    hours_until_notification: Optional[int] = None
+    hours_until_notification: int | None = None
 
 
 class AutoRevokeStatusResponse(BaseModel):
@@ -587,8 +589,8 @@ class AutoRevokeStatusResponse(BaseModel):
     expiring_soon_count: int
     expired_count: int
     config: AutoRevokeConfigResponse
-    expiring_soon: List[Dict[str, Any]] = []
-    expired: List[Dict[str, Any]] = []
+    expiring_soon: list[dict[str, Any]] = []
+    expired: list[dict[str, Any]] = []
 
 
 class AutoRevokeExecutionResponse(BaseModel):
@@ -597,10 +599,10 @@ class AutoRevokeExecutionResponse(BaseModel):
     revoked_count: int
     failed_count: int
     total_expired: int
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
     message: str
     dry_run: bool
-    planned_revocations: Optional[List[Dict[str, str]]] = None
+    planned_revocations: list[dict[str, str]] | None = None
 
 
 class GuardrailRuleRequest(BaseModel):
@@ -610,11 +612,11 @@ class GuardrailRuleRequest(BaseModel):
     description: str
     rule_type: str
     enabled: bool = True
-    condition: Dict[str, Any] = {}
+    condition: dict[str, Any] = {}
     action: str = "warn"
     severity: str = "medium"
-    created_by: Optional[str] = None
-    tags: List[str] = []
+    created_by: str | None = None
+    tags: list[str] = []
 
 
 class GuardrailRuleResponse(BaseModel):
@@ -624,13 +626,13 @@ class GuardrailRuleResponse(BaseModel):
     description: str
     rule_type: str
     enabled: bool
-    condition: Dict[str, Any]
+    condition: dict[str, Any]
     action: str
     severity: str
     created_at: str
     updated_at: str
-    created_by: Optional[str] = None
-    tags: List[str]
+    created_by: str | None = None
+    tags: list[str]
 
 
 class RuleViolation(BaseModel):
@@ -642,7 +644,7 @@ class RuleViolation(BaseModel):
     subject: str
     subject_type: str
     description: str
-    details: Dict[str, Any]
+    details: dict[str, Any]
     created_at: str
     resolved: bool
 
@@ -653,8 +655,8 @@ class GuardrailsStatusResponse(BaseModel):
     enabled_rules: int
     total_violations: int
     unresolved_violations: int
-    rules: List[GuardrailRuleResponse] = []
-    violations: List[RuleViolation] = []
+    rules: list[GuardrailRuleResponse] = []
+    violations: list[RuleViolation] = []
 
 
 # ============================================================================
@@ -666,7 +668,7 @@ class GrantInfo(BaseModel):
 
     privilege: str
     object_type: str
-    object_name: Optional[str] = None
+    object_name: str | None = None
     with_grant_option: bool = False
 
 
@@ -674,9 +676,9 @@ class RoleGrantsResponse(BaseModel):
     """Response for role grants inspection"""
 
     role_name: str
-    grants: List[GrantInfo] = []
-    parents: List[str] = []  # Roles that this role is granted TO
-    children: List[str] = []  # Roles granted TO this role
+    grants: list[GrantInfo] = []
+    parents: list[str] = []  # Roles that this role is granted TO
+    children: list[str] = []  # Roles granted TO this role
 
 
 class PrivilegeGrantRequest(BaseModel):
@@ -684,8 +686,8 @@ class PrivilegeGrantRequest(BaseModel):
 
     privilege: str
     object_type: str
-    object_name: Optional[str] = None
-    reason: Optional[str] = None
+    object_name: str | None = None
+    reason: str | None = None
 
 
 class PrivilegeRevokeRequest(BaseModel):
@@ -693,38 +695,38 @@ class PrivilegeRevokeRequest(BaseModel):
 
     privilege: str
     object_type: str
-    object_name: Optional[str] = None
-    reason: Optional[str] = None
+    object_name: str | None = None
+    reason: str | None = None
 
 
 class PrivilegePreviewRequest(BaseModel):
     """Desired privilege set for one role/object pair."""
     object_type: str
-    object_name: Optional[str] = None
-    desired_privileges: List[str]
+    object_name: str | None = None
+    desired_privileges: list[str]
 
 
 class PrivilegePreviewResponse(BaseModel):
     """Provider-backed delta between live and desired privileges."""
     role_name: str
     object_type: str
-    object_name: Optional[str] = None
-    grants_to_add: List[str]
-    grants_to_revoke: List[str]
+    object_name: str | None = None
+    grants_to_add: list[str]
+    grants_to_revoke: list[str]
 
 
 class BulkGrantRequest(BaseModel):
     """Request for bulk grant operation"""
 
-    grants: List[Dict[str, Any]]
-    reason: Optional[str] = None
+    grants: list[dict[str, Any]]
+    reason: str | None = None
 
 
 class BulkRevokeRequest(BaseModel):
     """Request for bulk revoke operation"""
 
-    grants: List[Dict[str, Any]]
-    reason: Optional[str] = None
+    grants: list[dict[str, Any]]
+    reason: str | None = None
 
 
 class BulkOperationResponse(BaseModel):
@@ -734,8 +736,8 @@ class BulkOperationResponse(BaseModel):
     successful: int
     failed: int
     total: int
-    errors: Optional[List[str]] = None
-    details: Optional[List[Dict[str, Any]]] = None
+    errors: list[str] | None = None
+    details: list[dict[str, Any]] | None = None
 
 
 # ============================================================================
@@ -745,44 +747,44 @@ class BulkOperationResponse(BaseModel):
 class RemediationPlanResponse(BaseModel):
     """Response for remediation plan generation"""
     success: bool
-    plan_id: Optional[str] = None
+    plan_id: str | None = None
     total_actions: int = 0
     missing_roles_count: int = 0
     rogue_roles_count: int = 0
-    actions: List[Dict[str, Any]] = []
-    estimated_impact: Optional[Dict[str, Any]] = None
-    error: Optional[str] = None
+    actions: list[dict[str, Any]] = []
+    estimated_impact: dict[str, Any] | None = None
+    error: str | None = None
 
 
 class RemediationActionRequest(BaseModel):
     """Single remediation action in request"""
-    action_id: Optional[str] = None
+    action_id: str | None = None
     action_type: str  # CREATE_ROLE, DELETE_ROLE, GRANT_ROLE, REVOKE_ROLE
     target: str  # Role name
-    details: Dict[str, Any] = {}
+    details: dict[str, Any] = {}
 
 
 class SelectiveRemediationRequest(BaseModel):
     """Request for selective remediation of specific drift items"""
-    items: List[RemediationActionRequest]
+    items: list[RemediationActionRequest]
     dry_run: bool = True
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class BulkRemediationRequest(BaseModel):
     """Request for bulk remediation of same-type items"""
     action_type: str  # CREATE_ROLE, DELETE_ROLE, GRANT_ROLE, REVOKE_ROLE
-    targets: List[str]  # List of role names to remediate
+    targets: list[str]  # List of role names to remediate
     dry_run: bool = True
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class FilteredRemediationRequest(BaseModel):
     """Request for filtered remediation based on plan"""
-    action_ids: Optional[List[str]] = None  # Specific actions to remediate
-    action_types: Optional[List[str]] = None  # Filter by types
+    action_ids: list[str] | None = None  # Specific actions to remediate
+    action_types: list[str] | None = None  # Filter by types
     dry_run: bool = True
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 class RemediationActionResponse(BaseModel):
@@ -790,9 +792,9 @@ class RemediationActionResponse(BaseModel):
     action_id: str
     action_type: str
     target: str
-    details: Dict[str, Any] = {}
+    details: dict[str, Any] = {}
     status: str  # PENDING, SUCCESS, FAILED, SKIPPED
-    error: Optional[str] = None
+    error: str | None = None
     dry_run: bool
 
 
@@ -803,8 +805,8 @@ class RemediationResponse(BaseModel):
     successful_count: int = 0
     failed_count: int = 0
     skipped_count: int = 0
-    actions: List[RemediationActionResponse] = []
-    errors: List[str] = []
+    actions: list[RemediationActionResponse] = []
+    errors: list[str] = []
     timestamp: str
     dry_run: bool
     message: str

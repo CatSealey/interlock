@@ -1,19 +1,19 @@
 """JSON-backed repository base for provider-agnostic persistence."""
 
-from abc import ABC, abstractmethod
-from typing import TypeVar, Generic, List, Optional, Any, Dict
 import json
 import logging
+from abc import ABC, abstractmethod
+from typing import Any, Generic, TypeVar
 
-from src.infrastructure.ports.database_client import DatabaseClientProtocol
-from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
-from src.infrastructure.persistence.control_schema import ControlSchema
-from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 from src.infrastructure.databases.errors import (
     DRIVER_ERRORS,
     raise_for_execute_error,
     raise_translated,
 )
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.ports.database_client import DatabaseClientProtocol
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 logger = logging.getLogger(__name__)
 
@@ -34,8 +34,8 @@ class JsonRepository(ABC, Generic[T]):
         self,
         client: DatabaseClientProtocol,
         table_name: str,
-        control_schema: Optional[ControlSchema] = None,
-        dialect: Optional[SqlDialectProtocol] = None,
+        control_schema: ControlSchema | None = None,
+        dialect: SqlDialectProtocol | None = None,
     ) -> None:
         """Initialize the component."""
         self.client = client
@@ -44,12 +44,12 @@ class JsonRepository(ABC, Generic[T]):
         self.table_name = self.control_schema.table(table_name)
 
     @abstractmethod
-    def _to_dict(self, entity: T) -> Dict[str, Any]:
+    def _to_dict(self, entity: T) -> dict[str, Any]:
         """Convert entity to dictionary for storage"""
         raise NotImplementedError
 
     @abstractmethod
-    def _from_dict(self, data: Dict[str, Any]) -> T:
+    def _from_dict(self, data: dict[str, Any]) -> T:
         """Convert dictionary to entity"""
         raise NotImplementedError
 
@@ -63,8 +63,7 @@ class JsonRepository(ABC, Generic[T]):
     # ============================================================================
 
     def _payload_from_row(
-            self, row: Any, column_index: int, column_name: str = "RECORD_DATA") -> Optional[
-                Dict[str, Any]]:
+            self, row: Any, column_index: int, column_name: str = "RECORD_DATA") -> dict[str, Any] | None:
         """Extract and decode the JSON payload from a cursor row.
 
         Providers return either dict-like or positional rows, and either a JSON
@@ -99,7 +98,7 @@ class JsonRepository(ABC, Generic[T]):
         except DRIVER_ERRORS as err:
             raise_translated(err, f"save to {self.table_name}")
 
-    def save_many(self, entities: List[T], update_on_match: bool = True) -> List[T]:
+    def save_many(self, entities: list[T], update_on_match: bool = True) -> list[T]:
         """Persist many entities in a single round-trip instead of one per entity.
 
         ``update_on_match=False`` skips re-writing rows that already exist,
@@ -127,7 +126,7 @@ class JsonRepository(ABC, Generic[T]):
         except DRIVER_ERRORS as err:
             raise_translated(err, f"save_many to {self.table_name}")
 
-    def find_all(self) -> List[T]:
+    def find_all(self) -> list[T]:
         """Retrieve all entities from the configured database"""
         try:
             sql, params = self.dialect.select_json_records(self.table_name)
@@ -137,7 +136,7 @@ class JsonRepository(ABC, Generic[T]):
                 logger.error('Failed to fetch from %s: %s', self.table_name, error)
                 return []
 
-            entities: List[T] = []
+            entities: list[T] = []
             if cursor:
                 for row in cursor.fetchall():
                     try:
@@ -151,7 +150,7 @@ class JsonRepository(ABC, Generic[T]):
             logger.error('Failed to fetch from %s: %s', self.table_name, str(e))
             return []
 
-    def find_by_id(self, entity_id: str) -> Optional[T]:
+    def find_by_id(self, entity_id: str) -> T | None:
         """Retrieve entity by ID from the configured database"""
         try:
             sql, params = self.dialect.select_json_record(self.table_name, str(entity_id))

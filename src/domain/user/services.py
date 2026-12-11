@@ -13,30 +13,30 @@ Error handling contract for this layer:
   specific type, logged, and re-raised - never swallowed.
 """
 
-from typing import Any, List, Optional, Dict
-from uuid import uuid4
 from datetime import datetime
-from src.domain.user.models import UserDefinition, AuthenticationPolicy
-from src.domain.core.contracts import Result
+from typing import Any
+from uuid import uuid4
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import (
     AppError,
     GovernanceViolationError,
     ResourceNotFoundError,
 )
 from src.domain.user.contracts import (
-    UserRepository,
-    AuthPolicyRepository,
-    PartnerAccessRepository,
-    UserCredentialRepository,
-    SCIMRepository,
-    UserValidator,
-    UserDTO,
     AuthPolicyDTO,
+    AuthPolicyRepository,
     PartnerAccessDTO,
-    UserCredentialDTO,
+    PartnerAccessRepository,
     SCIMActivityDTO,
+    SCIMRepository,
+    UserCredentialDTO,
+    UserCredentialRepository,
+    UserDTO,
+    UserRepository,
+    UserValidator,
 )
-from src.domain.core.contracts import AuditLogger
+from src.domain.user.models import AuthenticationPolicy, UserDefinition
 
 
 class UserService:
@@ -51,7 +51,7 @@ class UserService:
         scim_repository: SCIMRepository,
         validator: UserValidator,
         audit_logger: AuditLogger,
-        settings_service: Optional[Any] = None,
+        settings_service: Any | None = None,
     ) -> None:
         """Initialize the component."""
         self.user_repo = user_repository
@@ -118,7 +118,7 @@ class UserService:
             # needs a manual follow-up. Catching AppError specifically means an
             # unexpected bug still surfaces rather than being recorded as
             # "Manual Action Required".
-            native_error: Optional[AppError] = None
+            native_error: AppError | None = None
             try:
                 self.user_repo.provision_native_user(saved)
             except AppError as err:
@@ -230,7 +230,7 @@ class UserService:
             )
             raise
 
-    def get_all_users(self) -> Result[List[UserDTO]]:
+    def get_all_users(self) -> Result[list[UserDTO]]:
         """Get all users (Merges Defined Profiles with Native Snowflake Users)"""
         # 1. Get governance definitions (from our control table)
         defined_users = {u.user_name.upper(): u for u in self.user_repo.find_all()}
@@ -261,11 +261,11 @@ class UserService:
 
         return Result.ok(final_users)
 
-    def get_user(self, user_name: str) -> Result[Optional[UserDTO]]:
+    def get_user(self, user_name: str) -> Result[UserDTO | None]:
         """Get user by name"""
         return Result.ok(self.user_repo.find_by_id(user_name))
 
-    def get_users_by_type(self, user_type: str) -> Result[List[UserDTO]]:
+    def get_users_by_type(self, user_type: str) -> Result[list[UserDTO]]:
         """Get users by type"""
         return Result.ok(self.user_repo.find_by_type(user_type))
 
@@ -382,11 +382,11 @@ class UserService:
             )
             raise
 
-    def get_user_policies(self, user_name: str) -> Result[List[AuthPolicyDTO]]:
+    def get_user_policies(self, user_name: str) -> Result[list[AuthPolicyDTO]]:
         """Get all policies for a user"""
         return Result.ok(self.auth_policy_repo.find_by_user(user_name))
 
-    def get_all_policies(self) -> Result[List[AuthPolicyDTO]]:
+    def get_all_policies(self) -> Result[list[AuthPolicyDTO]]:
         """Get all authentication policies"""
         return Result.ok(self.auth_policy_repo.find_all())
 
@@ -410,11 +410,11 @@ class UserService:
             )
             raise
 
-    def get_active_partnerships(self) -> Result[List[PartnerAccessDTO]]:
+    def get_active_partnerships(self) -> Result[list[PartnerAccessDTO]]:
         """Get all active partner/contractor access grants"""
         return Result.ok(self.partner_repo.find_all())
 
-    def get_partner_access(self, user_name: str) -> Result[List[PartnerAccessDTO]]:
+    def get_partner_access(self, user_name: str) -> Result[list[PartnerAccessDTO]]:
         """Get partner access for a user"""
         return Result.ok(self.partner_repo.find_by_user(user_name))
 
@@ -432,7 +432,7 @@ class UserService:
     # CREDENTIAL MANAGEMENT
     # =========================================================================
 
-    def get_user_credentials(self, user_name: str) -> Result[List[UserCredentialDTO]]:
+    def get_user_credentials(self, user_name: str) -> Result[list[UserCredentialDTO]]:
         """Get credentials for a user"""
         return Result.ok(self.credential_repo.find_by_user(user_name))
 
@@ -450,7 +450,7 @@ class UserService:
     # SCIM & SYNC MONITORING
     # =========================================================================
 
-    def get_scim_activity(self, limit: int = 10) -> Result[List[SCIMActivityDTO]]:
+    def get_scim_activity(self, limit: int = 10) -> Result[list[SCIMActivityDTO]]:
         """Get recent SCIM activity logs"""
         return Result.ok(self.scim_repo.find_recent_activity(limit))
 
@@ -477,7 +477,7 @@ class UserService:
         return self.scim_repo.is_scim_enabled()
 
     def offboard_user(
-        self, user_name: str, offboarding_date: Any, reason: str) -> Result[Dict[str, Any]]:
+        self, user_name: str, offboarding_date: Any, reason: str) -> Result[dict[str, Any]]:
         """
         Orchestrate user offboarding.
         Disables the user account and logs the event.
@@ -519,7 +519,7 @@ class UserService:
         return Result.ok(self.scim_repo.log_activity(dto))
 
 
-    def get_scim_health(self) -> Result[Dict[str, Any]]:
+    def get_scim_health(self) -> Result[dict[str, Any]]:
         """Get SCIM health metrics from recent activity"""
         # Determine health based on the presence of recent activity
         activity = self.scim_repo.find_recent_activity(limit=100)

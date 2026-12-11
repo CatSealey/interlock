@@ -1,7 +1,6 @@
 """Database Role Governance Models - Metadata-driven automated RBAC"""
 
 from dataclasses import dataclass
-from typing import Optional
 from enum import Enum
 
 
@@ -26,7 +25,7 @@ class GovAccessPrivilege:
     access_level: str  # e.g., 'OWNER', 'WRITER', 'READER', 'METADATA'
     privilege_type: GovPrivilegeType
     privilege: str     # e.g., 'SELECT', 'INSERT', 'OWNERSHIP'
-    child_object_type: Optional[str] = None # e.g., 'TABLE', 'VIEW'
+    child_object_type: str | None = None # e.g., 'TABLE', 'VIEW'
 
 
 @dataclass(frozen=True)
@@ -35,7 +34,7 @@ class GovAccessHierarchyNode:
     layer: GovLayer
     access_level: str
     parent_layer: str
-    parent_access_level: Optional[str] = None
+    parent_access_level: str | None = None
 
 
 @dataclass(frozen=True)

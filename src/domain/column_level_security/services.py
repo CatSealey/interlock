@@ -1,24 +1,27 @@
 """Column-Level Security (CLS) Service - Orchestrates CLS workflows."""
 
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
-from datetime import datetime, timezone
 
-from src.domain.column_level_security.models import (
-    CLSColumnDefinition,
-    CLSMaskingRule,
-    CLSPolicy,
-    CLSColumnPermission,
-    ColumnPermissionType,
-    SensitivityLevel,
-    MaskingStrategy,
+from src.domain.column_level_security.contracts import (
+    CLSExecutionGateway,
+    CLSPolicyRepository,
 )
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.column_level_security.contracts import CLSExecutionGateway, CLSPolicyRepository
 from src.domain.column_level_security.masking_sql import (
     UnsupportedMaskingStrategyError,
     build_masking_expression,
 )
+from src.domain.column_level_security.models import (
+    CLSColumnDefinition,
+    CLSColumnPermission,
+    CLSMaskingRule,
+    CLSPolicy,
+    ColumnPermissionType,
+    MaskingStrategy,
+    SensitivityLevel,
+)
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 
 #: Distinguishes "argument omitted" from "explicitly set to None", so callers
@@ -33,8 +36,8 @@ class CLSService:
             self,
             audit_logger: AuditLogger,
             validator: Any,
-            policy_repository: Optional[CLSPolicyRepository] = None,
-            execution_gateway: Optional[CLSExecutionGateway] = None,
+            policy_repository: CLSPolicyRepository | None = None,
+            execution_gateway: CLSExecutionGateway | None = None,
         ) -> None:
         """Initialize CLS service.
 
@@ -51,9 +54,9 @@ class CLSService:
         self.validator = validator
         self.policy_repository = policy_repository
         self.execution_gateway = execution_gateway
-        self.policies: Dict[str, CLSPolicy] = {}
-        self.masking_rules: Dict[str, CLSMaskingRule] = {}
-        self.permissions: Dict[str, CLSColumnPermission] = {}
+        self.policies: dict[str, CLSPolicy] = {}
+        self.masking_rules: dict[str, CLSMaskingRule] = {}
+        self.permissions: dict[str, CLSColumnPermission] = {}
         if self.policy_repository:
             self.policies = {
                 policy.policy_id: policy for policy in self.policy_repository.find_all()}
@@ -74,8 +77,8 @@ class CLSService:
         database_name: str = "",
         schema_name: str = "",
         description: str = "",
-        owner: Optional[str] = None,
-        owner_role_type: Optional[str] = None,
+        owner: str | None = None,
+        owner_role_type: str | None = None,
         created_by: str = "",
     ) -> Result[CLSPolicy]:
         """Create new CLS policy.
@@ -105,7 +108,7 @@ class CLSService:
                 owner=owner,
                 owner_role_type=owner_role_type,
                 created_by=created_by,
-                created_at=datetime.now(timezone.utc).isoformat(),
+                created_at=datetime.now(UTC).isoformat(),
             )
             self.policies[policy_id] = policy
             if self.policy_repository:
@@ -263,7 +266,7 @@ class CLSService:
         slug = f"{table_name}_{column_name}_mask".lower()
         return "".join(char if char.isalnum() else "_" for char in slug).strip("_")
 
-    def _deploy_masking_rule(self, policy: CLSPolicy, rule: CLSMaskingRule) -> Optional[str]:
+    def _deploy_masking_rule(self, policy: CLSPolicy, rule: CLSMaskingRule) -> str | None:
         """Create the real masking policy in the provider and attach it.
 
         Returns an error message on failure, or None on success/skip. Only
@@ -337,15 +340,17 @@ class CLSService:
                 "column. Choose a different column to mask, or remove the row access policy "
                 f"from '{rule.column_id}' first."
             )
-        return f"Snowflake rejected attaching the masking policy to {rule.column_id}: {attach_error}"
+        return (
+            f"Snowflake rejected attaching the masking policy to {rule.column_id}: {attach_error}"
+        )
 
     def create_masking_rule(
         self,
         policy_id: str,
         column_id: str,
         strategy: str,
-        parameters: Optional[Dict[str, Any]] = None,
-        created_by: Optional[str] = None,
+        parameters: dict[str, Any] | None = None,
+        created_by: str | None = None,
     ) -> Result[CLSMaskingRule]:
         """Create masking rule for column.
 
@@ -377,7 +382,7 @@ class CLSService:
             strategy=strategy,
             parameters=parameters,
             created_by=created_by,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
 
         # Deploy to the provider first: a governance record for a rule
@@ -397,7 +402,7 @@ class CLSService:
 
         return Result.ok(rule)
 
-    def suggest_masking_rules(self, policy_id: str) -> Result[List[CLSMaskingRule]]:
+    def suggest_masking_rules(self, policy_id: str) -> Result[list[CLSMaskingRule]]:
         """Suggest masking rules based on sensitivity levels.
 
         Args:
@@ -427,8 +432,8 @@ class CLSService:
         self,
         policy_id: str,
         rule_id: str,
-        strategy: Optional[str] = None,
-        parameters: Optional[Dict[str, Any]] = None,
+        strategy: str | None = None,
+        parameters: dict[str, Any] | None = None,
     ) -> Result[CLSMaskingRule]:
         """Update masking rule.
 
@@ -461,7 +466,7 @@ class CLSService:
             strategy=updated_strategy,
             parameters=updated_parameters,
             created_at=rule.created_at,
-            updated_at=datetime.now(timezone.utc).isoformat(),
+            updated_at=datetime.now(UTC).isoformat(),
         )
 
         self.masking_rules[rule_id] = updated_rule
@@ -523,9 +528,9 @@ class CLSService:
         grantee_type: str,
         grantee_name: str,
         permission_type: str,
-        reason: Optional[str] = None,
-        masking_rule_id: Optional[str] = None,
-        granted_by: Optional[str] = None,
+        reason: str | None = None,
+        masking_rule_id: str | None = None,
+        granted_by: str | None = None,
     ) -> Result[CLSColumnPermission]:
         """Grant column permission.
 
@@ -554,7 +559,7 @@ class CLSService:
             reason=reason,
             masking_rule_id=masking_rule_id,
             granted_by=granted_by,
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
 
         self.permissions[permission_id] = permission
@@ -605,8 +610,8 @@ class CLSService:
         self,
         policy_id: str,
         permission_id: str,
-        permission_type: Optional[str] = None,
-        masking_rule_id: Optional[str] = None,
+        permission_type: str | None = None,
+        masking_rule_id: str | None = None,
         expires_at: Any = _UNSET,
     ) -> Result[CLSColumnPermission]:
         """Update column permission.
@@ -663,7 +668,7 @@ class CLSService:
     # ANALYSIS
     # =========================================================================
 
-    def analyze_column_coverage(self, policy_id: str) -> Result[Dict[str, Any]]:
+    def analyze_column_coverage(self, policy_id: str) -> Result[dict[str, Any]]:
         """Analyze column coverage in policy.
 
         Args:
@@ -688,7 +693,7 @@ class CLSService:
 
         return Result.ok(analysis)
 
-    def get_column_permissions_matrix(self, policy_id: str) -> Result[List[Dict[str, Any]]]:
+    def get_column_permissions_matrix(self, policy_id: str) -> Result[list[dict[str, Any]]]:
         """Get permission matrix for all columns.
 
         Args:

@@ -7,8 +7,8 @@ executed by this service; an identity-backed approval executor is required.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import List, Protocol
+from datetime import UTC, datetime
+from typing import Protocol
 from uuid import uuid4
 
 from src.domain.core.contracts import Result
@@ -22,8 +22,8 @@ class StagedMutation:
     role_name: str
     object_type: str
     object_name: str
-    grants_to_add: List[str]
-    grants_to_revoke: List[str]
+    grants_to_add: list[str]
+    grants_to_revoke: list[str]
     requested_by: str
     status: str
     created_at: str
@@ -34,7 +34,7 @@ class MutationRequestRepository(Protocol):
     def save(self, entity: StagedMutation) -> StagedMutation:
         """Execute the save operation."""
         ...
-    def find_all(self) -> List[StagedMutation]:
+    def find_all(self) -> list[StagedMutation]:
         """Execute the find all operation."""
         ...
 
@@ -51,8 +51,8 @@ class MutationService:
         role_name: str,
         object_type: str,
         object_name: str,
-        grants_to_add: List[str],
-        grants_to_revoke: List[str],
+        grants_to_add: list[str],
+        grants_to_revoke: list[str],
         requested_by: str = "UNCONFIGURED_IDENTITY",
     ) -> Result[StagedMutation]:
         """Execute the stage operation."""
@@ -70,14 +70,14 @@ class MutationService:
             grants_to_revoke=grants_to_revoke,
             requested_by=requested_by,
             status="PENDING_APPROVAL",
-            created_at=datetime.now(timezone.utc).isoformat(),
+            created_at=datetime.now(UTC).isoformat(),
         )
         try:
             return Result.ok(self.repository.save(mutation))
         except AppError as error:
             return Result.fail([f"Failed to stage mutation: {error}"])
 
-    def list_requests(self) -> Result[List[StagedMutation]]:
+    def list_requests(self) -> Result[list[StagedMutation]]:
         """Return list requests."""
         try:
             return Result.ok(self.repository.find_all())

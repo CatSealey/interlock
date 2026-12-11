@@ -1,23 +1,23 @@
 """RBAC Validators - Encapsulate validation logic"""
 
-from typing import List, Optional, Set
-from src.domain.rbac.models import RoleDefinition, PROTECTED_ROLES, RoleScope
+
 from src.domain.rbac.contracts import (
-    RoleValidator,
-    RoleDefinitionDTO,
     RoleBindingDTO,
-    RoleRepository
+    RoleDefinitionDTO,
+    RoleRepository,
+    RoleValidator,
 )
+from src.domain.rbac.models import PROTECTED_ROLES, RoleDefinition, RoleScope
 
 
 class RBACValidator(RoleValidator):
     """RBAC validation logic"""
 
-    def __init__(self, role_repository: Optional[RoleRepository] = None):
+    def __init__(self, role_repository: RoleRepository | None = None):
         """Initialize with optional role repository for hierarchy validation"""
         self.role_repo = role_repository
 
-    def validate_definition(self, role: RoleDefinitionDTO) -> List[str]:
+    def validate_definition(self, role: RoleDefinitionDTO) -> list[str]:
         """Validate role definition"""
         model = RoleDefinition(
             role_name=role.role_name,
@@ -34,7 +34,7 @@ class RBACValidator(RoleValidator):
         )
         return model.validate()
 
-    def validate_binding(self, binding: RoleBindingDTO) -> List[str]:
+    def validate_binding(self, binding: RoleBindingDTO) -> list[str]:
         """Validate role binding"""
         errors = []
 
@@ -56,7 +56,7 @@ class RBACValidator(RoleValidator):
 
         return errors
 
-    def validate_hierarchy(self, parent_role: str, child_role: str) -> List[str]:
+    def validate_hierarchy(self, parent_role: str, child_role: str) -> list[str]:
         """Validate role hierarchy before granting (no cycles, roles exist)"""
         errors = []
 
@@ -100,7 +100,7 @@ class RBACValidator(RoleValidator):
         role_parents = {r.role_name: r.parent_role_name for r in all_roles}
 
         # Traverse from child_role upward to see if we reach parent_role
-        visited: Set[str] = set()
+        visited: set[str] = set()
         current = child_role
 
         while current:

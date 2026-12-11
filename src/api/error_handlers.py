@@ -32,7 +32,7 @@ for anything raised outside that middleware.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 # Status codes mapped to the error_code a bare HTTPException should report, so
 # framework-raised errors read the same as domain-raised ones.
-_STATUS_ERROR_CODES: Dict[int, str] = {
+_STATUS_ERROR_CODES: dict[int, str] = {
     400: "BAD_REQUEST",
     401: "AUTHENTICATION_FAILED",
     403: "NOT_AUTHORIZED",
@@ -72,7 +72,7 @@ def error_response(
     status_code: int,
     code: str,
     message: str,
-    details: Dict[str, Any] | None = None,
+    details: dict[str, Any] | None = None,
 ) -> JSONResponse:
     """A JSON response in the standard error envelope."""
     return JSONResponse(

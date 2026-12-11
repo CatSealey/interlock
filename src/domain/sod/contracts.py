@@ -1,7 +1,7 @@
 """SoD-specific contracts and interfaces"""
 
-from typing import Any, Protocol, List, Optional
 from dataclasses import dataclass
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
@@ -11,10 +11,10 @@ class SoDConstraintDTO:
     constraint_type: str
     role_or_function_a: str
     role_or_function_b: str
-    description: Optional[str] = None
+    description: str | None = None
     severity: str = "HIGH"
     is_enabled: bool = True
-    enforced_on: Optional[str] = None
+    enforced_on: str | None = None
 
 
 @dataclass(frozen=True)
@@ -28,7 +28,7 @@ class SoDViolationDTO:
     role_b: str
     severity: str
     is_resolved: bool = False
-    resolution_notes: Optional[str] = None
+    resolution_notes: str | None = None
 
 
 @dataclass(frozen=True)
@@ -36,10 +36,10 @@ class SoDScanResultDTO:
     """Outcome of a toxic-combination scan."""
     constraints_scanned: int
     users_evaluated: int
-    new_violations: List[SoDViolationDTO]
+    new_violations: list[SoDViolationDTO]
     already_open: int = 0
     hierarchy_available: bool = True
-    warnings: Optional[List[str]] = None
+    warnings: list[str] | None = None
 
 
 class SoDConstraintRepository(Protocol):
@@ -49,15 +49,15 @@ class SoDConstraintRepository(Protocol):
         """Save or update constraint"""
         ...
 
-    def find_all(self) -> List[SoDConstraintDTO]:
+    def find_all(self) -> list[SoDConstraintDTO]:
         """Get all constraints"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[SoDConstraintDTO]:
+    def find_by_id(self, entity_id: str) -> SoDConstraintDTO | None:
         """Get constraint by name"""
         ...
 
-    def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
+    def find_by_severity(self, severity: str) -> list[SoDConstraintDTO]:
         """Get constraints by severity level"""
         ...
 
@@ -73,15 +73,15 @@ class SoDViolationRepository(Protocol):
         """Save or update violation"""
         ...
 
-    def find_all(self) -> List[SoDViolationDTO]:
+    def find_all(self) -> list[SoDViolationDTO]:
         """Get all violations"""
         ...
 
-    def find_by_constraint(self, constraint_name: str) -> List[SoDViolationDTO]:
+    def find_by_constraint(self, constraint_name: str) -> list[SoDViolationDTO]:
         """Get violations for a constraint"""
         ...
 
-    def find_unresolved(self) -> List[SoDViolationDTO]:
+    def find_unresolved(self) -> list[SoDViolationDTO]:
         """Get unresolved violations"""
         ...
 
@@ -93,10 +93,10 @@ class SoDViolationRepository(Protocol):
 class SoDValidator(Protocol):
     """Validator for SoD constraints and violations"""
 
-    def validate_constraint(self, constraint: Any) -> List[str]:
+    def validate_constraint(self, constraint: Any) -> list[str]:
         """Validate constraint definition - accepts domain models or DTOs"""
         ...
 
-    def validate_violation(self, violation: Any) -> List[str]:
+    def validate_violation(self, violation: Any) -> list[str]:
         """Validate violation - accepts domain models or DTOs"""
         ...

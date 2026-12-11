@@ -1,16 +1,16 @@
 """Base mock class following OOP/SOLID principles."""
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 
 class BaseMock(ABC):
     """Abstract base class for all mocks - ensures consistent interface."""
 
     def __init__(self) -> None:
-        self.logs: List[Tuple[str, ...]] = []
-        self.calls: List[str] = []
-        self._call_count: Dict[str, int] = {}
+        self.logs: list[tuple[str, ...]] = []
+        self.calls: list[str] = []
+        self._call_count: dict[str, int] = {}
 
     @abstractmethod
     def reset(self) -> None:
@@ -36,7 +36,7 @@ class BaseMock(ABC):
         """Record a log entry."""
         self.logs.append((log_level, *args))
 
-    def get_logs(self, level: Optional[str] = None) -> List[Tuple[str, ...]]:
+    def get_logs(self, level: str | None = None) -> list[tuple[str, ...]]:
         """Get logs, optionally filtered by level."""
         if level is None:
             return self.logs

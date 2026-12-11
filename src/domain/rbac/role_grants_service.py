@@ -4,13 +4,14 @@ Handles querying current grants on roles and modifying them through
 bulk operations with comprehensive validation.
 """
 
-from typing import Any, Dict, List, Optional, Tuple, cast
 from dataclasses import dataclass
-from src.domain.core.contracts import Result, AuditLogger
+from typing import Any, cast
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.rbac.contracts import (
+    RBACExecutionGateway,
     RoleRepository,
     RoleValidator,
-    RBACExecutionGateway,
 )
 
 
@@ -20,7 +21,7 @@ class GrantInfo:
 
     privilege: str
     object_type: str
-    object_name: Optional[str] = None
+    object_name: str | None = None
     with_grant_option: bool = False
 
 
@@ -29,9 +30,9 @@ class RoleGrants:
     """Complete grant information for a role"""
 
     role_name: str
-    grants: List[GrantInfo]
-    parents: List[str]  # Roles that this role is granted TO
-    children: List[str]  # Roles granted TO this role
+    grants: list[GrantInfo]
+    parents: list[str]  # Roles that this role is granted TO
+    children: list[str]  # Roles granted TO this role
 
 
 class RoleGrantsService:
@@ -46,7 +47,7 @@ class RoleGrantsService:
         role_repository: RoleRepository,
         validator: RoleValidator,
         audit_logger: AuditLogger,
-        executor: Optional[RBACExecutionGateway] = None,
+        executor: RBACExecutionGateway | None = None,
     ) -> None:
         """Initialize the component."""
         self.role_repo = role_repository
@@ -88,9 +89,9 @@ class RoleGrantsService:
                 return Result.fail([msg])
 
             # Step 2: Query grants from executor if available
-            grants: List[GrantInfo] = []
-            parents: List[str] = []
-            children: List[str] = []
+            grants: list[GrantInfo] = []
+            parents: list[str] = []
+            children: list[str] = []
 
             if self.executor:
                 try:
@@ -132,7 +133,7 @@ class RoleGrantsService:
             self.audit.log_failure("GET_ROLE_GRANTS", role_name, [msg])
             return Result.fail([msg])
 
-    def _query_object_grants(self, role_name: str) -> List[GrantInfo]:
+    def _query_object_grants(self, role_name: str) -> list[GrantInfo]:
         """Query object/privilege grants on a role from Snowflake"""
         if not self.executor:
             return []
@@ -178,7 +179,7 @@ class RoleGrantsService:
             print(f"❌ Failed to query grants for {role_name}: {error}")
             return []
 
-    def _query_role_hierarchy(self, role_name: str) -> Tuple[List[str], List[str]]:
+    def _query_role_hierarchy(self, role_name: str) -> tuple[list[str], list[str]]:
         """Query role hierarchy: which roles grant this role, and which roles this role grants to"""
         if not self.executor:
             return [], []
@@ -213,9 +214,9 @@ class RoleGrantsService:
         self,
         role_name: str,
         object_type: str,
-        object_name: Optional[str],
-        desired_privileges: List[str],
-    ) -> Result[Dict[str, Any]]:
+        object_name: str | None,
+        desired_privileges: list[str],
+    ) -> Result[dict[str, Any]]:
         """Compare a desired object privilege set with the current provider state."""
         validation_errors = [
             error
@@ -253,8 +254,8 @@ class RoleGrantsService:
         role_name: str,
         privilege: str,
         object_type: str,
-        object_name: Optional[str] = None,
-        reason: Optional[str] = None,
+        object_name: str | None = None,
+        reason: str | None = None,
     ) -> Result[bool]:
         """
         Grant a privilege on an object to a role.
@@ -322,8 +323,8 @@ class RoleGrantsService:
         role_name: str,
         privilege: str,
         object_type: str,
-        object_name: Optional[str] = None,
-        reason: Optional[str] = None,
+        object_name: str | None = None,
+        reason: str | None = None,
     ) -> Result[bool]:
         """
         Revoke a privilege on an object from a role.
@@ -393,9 +394,9 @@ class RoleGrantsService:
     def add_grants_bulk(
         self,
         role_name: str,
-        grants: List[Dict[str, Any]],
-        reason: Optional[str] = None,
-    ) -> Result[Dict[str, Any]]:
+        grants: list[dict[str, Any]],
+        reason: str | None = None,
+    ) -> Result[dict[str, Any]]:
         """
         Add multiple grants to a role in a single operation.
 
@@ -528,9 +529,9 @@ class RoleGrantsService:
     def revoke_grants_bulk(
         self,
         role_name: str,
-        grants: List[Dict[str, Any]],
-        reason: Optional[str] = None,
-    ) -> Result[Dict[str, Any]]:
+        grants: list[dict[str, Any]],
+        reason: str | None = None,
+    ) -> Result[dict[str, Any]]:
         """
         Revoke multiple grants from a role in a single operation.
 
@@ -660,8 +661,8 @@ class RoleGrantsService:
     # ============================================================================
 
     def _validate_privilege_grant(
-        self, privilege: str, object_type: str, object_name: Optional[str]
-    ) -> List[str]:
+        self, privilege: str, object_type: str, object_name: str | None
+    ) -> list[str]:
         """Validate a single privilege grant"""
         del object_name  # Some providers allow unnamed database-level grants.
         errors = []
@@ -697,13 +698,13 @@ class RoleGrantsService:
         return errors
 
     def _validate_privilege_revoke(
-        self, privilege: str, object_type: str, object_name: Optional[str]
-    ) -> List[str]:
+        self, privilege: str, object_type: str, object_name: str | None
+    ) -> list[str]:
         """Validate a single privilege revoke"""
         # Same validation as grant
         return self._validate_privilege_grant(privilege, object_type, object_name)
 
-    def _validate_bulk_grants(self, grants: List[Dict[str, Any]]) -> List[str]:
+    def _validate_bulk_grants(self, grants: list[dict[str, Any]]) -> list[str]:
         """Validate a bulk grant/revoke operation"""
         errors = []
 
@@ -746,7 +747,7 @@ class RoleGrantsService:
         role_name: str,
         privilege: str,
         object_type: str,
-        object_name: Optional[str],
+        object_name: str | None,
     ) -> bool:
         """Execute privilege grant in Snowflake"""
         if not self.executor or not self.executor.session:
@@ -775,7 +776,7 @@ class RoleGrantsService:
         role_name: str,
         privilege: str,
         object_type: str,
-        object_name: Optional[str],
+        object_name: str | None,
     ) -> bool:
         """Execute privilege revoke in Snowflake"""
         if not self.executor or not self.executor.session:

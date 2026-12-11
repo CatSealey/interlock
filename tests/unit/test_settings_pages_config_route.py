@@ -1,4 +1,7 @@
-"""GET /settings/config returns the static page/tab config (regression: handler shadowed the loader)."""
+"""GET /settings/config returns the static page/tab config.
+
+Regression: the handler shadowed the loader.
+"""
 
 import asyncio
 import importlib

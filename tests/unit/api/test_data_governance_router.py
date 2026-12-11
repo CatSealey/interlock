@@ -5,13 +5,11 @@ AppError subclasses are what the app's error handlers map to 404/422.
 """
 
 import asyncio
-
-from typing import Dict, Generic, List, Optional, TypeVar
+import importlib
+from typing import Generic, TypeVar
 
 import pytest
 from pydantic import ValidationError as PydanticValidationError
-
-import importlib
 
 r = importlib.import_module("src.api.v1.data_governance.router")
 from src.api.v1.data_governance import schemas as sc
@@ -27,16 +25,16 @@ class MemRepo(Generic[T]):
 
     def __init__(self, id_attr: str) -> None:
         self.id_attr = id_attr
-        self.items: Dict[str, T] = {}
+        self.items: dict[str, T] = {}
 
     def save(self, e: T) -> T:
         self.items[getattr(e, self.id_attr)] = e
         return e
 
-    def find_all(self) -> List[T]:
+    def find_all(self) -> list[T]:
         return list(self.items.values())
 
-    def find_by_id(self, i: str) -> Optional[T]:
+    def find_by_id(self, i: str) -> T | None:
         return self.items.get(i)
 
     def delete(self, i: str) -> bool:

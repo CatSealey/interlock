@@ -1,7 +1,7 @@
 """Builder pattern for creating test objects - follows SOLID principles."""
 
-from datetime import datetime, timezone
-from typing import Any, List, Optional, Dict
+from datetime import UTC, datetime
+from typing import Any
 
 
 class RLSPolicyBuilder:
@@ -24,7 +24,7 @@ class RLSPolicyBuilder:
         self.approved_by = None
         self.approved_at = None
         self.created_by = "test_user"
-        self.created_at = datetime.now(timezone.utc)
+        self.created_at = datetime.now(UTC)
 
     def with_policy_name(self, name: str) -> "RLSPolicyBuilder":
         self.policy_name = name
@@ -74,11 +74,11 @@ class RLSPolicyBuilder:
         self.workflow_state = state
         return self
 
-    def with_approval(self, approved_by: str, comment: Optional[str] = None) -> "RLSPolicyBuilder":
+    def with_approval(self, approved_by: str, comment: str | None = None) -> "RLSPolicyBuilder":
         self.approved_by = approved_by
         self.approval_comment = comment
         self.workflow_state = "ACTIVE"
-        self.approved_at = datetime.now(timezone.utc)
+        self.approved_at = datetime.now(UTC)
         return self
 
     def build(self) -> Any:
@@ -117,7 +117,7 @@ class CLSPolicyBuilder:
         self.approved_by = None
         self.approved_at = None
         self.created_by = "test_user"
-        self.created_at = datetime.now(timezone.utc)
+        self.created_at = datetime.now(UTC)
 
     def with_table_name(self, table: str) -> "CLSPolicyBuilder":
         self.table_name = table
@@ -151,11 +151,11 @@ class CLSPolicyBuilder:
         self.workflow_state = state
         return self
 
-    def with_approval(self, approved_by: str, comment: Optional[str] = None) -> "CLSPolicyBuilder":
+    def with_approval(self, approved_by: str, comment: str | None = None) -> "CLSPolicyBuilder":
         self.approved_by = approved_by
         self.approval_comment = comment
         self.workflow_state = "ACTIVE"
-        self.approved_at = datetime.now(timezone.utc)
+        self.approved_at = datetime.now(UTC)
         return self
 
     def build(self) -> Any:

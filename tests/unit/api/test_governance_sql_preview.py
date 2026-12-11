@@ -93,20 +93,29 @@ def test_rls_missing_column_type_is_error_item():
 
 
 def test_rls_skips_non_row_access():
-    prev = _svc(_RLSGateway({"REGION": "VARCHAR"}), [_rls_policy(policy_type="MASKING")]).preview("RLS")
+    prev = _svc(_RLSGateway({"REGION": "VARCHAR"}), [_rls_policy(policy_type="MASKING")]).preview(
+        "RLS"
+    )
     assert prev.items == []
 
 
 def _cls_policy(strategy="REDACT"):
     return CLSPolicy(
-        policy_id="c1", policy_name="c", table_name="CUSTOMERS", database_name="DB",
+        policy_id="c1",
+        policy_name="c",
+        table_name="CUSTOMERS",
+        database_name="DB",
         schema_name="PUB",
-        masking_rules=[CLSMaskingRule(rule_id="r", column_id="EMAIL", strategy=strategy, parameters={})],
+        masking_rules=[
+            CLSMaskingRule(rule_id="r", column_id="EMAIL", strategy=strategy, parameters={})
+        ],
     )
 
 
 def test_masking_generates_create_and_attach():
-    prev = _svc(cls_gateway=_CLSGateway({"EMAIL": "VARCHAR"}), cls_policies=[_cls_policy()]).preview("masking")
+    prev = _svc(
+        cls_gateway=_CLSGateway({"EMAIL": "VARCHAR"}), cls_policies=[_cls_policy()]
+    ).preview("masking")
     assert prev.available and prev.items[0].error is None
     assert "CREATE OR REPLACE MASKING POLICY" in prev.sql and "SET MASKING POLICY" in prev.sql
 
@@ -139,8 +148,14 @@ def test_unknown_type_rejected():
 
 def test_handler_returns_payload_and_rejects_unknown():
     svc = _svc(_RLSGateway({"REGION": "VARCHAR"}), [_rls_policy()])
-    out = asyncio.run(router_mod.sql_preview("rls", svc.rls_service, svc.cls_service, svc.governance_service))
+    out = asyncio.run(
+        router_mod.sql_preview("rls", svc.rls_service, svc.cls_service, svc.governance_service)
+    )
     assert out["available"] and "ROW ACCESS POLICY" in out["sql"]
     with pytest.raises(AppError) as exc:
-        asyncio.run(router_mod.sql_preview("bogus", svc.rls_service, svc.cls_service, svc.governance_service))
+        asyncio.run(
+            router_mod.sql_preview(
+                "bogus", svc.rls_service, svc.cls_service, svc.governance_service
+            )
+        )
     assert exc.value.status_code == 422

@@ -1,19 +1,19 @@
 """Auth/Network Security Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
+
 from src.domain.auth_network.contracts import (
-    NetworkPolicyDTO,
-    AuthenticationPolicyDTO,
-    ComplianceValidationDTO,
-    ComplianceRuleDTO,
-    IdentityDTO,
-    NetworkSubnetDTO,
     AuditEventDTO,
-    ServicePrincipalDTO,
-    SessionDTO,
+    AuthenticationPolicyDTO,
+    ComplianceRuleDTO,
+    ComplianceValidationDTO,
     DriftEventDTO,
     EvidencePackDTO,
+    IdentityDTO,
+    NetworkPolicyDTO,
+    NetworkSubnetDTO,
+    ServicePrincipalDTO,
+    SessionDTO,
 )
 from src.domain.auth_network.service_contracts import (
     AuditServiceProtocol,
@@ -26,7 +26,6 @@ from src.domain.auth_network.service_contracts import (
 )
 from src.domain.core.exceptions import AppError
 
-
 # ============================================================================
 # REQUEST/RESPONSE DTOs
 # ============================================================================
@@ -36,18 +35,18 @@ class CreateNetworkPolicyRequest:
     """DTO for create network policy request"""
     policy_name: str
     policy_type: str
-    description: Optional[str] = None
-    ip_whitelist_entries: Optional[List[str]] = None
-    vpc_rules: Optional[List[str]] = None
-    created_by: Optional[str] = None
+    description: str | None = None
+    ip_whitelist_entries: list[str] | None = None
+    vpc_rules: list[str] | None = None
+    created_by: str | None = None
 
 
 @dataclass
 class CreateNetworkPolicyResponse:
     """DTO for create network policy response"""
     success: bool
-    policy: Optional[NetworkPolicyDTO] = None
-    errors: Optional[List[str]] = None
+    policy: NetworkPolicyDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -59,20 +58,20 @@ class CreateNetworkPolicyResponse:
 class CreateAuthenticationPolicyRequest:
     """DTO for create authentication policy request"""
     policy_name: str
-    description: Optional[str] = None
+    description: str | None = None
     requires_mfa: bool = False
     requires_sso: bool = False
     ip_restricted: bool = False
-    allowed_auth_methods: Optional[List[str]] = None
-    created_by: Optional[str] = None
+    allowed_auth_methods: list[str] | None = None
+    created_by: str | None = None
 
 
 @dataclass
 class CreateAuthenticationPolicyResponse:
     """DTO for create authentication policy response"""
     success: bool
-    policy: Optional[AuthenticationPolicyDTO] = None
-    errors: Optional[List[str]] = None
+    policy: AuthenticationPolicyDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -84,15 +83,15 @@ class CreateAuthenticationPolicyResponse:
 class ValidateComplianceRequest:
     """DTO for compliance validation request"""
     framework: str
-    policies: List[str]
+    policies: list[str]
 
 
 @dataclass
 class ValidateComplianceResponse:
     """DTO for compliance validation response"""
     success: bool
-    validation: Optional[ComplianceValidationDTO] = None
-    errors: Optional[List[str]] = None
+    validation: ComplianceValidationDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -110,8 +109,8 @@ class GetComplianceRulesRequest:
 class GetComplianceRulesResponse:
     """DTO for get compliance rules response"""
     success: bool
-    rules: Optional[List[ComplianceRuleDTO]] = None
-    errors: Optional[List[str]] = None
+    rules: list[ComplianceRuleDTO] | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
@@ -328,8 +327,8 @@ class ListIdentitiesRequest:
 class ListIdentitiesResponse:
     """DTO for list identities response"""
     success: bool
-    identities: Optional[List[IdentityDTO]] = None
-    errors: Optional[List[str]] = None
+    identities: list[IdentityDTO] | None = None
+    errors: list[str] | None = None
 
 
 class ListIdentitiesUseCase:
@@ -359,8 +358,8 @@ class RemediateIdentityDriftRequest:
 class RemediateIdentityDriftResponse:
     """DTO for remediate identity drift response"""
     success: bool
-    identity: Optional[IdentityDTO] = None
-    errors: Optional[List[str]] = None
+    identity: IdentityDTO | None = None
+    errors: list[str] | None = None
 
 
 class RemediateIdentityDriftUseCase:
@@ -394,8 +393,8 @@ class ListNetworkTopologyRequest:
 class ListNetworkTopologyResponse:
     """DTO for list network topology response"""
     success: bool
-    subnets: Optional[List[NetworkSubnetDTO]] = None
-    errors: Optional[List[str]] = None
+    subnets: list[NetworkSubnetDTO] | None = None
+    errors: list[str] | None = None
 
 
 class ListNetworkTopologyUseCase:
@@ -426,7 +425,7 @@ class PurgeStaleIPRequest:
 class PurgeStaleIPResponse:
     """DTO for purge stale IP response"""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class PurgeStaleIPUseCase:
@@ -465,8 +464,8 @@ class ListAuditEventsRequest:
 class ListAuditEventsResponse:
     """DTO for list audit events response"""
     success: bool
-    events: Optional[List[AuditEventDTO]] = None
-    errors: Optional[List[str]] = None
+    events: list[AuditEventDTO] | None = None
+    errors: list[str] | None = None
 
 
 class ListAuditEventsUseCase:
@@ -496,7 +495,7 @@ class ExportAuditToSiemResponse:
     """DTO for export audit to SIEM response"""
     success: bool
     exported_count: int = 0
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class ExportAuditToSiemUseCase:
@@ -536,8 +535,8 @@ class ListServicePrincipalsRequest:
 class ListServicePrincipalsResponse:
     """DTO for list service principals response"""
     success: bool
-    service_principals: Optional[List[ServicePrincipalDTO]] = None
-    errors: Optional[List[str]] = None
+    service_principals: list[ServicePrincipalDTO] | None = None
+    errors: list[str] | None = None
 
 
 class ListServicePrincipalsUseCase:
@@ -570,8 +569,8 @@ class RegisterServicePrincipalRequest:
 class RegisterServicePrincipalResponse:
     """DTO for register service principal response"""
     success: bool
-    service_principal: Optional[ServicePrincipalDTO] = None
-    errors: Optional[List[str]] = None
+    service_principal: ServicePrincipalDTO | None = None
+    errors: list[str] | None = None
 
 
 class RegisterServicePrincipalUseCase:
@@ -612,8 +611,8 @@ class RotateKeyPairRequest:
 class RotateKeyPairResponse:
     """DTO for rotate key pair response"""
     success: bool
-    service_principal: Optional[ServicePrincipalDTO] = None
-    errors: Optional[List[str]] = None
+    service_principal: ServicePrincipalDTO | None = None
+    errors: list[str] | None = None
 
 
 class RotateKeyPairUseCase:
@@ -649,8 +648,8 @@ class ListSessionsRequest:
 class ListSessionsResponse:
     """DTO for list sessions response"""
     success: bool
-    sessions: Optional[List[SessionDTO]] = None
-    errors: Optional[List[str]] = None
+    sessions: list[SessionDTO] | None = None
+    errors: list[str] | None = None
 
 
 class ListSessionsUseCase:
@@ -679,7 +678,7 @@ class KillSessionRequest:
 class KillSessionResponse:
     """DTO for kill session response"""
     success: bool
-    errors: Optional[List[str]] = None
+    errors: list[str] | None = None
 
 
 class KillSessionUseCase:
@@ -713,8 +712,8 @@ class DetectDriftRequest:
 class DetectDriftResponse:
     """DTO for detect drift response"""
     success: bool
-    drift_events: Optional[List[DriftEventDTO]] = None
-    errors: Optional[List[str]] = None
+    drift_events: list[DriftEventDTO] | None = None
+    errors: list[str] | None = None
 
 
 class DetectDriftUseCase:
@@ -737,7 +736,7 @@ class DetectDriftUseCase:
 class GenerateEvidencePackRequest:
     """DTO for generate evidence pack request"""
     framework: str
-    generated_by: Optional[str] = None
+    generated_by: str | None = None
     hours: int = 24 * 30
 
 
@@ -745,14 +744,16 @@ class GenerateEvidencePackRequest:
 class GenerateEvidencePackResponse:
     """DTO for generate evidence pack response"""
     success: bool
-    evidence_pack: Optional[EvidencePackDTO] = None
-    errors: Optional[List[str]] = None
+    evidence_pack: EvidencePackDTO | None = None
+    errors: list[str] | None = None
 
 
 class GenerateEvidencePackUseCase:
     """Use case for generating an auditor-ready compliance evidence pack"""
 
-    def __init__(self, compliance_service: ComplianceServiceProtocol, audit_service: AuditServiceProtocol) -> None:
+    def __init__(
+        self, compliance_service: ComplianceServiceProtocol, audit_service: AuditServiceProtocol
+    ) -> None:
         """Initialize the component."""
         self.compliance_service = compliance_service
         self.audit_service = audit_service

@@ -1,11 +1,12 @@
 """Unit tests for RLS service"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pytest
+
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
 
 
 class MockRLSPolicyRepository:
@@ -19,15 +20,15 @@ class MockRLSPolicyRepository:
         self.policies[entity.policy_name] = entity
         return entity
 
-    def find_all(self) -> List[RLSPolicyDTO]:
+    def find_all(self) -> list[RLSPolicyDTO]:
         """Return all policy entities."""
         return list(self.policies.values())
 
-    def find_by_id(self, entity_id: str) -> Optional[RLSPolicyDTO]:
+    def find_by_id(self, entity_id: str) -> RLSPolicyDTO | None:
         """Find a policy entity by its ID."""
         return self.policies.get(entity_id)
 
-    def find_by_table(self, table_name: str) -> List[RLSPolicyDTO]:
+    def find_by_table(self, table_name: str) -> list[RLSPolicyDTO]:
         """Find all policy entities for a given table."""
         return [p for p in self.policies.values() if p.table_name == table_name]
 
@@ -50,15 +51,15 @@ class MockRLSAssignmentRepository:
         self.assignments[entity.assignment_id] = entity
         return entity
 
-    def find_all(self) -> List[RLSAssignmentDTO]:
+    def find_all(self) -> list[RLSAssignmentDTO]:
         """Return all assignment entities."""
         return list(self.assignments.values())
 
-    def find_by_policy(self, policy_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_policy(self, policy_name: str) -> list[RLSAssignmentDTO]:
         """Find all assignment entities for a given policy."""
         return [a for a in self.assignments.values() if a.policy_name == policy_name]
 
-    def find_by_grantee(self, grantee_name: str) -> List[RLSAssignmentDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RLSAssignmentDTO]:
         """Find all assignment entities for a given grantee."""
         return [a for a in self.assignments.values() if a.grantee_name == grantee_name]
 
@@ -79,12 +80,12 @@ class MockAuditLogger:
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a generic audit event.
@@ -98,9 +99,9 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a successful audit event.
@@ -116,10 +117,10 @@ class MockAuditLogger:
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a failed audit event.
@@ -132,7 +133,7 @@ class MockAuditLogger:
             "event": "failure", "action": action, "target": target, "errors": errors,
         })
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Retrieve the most recent audit logs up to the specified limit."""
         return self.logs[-limit:]
 
@@ -142,27 +143,27 @@ class MockRLSExecutionGateway:
 
     provider = "snowflake"
 
-    def __init__(self, rows: Optional[List[Dict[str, Any]]] = None) -> None:
+    def __init__(self, rows: list[dict[str, Any]] | None = None) -> None:
         self.rows = rows if rows is not None else []
-        self.calls: List[tuple] = []
+        self.calls: list[tuple] = []
 
     def sample_rows(
         self, database_name: str, schema_name: str, table_name: str, limit: int = 50,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Return a sample of rows from the specified table."""
         self.calls.append((database_name, schema_name, table_name, limit))
         return self.rows[:limit]
 
     def get_column_types(
         self, database_name: str, schema_name: str, table_name: str,
-    ) -> Dict[str, str]:
+    ) -> dict[str, str]:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, table_name
         return {}
 
     def sql_create_row_access_policy(
         self, database_name: str, schema_name: str, policy_name: str,
-        columns: List[tuple], expression: str, comment: str = "",
+        columns: list[tuple], expression: str, comment: str = "",
     ) -> str:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, policy_name, columns, expression, comment
@@ -177,7 +178,7 @@ class MockRLSExecutionGateway:
 
     def sql_add_row_access_policy_to_table(
         self, database_name: str, schema_name: str, table_name: str,
-        policy_name: str, columns: List[str],
+        policy_name: str, columns: list[str],
     ) -> str:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, table_name, policy_name, columns
@@ -185,7 +186,7 @@ class MockRLSExecutionGateway:
 
     def get_row_access_policy_references(
         self, database_name: str, schema_name: str, table_name: str,
-    ) -> List[str]:
+    ) -> list[str]:
         """Not exercised by these tests - kept for RLSExecutionGateway compatibility."""
         del database_name, schema_name, table_name
         return []

@@ -1,14 +1,15 @@
 """Auth/Network Security Repository - Policy persistence via Snowflake"""
 
 import logging
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Union
+
 from src.domain.auth_network.contracts import (
-    NetworkPolicyDTO,
     AuthenticationPolicyDTO,
+    AuthNetworkSecurityRepository,
     ComplianceRuleDTO,
     IPWhitelistEntryDTO,
     IPWhitelistRepository,
-    AuthNetworkSecurityRepository,
+    NetworkPolicyDTO,
 )
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -26,7 +27,7 @@ class PolicyRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_POLICIES")
 
-    def _to_dict(self, entity: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> Dict[str, Any]:
+    def _to_dict(self, entity: NetworkPolicyDTO | AuthenticationPolicyDTO) -> dict[str, Any]:
         """Convert policy to dict for storage"""
         if isinstance(entity, NetworkPolicyDTO):
             return {
@@ -60,7 +61,7 @@ class PolicyRepositoryImpl(
             'attached_user_count': entity.attached_user_count,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> Union[NetworkPolicyDTO, AuthenticationPolicyDTO]:
+    def _from_dict(self, data: dict[str, Any]) -> NetworkPolicyDTO | AuthenticationPolicyDTO:
         """Convert dict to policy DTO"""
         policy_type = data.get('type', 'network')
         if policy_type == 'network':
@@ -93,7 +94,7 @@ class PolicyRepositoryImpl(
             attached_user_count=int(data.get('attached_user_count', 0)),
         )
 
-    def _get_id(self, entity: Union[NetworkPolicyDTO, AuthenticationPolicyDTO]) -> str:
+    def _get_id(self, entity: NetworkPolicyDTO | AuthenticationPolicyDTO) -> str:
         """Extract ID from policy"""
         return entity.policy_id
 
@@ -101,31 +102,31 @@ class PolicyRepositoryImpl(
     # AuthNetworkSecurityRepository Implementation
     # ============================================================================
 
-    def find_all_network_policies(self) -> List[NetworkPolicyDTO]:
+    def find_all_network_policies(self) -> list[NetworkPolicyDTO]:
         """Retrieve all network policies"""
         all_policies = self.find_all()
         return [p for p in all_policies if isinstance(p, NetworkPolicyDTO)]
 
-    def find_network_policy_by_id(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
+    def find_network_policy_by_id(self, policy_id: str) -> NetworkPolicyDTO | None:
         """Retrieve network policy by ID"""
         policy = self.find_by_id(policy_id)
         if isinstance(policy, NetworkPolicyDTO):
             return policy
         return None
 
-    def find_all_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
+    def find_all_authentication_policies(self) -> list[AuthenticationPolicyDTO]:
         """Retrieve all authentication policies"""
         all_policies = self.find_all()
         return [p for p in all_policies if isinstance(p, AuthenticationPolicyDTO)]
 
-    def find_authentication_policy_by_id(self, policy_id: str) -> Optional[AuthenticationPolicyDTO]:
+    def find_authentication_policy_by_id(self, policy_id: str) -> AuthenticationPolicyDTO | None:
         """Retrieve authentication policy by ID"""
         policy = self.find_by_id(policy_id)
         if isinstance(policy, AuthenticationPolicyDTO):
             return policy
         return None
 
-    def find_compliance_rules(self, framework: str) -> List[ComplianceRuleDTO]:
+    def find_compliance_rules(self, framework: str) -> list[ComplianceRuleDTO]:
         """Retrieve compliance rules for framework (Stubbed for now)"""
         return []
 
@@ -138,7 +139,7 @@ class IPWhitelistRepositoryImpl(GenericJsonRepository[IPWhitelistEntryDTO], IPWh
         """Initialize the component."""
         super().__init__(client, "IP_WHITELIST_ENTRIES")
 
-    def _to_dict(self, entity: IPWhitelistEntryDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: IPWhitelistEntryDTO) -> dict[str, Any]:
         """Convert entry to dict"""
         return {
             'entry_id': entity.entry_id,
@@ -150,7 +151,7 @@ class IPWhitelistRepositoryImpl(GenericJsonRepository[IPWhitelistEntryDTO], IPWh
             'is_active': entity.is_active,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> IPWhitelistEntryDTO:
+    def _from_dict(self, data: dict[str, Any]) -> IPWhitelistEntryDTO:
         """Convert dict to entry"""
         return IPWhitelistEntryDTO(
             entry_id=data.get('entry_id', ''),
@@ -166,7 +167,7 @@ class IPWhitelistRepositoryImpl(GenericJsonRepository[IPWhitelistEntryDTO], IPWh
         """Extract ID from entry"""
         return entity.entry_id
 
-    def find_by_ip(self, ip_address: str) -> Optional[IPWhitelistEntryDTO]:
+    def find_by_ip(self, ip_address: str) -> IPWhitelistEntryDTO | None:
         """Retrieve entry by IP address"""
         all_entries = self.find_all()
         for entry in all_entries:

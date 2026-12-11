@@ -6,14 +6,14 @@ mirroring the RBAC domain's separation of ``RBACExecutionGateway`` from
 ``RoleRepository``.
 """
 
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Protocol
 
 
 class AuthNetworkExecutionGateway(Protocol):
     """Contract for executing auth/network security changes against a provider."""
 
     provider: str
-    session: Optional[Any]
+    session: Any | None
 
     # -- authentication policy DDL --------------------------------------
 
@@ -53,27 +53,27 @@ class AuthNetworkExecutionGateway(Protocol):
 
     # -- read-heavy discovery queries -------------------------------------
 
-    def list_users(self) -> List[Dict[str, Any]]:
+    def list_users(self) -> list[dict[str, Any]]:
         """SHOW USERS - identity roster and service principal source data"""
         ...
 
-    def list_network_policies(self) -> List[Dict[str, Any]]:
+    def list_network_policies(self) -> list[dict[str, Any]]:
         """SHOW NETWORK POLICIES"""
         ...
 
-    def list_authentication_policies(self) -> List[Dict[str, Any]]:
+    def list_authentication_policies(self) -> list[dict[str, Any]]:
         """SHOW AUTHENTICATION POLICIES"""
         ...
 
-    def get_login_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_login_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY for the given lookback window"""
         ...
 
-    def get_active_sessions(self) -> List[Dict[str, Any]]:
+    def get_active_sessions(self) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.SESSIONS currently active"""
         ...
 
-    def get_query_history_ddl(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_query_history_ddl(self, hours: int = 24) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY filtered to DDL for audit trail"""
         ...
 
@@ -88,6 +88,6 @@ class LoginHistoryDiscoveryGateway(Protocol):
     test doubles minimal.
     """
 
-    def get_login_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_login_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY for the given lookback window"""
         ...

@@ -9,8 +9,8 @@ part of that payload. Activity log rows carry their timestamp inside
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import urlparse
 
 from src.api.v1.integrations import catalog
@@ -24,7 +24,7 @@ MAX_VALUE_LEN = 500
 
 
 def now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def mask_url(url: str) -> str:
@@ -41,12 +41,12 @@ def _is_http_url(value: str) -> bool:
 
 
 def validate_provider_config(
-    spec: catalog.ProviderSpec, config: Dict[str, Any]
-) -> Dict[str, Any]:
+    spec: catalog.ProviderSpec, config: dict[str, Any]
+) -> dict[str, Any]:
     """Whitelist keys, coerce types and validate URLs. Raises ValidationError."""
     fields = {f.key: f for f in spec.fields}
-    errors: List[str] = []
-    clean: Dict[str, Any] = {}
+    errors: list[str] = []
+    clean: dict[str, Any] = {}
     for key, value in config.items():
         field = fields.get(key)
         if field is None:
@@ -81,14 +81,14 @@ class IntegrationStore:
         self.service = service
 
     # ----------------------------------------------------------------- reads
-    def all_records(self) -> List[IntegrationDTO]:
+    def all_records(self) -> list[IntegrationDTO]:
         return list(unwrap_optional(self.service.get_all_integrations()) or [])
 
-    def get_record(self, name: str) -> Optional[IntegrationDTO]:
+    def get_record(self, name: str) -> IntegrationDTO | None:
         return unwrap_optional(self.service.get_integration(name))
 
     @staticmethod
-    def decode(record: IntegrationDTO) -> Dict[str, Any]:
+    def decode(record: IntegrationDTO) -> dict[str, Any]:
         try:
             data = json.loads(record.description or "{}")
         except (TypeError, ValueError):
@@ -97,7 +97,7 @@ class IntegrationStore:
 
     # ---------------------------------------------------------------- writes
     def save_provider(
-        self, spec: catalog.ProviderSpec, config: Dict[str, Any], enabled: bool
+        self, spec: catalog.ProviderSpec, config: dict[str, Any], enabled: bool
     ) -> IntegrationDTO:
         clean = validate_provider_config(spec, config)
         endpoint = clean.get(spec.url_field or "") or f"provider://{spec.provider}"
@@ -120,7 +120,7 @@ class IntegrationStore:
                  "Configuration saved (non-secret fields only)")
         return saved
 
-    def save_webhook(self, payload: Dict[str, Any], create: bool) -> IntegrationDTO:
+    def save_webhook(self, payload: dict[str, Any], create: bool) -> IntegrationDTO:
         name = WEBHOOK_PREFIX + payload["name"]
         if not _is_http_url(payload["target_url"]):
             raise ValidationError("Invalid webhook", errors=["Target URL must be an http(s) URL"])
@@ -164,7 +164,7 @@ class IntegrationStore:
 
     # ------------------------------------------------------------------ logs
     def log(self, name: str, action: str, status: str, message: str,
-            error: Optional[str] = None) -> None:
+            error: str | None = None) -> None:
         """Best-effort activity log; failures here never break the operation."""
         try:
             self.service.log_activity(IntegrationLogDTO(
@@ -174,9 +174,9 @@ class IntegrationStore:
         except Exception:  # noqa: BLE001 - logging must not mask the real result
             return
 
-    def logs(self) -> List[Dict[str, Any]]:
+    def logs(self) -> list[dict[str, Any]]:
         rows = unwrap_optional(self.service.get_all_logs()) or []
-        out: List[Dict[str, Any]] = []
+        out: list[dict[str, Any]] = []
         for row in rows:
             try:
                 details = json.loads(row.details or "{}")

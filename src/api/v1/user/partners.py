@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import List
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_partner_access_service
@@ -28,10 +26,10 @@ from src.domain.user.partner_access_service import PartnerAccessService
 router = APIRouter(prefix="/api/v1/user-partners", tags=["user-partners"])
 
 
-@router.get("/", response_model=List[PartnerResponse])
+@router.get("/", response_model=list[PartnerResponse])
 async def get_roster(
     service: PartnerAccessService = Depends(get_partner_access_service),
-) -> List[PartnerResponse]:
+) -> list[PartnerResponse]:
     """Partner accounts with derived status and risk."""
     return models_from_dtos(PartnerResponse, unwrap(service.get_roster()))
 
@@ -44,10 +42,10 @@ async def get_summary(
     return model_from_dto(PartnerSummaryResponse, unwrap(service.get_summary()))
 
 
-@router.get("/orphaned-sponsorships", response_model=List[PartnerResponse])
+@router.get("/orphaned-sponsorships", response_model=list[PartnerResponse])
 async def get_orphaned_sponsorships(
     service: PartnerAccessService = Depends(get_partner_access_service),
-) -> List[PartnerResponse]:
+) -> list[PartnerResponse]:
     """Partners whose sponsor is missing or no longer active."""
     return models_from_dtos(PartnerResponse, unwrap(service.find_orphaned_sponsorships()))
 

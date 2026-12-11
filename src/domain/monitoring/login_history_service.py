@@ -7,15 +7,16 @@ plan. Layers brute-force detection and 1-click IP blocking on top.
 """
 
 from collections import defaultdict
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
+from datetime import UTC, datetime
+from typing import Any
+
+from src.domain.auth_network.execution_contracts import LoginHistoryDiscoveryGateway
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
 from src.domain.core.pagination import Page, PageRequest
 from src.domain.monitoring.contracts import LoginAnomalyDTO, LoginAnomalyRepository
 from src.domain.monitoring.execution_contracts import MonitoringExecutionGateway
 from src.domain.monitoring.validators import MonitoringValidator
-from src.domain.auth_network.execution_contracts import LoginHistoryDiscoveryGateway
 
 
 class LoginHistoryService:
@@ -40,7 +41,7 @@ class LoginHistoryService:
         self.audit = audit_logger
 
     def get_anomalies(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[LoginAnomalyDTO]]:
         """Fetch login history, classify failures, and flag brute-force sources.
 
@@ -59,7 +60,7 @@ class LoginHistoryService:
             row for row in rows
             if str(row.get("IS_SUCCESS") or row.get("is_success") or "").upper() != "YES"
         ]
-        failures_by_ip: Dict[str, List[datetime]] = defaultdict(list)
+        failures_by_ip: dict[str, list[datetime]] = defaultdict(list)
         for row in failed_rows:
             ip_address = str(row.get("CLIENT_IP") or row.get("client_ip") or "")
             timestamp = self._parse_timestamp(
@@ -82,7 +83,7 @@ class LoginHistoryService:
         return Result[Page[LoginAnomalyDTO]](success=True, value=result_page)
 
     def _build_anomaly(
-        self, row: Dict[str, Any], failures_by_ip: Dict[str, List[datetime]]
+        self, row: dict[str, Any], failures_by_ip: dict[str, list[datetime]]
     ) -> LoginAnomalyDTO:
         """Build a LoginAnomalyDTO for one failed login row, flagging brute force."""
         ip_address = str(row.get("CLIENT_IP") or row.get("client_ip") or "")
@@ -103,7 +104,7 @@ class LoginHistoryService:
         )
 
     @staticmethod
-    def _stringify(value: Any) -> Optional[str]:
+    def _stringify(value: Any) -> str | None:
         """Coerce a raw Snowflake value (e.g. a NUMBER error code) to str, or None."""
         return None if value is None else str(value)
 
@@ -111,11 +112,11 @@ class LoginHistoryService:
     def _parse_timestamp(value: Any) -> Any:
         """Best-effort parse of a LOGIN_HISTORY timestamp into a timezone-aware datetime."""
         if isinstance(value, datetime):
-            return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+            return value if value.tzinfo else value.replace(tzinfo=UTC)
         if isinstance(value, str):
             try:
                 parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-                return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+                return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
             except ValueError:
                 return None
         return None

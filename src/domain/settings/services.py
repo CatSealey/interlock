@@ -1,10 +1,11 @@
 """Settings Service - Business logic for app feature visibility"""
 
-from typing import Dict, Any, Optional
 import logging
+from typing import Any
+
+from src.domain.core.exceptions import AppError
 from src.domain.settings.contracts import SettingsRepository
 from src.domain.settings.pages_config import get_pages_config
-from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
 
@@ -15,9 +16,9 @@ class SettingsService:
     def __init__(self, repository: SettingsRepository) -> None:
         """Initialize the component."""
         self.repository = repository
-        self._local_cache: Optional[Dict[str, Dict]] = None
+        self._local_cache: dict[str, dict] | None = None
 
-    def _get_cache(self) -> Dict[str, Dict]:
+    def _get_cache(self) -> dict[str, dict]:
         """Return cached settings, loading them from the repository on first use."""
         if self._local_cache is None:
             self._local_cache = self.repository.get_all_settings()
@@ -62,11 +63,11 @@ class SettingsService:
             self._invalidate_cache()
         return success
 
-    def get_all_settings(self) -> Dict[str, Dict]:
+    def get_all_settings(self) -> dict[str, dict]:
         """Get all page and tab visibility settings (cached)"""
         return self._get_cache()
 
-    def save_batch_settings(self, settings_payload: Dict[str, Any]) -> bool:
+    def save_batch_settings(self, settings_payload: dict[str, Any]) -> bool:
         """Save a complete dictionary of page/tab visibility in one batch call."""
         try:
             success = self.repository.save_batch_settings(settings_payload)

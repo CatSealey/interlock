@@ -1,19 +1,19 @@
 """SoD Service - Orchestrates all SoD workflows"""
 
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 from uuid import uuid4
-from src.domain.sod.models import SoDConstraintDefinition, SoDViolation
-from src.domain.core.contracts import Result
-from src.domain.sod.contracts import (
-    SoDConstraintRepository,
-    SoDViolationRepository,
-    SoDValidator,
-    SoDConstraintDTO,
-    SoDViolationDTO,
-    SoDScanResultDTO,
-)
-from src.domain.core.contracts import AuditLogger
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
+from src.domain.sod.contracts import (
+    SoDConstraintDTO,
+    SoDConstraintRepository,
+    SoDScanResultDTO,
+    SoDValidator,
+    SoDViolationDTO,
+    SoDViolationRepository,
+)
+from src.domain.sod.models import SoDConstraintDefinition, SoDViolation
 
 
 class SoDService:
@@ -25,8 +25,8 @@ class SoDService:
         violation_repository: SoDViolationRepository,
         validator: SoDValidator,
         audit_logger: AuditLogger,
-        binding_repository: Optional[Any] = None,
-        role_hierarchy_gateway: Optional[Any] = None,
+        binding_repository: Any | None = None,
+        role_hierarchy_gateway: Any | None = None,
     ) -> None:
         """Initialize the component.
 
@@ -125,7 +125,7 @@ class SoDService:
             )
             return Result.fail([f"Error updating constraint: {str(e)}"])
 
-    def get_all_constraints(self) -> Result[List[SoDConstraintDTO]]:
+    def get_all_constraints(self) -> Result[list[SoDConstraintDTO]]:
         """Get all SoD constraints"""
         try:
             constraints = self.constraint_repo.find_all()
@@ -133,7 +133,7 @@ class SoDService:
         except AppError as e:
             return Result.fail([f"Error retrieving constraints: {str(e)}"])
 
-    def get_constraint(self, constraint_name: str) -> Result[Optional[SoDConstraintDTO]]:
+    def get_constraint(self, constraint_name: str) -> Result[SoDConstraintDTO | None]:
         """Get constraint by name"""
         try:
             constraint = self.constraint_repo.find_by_id(constraint_name)
@@ -141,7 +141,7 @@ class SoDService:
         except AppError as e:
             return Result.fail([f"Error retrieving constraint: {str(e)}"])
 
-    def get_constraints_by_severity(self, severity: str) -> Result[List[SoDConstraintDTO]]:
+    def get_constraints_by_severity(self, severity: str) -> Result[list[SoDConstraintDTO]]:
         """Get constraints by severity level"""
         try:
             constraints = self.constraint_repo.find_by_severity(severity)
@@ -276,7 +276,7 @@ class SoDService:
             )
             return Result.fail([f"Error resolving violation: {str(e)}"])
 
-    def get_all_violations(self) -> Result[List[SoDViolationDTO]]:
+    def get_all_violations(self) -> Result[list[SoDViolationDTO]]:
         """Get all violations"""
         try:
             violations = self.violation_repo.find_all()
@@ -284,7 +284,7 @@ class SoDService:
         except AppError as e:
             return Result.fail([f"Error retrieving violations: {str(e)}"])
 
-    def get_unresolved_violations(self) -> Result[List[SoDViolationDTO]]:
+    def get_unresolved_violations(self) -> Result[list[SoDViolationDTO]]:
         """Get unresolved violations"""
         try:
             violations = self.violation_repo.find_unresolved()
@@ -294,7 +294,7 @@ class SoDService:
 
     def get_violations_by_constraint(
         self, constraint_name: str
-    ) -> Result[List[SoDViolationDTO]]:
+    ) -> Result[list[SoDViolationDTO]]:
         """Get violations for a constraint"""
         try:
             violations = self.violation_repo.find_by_constraint(constraint_name)
@@ -334,27 +334,27 @@ class SoDService:
         except AppError as e:
             return Result.fail([f"Cannot read role and grant data: {e}"])
 
-        hierarchy: Dict[str, List[str]] = {
+        hierarchy: dict[str, list[str]] = {
             str(parent).upper(): [str(c).upper() for c in children]
             for parent, children in hierarchy_raw.items()
         }
-        direct: Dict[str, List[str]] = {}
+        direct: dict[str, list[str]] = {}
         for b in bindings:
             if (b.grantee_type or "").upper() != "USER":
                 continue
             direct.setdefault(b.grantee_name, []).append(b.role_name.upper())
 
-        open_keys: Set[tuple] = {
+        open_keys: set[tuple] = {
             (v.user_or_role.upper(), v.constraint_name) for v in open_violations
         }
-        warnings: List[str] = []
+        warnings: list[str] = []
         if not hierarchy:
             warnings.append(
                 "No role hierarchy was returned; only directly granted roles "
                 "were evaluated (inherited conflicts may be missed)"
             )
 
-        new_violations: List[SoDViolationDTO] = []
+        new_violations: list[SoDViolationDTO] = []
         already_open = 0
         for user in sorted(direct):
             effective = expand_roles(direct[user], hierarchy)
@@ -380,7 +380,7 @@ class SoDService:
                 )
                 if not reported.success or reported.value is None:
                     return Result.fail(
-                        (reported.errors or ["Could not record violation"])
+                        reported.errors or ["Could not record violation"]
                     )
                 open_keys.add(key)
                 new_violations.append(reported.value)

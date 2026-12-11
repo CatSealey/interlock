@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 
 class BaseDatabaseClient(ABC):
     """Shared contract for provider-specific database clients."""
 
-    def __init__(self, provider: str, connection_params: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(self, provider: str, connection_params: dict[str, Any] | None = None) -> None:
         """Initialize the component."""
         self.provider = provider
-        self.params: Dict[str, Any] = dict(connection_params or {})
+        self.params: dict[str, Any] = dict(connection_params or {})
         self._conn: Any = None
-        self._error: Optional[str] = None
+        self._error: str | None = None
 
     def get_connection(self) -> Any:
         """Return get connection."""
@@ -30,7 +30,7 @@ class BaseDatabaseClient(ABC):
         """Return get missing credentials."""
         return []
 
-    def test_connection(self) -> Tuple[bool, str]:
+    def test_connection(self) -> tuple[bool, str]:
         """Execute the test connection operation."""
         if self.connect():
             return True, f"Successfully connected to {self.provider}"
@@ -51,7 +51,7 @@ class BaseDatabaseClient(ABC):
 
     @abstractmethod
     def execute(
-        self, sql: str, params: Optional[Any] = None, use_cache: bool = True) -> Tuple[
-            Optional[Any], Optional[str]]:
+        self, sql: str, params: Any | None = None, use_cache: bool = True) -> tuple[
+            Any | None, str | None]:
         """Execute the execute operation."""
         ...

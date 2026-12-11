@@ -9,15 +9,15 @@ See ``Documentation/Features/tabs/Monitoring/CONFIG.md``.
 # constructor and instance-attribute count are inherent to that fan-in, not a
 # cohesion problem.
 
-from typing import List
-from src.domain.core.contracts import Result, AuditLogger
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.monitoring.contracts import (
     AlertRepository,
     DashboardSummaryDTO,
     IngestionRepository,
+    LoginAnomalyDTO,
     MonitoringConfigDTO,
     MonitoringConfigRepository,
-    LoginAnomalyDTO,
     NotificationChannelRepository,
     RbacDriftRepository,
     TaskRepository,
@@ -150,7 +150,7 @@ class MonitoringConfigService:
         return Result[DashboardSummaryDTO](success=True, value=summary)
 
     @staticmethod
-    def _login_success_rate(anomalies: List[LoginAnomalyDTO]) -> float:
+    def _login_success_rate(anomalies: list[LoginAnomalyDTO]) -> float:
         """Derive a success-rate proxy: 100% minus a per-anomaly penalty, floored at 0."""
         if not anomalies:
             return 100.0

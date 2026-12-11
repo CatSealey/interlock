@@ -10,7 +10,7 @@ with the reason instead of being silently dropped or faked.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from src.domain.column_level_security.masking_sql import (
     UnsupportedMaskingStrategyError,
@@ -29,8 +29,8 @@ class PreviewItem:
     """SQL (or the reason there is none) for one stored policy."""
     policy_name: str
     target: str
-    statements: List[str] = field(default_factory=list)
-    error: Optional[str] = None
+    statements: list[str] = field(default_factory=list)
+    error: str | None = None
 
 
 @dataclass
@@ -38,8 +38,8 @@ class SQLPreview:
     """Preview of every stored policy of one type."""
     policy_type: str
     available: bool
-    reason: Optional[str] = None
-    items: List[PreviewItem] = field(default_factory=list)
+    reason: str | None = None
+    items: list[PreviewItem] = field(default_factory=list)
 
     @property
     def sql(self) -> str:
@@ -47,10 +47,12 @@ class SQLPreview:
         blocks = []
         for item in self.items:
             if item.statements:
-                blocks.append(f"-- {item.policy_name} ({item.target})\n" + "\n".join(item.statements))
+                blocks.append(
+                    f"-- {item.policy_name} ({item.target})\n" + "\n".join(item.statements)
+                )
         return "\n\n".join(blocks)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialise for the API."""
         return {
             "policy_type": self.policy_type,
@@ -114,7 +116,7 @@ class PolicySQLPreviewService:
         return preview
 
     @staticmethod
-    def _rls_statements(gateway: Any, policy: Any) -> List[str]:
+    def _rls_statements(gateway: Any, policy: Any) -> list[str]:
         if not policy.database_name or not policy.schema_name:
             raise ValueError("Policy has no database/schema, so it is a governance record only")
         if not policy.columns_affected:
@@ -123,7 +125,9 @@ class PolicySQLPreviewService:
             policy.database_name, policy.schema_name, policy.table_name)
         if not types:
             raise ValueError(
-                "Could not read the table's columns (check the table exists and the role can see it)")
+                "Could not read the table's columns "
+                "(check the table exists and the role can see it)"
+            )
         columns = []
         for column in policy.columns_affected:
             data_type = types.get(column.upper())
@@ -165,13 +169,15 @@ class PolicySQLPreviewService:
                     CLSService._masking_policy_name(policy.table_name, rule.column_id), target)
                 preview.items.append(item)
                 try:
-                    item.statements = self._masking_statements(gateway, policy, rule, item.policy_name)
+                    item.statements = self._masking_statements(
+                        gateway, policy, rule, item.policy_name
+                    )
                 except (ValueError, AppError) as e:
                     item.error = str(e)
         return preview
 
     @staticmethod
-    def _masking_statements(gateway: Any, policy: Any, rule: Any, name: str) -> List[str]:
+    def _masking_statements(gateway: Any, policy: Any, rule: Any, name: str) -> list[str]:
         if not policy.database_name or not policy.schema_name:
             raise ValueError("Policy has no database/schema, so it is a governance record only")
         types = gateway.get_column_types(
@@ -223,7 +229,7 @@ class PolicySQLPreviewService:
     def _qualified(name: str, kind: str) -> str:
         return ".".join(validate_identifier(part, kind) for part in name.split("."))
 
-    def _tag_statements(self, binding: Any) -> List[str]:
+    def _tag_statements(self, binding: Any) -> list[str]:
         tag = self._qualified(binding.tag_key, "tag name")
         policy = self._qualified(binding.policy_id, "masking policy name")
         parts = binding.asset_name.split(".")

@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import logging
 from importlib import import_module
-from typing import Any, Dict, NoReturn, Optional, Tuple, Type
+from typing import Any, NoReturn
 
 from src.domain.core.exceptions import (
     AppError,
@@ -39,9 +39,9 @@ logger = logging.getLogger(__name__)
 # OPTIONAL DRIVER IMPORTS
 # ============================================================================
 
-def _load_snowflake() -> Tuple[
-    Tuple[Type[BaseException], ...],
-    Dict[Type[BaseException], Type[AppError]],
+def _load_snowflake() -> tuple[
+    tuple[type[BaseException], ...],
+    dict[type[BaseException], type[AppError]],
 ]:
     """The Snowflake driver's error base and its domain mapping, if installed."""
     # Imported lazily because the driver is an optional dependency.
@@ -81,7 +81,7 @@ _SNOWFLAKE_BASE, _SNOWFLAKE_MAP = _load_snowflake()
 # ``DRIVER_ERRORS`` and ``_DRIVER_MAP`` below. The Databricks client currently
 # executes through the shared base client and raises no driver-specific types,
 # so it needs no entry.
-_DRIVER_MAP: Dict[Type[BaseException], Type[AppError]] = dict(_SNOWFLAKE_MAP)
+_DRIVER_MAP: dict[type[BaseException], type[AppError]] = dict(_SNOWFLAKE_MAP)
 
 
 # Snowflake error numbers that mean "you are not allowed", not "we broke".
@@ -97,7 +97,7 @@ _AUTH_ERRNOS = frozenset({250001, 251005, 251006, 390100, 390101, 390114, 390195
 
 #: The tuple repositories should catch instead of ``Exception``. Includes the
 #: stdlib errors a cursor/serialisation path can legitimately raise.
-DRIVER_ERRORS: Tuple[Type[BaseException], ...] = _SNOWFLAKE_BASE + (
+DRIVER_ERRORS: tuple[type[BaseException], ...] = _SNOWFLAKE_BASE + (
     OSError,              # socket/TLS failures surfacing under the driver
     json.JSONDecodeError,
     UnicodeDecodeError,
@@ -111,12 +111,12 @@ DRIVER_ERRORS: Tuple[Type[BaseException], ...] = _SNOWFLAKE_BASE + (
 # TRANSLATION
 # ============================================================================
 
-def _errno_of(err: BaseException) -> Optional[Any]:
+def _errno_of(err: BaseException) -> Any | None:
     """The driver's numeric error code, when it exposes one."""
     return getattr(err, "errno", None)
 
 
-def _classify(err: BaseException) -> Type[AppError]:
+def _classify(err: BaseException) -> type[AppError]:
     """The domain exception class that best describes ``err``."""
     errno = _errno_of(err)
     if errno is not None:
@@ -146,7 +146,7 @@ def translate_driver_error(
     err: BaseException,
     operation: str,
     *,
-    details: Optional[Dict[str, Any]] = None,
+    details: dict[str, Any] | None = None,
 ) -> AppError:
     """The domain exception describing ``err``, ready to ``raise ... from err``.
 
@@ -157,7 +157,7 @@ def translate_driver_error(
     """
     error_cls = _classify(err)
     errno = _errno_of(err)
-    payload: Dict[str, Any] = {"operation": operation}
+    payload: dict[str, Any] = {"operation": operation}
     if details:
         payload.update(details)
     if errno is not None:
@@ -185,7 +185,7 @@ def raise_translated(
     err: BaseException,
     operation: str,
     *,
-    details: Optional[Dict[str, Any]] = None,
+    details: dict[str, Any] | None = None,
 ) -> NoReturn:
     """Raise the translated error, chaining ``err`` to preserve the traceback."""
     raise translate_driver_error(err, operation, details=details) from err
@@ -194,7 +194,7 @@ def raise_translated(
 # Substrings in a driver's error text, matched in order, that pin down the
 # cause well enough to classify it. Only reached when the client returned the
 # error as a string instead of raising - see raise_for_execute_error.
-_EXECUTE_ERROR_SIGNATURES: Tuple[Tuple[Tuple[str, ...], Type[AppError], str], ...] = (
+_EXECUTE_ERROR_SIGNATURES: tuple[tuple[tuple[str, ...], type[AppError], str], ...] = (
     (
         ("insufficient privileges", "not authorized", "access denied"),
         AuthorizationError,
@@ -222,7 +222,7 @@ def raise_for_execute_error(
     error: str,
     operation: str,
     *,
-    details: Optional[Dict[str, Any]] = None,
+    details: dict[str, Any] | None = None,
 ) -> NoReturn:
     """Raise for the string error returned by ``DatabaseClientProtocol.execute``.
 
@@ -230,7 +230,7 @@ def raise_for_execute_error(
     is the equivalent boundary for that calling convention. There is no
     exception to chain, but the driver text is still kept out of the message.
     """
-    payload: Dict[str, Any] = {"operation": operation}
+    payload: dict[str, Any] = {"operation": operation}
     if details:
         payload.update(details)
 

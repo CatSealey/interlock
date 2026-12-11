@@ -1,54 +1,56 @@
 """FastAPI dependencies for InterLock API"""
 
-from src.infrastructure.ports.setup_service import SetupServiceProtocol
-from src.domain.rbac.services import RBACService
-from src.domain.rbac.role_grants_service import RoleGrantsService
-from src.domain.rbac.offboarding import OffboardingService
-from src.domain.rbac.template_service import TemplateService
-from src.domain.rbac.reconciliation import ReconciliationService
-from src.domain.rbac.remediation_service import RemediationService
-from src.domain.rbac.database_role_governance_service import DatabaseRoleGovernanceService
+from src.api.container import get_container
+from src.domain.auth_network.audit_service import AuditService
+from src.domain.auth_network.compliance_service import ComplianceService
+from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
+from src.domain.auth_network.identity_service import IdentityService
+from src.domain.auth_network.network_explorer_service import NetworkExplorerService
+from src.domain.auth_network.service_principal_service import ServicePrincipalService
+from src.domain.auth_network.services import AuthNetworkSecurityService
+from src.domain.auth_network.session_security_service import SessionSecurityService
+from src.domain.column_level_security.services import CLSService
+from src.domain.data_governance.services import DataGovernanceService
+from src.domain.health_checks.services import HealthCheckService
+from src.domain.integrations.services import IntegrationService
+from src.domain.migration.services import MigrationService
+from src.domain.monitoring.access_history_service import AccessHistoryService
+from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
+from src.domain.monitoring.data_ingestion_service import DataIngestionService
+from src.domain.monitoring.login_history_service import LoginHistoryService
+from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
+from src.domain.monitoring.notification_service import NotificationService
+from src.domain.monitoring.rbac_drift_service import RbacDriftService
+from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
+from src.domain.monitoring.trust_center_service import TrustCenterService
 from src.domain.rbac.auto_revoke_service import AutoRevokeService
+from src.domain.rbac.database_role_governance_service import (
+    DatabaseRoleGovernanceService,
+)
 from src.domain.rbac.guardrail_service import GuardrailService
 from src.domain.rbac.hierarchy_visualization import HierarchyVisualizationService
 from src.domain.rbac.mutation_service import MutationService
+from src.domain.rbac.offboarding import OffboardingService
+from src.domain.rbac.reconciliation import ReconciliationService
+from src.domain.rbac.remediation_service import RemediationService
+from src.domain.rbac.role_grants_service import RoleGrantsService
+from src.domain.rbac.services import RBACService
+from src.domain.rbac.template_service import TemplateService
 from src.domain.rls.services import RLSService
-from src.domain.column_level_security.services import CLSService
 from src.domain.security_governance.services import SecurityGovernanceService
+from src.domain.settings.services import SettingsService
 from src.domain.sod.services import SoDService
-from src.domain.user.services import UserService
+from src.domain.templates.services import (
+    TemplateService as DataGovernanceTemplateService,
+)
+from src.domain.user.credential_governance_service import CredentialGovernanceService
+from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
+from src.domain.user.partner_access_service import PartnerAccessService
 from src.domain.user.provisioning_service import ProvisioningService
 from src.domain.user.role_assignment_service import RoleAssignmentService
-from src.domain.user.offboarding_lifecycle_service import OffboardingLifecycleService
-from src.domain.user.credential_governance_service import CredentialGovernanceService
-from src.domain.user.partner_access_service import PartnerAccessService
 from src.domain.user.service_account_service import ServiceAccountService
-from src.domain.integrations.services import IntegrationService
-from src.domain.auth_network.services import AuthNetworkSecurityService
-from src.domain.auth_network.identity_service import IdentityService
-from src.domain.auth_network.network_explorer_service import NetworkExplorerService
-from src.domain.auth_network.audit_service import AuditService
-from src.domain.auth_network.service_principal_service import ServicePrincipalService
-from src.domain.auth_network.session_security_service import SessionSecurityService
-from src.domain.auth_network.compliance_service import ComplianceService
-from src.domain.auth_network.execution_contracts import AuthNetworkExecutionGateway
-from src.domain.monitoring.rbac_drift_service import RbacDriftService
-from src.domain.monitoring.task_monitoring_service import TaskMonitoringService
-from src.domain.monitoring.alert_monitoring_service import AlertMonitoringService
-from src.domain.monitoring.data_ingestion_service import DataIngestionService
-from src.domain.monitoring.trust_center_service import TrustCenterService
-from src.domain.monitoring.access_history_service import AccessHistoryService
-from src.domain.monitoring.login_history_service import LoginHistoryService
-from src.domain.monitoring.notification_service import NotificationService
-from src.domain.monitoring.monitoring_config_service import MonitoringConfigService
-from src.domain.health_checks.services import HealthCheckService
-from src.domain.data_governance.services import DataGovernanceService
-from src.domain.migration.services import MigrationService
-from src.domain.templates.services import TemplateService as DataGovernanceTemplateService
-from src.domain.settings.services import SettingsService
-
-from src.api.container import get_container
-
+from src.domain.user.services import UserService
+from src.infrastructure.ports.setup_service import SetupServiceProtocol
 
 # ============================================================================
 # DEPENDENCY OVERRIDES FOR FASTAPI

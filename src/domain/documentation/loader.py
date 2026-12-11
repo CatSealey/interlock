@@ -1,11 +1,9 @@
 """Documentation loader service for accessing governance guides and policies"""
 
 import logging
-
-from pathlib import Path
-from typing import List, Optional
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +23,7 @@ class Document:
 class DocumentationLoader:
     """Service for loading and accessing documentation from src/domain/documentation"""
 
-    def __init__(self, base_path: Optional[str] = None):
+    def __init__(self, base_path: str | None = None):
         """
         Initialize documentation loader
 
@@ -37,9 +35,9 @@ class DocumentationLoader:
         else:
             self.base_path = Path(__file__).parent
 
-    def list_documents(self) -> List[Document]:
+    def list_documents(self) -> list[Document]:
         """Get all available documents"""
-        documents: List[Document] = []
+        documents: list[Document] = []
 
         if not self.base_path.exists():
             return documents
@@ -57,12 +55,12 @@ class DocumentationLoader:
 
         return sorted(documents, key=lambda x: x.name)
 
-    def get_document(self, name: str) -> Optional[Document]:
+    def get_document(self, name: str) -> Document | None:
         """Get a specific document by name"""
         documents = self.list_documents()
         return next((doc for doc in documents if doc.name == name), None)
 
-    def search_documents(self, query: str) -> List[Document]:
+    def search_documents(self, query: str) -> list[Document]:
         """Search documents by keyword"""
         query_lower = query.lower()
         documents = self.list_documents()
@@ -72,12 +70,12 @@ class DocumentationLoader:
             if query_lower in doc.name.lower() or query_lower in doc.content.lower()
         ]
 
-    def get_documents_by_category(self, category: str) -> List[Document]:
+    def get_documents_by_category(self, category: str) -> list[Document]:
         """Get all documents in a category (guides, compliance, policies)"""
         documents = self.list_documents()
         return [doc for doc in documents if doc.category == category]
 
-    def _load_document(self, file_path: Path, category: str) -> Optional[Document]:
+    def _load_document(self, file_path: Path, category: str) -> Document | None:
         """Load a single document"""
         try:
             file_type = file_path.suffix.lower()
@@ -86,12 +84,12 @@ class DocumentationLoader:
 
             # Load content based on file type
             if file_type in ['.md', '.txt']:
-                with open(file_path, 'r', encoding='utf-8') as f:
+                with open(file_path, encoding='utf-8') as f:
                     content = f.read()
             elif file_type == '.pdf':
                 content = f"[PDF Document] {file_path.name}"
             elif file_type == '.html':
-                with open(file_path, 'r', encoding='utf-8') as f:
+                with open(file_path, encoding='utf-8') as f:
                     content = f.read()
             else:
                 return None

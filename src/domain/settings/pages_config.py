@@ -12,9 +12,9 @@ are display names.
 from __future__ import annotations
 
 import copy
-from typing import Any, Dict
+from typing import Any
 
-PAGES_CONFIG: Dict[str, Dict[str, Any]] = {'0_Home': {'label': 'Home', 'tabs': []},
+PAGES_CONFIG: dict[str, dict[str, Any]] = {'0_Home': {'label': 'Home', 'tabs': []},
  '1_RBAC_Orchestration': {'label': 'RBAC Orchestration',
                           'tabs': ['Account Roles',
                                    'Quick Start Templates',
@@ -107,6 +107,6 @@ PAGES_CONFIG: Dict[str, Dict[str, Any]] = {'0_Home': {'label': 'Home', 'tabs': [
  '13_Settings': {'label': 'Settings', 'tabs': []}}
 
 
-def get_pages_config() -> Dict[str, Dict[str, Any]]:
+def get_pages_config() -> dict[str, dict[str, Any]]:
     """Return a copy of the page/tab configuration (callers may mutate it)."""
     return copy.deepcopy(PAGES_CONFIG)

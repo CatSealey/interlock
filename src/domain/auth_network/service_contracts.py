@@ -7,9 +7,8 @@ doubles having to subclass the real service (structural typing), mirroring
 ``AuthNetworkExecutionGateway`` in ``execution_contracts.py``.
 """
 
-from typing import List, Optional, Protocol
+from typing import Protocol
 
-from src.domain.core.contracts import Result
 from src.domain.auth_network.contracts import (
     AuditEventDTO,
     AuthenticationPolicyDTO,
@@ -23,16 +22,17 @@ from src.domain.auth_network.contracts import (
     ServicePrincipalDTO,
     SessionDTO,
 )
+from src.domain.core.contracts import Result
 
 
 class AuthNetworkSecurityServiceProtocol(Protocol):
     """Contract for authentication/network policy and compliance-rule use cases."""
 
-    def get_network_policies(self) -> List[NetworkPolicyDTO]:
+    def get_network_policies(self) -> list[NetworkPolicyDTO]:
         """Return all network policies."""
         ...
 
-    def get_network_policy(self, policy_id: str) -> Optional[NetworkPolicyDTO]:
+    def get_network_policy(self, policy_id: str) -> NetworkPolicyDTO | None:
         """Return a network policy by id."""
         ...
 
@@ -44,11 +44,11 @@ class AuthNetworkSecurityServiceProtocol(Protocol):
         """Delete a network policy."""
         ...
 
-    def get_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
+    def get_authentication_policies(self) -> list[AuthenticationPolicyDTO]:
         """Return all authentication policies."""
         ...
 
-    def get_authentication_policy(self, policy_id: str) -> Optional[AuthenticationPolicyDTO]:
+    def get_authentication_policy(self, policy_id: str) -> AuthenticationPolicyDTO | None:
         """Return an authentication policy by id."""
         ...
 
@@ -62,12 +62,12 @@ class AuthNetworkSecurityServiceProtocol(Protocol):
         """Delete an authentication policy."""
         ...
 
-    def get_compliance_rules(self, framework: str) -> List[ComplianceRuleDTO]:
+    def get_compliance_rules(self, framework: str) -> list[ComplianceRuleDTO]:
         """Return compliance rules for a framework."""
         ...
 
     def validate_compliance(
-        self, framework: str, policies: List[str]
+        self, framework: str, policies: list[str]
     ) -> Result[ComplianceValidationDTO]:
         """Validate policies against a compliance framework."""
         ...
@@ -76,7 +76,7 @@ class AuthNetworkSecurityServiceProtocol(Protocol):
 class IdentityServiceProtocol(Protocol):
     """Contract for Identity drift use cases."""
 
-    def list_identities(self) -> Result[List[IdentityDTO]]:
+    def list_identities(self) -> Result[list[IdentityDTO]]:
         """Return all tracked identities."""
         ...
 
@@ -88,7 +88,7 @@ class IdentityServiceProtocol(Protocol):
 class NetworkExplorerServiceProtocol(Protocol):
     """Contract for Network Explorer use cases."""
 
-    def list_topology(self) -> Result[List[NetworkSubnetDTO]]:
+    def list_topology(self) -> Result[list[NetworkSubnetDTO]]:
         """Return the account's network topology."""
         ...
 
@@ -102,11 +102,11 @@ class NetworkExplorerServiceProtocol(Protocol):
 class AuditServiceProtocol(Protocol):
     """Contract for Audit use cases."""
 
-    def list_events(self, hours: int = 24) -> Result[List[AuditEventDTO]]:
+    def list_events(self, hours: int = 24) -> Result[list[AuditEventDTO]]:
         """Return audit events for the given lookback window."""
         ...
 
-    def export_to_siem(self, destination: str, events: List[AuditEventDTO]) -> Result[bool]:
+    def export_to_siem(self, destination: str, events: list[AuditEventDTO]) -> Result[bool]:
         """Export audit events to an external SIEM destination."""
         ...
 
@@ -114,7 +114,7 @@ class AuditServiceProtocol(Protocol):
 class ServicePrincipalServiceProtocol(Protocol):
     """Contract for Service Principal use cases."""
 
-    def list_service_principals(self) -> Result[List[ServicePrincipalDTO]]:
+    def list_service_principals(self) -> Result[list[ServicePrincipalDTO]]:
         """Return all registered service principals."""
         ...
 
@@ -136,7 +136,7 @@ class ServicePrincipalServiceProtocol(Protocol):
 class SessionSecurityServiceProtocol(Protocol):
     """Contract for Session Security use cases."""
 
-    def list_sessions(self) -> Result[List[SessionDTO]]:
+    def list_sessions(self) -> Result[list[SessionDTO]]:
         """Return all active sessions."""
         ...
 
@@ -148,12 +148,12 @@ class SessionSecurityServiceProtocol(Protocol):
 class ComplianceServiceProtocol(Protocol):
     """Contract for Compliance use cases."""
 
-    def detect_drift(self) -> Result[List[DriftEventDTO]]:
+    def detect_drift(self) -> Result[list[DriftEventDTO]]:
         """Detect compliance drift events."""
         ...
 
     def generate_evidence_pack(
-        self, framework: str, generated_by: str, events: List[AuditEventDTO]
+        self, framework: str, generated_by: str, events: list[AuditEventDTO]
     ) -> Result[EvidencePackDTO]:
         """Generate a compliance evidence pack."""
         ...

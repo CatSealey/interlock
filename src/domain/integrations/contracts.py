@@ -1,7 +1,7 @@
 """Integrations-specific contracts and interfaces"""
 
-from typing import Any, Protocol, List, Optional
 from dataclasses import dataclass
+from typing import Any, Protocol
 
 
 @dataclass(frozen=True)
@@ -10,7 +10,7 @@ class IntegrationDTO:
     integration_name: str
     integration_type: str
     endpoint_url: str
-    description: Optional[str] = None
+    description: str | None = None
     authentication_method: str = "API_KEY"
     status: str = "TESTING"
     health_status: str = "HEALTHY"
@@ -23,8 +23,8 @@ class IntegrationLogDTO:
     integration_name: str
     action: str
     status: str
-    details: Optional[str] = None
-    error_message: Optional[str] = None
+    details: str | None = None
+    error_message: str | None = None
 
 
 class IntegrationRepository(Protocol):
@@ -34,15 +34,15 @@ class IntegrationRepository(Protocol):
         """Save or update integration"""
         ...
 
-    def find_all(self) -> List[IntegrationDTO]:
+    def find_all(self) -> list[IntegrationDTO]:
         """Get all integrations"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[IntegrationDTO]:
+    def find_by_id(self, entity_id: str) -> IntegrationDTO | None:
         """Get integration by name"""
         ...
 
-    def find_by_type(self, integration_type: str) -> List[IntegrationDTO]:
+    def find_by_type(self, integration_type: str) -> list[IntegrationDTO]:
         """Get integrations by type"""
         ...
 
@@ -58,11 +58,11 @@ class IntegrationLogRepository(Protocol):
         """Save log entry"""
         ...
 
-    def find_all(self) -> List[IntegrationLogDTO]:
+    def find_all(self) -> list[IntegrationLogDTO]:
         """Get all logs"""
         ...
 
-    def find_by_integration(self, integration_name: str) -> List[IntegrationLogDTO]:
+    def find_by_integration(self, integration_name: str) -> list[IntegrationLogDTO]:
         """Get logs for an integration"""
         ...
 
@@ -74,10 +74,10 @@ class IntegrationLogRepository(Protocol):
 class IntegrationValidator(Protocol):
     """Validator for integrations"""
 
-    def validate_integration(self, integration: Any) -> List[str]:
+    def validate_integration(self, integration: Any) -> list[str]:
         """Validate integration definition - accepts various integration types"""
         ...
 
-    def validate_log(self, log: Any) -> List[str]:
+    def validate_log(self, log: Any) -> list[str]:
         """Validate log entry - accepts various log types"""
         ...

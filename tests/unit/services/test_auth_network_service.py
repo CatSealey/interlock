@@ -1,39 +1,40 @@
 """Unit tests for Auth/Network Security per-capability domain services"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 import pytest
 
-from src.domain.auth_network.identity_service import IdentityService
-from src.domain.auth_network.network_explorer_service import NetworkExplorerService
 from src.domain.auth_network.audit_service import AuditService
-from src.domain.auth_network.service_principal_service import ServicePrincipalService
-from src.domain.auth_network.session_security_service import SessionSecurityService
 from src.domain.auth_network.compliance_service import ComplianceService
-from src.domain.auth_network.validators import AuthNetworkValidator
 from src.domain.auth_network.contracts import (
-    NetworkSubnetDTO,
     AuditEventDTO,
+    NetworkPolicyDTO,
+    NetworkSubnetDTO,
     ServicePrincipalDTO,
     SessionDTO,
-    NetworkPolicyDTO,
 )
+from src.domain.auth_network.identity_service import IdentityService
+from src.domain.auth_network.network_explorer_service import NetworkExplorerService
+from src.domain.auth_network.service_principal_service import ServicePrincipalService
+from src.domain.auth_network.session_security_service import SessionSecurityService
+from src.domain.auth_network.validators import AuthNetworkValidator
 
 
 class MockAuditLogger:
     """Mock audit logger for testing"""
 
     def __init__(self) -> None:
-        self.logs: List[Dict[str, Any]] = []
+        self.logs: list[dict[str, Any]] = []
 
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any,
     ) -> None:
         """Log an event"""
@@ -43,9 +44,9 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any,
     ) -> None:
         """Log a successful event"""
@@ -55,17 +56,17 @@ class MockAuditLogger:
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any,
     ) -> None:
         """Log a failed event"""
         del errors, resource, reason, kwargs
         self.logs.append({"action": action, "target": target, "status": "FAILURE"})
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Return recent audit entries"""
         return self.logs[-limit:]
 
@@ -75,18 +76,18 @@ class GenericMockRepo:
 
     def __init__(self, id_attr: str) -> None:
         self._id_attr = id_attr
-        self.store: Dict[str, Any] = {}
+        self.store: dict[str, Any] = {}
 
     def save(self, entity: Any) -> Any:
         """Persist entity"""
         self.store[getattr(entity, self._id_attr)] = entity
         return entity
 
-    def find_all(self) -> List[Any]:
+    def find_all(self) -> list[Any]:
         """Return all entities"""
         return list(self.store.values())
 
-    def find_by_id(self, entity_id: str) -> Optional[Any]:
+    def find_by_id(self, entity_id: str) -> Any | None:
         """Find entity by id"""
         return self.store.get(entity_id)
 
@@ -105,12 +106,12 @@ class MockGateway:
     session = None
 
     def __init__(self) -> None:
-        self.users: List[Dict[str, Any]] = []
-        self.network_policies: List[Dict[str, Any]] = []
-        self.login_history: List[Dict[str, Any]] = []
-        self.active_sessions: List[Dict[str, Any]] = []
-        self.ddl_query_history: List[Dict[str, Any]] = []
-        self.executed_ddl: List[str] = []
+        self.users: list[dict[str, Any]] = []
+        self.network_policies: list[dict[str, Any]] = []
+        self.login_history: list[dict[str, Any]] = []
+        self.active_sessions: list[dict[str, Any]] = []
+        self.ddl_query_history: list[dict[str, Any]] = []
+        self.executed_ddl: list[str] = []
         self.ddl_should_succeed = True
 
     def create_authentication_policy(self, ddl: str) -> bool:
@@ -148,28 +149,28 @@ class MockGateway:
         self.executed_ddl.append(ddl)
         return self.ddl_should_succeed
 
-    def list_users(self) -> List[Dict[str, Any]]:
+    def list_users(self) -> list[dict[str, Any]]:
         """Return configured users"""
         return self.users
 
-    def list_network_policies(self) -> List[Dict[str, Any]]:
+    def list_network_policies(self) -> list[dict[str, Any]]:
         """Return configured network policies"""
         return self.network_policies
 
-    def list_authentication_policies(self) -> List[Dict[str, Any]]:
+    def list_authentication_policies(self) -> list[dict[str, Any]]:
         """Return configured authentication policies"""
         return []
 
-    def get_login_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_login_history(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured login history"""
         del hours
         return self.login_history
 
-    def get_active_sessions(self) -> List[Dict[str, Any]]:
+    def get_active_sessions(self) -> list[dict[str, Any]]:
         """Return configured active sessions"""
         return self.active_sessions
 
-    def get_query_history_ddl(self, hours: int = 24) -> List[Dict[str, Any]]:
+    def get_query_history_ddl(self, hours: int = 24) -> list[dict[str, Any]]:
         """Return configured DDL query history"""
         del hours
         return self.ddl_query_history
@@ -432,10 +433,10 @@ def test_session_security_service_kill_session_failure(
 class MockPolicyRepo:
     """Mock AuthNetworkSecurityRepository exposing only what ComplianceService needs"""
 
-    def __init__(self, network_policies: List[NetworkPolicyDTO]) -> None:
+    def __init__(self, network_policies: list[NetworkPolicyDTO]) -> None:
         self._network_policies = network_policies
 
-    def find_all_network_policies(self) -> List[NetworkPolicyDTO]:
+    def find_all_network_policies(self) -> list[NetworkPolicyDTO]:
         """Return configured managed network policies"""
         return self._network_policies
 

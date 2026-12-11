@@ -1,6 +1,7 @@
 """Identity Repository - Persistence for the authentication identity roster"""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.auth_network.contracts import IdentityDTO, IdentityRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class IdentityRepositoryImpl(GenericJsonRepository[IdentityDTO], IdentityReposit
         """Initialize the component."""
         super().__init__(client, "AUTH_NETWORK_IDENTITIES")
 
-    def _to_dict(self, entity: IdentityDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: IdentityDTO) -> dict[str, Any]:
         """Convert identity to dict for storage"""
         return {
             "user_name": entity.user_name,
@@ -25,7 +26,7 @@ class IdentityRepositoryImpl(GenericJsonRepository[IdentityDTO], IdentityReposit
             "drift_flag": entity.drift_flag,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> IdentityDTO:
+    def _from_dict(self, data: dict[str, Any]) -> IdentityDTO:
         """Convert dict to identity DTO"""
         return IdentityDTO(
             user_name=str(data.get("user_name", "")),

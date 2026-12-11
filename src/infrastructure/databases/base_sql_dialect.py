@@ -8,15 +8,16 @@ statement shapes live here and subclasses declare their differences.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, List, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
-from src.infrastructure.ports.sql_dialect import SqlStatement
 from src.infrastructure.persistence.schema_model import (
     ColumnSpec,
     ColumnType,
     SqlDefault,
     TableSpec,
 )
+from src.infrastructure.ports.sql_dialect import SqlStatement
 from src.infrastructure.sql_identifiers import validate_identifier, validate_identifiers
 
 RECORD_ID_COLUMN = "RECORD_ID"
@@ -152,7 +153,7 @@ class BaseMergeSqlDialect(ABC):
             raise ValueError(f"Key columns missing from values: {missing_keys}")
 
         source = ", ".join(f"{self.placeholder} AS {col}" for col in columns)
-        params: List[Any] = [values[col] for col in columns]
+        params: list[Any] = [values[col] for col in columns]
 
         # Empty key set means a single-row table: match unconditionally.
         on_clause = " AND ".join(f"t.{col} = s.{col}" for col in keys) if keys else "1=1"
@@ -197,7 +198,7 @@ class BaseMergeSqlDialect(ABC):
         """
         projection = ", ".join(validate_identifiers(columns, "column name")) if columns else "*"
         sql = f"SELECT {projection} FROM {table}"
-        params: List[Any] = []
+        params: list[Any] = []
 
         if where:
             conditions = validate_identifiers(where.keys(), "column name")
@@ -230,7 +231,7 @@ class BaseMergeSqlDialect(ABC):
                 f"Every row must supply {len(cols)} values, got widths {sorted(widths)}")
 
         placeholders = ", ".join([f"({', '.join([self.placeholder] * len(cols))})"] * len(rows))
-        params: List[Any] = [v for row in rows for v in row]
+        params: list[Any] = [v for row in rows for v in row]
         return f"INSERT INTO {table} ({', '.join(cols)}) VALUES {placeholders}", tuple(params)
 
     def update_rows(
@@ -250,7 +251,7 @@ class BaseMergeSqlDialect(ABC):
         conditions = validate_identifiers(where.keys(), "column name")
 
         assignments = [f"{c} = {self.placeholder}" for c in set_columns]
-        params: List[Any] = [values[c] for c in set_columns]
+        params: list[Any] = [values[c] for c in set_columns]
         if touch_updated_at and "UPDATED_AT" not in set_columns:
             assignments.append(f"UPDATED_AT = {self.current_timestamp}")
 
@@ -262,7 +263,7 @@ class BaseMergeSqlDialect(ABC):
     def count_rows(self, table: str, where: Mapping[str, Any] | None = None) -> SqlStatement:
         """Count rows, optionally filtered. The count is aliased as CNT."""
         sql = f"SELECT COUNT(*) AS CNT FROM {table}"
-        params: List[Any] = []
+        params: list[Any] = []
 
         if where:
             conditions = validate_identifiers(where.keys(), "column name")
@@ -284,13 +285,13 @@ class BaseMergeSqlDialect(ABC):
     # JSON record tables
     # ------------------------------------------------------------------
 
-    def _staged_records(self, records: Sequence[tuple]) -> tuple[str, List[Any]]:
+    def _staged_records(self, records: Sequence[tuple]) -> tuple[str, list[Any]]:
         """Build the UNION ALL source rows for a batch of (record_id, payload)."""
         row_sql = (
             f"SELECT {self.placeholder} AS {RECORD_ID_COLUMN}, "
             f"{self.json_payload_expression()} AS {RECORD_DATA_COLUMN}"
         )
-        params: List[Any] = []
+        params: list[Any] = []
         for record_id, payload in records:
             params.extend((record_id, payload))
         return "\nUNION ALL\n".join([row_sql] * len(records)), params

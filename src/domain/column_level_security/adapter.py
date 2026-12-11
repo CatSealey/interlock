@@ -1,12 +1,13 @@
 """CLS Adapter - Bridges CLSService to API/UI layer (Adapter pattern)."""
 
-from typing import Any, Dict, Optional
-from src.domain.column_level_security.services import CLSService
+from typing import Any
+
 from src.domain.column_level_security.models import (
     CLSColumnPermission,
     CLSMaskingRule,
     CLSPolicy,
 )
+from src.domain.column_level_security.services import CLSService
 from src.domain.core.exceptions import AppError
 
 
@@ -15,7 +16,7 @@ class CLSServiceAdapter:
 
     def __init__(
         self,
-        db_session: Optional[Any],
+        db_session: Any | None,
         workspace_id: int,
         connector_id: int,
         service: CLSService,
@@ -41,9 +42,9 @@ class CLSServiceAdapter:
         self,
         table_name: str,
         policy_name: str,
-        description: Optional[str] = None,
-        created_by: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        description: str | None = None,
+        created_by: str | None = None,
+    ) -> dict[str, Any]:
         """Create a column security policy.
 
         Args:
@@ -77,7 +78,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def list_column_security_policies(self) -> Dict[str, Any]:
+    def list_column_security_policies(self) -> dict[str, Any]:
         """List all column security policies.
 
         Returns:
@@ -97,7 +98,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def get_policy(self, policy_id: str) -> Dict[str, Any]:
+    def get_policy(self, policy_id: str) -> dict[str, Any]:
         """Get a specific policy by ID.
 
         Args:
@@ -122,7 +123,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def delete_policy(self, policy_id: str) -> Dict[str, Any]:
+    def delete_policy(self, policy_id: str) -> dict[str, Any]:
         """Delete a policy.
 
         Args:
@@ -148,8 +149,8 @@ class CLSServiceAdapter:
         policy_id: str,
         column_id: str,
         strategy: str,
-        parameters: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        parameters: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Create a masking rule.
 
         Args:
@@ -181,7 +182,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def list_masking_rules(self, policy_id: Optional[str] = None) -> Dict[str, Any]:
+    def list_masking_rules(self, policy_id: str | None = None) -> dict[str, Any]:
         """List masking rules, optionally only those belonging to one policy.
 
         Args:
@@ -220,9 +221,9 @@ class CLSServiceAdapter:
     def update_masking_rule(
         self,
         rule_id: str,
-        strategy: Optional[str] = None,
-        parameters: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        strategy: str | None = None,
+        parameters: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Update a masking rule.
 
         Args:
@@ -247,7 +248,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def delete_masking_rule(self, rule_id: str) -> Dict[str, Any]:
+    def delete_masking_rule(self, rule_id: str) -> dict[str, Any]:
         """Delete a masking rule.
 
         Args:
@@ -274,8 +275,8 @@ class CLSServiceAdapter:
         grantee_type: str,
         grantee_name: str,
         permission_type: str,
-        reason: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        reason: str | None = None,
+    ) -> dict[str, Any]:
         """Grant column permission.
 
         Args:
@@ -317,7 +318,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def revoke_column_permission(self, permission_id: str) -> Dict[str, Any]:
+    def revoke_column_permission(self, permission_id: str) -> dict[str, Any]:
         """Revoke column permission.
 
         Args:
@@ -338,7 +339,7 @@ class CLSServiceAdapter:
         except AppError as e:
             return {"success": False, "error": str(e)}
 
-    def list_permissions(self, column_id: Optional[str] = None) -> Dict[str, Any]:
+    def list_permissions(self, column_id: str | None = None) -> dict[str, Any]:
         """List column permissions.
 
         Args:

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, List
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_service_account_service
@@ -26,11 +24,11 @@ from src.domain.user.service_account_service import ServiceAccountService
 router = APIRouter(prefix="/api/v1/service-accounts", tags=["service-accounts"])
 
 
-@router.get("/", response_model=List[ServiceAccountResponse])
+@router.get("/", response_model=list[ServiceAccountResponse])
 async def get_inventory(
     lookback_days: int = 30,
     service: ServiceAccountService = Depends(get_service_account_service),
-) -> List[ServiceAccountResponse]:
+) -> list[ServiceAccountResponse]:
     """Non-human identities merged from the catalog and the registry."""
     return models_from_dtos(
         ServiceAccountResponse, unwrap(service.get_inventory(lookback_days))
@@ -48,11 +46,11 @@ async def get_summary(
     )
 
 
-@router.get("/cost-attribution", response_model=Dict[str, float])
+@router.get("/cost-attribution", response_model=dict[str, float])
 async def get_cost_attribution(
     lookback_days: int = 30,
     service: ServiceAccountService = Depends(get_service_account_service),
-) -> Dict[str, float]:
+) -> dict[str, float]:
     """Warehouse credit consumption per service account."""
     return unwrap(service.get_cost_attribution(lookback_days))
 

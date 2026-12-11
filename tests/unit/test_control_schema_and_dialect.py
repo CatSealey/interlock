@@ -3,9 +3,9 @@ import unittest
 from unittest.mock import patch
 
 from src.infrastructure.persistence.control_schema import (
-    ControlSchema,
     DATABASE_ENV_VAR,
     SCHEMA_ENV_VAR,
+    ControlSchema,
 )
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 

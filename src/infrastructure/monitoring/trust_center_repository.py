@@ -1,6 +1,7 @@
 """Trust Center finding repository, backed by the JSON control-layer table."""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.monitoring.contracts import TrustCenterRepository, TrustFindingDTO
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class TrustCenterRepositoryImpl(GenericJsonRepository[TrustFindingDTO], TrustCen
         """Initialize the component."""
         super().__init__(client, "MONITORING_TRUST_CENTER_FINDINGS")
 
-    def _to_dict(self, entity: TrustFindingDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: TrustFindingDTO) -> dict[str, Any]:
         """Convert Trust Center finding to dict for storage."""
         return {
             "finding_id": entity.finding_id,
@@ -27,7 +28,7 @@ class TrustCenterRepositoryImpl(GenericJsonRepository[TrustFindingDTO], TrustCen
             "exception_expires_at": entity.exception_expires_at,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> TrustFindingDTO:
+    def _from_dict(self, data: dict[str, Any]) -> TrustFindingDTO:
         """Convert dict to Trust Center finding DTO."""
         return TrustFindingDTO(
             finding_id=str(data.get("finding_id", "")),

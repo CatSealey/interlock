@@ -1,11 +1,11 @@
 """Unit tests for Auth/Network Security validators"""
 
-from src.domain.auth_network.validators import AuthNetworkValidator
 from src.domain.auth_network.contracts import (
     AuthenticationPolicyDTO,
-    NetworkPolicyDTO,
     IdentityDTO,
+    NetworkPolicyDTO,
 )
+from src.domain.auth_network.validators import AuthNetworkValidator
 
 
 def make_validator() -> AuthNetworkValidator:

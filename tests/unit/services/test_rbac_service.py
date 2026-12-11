@@ -1,32 +1,34 @@
 """Unit tests for RBAC service"""
 
-from typing import Optional, Dict, List, Any
+from typing import Any
+
 import pytest
+
+from src.domain.rbac.contracts import RoleBindingDTO, RoleDefinitionDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
-from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
 
 
 class MockRoleRepository:
     """Mock role repository for testing"""
 
     def __init__(self) -> None:
-        self.roles: Dict[str, RoleDefinitionDTO] = {}
+        self.roles: dict[str, RoleDefinitionDTO] = {}
 
     def save(self, entity: RoleDefinitionDTO) -> RoleDefinitionDTO:
         """Save a role definition"""
         self.roles[entity.role_name] = entity
         return entity
 
-    def find_all(self) -> List[RoleDefinitionDTO]:
+    def find_all(self) -> list[RoleDefinitionDTO]:
         """Return all role definitions"""
         return list(self.roles.values())
 
-    def find_by_name(self, role_name: str) -> Optional[RoleDefinitionDTO]:
+    def find_by_name(self, role_name: str) -> RoleDefinitionDTO | None:
         """Find a role definition by name"""
         return self.roles.get(role_name)
 
-    def find_all_names(self) -> List[str]:
+    def find_all_names(self) -> list[str]:
         """Return all role names"""
         return list(self.roles.keys())
 
@@ -42,7 +44,7 @@ class MockBindingRepository:
     """Mock binding repository for testing"""
 
     def __init__(self) -> None:
-        self.bindings: Dict[str, RoleBindingDTO] = {}
+        self.bindings: dict[str, RoleBindingDTO] = {}
 
     def save(self, entity: RoleBindingDTO) -> RoleBindingDTO:
         """Save a role binding"""
@@ -50,15 +52,15 @@ class MockBindingRepository:
         self.bindings[key] = entity
         return entity
 
-    def find_all(self) -> List[RoleBindingDTO]:
+    def find_all(self) -> list[RoleBindingDTO]:
         """Return all role bindings"""
         return list(self.bindings.values())
 
-    def find_by_role(self, role_name: str) -> List[RoleBindingDTO]:
+    def find_by_role(self, role_name: str) -> list[RoleBindingDTO]:
         """Return all role bindings for a specific role"""
         return [b for b in self.bindings.values() if b.role_name == role_name]
 
-    def find_by_grantee(self, grantee_name: str) -> List[RoleBindingDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RoleBindingDTO]:
         """Return all role bindings for a specific grantee"""
         return [b for b in self.bindings.values() if b.grantee_name == grantee_name]
 
@@ -79,17 +81,17 @@ class MockAuditLogger:
     """Mock audit logger for testing"""
 
     def __init__(self) -> None:
-        self.logs: List[Dict[str, Any]] = []
+        self.logs: list[dict[str, Any]] = []
 
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log an event"""
@@ -99,9 +101,9 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a successful event"""
@@ -111,10 +113,10 @@ class MockAuditLogger:
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a failure event"""
@@ -122,7 +124,7 @@ class MockAuditLogger:
         self.logs.append(
             {'action': action, 'target': target, 'status': 'FAILURE', 'errors': errors})
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Return recent logs, up to the specified limit"""
         del limit
         return self.logs

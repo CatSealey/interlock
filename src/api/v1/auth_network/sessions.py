@@ -1,24 +1,25 @@
 """API endpoints for session and token security."""
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Depends
+
+from fastapi import APIRouter, Depends, HTTPException
+
+from src.api.dependencies import get_session_security_service
 from src.application.auth_network_use_cases import (
-    ListSessionsUseCase,
-    ListSessionsRequest,
-    KillSessionUseCase,
     KillSessionRequest,
+    KillSessionUseCase,
+    ListSessionsRequest,
+    ListSessionsUseCase,
 )
 from src.domain.auth_network.contracts import SessionDTO
 from src.domain.auth_network.session_security_service import SessionSecurityService
-from src.api.dependencies import get_session_security_service
 
 router = APIRouter(prefix="/api/v1/auth_network/sessions", tags=["auth_network"])
 
 
-@router.get("", response_model=List[SessionDTO])
+@router.get("", response_model=list[SessionDTO])
 async def list_sessions(
     service: SessionSecurityService = Depends(get_session_security_service)
-) -> List[SessionDTO]:
+) -> list[SessionDTO]:
     """Return the live session and token inventory."""
     use_case = ListSessionsUseCase(service)
     result = use_case.execute(ListSessionsRequest())

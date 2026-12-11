@@ -1,9 +1,9 @@
 """API endpoints for health checks."""
 
 import dataclasses
-from enum import Enum
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from enum import Enum
+from typing import Any
 
 from fastapi import APIRouter, Depends
 
@@ -47,9 +47,9 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
-def _scan_response(scan_id: str, scan_type: ScanType, result: Result[List[Any]]) -> ScanRunResponse:
+def _scan_response(scan_id: str, scan_type: ScanType, result: Result[list[Any]]) -> ScanRunResponse:
     violations = unwrap(result)
-    rows: List[Dict[str, Any]] = [
+    rows: list[dict[str, Any]] = [
         _jsonable(dataclasses.asdict(v) if dataclasses.is_dataclass(v) else dict(v))
         for v in violations
     ]
@@ -89,7 +89,7 @@ async def scan_dormancy(
     """Scan for inactive users and dormant roles."""
     users = service.scan_inactive_users("dormancy_check", body.inactive_days_threshold)
     roles = service.scan_dormant_roles("dormancy_check", body.dormant_days_threshold)
-    combined: Result[List[Any]] = Result.ok(unwrap(users) + unwrap(roles))
+    combined: Result[list[Any]] = Result.ok(unwrap(users) + unwrap(roles))
     return _scan_response("dormancy_check", ScanType.DORMANCY_SWEEPER, combined)
 
 
@@ -130,10 +130,10 @@ async def scan_resource(
     return _scan_response("resource_check", ScanType.RESOURCE_AUDITOR, result)
 
 
-@router.get("/scans", response_model=List[ScanDefinitionResponse])
+@router.get("/scans", response_model=list[ScanDefinitionResponse])
 async def list_scans(
     service: HealthCheckService = Depends(get_health_check_service),
-) -> List[ScanDefinitionResponse]:
+) -> list[ScanDefinitionResponse]:
     """List stored scan definitions."""
     return [ScanDefinitionResponse(**dataclasses.asdict(s)) for s in service.get_all_scans()]
 
@@ -159,12 +159,12 @@ async def get_scan_score(
     )
 
 
-@router.get("/violations", response_model=List[ViolationResponse])
+@router.get("/violations", response_model=list[ViolationResponse])
 async def list_violations(
-    scan_id: Optional[str] = None,
-    severity: Optional[str] = None,
+    scan_id: str | None = None,
+    severity: str | None = None,
     service: HealthCheckService = Depends(get_health_check_service),
-) -> List[ViolationResponse]:
+) -> list[ViolationResponse]:
     """Stored violations filtered by scan or severity (one filter required)."""
     if scan_id:
         rows = service.get_violations_by_scan(scan_id)

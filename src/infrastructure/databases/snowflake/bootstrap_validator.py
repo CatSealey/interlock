@@ -1,12 +1,11 @@
 """Bootstrap validator for checking Snowflake control layer setup."""
 
-from typing import Dict, List, Optional, Tuple
 from dataclasses import dataclass
 
+from src.infrastructure.databases.errors import DRIVER_ERRORS
 from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
 from src.infrastructure.persistence.schema_model import SchemaSpec
-from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 
 @dataclass
@@ -23,7 +22,7 @@ class BootstrapValidator:
     """Validates that Snowflake control layer is properly set up."""
 
     @property
-    def required_tables(self) -> Dict[str, List[str]]:
+    def required_tables(self) -> dict[str, list[str]]:
         """Required columns per table, from the single schema declaration."""
         return self.schema_spec.required_columns()
 
@@ -31,16 +30,16 @@ class BootstrapValidator:
     def __init__(
         self,
         connection,
-        control_schema: Optional[ControlSchema] = None,
-        schema_spec: Optional[SchemaSpec] = None,
+        control_schema: ControlSchema | None = None,
+        schema_spec: SchemaSpec | None = None,
     ):
         """Initialize the component."""
         self.conn = connection
         self.control_schema = control_schema or ControlSchema.from_env()
         self.schema_spec = schema_spec or CONTROL_SCHEMA_SPEC
-        self.results: List[ValidationResult] = []
+        self.results: list[ValidationResult] = []
 
-    def validate_all(self) -> Tuple[bool, List[ValidationResult]]:
+    def validate_all(self) -> tuple[bool, list[ValidationResult]]:
         """Run all validation checks. Returns (all_passed, results)."""
         self.results = []
 
@@ -105,7 +104,7 @@ class BootstrapValidator:
                 )
             )
 
-    def _validate_table(self, table_name: str, required_columns: List[str]):
+    def _validate_table(self, table_name: str, required_columns: list[str]):
         """Validate that a table exists and has required columns."""
         try:
             cursor = self.conn.cursor()
@@ -158,10 +157,10 @@ class BootstrapValidator:
                 )
             )
 
-    def get_failed_checks(self) -> List[ValidationResult]:
+    def get_failed_checks(self) -> list[ValidationResult]:
         """Get only failed validation checks."""
         return [r for r in self.results if not r.passed]
 
-    def get_critical_failures(self) -> List[ValidationResult]:
+    def get_critical_failures(self) -> list[ValidationResult]:
         """Get failed critical checks."""
         return [r for r in self.results if not r.passed and r.is_critical]

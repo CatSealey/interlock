@@ -5,7 +5,7 @@ stored, logged or returned here. Connectivity tests and sync/trigger actions
 are not implemented and report that explicitly rather than faking success.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, Query
@@ -13,9 +13,18 @@ from fastapi import APIRouter, Depends, Query
 from src.api.dependencies import get_integration_service
 from src.api.v1.integrations import catalog
 from src.api.v1.integrations.schemas import (
-    ActionResponse, CertificatesResponse, FieldSpecResponse, IntegrationLogResponse,
-    LogSummaryResponse, NetworkRuleResponse, NetworkRulesResponse, ProviderConfigRequest,
-    ProviderResponse, WebhookMetaResponse, WebhookRequest, WebhookResponse,
+    ActionResponse,
+    CertificatesResponse,
+    FieldSpecResponse,
+    IntegrationLogResponse,
+    LogSummaryResponse,
+    NetworkRuleResponse,
+    NetworkRulesResponse,
+    ProviderConfigRequest,
+    ProviderResponse,
+    WebhookMetaResponse,
+    WebhookRequest,
+    WebhookResponse,
 )
 from src.api.v1.integrations.store import WEBHOOK_PREFIX, IntegrationStore, mask_url
 from src.domain.core.exceptions import ResourceNotFoundError
@@ -52,11 +61,11 @@ def _provider_response(spec: catalog.ProviderSpec, record: Any, store: Integrati
     )
 
 
-@router.get("/providers", response_model=List[ProviderResponse])
+@router.get("/providers", response_model=list[ProviderResponse])
 async def list_providers(
-    category: Optional[str] = Query(default=None),
+    category: str | None = Query(default=None),
     store: IntegrationStore = Depends(_store),
-) -> List[ProviderResponse]:
+) -> list[ProviderResponse]:
     """Every catalogue provider merged with its saved non-secret configuration."""
     records = {r.integration_name: r for r in store.all_records()}
     return [_provider_response(s, records.get(s.provider), store)
@@ -118,8 +127,8 @@ async def webhook_meta() -> WebhookMetaResponse:
                                auth_methods=catalog.WEBHOOK_AUTH_METHODS)
 
 
-@router.get("/webhooks", response_model=List[WebhookResponse])
-async def list_webhooks(store: IntegrationStore = Depends(_store)) -> List[WebhookResponse]:
+@router.get("/webhooks", response_model=list[WebhookResponse])
+async def list_webhooks(store: IntegrationStore = Depends(_store)) -> list[WebhookResponse]:
     return [_webhook_response(r, store) for r in store.all_records()
             if r.integration_name.startswith(WEBHOOK_PREFIX)]
 
@@ -151,12 +160,12 @@ async def test_webhook(name: str, store: IntegrationStore = Depends(_store)) -> 
                           message="Webhook delivery is not implemented; no request was sent.")
 
 
-@router.get("/logs", response_model=List[IntegrationLogResponse])
+@router.get("/logs", response_model=list[IntegrationLogResponse])
 async def list_logs(
-    integration: Optional[str] = None, action: Optional[str] = None,
-    status: Optional[str] = None, limit: int = Query(default=200, ge=1, le=1000),
+    integration: str | None = None, action: str | None = None,
+    status: str | None = None, limit: int = Query(default=200, ge=1, le=1000),
     store: IntegrationStore = Depends(_store),
-) -> List[IntegrationLogResponse]:
+) -> list[IntegrationLogResponse]:
     rows = [r for r in store.logs()
             if (not integration or r["integration_name"] == integration)
             and (not action or r["action"] == action)
@@ -168,7 +177,7 @@ async def list_logs(
 async def log_summary(store: IntegrationStore = Depends(_store)) -> LogSummaryResponse:
     rows = store.logs()
     ok = sum(1 for r in rows if r["status"] == "SUCCESS")
-    by_action: Dict[str, int] = {}
+    by_action: dict[str, int] = {}
     for r in rows:
         by_action[r["action"]] = by_action.get(r["action"], 0) + 1
     return LogSummaryResponse(
@@ -179,7 +188,7 @@ async def log_summary(store: IntegrationStore = Depends(_store)) -> LogSummaryRe
 @router.get("/network-rules", response_model=NetworkRulesResponse)
 async def network_rules(store: IntegrationStore = Depends(_store)) -> NetworkRulesResponse:
     """Egress destinations implied by saved integrations (read-only, not enforced)."""
-    rules: List[NetworkRuleResponse] = []
+    rules: list[NetworkRuleResponse] = []
     for record in store.all_records():
         parsed = urlparse(record.endpoint_url)
         if not parsed.hostname:

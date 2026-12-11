@@ -15,8 +15,8 @@ import csv
 import html
 import io
 import json
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Query
@@ -87,15 +87,15 @@ def _record_audit(
     entity_id: str,
     action: str,
     details: str,
-    user_id: Optional[str] = None,
-    changes: Optional[Dict[str, Any]] = None,
+    user_id: str | None = None,
+    changes: dict[str, Any] | None = None,
 ) -> AuditTrailDTO:
     entry = AuditTrailDTO(
         trail_id=str(uuid4()),
         entity_type=entity_type,
         entity_id=entity_id,
         action=action,
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         user_id=user_id,
         details=details,
         changes=changes,
@@ -107,7 +107,7 @@ def _template_out(t: TemplateDTO) -> TemplateResponse:
     return TemplateResponse(**t.__dict__)
 
 
-def _guide(guide_id: str) -> Dict[str, Any]:
+def _guide(guide_id: str) -> dict[str, Any]:
     for g in ref.GUIDES:
         if g["id"] == guide_id:
             return g
@@ -154,7 +154,7 @@ def _download(body: bytes, media_type: str, filename: str) -> Response:
     )
 
 
-def _csv(rows: List[Dict[str, Any]], columns: List[str]) -> bytes:
+def _csv(rows: list[dict[str, Any]], columns: list[str]) -> bytes:
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(columns)
@@ -172,7 +172,7 @@ def _csv(rows: List[Dict[str, Any]], columns: List[str]) -> bytes:
 
 
 def _validate_template_fields(req: CreateTemplateRequest) -> None:
-    errors: List[str] = []
+    errors: list[str] = []
     if not _VALIDATOR.is_valid_template_type(req.template_type):
         errors.append(f"Invalid template type '{req.template_type}'")
     if not _VALIDATOR.is_valid_category(req.category):
@@ -220,14 +220,14 @@ async def download_guide(guide_id: str, format: str = Query("markdown")) -> Resp
     return _download(body, media, f"{guide_id}.{ext}")
 
 
-@router.get("/best-practices", response_model=List[BestPracticeDoc])
+@router.get("/best-practices", response_model=list[BestPracticeDoc])
 async def list_best_practices(
-    search: Optional[str] = None,
-    doc_type: Optional[List[str]] = Query(None),
-    sector: Optional[List[str]] = Query(None),
-) -> List[BestPracticeDoc]:
+    search: str | None = None,
+    doc_type: list[str] | None = Query(None),
+    sector: list[str] | None = Query(None),
+) -> list[BestPracticeDoc]:
     """Searchable best-practices library (guides that have authored content)."""
-    out: List[BestPracticeDoc] = []
+    out: list[BestPracticeDoc] = []
     needle = (search or "").strip().lower()
     for g in ref.GUIDES:
         if doc_type and g["type"] not in doc_type:
@@ -236,16 +236,18 @@ async def list_best_practices(
             continue
         if needle and needle not in (g["title"] + g["description"] + g["content"]).lower():
             continue
-        out.append(BestPracticeDoc(id=g["id"], title=g["title"], type=g["type"], sector=g["sector"]))
+        out.append(
+            BestPracticeDoc(id=g["id"], title=g["title"], type=g["type"], sector=g["sector"])
+        )
     return out
 
 
-@router.get("/templates", response_model=List[TemplateResponse])
+@router.get("/templates", response_model=list[TemplateResponse])
 async def list_templates(
-    template_type: Optional[str] = None,
-    sector: Optional[str] = None,
+    template_type: str | None = None,
+    sector: str | None = None,
     service: TemplateService = Depends(get_data_governance_template_service),
-) -> List[TemplateResponse]:
+) -> list[TemplateResponse]:
     """List saved templates."""
     items = [t for t in unwrap(service.get_all_templates()) if t.is_active]
     if template_type:
@@ -276,7 +278,9 @@ async def create_template(
         frameworks=[f.upper() for f in request.frameworks],
     )
     saved = unwrap(service.create_template(dto))
-    _record_audit("TEMPLATE", saved.template_id, "CREATE", f"Created template: {saved.template_name}")
+    _record_audit(
+        "TEMPLATE", saved.template_id, "CREATE", f"Created template: {saved.template_name}"
+    )
     return _template_out(saved)
 
 
@@ -296,13 +300,15 @@ async def get_template(
 async def delete_template(
     template_id: str,
     service: TemplateService = Depends(get_data_governance_template_service),
-) -> Dict[str, str]:
+) -> dict[str, str]:
     """Delete a saved template."""
     existing = service.get_template(template_id)
     if not existing.success or existing.value is None:
         raise ResourceNotFoundError(f"Template '{template_id}' not found")
     result = unwrap(service.delete_template(template_id))
-    _record_audit("TEMPLATE", template_id, "DELETE", f"Deleted template: {existing.value.template_name}")
+    _record_audit(
+        "TEMPLATE", template_id, "DELETE", f"Deleted template: {existing.value.template_name}"
+    )
     return result
 
 
@@ -310,14 +316,15 @@ async def delete_template(
 async def export_template(
     template_id: str,
     format: str = Query("markdown"),
-    sector: Optional[str] = None,
-    framework: Optional[str] = None,
+    sector: str | None = None,
+    framework: str | None = None,
     service: TemplateService = Depends(get_data_governance_template_service),
 ) -> Response:
     """Render a saved template to a downloadable document and record the export."""
     fmt = _normalise_format(format)
     template = unwrap(service.get_template(template_id))
-    # Service validates formats against PDF/DOCX/MARKDOWN/HTML; we only reach here for the latter two.
+    # Service validates formats against PDF/DOCX/MARKDOWN/HTML; we only reach here for the
+    # latter two.
     doc = unwrap(service.generate_compliance_document(template_id, fmt, sector, framework))
     _record_audit(
         "DOCUMENT", doc.document_id, "EXPORT",
@@ -328,10 +335,10 @@ async def export_template(
     return _download(body, media, f"{template.template_name}.{ext}")
 
 
-@router.get("/documents", response_model=List[ComplianceDocumentResponse])
+@router.get("/documents", response_model=list[ComplianceDocumentResponse])
 async def list_documents(
-    template_id: Optional[str] = None,
-) -> List[ComplianceDocumentResponse]:
+    template_id: str | None = None,
+) -> list[ComplianceDocumentResponse]:
     """Recorded document exports."""
     repo = get_container().compliance_document_repository
     docs = repo.find_all()
@@ -345,8 +352,8 @@ async def list_documents(
 # Sector guidance / access review / training / compliance
 # ---------------------------------------------------------------------------
 
-@router.get("/sectors", response_model=List[SectorGuidance])
-async def list_sectors() -> List[SectorGuidance]:
+@router.get("/sectors", response_model=list[SectorGuidance])
+async def list_sectors() -> list[SectorGuidance]:
     """Sector guidance reference content."""
     return [SectorGuidance(**s) for s in ref.SECTORS]
 
@@ -359,7 +366,9 @@ async def download_sector_guide(sector_id: str, format: str = Query("markdown"))
     if sector is None:
         raise ResourceNotFoundError(f"Sector '{sector_id}' not found")
     lines = [f"# {sector['title']}", "", sector["summary"], "", "## Role templates", ""]
-    lines += [f"- **{r['role']}**: {r['purpose']} ({r['controls']})" for r in sector["role_templates"]]
+    lines += [
+        f"- **{r['role']}**: {r['purpose']} ({r['controls']})" for r in sector["role_templates"]
+    ]
     lines += ["", "## Guidance", ""] + [f"- {g}" for g in sector["guidance"]]
     lines += ["", "## Health check focus", ""] + [f"- {h}" for h in sector["health_check_focus"]]
     body, media, ext = _render(sector["title"], "\n".join(lines), fmt)
@@ -415,7 +424,9 @@ async def get_compliance_docs() -> ComplianceDocsResponse:
 
 
 @router.get("/compliance/{framework_id}/export")
-async def export_compliance_checklist(framework_id: str, format: str = Query("markdown")) -> Response:
+async def export_compliance_checklist(
+    framework_id: str, format: str = Query("markdown")
+) -> Response:
     """Download a framework requirement/evidence checklist."""
     fmt = _normalise_format(format)
     fw = next((f for f in ref.COMPLIANCE_FRAMEWORKS if f["id"] == framework_id.upper()), None)
@@ -434,14 +445,16 @@ async def export_compliance_checklist(framework_id: str, format: str = Query("ma
 # Role register (live)
 # ---------------------------------------------------------------------------
 
-def _register_entries(rbac_service: RBACService, scope: Optional[str], search: Optional[str]) -> List[RoleRegisterEntry]:
+def _register_entries(
+    rbac_service: RBACService, scope: str | None, search: str | None
+) -> list[RoleRegisterEntry]:
     roles = rbac_service.role_repo.find_all() or []
-    children: Dict[str, List[str]] = {}
+    children: dict[str, list[str]] = {}
     for r in roles:
         if r.parent_role_name:
             children.setdefault(r.parent_role_name, []).append(r.role_name)
     needle = (search or "").strip().lower()
-    out: List[RoleRegisterEntry] = []
+    out: list[RoleRegisterEntry] = []
     for r in roles:
         scope_val = getattr(r.role_scope, "value", str(r.role_scope))
         if scope and scope_val.upper() != scope.upper():
@@ -468,8 +481,8 @@ def _register_entries(rbac_service: RBACService, scope: Optional[str], search: O
 
 @router.get("/role-register", response_model=RoleRegisterResponse)
 async def get_role_register(
-    scope: Optional[str] = None,
-    search: Optional[str] = None,
+    scope: str | None = None,
+    search: str | None = None,
     rbac_service: RBACService = Depends(get_rbac_service),
 ) -> RoleRegisterResponse:
     """Role register from the live role definitions."""
@@ -481,8 +494,8 @@ async def get_role_register(
 @router.get("/role-register/export")
 async def export_role_register(
     format: str = Query("csv"),
-    scope: Optional[str] = None,
-    search: Optional[str] = None,
+    scope: str | None = None,
+    search: str | None = None,
     rbac_service: RBACService = Depends(get_rbac_service),
 ) -> Response:
     """Export the role register as CSV, JSON or markdown."""
@@ -492,7 +505,9 @@ async def export_role_register(
     if fmt == "csv":
         resp = _download(_csv(entries, columns), "text/csv; charset=utf-8", "role_register.csv")
     elif fmt == "json":
-        resp = _download(json.dumps(entries, indent=2).encode(), "application/json", "role_register.json")
+        resp = _download(
+            json.dumps(entries, indent=2).encode(), "application/json", "role_register.json"
+        )
     elif fmt in ("markdown", "md", "html"):
         md_fmt = _normalise_format(fmt)
         lines = ["| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
@@ -502,7 +517,9 @@ async def export_role_register(
         resp = _download(body, media, f"role_register.{ext}")
     else:
         _normalise_format(fmt)  # raises 501 for pdf/docx, 422 otherwise
-        raise ValidationError(f"Unsupported format '{format}'", errors=[f"Unsupported format '{format}'"])
+        raise ValidationError(
+            f"Unsupported format '{format}'", errors=[f"Unsupported format '{format}'"]
+        )
     _record_audit("ROLE_REGISTER", "role_register", "EXPORT",
                   f"Exported role register ({len(entries)} roles) as {fmt}")
     return resp
@@ -512,8 +529,10 @@ async def export_role_register(
 # Change requests / bespoke approvals (recorded in audit trail)
 # ---------------------------------------------------------------------------
 
-def _workflow_records(kind: str) -> List[WorkflowRecord]:
-    entries = [e for e in _audit_repo().find_all() if e.entity_type == kind and e.action == "SUBMIT"]
+def _workflow_records(kind: str) -> list[WorkflowRecord]:
+    entries = [
+        e for e in _audit_repo().find_all() if e.entity_type == kind and e.action == "SUBMIT"
+    ]
     entries.sort(key=lambda e: e.timestamp, reverse=True)
     return [
         WorkflowRecord(
@@ -539,7 +558,7 @@ async def list_change_requests() -> WorkflowListResponse:
 @router.post("/change-requests", response_model=WorkflowRecord, status_code=201)
 async def submit_change_request(request: ChangeRequestCreate) -> WorkflowRecord:
     """Record an access change request with status PENDING."""
-    errors: List[str] = []
+    errors: list[str] = []
     if not request.business_justification.strip():
         errors.append("Business justification is required")
     if request.change_type.upper() not in ("GRANT", "REVOKE", "MODIFY"):
@@ -550,7 +569,7 @@ async def submit_change_request(request: ChangeRequestCreate) -> WorkflowRecord:
         errors.append("At least one role to grant or revoke is required")
     if errors:
         raise ValidationError(errors[0], errors=errors)
-    request_id = f"CR-{datetime.now(timezone.utc):%Y%m%d}-{uuid4().hex[:6].upper()}"
+    request_id = f"CR-{datetime.now(UTC):%Y%m%d}-{uuid4().hex[:6].upper()}"
     payload = request.model_dump()
     payload["change_type"] = request.change_type.upper()
     entry = _record_audit(
@@ -575,7 +594,7 @@ async def list_bespoke_requests() -> WorkflowListResponse:
 @router.post("/bespoke-requests", response_model=WorkflowRecord, status_code=201)
 async def submit_bespoke_request(request: BespokeRequestCreate) -> WorkflowRecord:
     """Record a bespoke role request. Status reflects the supplied sign-offs only."""
-    errors: List[str] = []
+    errors: list[str] = []
     for label, value in (("Privilege detail", request.privilege_detail),
                          ("Business justification", request.business_justification),
                          ("Mitigation controls", request.mitigation)):
@@ -589,10 +608,10 @@ async def submit_bespoke_request(request: BespokeRequestCreate) -> WorkflowRecor
         errors.append("All 3 approvals (business owner, compliance officer, CISO) are required")
     if errors:
         raise ValidationError(errors[0], errors=errors)
-    request_id = f"BESPOKE-{datetime.now(timezone.utc):%Y%m%d}-{uuid4().hex[:6].upper()}"
+    request_id = f"BESPOKE-{datetime.now(UTC):%Y%m%d}-{uuid4().hex[:6].upper()}"
     payload = request.model_dump()
     payload["risk_level"] = request.risk_level.upper()
-    expires = datetime.now(timezone.utc) + timedelta(days=request.expiration_days)
+    expires = datetime.now(UTC) + timedelta(days=request.expiration_days)
     payload["expires_on"] = expires.date().isoformat()
     entry = _record_audit(
         BESPOKE_REQUEST, request_id, "SUBMIT",
@@ -615,9 +634,9 @@ _PERIOD_DAYS = {"month": 30, "quarter": 90, "year": 365}
 
 
 def _filtered_audit(
-    user: Optional[str], action: Optional[str], entity_type: Optional[str],
-    since: Optional[str], until: Optional[str],
-) -> List[AuditTrailDTO]:
+    user: str | None, action: str | None, entity_type: str | None,
+    since: str | None, until: str | None,
+) -> list[AuditTrailDTO]:
     entries = _audit_repo().find_all()
     if user:
         entries = [e for e in entries if e.user_id and user.lower() in e.user_id.lower()]
@@ -635,11 +654,11 @@ def _filtered_audit(
 
 @router.get("/audit-trail", response_model=AuditTrailResponse)
 async def get_audit_trail(
-    user: Optional[str] = None,
-    action: Optional[str] = None,
-    entity_type: Optional[str] = None,
-    since: Optional[str] = Query(None, description="ISO date/time lower bound"),
-    until: Optional[str] = Query(None, description="ISO date/time upper bound"),
+    user: str | None = None,
+    action: str | None = None,
+    entity_type: str | None = None,
+    since: str | None = Query(None, description="ISO date/time lower bound"),
+    until: str | None = Query(None, description="ISO date/time upper bound"),
     limit: int = Query(100, ge=1, le=1000),
 ) -> AuditTrailResponse:
     """Audit trail entries recorded by the Templates API."""
@@ -656,10 +675,10 @@ async def get_audit_summary(period: str = Query("month")) -> AuditSummaryRespons
     """Counts by action and entity type for the last month/quarter/year."""
     if period not in _PERIOD_DAYS:
         raise ValidationError("period must be month, quarter or year", errors=["invalid period"])
-    since = (datetime.now(timezone.utc) - timedelta(days=_PERIOD_DAYS[period])).isoformat()
+    since = (datetime.now(UTC) - timedelta(days=_PERIOD_DAYS[period])).isoformat()
     entries = _filtered_audit(None, None, None, since, None)
-    by_action: Dict[str, int] = {}
-    by_type: Dict[str, int] = {}
+    by_action: dict[str, int] = {}
+    by_type: dict[str, int] = {}
     for e in entries:
         by_action[e.action] = by_action.get(e.action, 0) + 1
         by_type[e.entity_type] = by_type.get(e.entity_type, 0) + 1
@@ -670,11 +689,11 @@ async def get_audit_summary(period: str = Query("month")) -> AuditSummaryRespons
 @router.get("/audit-trail/export")
 async def export_audit_trail(
     format: str = Query("csv"),
-    user: Optional[str] = None,
-    action: Optional[str] = None,
-    entity_type: Optional[str] = None,
-    since: Optional[str] = None,
-    until: Optional[str] = None,
+    user: str | None = None,
+    action: str | None = None,
+    entity_type: str | None = None,
+    since: str | None = None,
+    until: str | None = None,
 ) -> Response:
     """Export the (filtered) audit trail as CSV or JSON."""
     fmt = format.strip().lower()

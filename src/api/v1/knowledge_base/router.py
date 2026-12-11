@@ -21,7 +21,6 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Query
 
@@ -55,7 +54,7 @@ def get_documentation_loader() -> DocumentationLoader:
     return _loader()
 
 
-def _summary_fields(doc: Document) -> Dict[str, object]:
+def _summary_fields(doc: Document) -> dict[str, object]:
     path = Path(doc.path)
     return {
         "id": f"{doc.category}/{path.name}",
@@ -73,11 +72,11 @@ def _summary(doc: Document) -> DocumentSummary:
     return DocumentSummary(**_summary_fields(doc))
 
 
-@router.get("/documents", response_model=List[DocumentSummary])
+@router.get("/documents", response_model=list[DocumentSummary])
 async def list_documents(
-    category: Optional[str] = Query(None, max_length=50),
+    category: str | None = Query(None, max_length=50),
     loader: DocumentationLoader = Depends(get_documentation_loader),
-) -> List[DocumentSummary]:
+) -> list[DocumentSummary]:
     """All documents, optionally filtered by category."""
     docs = loader.list_documents()
     if category:
@@ -85,8 +84,8 @@ async def list_documents(
     return [_summary(d) for d in docs]
 
 
-def _categories(docs: List[Document]) -> List[CategorySummary]:
-    grouped: Dict[str, List[Document]] = {}
+def _categories(docs: list[Document]) -> list[CategorySummary]:
+    grouped: dict[str, list[Document]] = {}
     for d in docs:
         grouped.setdefault(d.category, []).append(d)
     return [
@@ -95,10 +94,10 @@ def _categories(docs: List[Document]) -> List[CategorySummary]:
     ]
 
 
-@router.get("/categories", response_model=List[CategorySummary])
+@router.get("/categories", response_model=list[CategorySummary])
 async def list_categories(
     loader: DocumentationLoader = Depends(get_documentation_loader),
-) -> List[CategorySummary]:
+) -> list[CategorySummary]:
     return _categories(loader.list_documents())
 
 
@@ -168,7 +167,7 @@ async def get_guide(
         content = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         raise ResourceNotFoundError("Guide not found") from None
-    title: Optional[str] = None
+    title: str | None = None
     lines = content.split("\n")
     if lines and lines[0].startswith("# "):
         title = lines[0][2:].strip()

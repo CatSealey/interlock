@@ -1,22 +1,29 @@
 """Integration tests for CLS workflows - end-to-end scenarios."""
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from src.domain.column_level_security.models import (
     CLSColumnDefinition,
-    SensitivityLevel,
     ColumnPermissionType,
     MaskingStrategy,
+    SensitivityLevel,
 )
 
 
 class TestCLSMaskingRuleLifecycle:
     """End-to-end tests for masking rule lifecycle."""
 
-    @pytest.mark.xfail(reason='Specifies CLS audit attribution (updated_by) and a `masked_columns` summary shape that are not implemented. created_by / granted_by / masking_rule_id have been added; the remainder is a pending specification.', strict=False)
+    @pytest.mark.xfail(
+        reason=(
+            'Specifies CLS audit attribution (updated_by) and a `masked_columns` summary shape '
+            'that are not implemented. created_by / granted_by / masking_rule_id have been '
+            'added; the remainder is a pending specification.'
+        ),
+        strict=False,
+    )
     def test_complete_masking_rule_workflow(self, cls_service: Any, audit_logger: Any) -> None:
         """Test full lifecycle: create, update, delete masking rule."""
         # Create policy
@@ -122,7 +129,14 @@ class TestCLSMaskingRuleLifecycle:
 class TestCLSPermissionExpirationWorkflow:
     """End-to-end tests for permission expiration management."""
 
-    @pytest.mark.xfail(reason='Specifies CLS audit attribution (updated_by) and a `masked_columns` summary shape that are not implemented. created_by / granted_by / masking_rule_id have been added; the remainder is a pending specification.', strict=False)
+    @pytest.mark.xfail(
+        reason=(
+            'Specifies CLS audit attribution (updated_by) and a `masked_columns` summary shape '
+            'that are not implemented. created_by / granted_by / masking_rule_id have been '
+            'added; the remainder is a pending specification.'
+        ),
+        strict=False,
+    )
     def test_permission_with_expiration_lifecycle(self, cls_service: Any) -> None:
         """Test creating, updating, and managing permission expiration."""
         # Create policy and column
@@ -154,7 +168,7 @@ class TestCLSPermissionExpirationWorkflow:
         assert perm_result.value.expires_at is None
 
         # Add expiration date (contractor gets temporary access)
-        expires_at = datetime.now(timezone.utc) + timedelta(days=90)
+        expires_at = datetime.now(UTC) + timedelta(days=90)
         update1 = cls_service.update_column_permission(
             policy_id=policy_id,
             permission_id=perm_id,
@@ -165,7 +179,7 @@ class TestCLSPermissionExpirationWorkflow:
         assert update1.value.expires_at is not None
 
         # Later: Extend expiration
-        new_expiration = datetime.now(timezone.utc) + timedelta(days=180)
+        new_expiration = datetime.now(UTC) + timedelta(days=180)
         update2 = cls_service.update_column_permission(
             policy_id=policy_id,
             permission_id=perm_id,
@@ -201,7 +215,7 @@ class TestCLSPermissionExpirationWorkflow:
         cls_service.add_column_to_policy(policy_id, col)
 
         # Grant temporary access to contractor
-        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+        expires_at = datetime.now(UTC) + timedelta(days=30)
         perm = cls_service.grant_column_permission(
             policy_id=policy_id,
             column_id="budget",
@@ -226,7 +240,14 @@ class TestCLSPermissionExpirationWorkflow:
 class TestCLSCompleteWorkflow:
     """End-to-end integration test combining multiple CLS features."""
 
-    @pytest.mark.xfail(reason='Specifies CLS audit attribution (updated_by) and a `masked_columns` summary shape that are not implemented. created_by / granted_by / masking_rule_id have been added; the remainder is a pending specification.', strict=False)
+    @pytest.mark.xfail(
+        reason=(
+            'Specifies CLS audit attribution (updated_by) and a `masked_columns` summary shape '
+            'that are not implemented. created_by / granted_by / masking_rule_id have been '
+            'added; the remainder is a pending specification.'
+        ),
+        strict=False,
+    )
     def test_complete_cls_governance_workflow(self, cls_service: Any) -> None:
         """Test complete workflow: policy → columns → rules → permissions → analysis."""
         # Step 1: Create security policy

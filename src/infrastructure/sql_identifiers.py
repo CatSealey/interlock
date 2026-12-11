@@ -8,7 +8,7 @@ validated instead of escaped.
 from __future__ import annotations
 
 import re
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 # Snowflake unquoted identifiers may contain ``$`` after the first character.
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_$]*$")

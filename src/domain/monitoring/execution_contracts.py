@@ -10,7 +10,7 @@ mirroring ``src.domain.auth_network.execution_contracts``.
 # center); splitting it would break the single-gateway-per-tab-set contract
 # the Snowflake implementation and factory are built around.
 
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Protocol
 
 from src.domain.core.pagination import PageRequest
 from src.domain.monitoring.contracts import GatewayRow
@@ -20,47 +20,47 @@ class MonitoringExecutionGateway(Protocol):
     """Contract for reading Snowflake monitoring telemetry and issuing control DDL."""
 
     provider: str
-    session: Optional[Any]
+    session: Any | None
 
     # -- read: task/alert/ingestion/access/trust telemetry -----------------
 
-    def get_task_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_task_history(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.TASK_HISTORY for the given lookback window."""
         ...
 
-    def get_serverless_task_credits(self, hours: int = 24) -> List[GatewayRow]:
+    def get_serverless_task_credits(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.SERVERLESS_TASK_HISTORY for the given lookback window."""
         ...
 
-    def get_alert_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_alert_history(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.ALERT_HISTORY for the given lookback window."""
         ...
 
-    def get_pipe_usage_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_pipe_usage_history(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.PIPE_USAGE_HISTORY for the given lookback window."""
         ...
 
-    def list_pipes(self) -> List[GatewayRow]:
+    def list_pipes(self) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.PIPES roster of currently-live pipes."""
         ...
 
     def get_pipe_execution_state(
         self, database_name: str, schema_name: str, pipe_name: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Parsed SYSTEM$PIPE_STATUS(...) for one pipe."""
         ...
 
-    def get_copy_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_copy_history(self, hours: int = 24) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.COPY_HISTORY for the given lookback window."""
         ...
 
     def get_access_history(
-        self, hours: int = 24, page: Optional[PageRequest] = None
-    ) -> List[GatewayRow]:
+        self, hours: int = 24, page: PageRequest | None = None
+    ) -> list[GatewayRow]:
         """SNOWFLAKE.ACCOUNT_USAGE.ACCESS_HISTORY for the given lookback window."""
         ...
 
-    def get_trust_center_findings(self, page: Optional[PageRequest] = None) -> List[GatewayRow]:
+    def get_trust_center_findings(self, page: PageRequest | None = None) -> list[GatewayRow]:
         """SNOWFLAKE.TRUST_CENTER findings/scanner evaluation views."""
         ...
 
@@ -92,7 +92,7 @@ class MonitoringExecutionGateway(Protocol):
         """ALTER ALERT <name> MODIFY CONDITION EXISTS (<condition_sql>)"""
         ...
 
-    def test_alert_condition(self, condition_sql: str) -> Dict[str, Any]:
+    def test_alert_condition(self, condition_sql: str) -> dict[str, Any]:
         """Dry-run an alert's condition SQL in a sandbox and return the result row."""
         ...
 
@@ -112,23 +112,23 @@ class MonitoringExecutionGateway(Protocol):
 
     # -- RBAC drift discovery (beyond ReconciliationService's role/hierarchy) -
 
-    def get_managed_databases(self) -> List[GatewayRow]:
+    def get_managed_databases(self) -> list[GatewayRow]:
         """INTERLOCK_DB.INTERLOCK_CONTROLS.MANAGED_DATABASES registry."""
         ...
 
-    def get_database_roles(self) -> List[GatewayRow]:
+    def get_database_roles(self) -> list[GatewayRow]:
         """SHOW DATABASE ROLES IN ACCOUNT - discovers SC__/DB__ role objects."""
         ...
 
-    def get_account_role_grants(self) -> List[GatewayRow]:
+    def get_account_role_grants(self) -> list[GatewayRow]:
         """ACCOUNT_USAGE.GRANTS_TO_ROLES - account-role -> database-role grants."""
         ...
 
-    def get_grant_revoke_ddl_history(self, hours: int = 24) -> List[GatewayRow]:
+    def get_grant_revoke_ddl_history(self, hours: int = 24) -> list[GatewayRow]:
         """QUERY_HISTORY filtered to GRANT/REVOKE statements for manual-activity tracking."""
         ...
 
-    def get_sensitive_objects(self) -> List[GatewayRow]:
+    def get_sensitive_objects(self) -> list[GatewayRow]:
         """INTERLOCK_DB.INTERLOCK_CONTROLS.SENSITIVE_OBJECTS registry."""
         ...
 

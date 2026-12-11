@@ -1,14 +1,15 @@
 """Templates Repository - Template persistence implementation"""
 
-from typing import Any, Dict, List
 from datetime import datetime
+from typing import Any
+
 from src.domain.templates.contracts import (
-    TemplateDTO,
-    ComplianceDocumentDTO,
-    AuditTrailDTO,
-    TemplateRepository,
-    ComplianceDocumentRepository,
     AuditRepository,
+    AuditTrailDTO,
+    ComplianceDocumentDTO,
+    ComplianceDocumentRepository,
+    TemplateDTO,
+    TemplateRepository,
 )
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -21,11 +22,11 @@ class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateReposit
         """Initialize the component."""
         super().__init__(client, "GOVERNANCE_TEMPLATES")
 
-    def _to_dict(self, entity: TemplateDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: TemplateDTO) -> dict[str, Any]:
         """Convert template to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: Dict[str, Any]) -> TemplateDTO:
+    def _from_dict(self, data: dict[str, Any]) -> TemplateDTO:
         """Convert dict to template"""
         return TemplateDTO(**data)
 
@@ -37,17 +38,17 @@ class TemplateRepositoryImpl(GenericJsonRepository[TemplateDTO], TemplateReposit
     # TEMPLATE-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_type(self, template_type: str) -> List[TemplateDTO]:
+    def find_by_type(self, template_type: str) -> list[TemplateDTO]:
         """Find templates by type"""
         all_templates = self.find_all()
         return [t for t in all_templates if t.template_type == template_type and t.is_active]
 
-    def find_by_sector(self, sector: str) -> List[TemplateDTO]:
+    def find_by_sector(self, sector: str) -> list[TemplateDTO]:
         """Find templates applicable to a sector"""
         all_templates = self.find_all()
         return [t for t in all_templates if sector in t.sectors and t.is_active]
 
-    def find_active(self) -> List[TemplateDTO]:
+    def find_active(self) -> list[TemplateDTO]:
         """Get all active templates"""
         all_templates = self.find_all()
         return [t for t in all_templates if t.is_active]
@@ -61,11 +62,11 @@ class ComplianceDocumentRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "COMPLIANCE_DOCUMENTS")
 
-    def _to_dict(self, entity: ComplianceDocumentDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: ComplianceDocumentDTO) -> dict[str, Any]:
         """Convert document to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: Dict[str, Any]) -> ComplianceDocumentDTO:
+    def _from_dict(self, data: dict[str, Any]) -> ComplianceDocumentDTO:
         """Convert dict to document"""
         return ComplianceDocumentDTO(**data)
 
@@ -77,17 +78,17 @@ class ComplianceDocumentRepositoryImpl(
     # DOCUMENT-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_template(self, template_id: str) -> List[ComplianceDocumentDTO]:
+    def find_by_template(self, template_id: str) -> list[ComplianceDocumentDTO]:
         """Find all documents generated from a template"""
         all_documents = self.find_all()
         return [d for d in all_documents if d.template_id == template_id]
 
-    def find_by_sector(self, sector: str) -> List[ComplianceDocumentDTO]:
+    def find_by_sector(self, sector: str) -> list[ComplianceDocumentDTO]:
         """Find documents by sector"""
         all_documents = self.find_all()
         return [d for d in all_documents if d.sector == sector]
 
-    def find_by_framework(self, framework: str) -> List[ComplianceDocumentDTO]:
+    def find_by_framework(self, framework: str) -> list[ComplianceDocumentDTO]:
         """Find documents by compliance framework"""
         all_documents = self.find_all()
         return [d for d in all_documents if d.compliance_framework == framework]
@@ -108,11 +109,11 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
         """Initialize the component."""
         super().__init__(client, "AUDIT_TRAIL")
 
-    def _to_dict(self, entity: AuditTrailDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: AuditTrailDTO) -> dict[str, Any]:
         """Convert entry to dict"""
         return entity.__dict__.copy()
 
-    def _from_dict(self, data: Dict[str, Any]) -> AuditTrailDTO:
+    def _from_dict(self, data: dict[str, Any]) -> AuditTrailDTO:
         """Convert dict to entry"""
         return AuditTrailDTO(**data)
 
@@ -124,7 +125,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
     # AUDIT-SPECIFIC METHODS
     # ============================================================================
 
-    def find_by_entity(self, entity_id: str) -> List[AuditTrailDTO]:
+    def find_by_entity(self, entity_id: str) -> list[AuditTrailDTO]:
         """Find all audit entries for an entity"""
         all_entries = self.find_all()
         return sorted(
@@ -133,7 +134,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
             reverse=True,
         )
 
-    def find_by_action(self, action: str) -> List[AuditTrailDTO]:
+    def find_by_action(self, action: str) -> list[AuditTrailDTO]:
         """Find audit entries by action type"""
         all_entries = self.find_all()
         return sorted(
@@ -142,7 +143,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
             reverse=True,
         )
 
-    def find_by_user(self, user_id: str) -> List[AuditTrailDTO]:
+    def find_by_user(self, user_id: str) -> list[AuditTrailDTO]:
         """Find audit entries by user"""
         all_entries = self.find_all()
         return sorted(
@@ -151,7 +152,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
             reverse=True,
         )
 
-    def find_by_date_range(self, start_date: str, end_date: str) -> List[AuditTrailDTO]:
+    def find_by_date_range(self, start_date: str, end_date: str) -> list[AuditTrailDTO]:
         """Find audit entries within date range"""
         all_entries = self.find_all()
         try:
@@ -165,7 +166,7 @@ class AuditRepositoryImpl(GenericJsonRepository[AuditTrailDTO], AuditRepository)
         except ValueError:
             return []
 
-    def get_summary(self) -> Dict[str, Any]:
+    def get_summary(self) -> dict[str, Any]:
         """Get audit trail summary statistics"""
         all_entries = self.find_all()
         return {

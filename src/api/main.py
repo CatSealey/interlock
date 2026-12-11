@@ -8,25 +8,46 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from src.api.container import get_container
 from src.api.error_handlers import register_exception_handlers
 from src.api.middleware import add_cache_headers, surface_expired_session
-
 from src.api.v1 import (
-    setup, rbac, rls, cls, governance, sod, user, integrations,
-    auth_network, monitoring, health_checks,
-    data_governance, migration, templates, settings, knowledge_base,
+    auth_network,
+    cls,
+    data_governance,
+    governance,
+    health_checks,
+    integrations,
+    knowledge_base,
+    migration,
+    monitoring,
+    rbac,
+    rls,
+    settings,
+    setup,
+    sod,
+    templates,
+    user,
+)
+from src.api.v1.user import (
+    credentials as user_credentials,
+)
+from src.api.v1.user import (
+    offboarding as user_offboarding,
+)
+from src.api.v1.user import (
+    partners as user_partners,
 )
 from src.api.v1.user import (
     provisioning as user_provisioning,
+)
+from src.api.v1.user import (
     role_assignment as user_role_assignment,
-    offboarding as user_offboarding,
-    credentials as user_credentials,
-    partners as user_partners,
+)
+from src.api.v1.user import (
     service_accounts,
 )
-from src.api.container import get_container
 from src.domain.settings.rename_map import PAGE_RENAMES, TAB_RENAMES
-
 
 # ============================================================================
 # APP FACTORY

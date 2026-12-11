@@ -1,9 +1,14 @@
 """Pre-built RBAC Templates - Common role structures for different industries"""
 
-from dataclasses import replace
 import logging
-from typing import Optional
-from src.domain.rbac.templates import RBACTemplate, TemplateRole, TemplateGrant, TemplateType
+from dataclasses import replace
+
+from src.domain.rbac.templates import (
+    RBACTemplate,
+    TemplateGrant,
+    TemplateRole,
+    TemplateType,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -121,14 +126,15 @@ def create_data_platform_template() -> RBACTemplate:
     return RBACTemplate(
         template_type=TemplateType.DATA_PLATFORM,
         name="Data Platform",
-        description="Standard data platform with base engineering " \
+        description="Standard data platform with base engineering "
         "hierarchy + platform administration",
         documentation="""
         This template provides a standard data platform hierarchy:
 
         **Base Roles (Template Scoped)**:
         - `DP__DATA_LAKE_ENGINEER` — Raw data ingestion and management
-        - `DP__ENGINEER` — Data transformation and pipeline management (inherits from DP__DATA_LAKE_ENGINEER)
+        - `DP__ENGINEER` — Data transformation and pipeline management
+          (inherits from DP__DATA_LAKE_ENGINEER)
         - `DP__ANALYST` — Data analysis and sandpit objects (inherits from DP__ENGINEER)
         - `DP__READER` — Read-only data access (inherits from DP__ANALYST)
         - `DP__METADATA` — Metadata-only operations for lineage and cataloging
@@ -157,12 +163,7 @@ def create_data_platform_template() -> RBACTemplate:
         """,
         roles=base_roles + platform_roles,
         grants=base_grants + platform_grants,
-        use_cases=[
-            "Data warehouses",
-            "Data lakes",
-            "Analytics platforms",
-            "BI/reporting systems"
-        ]
+        use_cases=["Data warehouses", "Data lakes", "Analytics platforms", "BI/reporting systems"],
     )
 
 
@@ -545,7 +546,7 @@ def get_all_templates() -> dict[str, RBACTemplate]:
     return templates
 
 
-def get_template_by_type(template_type: TemplateType) -> Optional[RBACTemplate]:
+def get_template_by_type(template_type: TemplateType) -> RBACTemplate | None:
     """Get a specific template by type"""
     templates = get_all_templates()
     template = templates.get(template_type.value)

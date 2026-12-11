@@ -1,15 +1,19 @@
 """Database Role Governance Service - Logic for DDL generation and deployment"""
 
 import logging
-from typing import List, Dict, Optional
-from src.domain.rbac.contracts import DatabaseRoleGateway, DatabaseRoleService, GovernanceRepository
-from src.domain.rbac.standard_model import get_standard_model
+
 from src.domain.core.exceptions import AppError, ConfigurationError
+from src.domain.rbac.contracts import (
+    DatabaseRoleGateway,
+    DatabaseRoleService,
+    GovernanceRepository,
+)
+from src.domain.rbac.standard_model import get_standard_model
 
 logger = logging.getLogger(__name__)
 
 
-def normalize_object_type(object_type: Optional[str]) -> str:
+def normalize_object_type(object_type: str | None) -> str:
     """Put an object type into the one form both sides of a comparison can use.
 
     The control tables store multi-word object types with spaces
@@ -29,7 +33,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
     """
 
     def __init__(
-        self, repository: GovernanceRepository, gateway: Optional[DatabaseRoleGateway] = None):
+        self, repository: GovernanceRepository, gateway: DatabaseRoleGateway | None = None):
         """Initialize the component."""
         self.repo = repository
         # All provider SQL comes from the gateway; this service only decides
@@ -38,7 +42,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         # Populated on first use; the model is identical for every database a
         # single instance is asked about, so callers that loop over many
         # databases (e.g. bulk status) don't re-hit the control tables per row.
-        self._model_cache: Optional[Dict] = None
+        self._model_cache: dict | None = None
 
     def _require_gateway(self) -> DatabaseRoleGateway:
         """The provider gateway, or a typed error if none was wired in.
@@ -53,7 +57,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             )
         return self.gateway
 
-    def calculate_deployment_plan(self, database_name: str) -> List[str]:
+    def calculate_deployment_plan(self, database_name: str) -> list[str]:
         """Compute the set of DDL statements for a specific database"""
         try:
             ddl_statements = []
@@ -149,7 +153,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             # Account roles mapped per role level, so this database's roles are
             # granted to them the same way every other managed database's are,
             # instead of granting each database's roles one at a time.
-            account_role_mappings: Dict[str, List[str]] = {}
+            account_role_mappings: dict[str, list[str]] = {}
             for mapping in self.repo.get_standardized_account_role_mappings():
                 mapped_role_id = mapping.get('ROLE_ID') or mapping.get('role_id')
                 account_role_name = mapping.get('ACCOUNT_ROLE_NAME') or mapping.get(
@@ -162,13 +166,13 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             # it wiped privileges granted earlier in the same run - the roles
             # then read back as missing straight after a successful deploy - so
             # ownership is collected separately and prepended below.
-            ownership_statements: List[str] = []
-            privilege_statements: List[str] = []
+            ownership_statements: list[str] = []
+            privilege_statements: list[str] = []
 
             if roles_config:
                 # For each active role, grant its explicitly configured permissions
                 for role_config in roles_config:
-                    role_id: Optional[str] = role_config.get(
+                    role_id: str | None = role_config.get(
                         'ROLE_ID') or role_config.get('role_id')
                     layer = role_config.get('LAYER') or role_config.get('layer')
                     role_level = role_config.get('ROLE_LEVEL') or role_config.get('role_level')
@@ -268,7 +272,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         return success
 
     def deploy_database_governance_detailed(
-            self, database_name: str) -> tuple[bool, int, List[str]]:
+            self, database_name: str) -> tuple[bool, int, list[str]]:
         """Execute the deployment plan, returning per-statement failure detail.
 
         Returns (success, statements_executed, error_messages).
@@ -285,7 +289,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 return False, 0, ["No client available for deployment"]
 
             executed = 0
-            errors: List[str] = []
+            errors: list[str] = []
             for i, sql in enumerate(plan):
                 _, err = client.execute(sql)
                 if err:
@@ -302,7 +306,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
     def grant_database_role_to_account_role(
         self, database_name: str, role_name: str, account_role_name: str,
-    ) -> tuple[bool, str, Optional[str]]:
+    ) -> tuple[bool, str, str | None]:
         """Grant a deployed database role to an account role.
 
         Database roles cannot be granted directly to a user in Snowflake; the
@@ -333,19 +337,19 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             logger.error('Failed to grant database role to account role: %s', str(e))
             return False, "", str(e)
 
-    def get_provider_roles(self) -> List[str]:
+    def get_provider_roles(self) -> list[str]:
         """Fetch all account roles that currently exist in the provider"""
         if self.gateway is None:
             return []
         return self.gateway.get_provider_roles()
 
-    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+    def get_actual_role_hierarchy(self) -> dict[str, list[str]]:
         """Fetch current PARENT -> [CHILDREN] hierarchy from Snowflake"""
         # This is a complex query handled in the primary executor
         # We redirect to the executor instance if needed, or return empty
         return {}
 
-    def get_standardized_model(self) -> Dict:
+    def get_standardized_model(self) -> dict:
         """Return the standardized RBAC model from control tables.
         Falls back to hard-coded defaults if control tables are not available.
         """
@@ -399,7 +403,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             logger.error('Error loading standardized model from control tables: %s', str(e))
             return self._get_default_model()
 
-    def _get_default_model(self) -> Dict:
+    def _get_default_model(self) -> dict:
         """Default standardized RBAC model (fallback) - uses the standard model definition.
 
         Cached like the control-table path above: called from ``get_standardized_model``
@@ -409,7 +413,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         self._model_cache = get_standard_model()
         return self._model_cache
 
-    def get_database_role_status(self, database_name: str) -> Optional[Dict]:
+    def get_database_role_status(self, database_name: str) -> dict | None:
         """Get comprehensive status of a database's roles and grants vs standardized model"""
         try:
             gateway = self._require_gateway()
@@ -555,7 +559,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             logger.error('Error getting database role status for %s: %s', database_name, str(e))
             return None
 
-    def get_non_standard_roles(self, database_name: str) -> Optional[List[str]]:
+    def get_non_standard_roles(self, database_name: str) -> list[str] | None:
         """Get list of roles in database that are not in our standardized set"""
         try:
             gateway = self._require_gateway()
@@ -598,7 +602,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
         return result['db_roles_present'] == result['db_roles_expected'] and \
                result['schema_roles_present'] == result['schema_roles_expected']
 
-    def get_database_role_counts(self, database_name: str) -> Optional[Dict]:
+    def get_database_role_counts(self, database_name: str) -> dict | None:
         """Get counts of database and schema roles present vs expected,
         including hierarchy verification"""
         try:
@@ -655,7 +659,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             return None
 
     @staticmethod
-    def _granted_privileges(grant_rows: List[Dict]) -> set:
+    def _granted_privileges(grant_rows: list[dict]) -> set:
         """The (privilege, object type) pairs a role actually holds.
 
         Same shape as the expectations built from the control tables, so the
@@ -675,7 +679,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
             granted.add((str(privilege).upper(), normalize_object_type(granted_on)))
         return granted
 
-    def _verify_privileges_granted(self, database_name: str) -> Dict[str, int | bool]:
+    def _verify_privileges_granted(self, database_name: str) -> dict[str, int | bool]:
         """Verify configured privileges and return both status and count details."""
         try:
             gateway = self._require_gateway()
@@ -702,7 +706,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
 
             # Build privilege map from configured role permissions
             for role_config in roles_config:
-                role_id: Optional[str] = role_config.get('ROLE_ID') or role_config.get('role_id')
+                role_id: str | None = role_config.get('ROLE_ID') or role_config.get('role_id')
                 layer = role_config.get('LAYER') or role_config.get('layer')
                 role_level = role_config.get('ROLE_LEVEL') or role_config.get('role_level')
                 is_active = role_config.get('IS_ACTIVE') or role_config.get('is_active')
@@ -824,7 +828,7 @@ class DatabaseRoleServiceImpl(DatabaseRoleService):
                 'schema_privileges_total': 0,
             }
 
-    def _verify_role_hierarchy(self, database_name: str, model: Dict) -> bool:
+    def _verify_role_hierarchy(self, database_name: str, model: dict) -> bool:
         """Verify that role hierarchy grants are correctly established"""
         try:
             gateway = self._require_gateway()

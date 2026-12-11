@@ -4,10 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from src.infrastructure.databases.databricks.databricks_setup_service import (
+    DatabricksSetupService,
+)
+from src.infrastructure.databases.snowflake.snowflake_setup_service import (
+    SnowflakeSetupService,
+)
 from src.infrastructure.ports.setup_service import SetupServiceProtocol
 from src.infrastructure.provider_config import resolve_provider
-from src.infrastructure.databases.snowflake.snowflake_setup_service import SnowflakeSetupService
-from src.infrastructure.databases.databricks.databricks_setup_service import DatabricksSetupService
 
 
 class SetupServiceFactory:

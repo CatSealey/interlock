@@ -15,8 +15,9 @@ compute for every list read) while still giving callers a reliable
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Generic, List, Optional, Sequence, TypeVar
+from typing import Generic, TypeVar
 
 T = TypeVar("T")
 
@@ -36,7 +37,7 @@ class PageRequest:
     page_size: int = DEFAULT_PAGE_SIZE
 
     @classmethod
-    def of(cls, page: int = 1, page_size: int = DEFAULT_PAGE_SIZE) -> "PageRequest":
+    def of(cls, page: int = 1, page_size: int = DEFAULT_PAGE_SIZE) -> PageRequest:
         """Build a PageRequest, clamping to sane bounds."""
         return cls(
             page=max(1, page),
@@ -58,11 +59,11 @@ class PageRequest:
 class Page(Generic[T]):
     """One page of results, with a cheap has-more flag (no COUNT query)."""
 
-    items: List[T]
+    items: list[T]
     has_more: bool
 
     @classmethod
-    def of(cls, rows: Sequence[T], page_request: Optional[PageRequest]) -> "Page[T]":
+    def of(cls, rows: Sequence[T], page_request: PageRequest | None) -> Page[T]:
         """Build a Page from rows fetched with ``page_request.fetch_limit``.
 
         If ``page_request`` is None, every row is treated as the whole

@@ -1,12 +1,17 @@
 """Template Service - Deploy pre-built RBAC structures"""
 
 import logging
-from typing import Any, List, Optional, Dict
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.rbac.contracts import RoleRepository, RBACExecutionGateway, RoleDefinitionDTO
-from src.domain.rbac.templates import RBACTemplate, TemplateType
-from src.domain.rbac.template_definitions import get_all_templates, get_template_by_type
+from typing import Any
+
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError, InfrastructureError
+from src.domain.rbac.contracts import (
+    RBACExecutionGateway,
+    RoleDefinitionDTO,
+    RoleRepository,
+)
+from src.domain.rbac.template_definitions import get_all_templates, get_template_by_type
+from src.domain.rbac.templates import RBACTemplate, TemplateType
 
 logger = logging.getLogger(__name__)
 SYSTEM_ROLE_NAMES = {"ACCOUNTADMIN", "SECURITYADMIN", "USERADMIN", "SYSADMIN", "PUBLIC", "ORGADMIN"}
@@ -32,33 +37,33 @@ class TemplateService:
     def __init__(
         self,
         role_repository: RoleRepository,
-        executor: Optional[RBACExecutionGateway] = None,
-        audit_logger: Optional[AuditLogger] = None,
+        executor: RBACExecutionGateway | None = None,
+        audit_logger: AuditLogger | None = None,
     ):
         """Initialize the component."""
         self.role_repo = role_repository
         self.executor = executor
         self.audit = audit_logger
 
-    def get_available_templates(self) -> Dict[str, RBACTemplate]:
+    def get_available_templates(self) -> dict[str, RBACTemplate]:
         """Get all available templates"""
         return get_all_templates()
 
-    def get_template_info(self, template_type: TemplateType) -> Optional[RBACTemplate]:
+    def get_template_info(self, template_type: TemplateType) -> RBACTemplate | None:
         """Get template details without deploying"""
         try:
             return get_template_by_type(template_type)
         except KeyError:
             return None
 
-    def validate_template(self, template: RBACTemplate) -> List[str]:
+    def validate_template(self, template: RBACTemplate) -> list[str]:
         """Validate template before deployment"""
         errors = template.validate()
         # Note: We don't check for existing roles here - if they exist,
         # we'll skip creation but still apply grants to populate parent relationships
         return errors
 
-    def deploy_template(self, template: RBACTemplate) -> Result[Dict[str, Any]]:
+    def deploy_template(self, template: RBACTemplate) -> Result[dict[str, Any]]:
         """
         Deploy a template: create all roles and grants atomically.
 
@@ -171,21 +176,20 @@ class TemplateService:
                     # Only apply if it doesn't already exist
                     if (p_name, c_name) in existing_grants_in_sf:
                         actions_taken.append(f"Skipping existing grant: {c_name} → {p_name}")
-                    else:
-                        # Apply grant in Snowflake
-                        if self.executor:
-                            success = self.executor.grant_role_to_role(
-                                parent_role=p_name,
-                                child_role=c_name,
-                            )
-                            if not success:
-                                msg = f"Failed to grant {c_name} to {p_name} in Snowflake"
-                                logger.error('❌ %s', msg)
-                                raise TemplateDeploymentError(msg)
-                            applied_grants_details.append(f"{c_name} -> {p_name}")
-                            actions_taken.append(f"Applying grant: {c_name} → {p_name}")
-                            # Update local set to avoid duplicates if template has circularity
-                            existing_grants_in_sf.add((p_name, c_name))
+                    # Apply grant in Snowflake
+                    elif self.executor:
+                        success = self.executor.grant_role_to_role(
+                            parent_role=p_name,
+                            child_role=c_name,
+                        )
+                        if not success:
+                            msg = f"Failed to grant {c_name} to {p_name} in Snowflake"
+                            logger.error('❌ %s', msg)
+                            raise TemplateDeploymentError(msg)
+                        applied_grants_details.append(f"{c_name} -> {p_name}")
+                        actions_taken.append(f"Applying grant: {c_name} → {p_name}")
+                        # Update local set to avoid duplicates if template has circularity
+                        existing_grants_in_sf.add((p_name, c_name))
 
                     # Update metadata: set parent_role_name for the child role
                     child_meta = self.role_repo.find_by_name(c_name)
@@ -255,7 +259,7 @@ class TemplateService:
                 self.audit.log_failure("DEPLOY_TEMPLATE", template.name, [msg])
             return Result.fail([msg])
 
-    def get_deployment_preview(self, template: RBACTemplate) -> Dict[str, Any]:
+    def get_deployment_preview(self, template: RBACTemplate) -> dict[str, Any]:
         """
         Get a preview of what will be deployed without actually deploying.
         Useful for confirming before executing.

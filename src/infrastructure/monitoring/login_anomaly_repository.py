@@ -1,6 +1,7 @@
 """Login anomaly repository, backed by the JSON control-layer table."""
 
-from typing import Any, Dict
+from typing import Any
+
 from src.domain.monitoring.contracts import LoginAnomalyDTO, LoginAnomalyRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -15,7 +16,7 @@ class LoginAnomalyRepositoryImpl(
         """Initialize the component."""
         super().__init__(client, "MONITORING_LOGIN_ANOMALIES")
 
-    def _to_dict(self, entity: LoginAnomalyDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: LoginAnomalyDTO) -> dict[str, Any]:
         """Convert login anomaly to dict for storage."""
         return {
             "user_name": entity.user_name,
@@ -27,7 +28,7 @@ class LoginAnomalyRepositoryImpl(
             "brute_force_flag": entity.brute_force_flag,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> LoginAnomalyDTO:
+    def _from_dict(self, data: dict[str, Any]) -> LoginAnomalyDTO:
         """Convert dict to login anomaly DTO."""
         return LoginAnomalyDTO(
             user_name=str(data.get("user_name", "")),

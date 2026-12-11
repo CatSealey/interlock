@@ -1,10 +1,15 @@
 """Data Governance contracts - Interfaces and DTOs"""
 
-from typing import Protocol, List, Optional, Any
 from dataclasses import dataclass
 from datetime import datetime
-from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
+from typing import Any, Protocol
 
+from src.domain.data_governance.models import (
+    Classification,
+    DataAsset,
+    LineageFlow,
+    QualityMetric,
+)
 
 # ============================================================================
 # DTOs (Data Transfer Objects)
@@ -18,11 +23,11 @@ class AssetDTO:
     asset_type: str
     classification: str
     owner: str
-    description: Optional[str] = None
-    tags: Optional[List[str]] = None
-    created_at: Optional[datetime] = None
-    last_modified_at: Optional[datetime] = None
-    steward_email: Optional[str] = None
+    description: str | None = None
+    tags: list[str] | None = None
+    created_at: datetime | None = None
+    last_modified_at: datetime | None = None
+    steward_email: str | None = None
 
 
 @dataclass(frozen=True)
@@ -32,8 +37,8 @@ class LineageDTO:
     source_asset_id: str
     target_asset_id: str
     relationship_type: str
-    description: Optional[str] = None
-    created_at: Optional[datetime] = None
+    description: str | None = None
+    created_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -42,10 +47,10 @@ class ClassificationDTO:
     classification_id: str
     classification_name: str
     level: str
-    description: Optional[str] = None
+    description: str | None = None
     retention_days: int = 2555
     access_restricted: bool = False
-    created_at: Optional[datetime] = None
+    created_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -56,9 +61,9 @@ class QualityMetricDTO:
     metric_name: str
     status: str
     score: float
-    description: Optional[str] = None
-    measured_at: Optional[datetime] = None
-    next_review_date: Optional[datetime] = None
+    description: str | None = None
+    measured_at: datetime | None = None
+    next_review_date: datetime | None = None
 
 
 # ============================================================================
@@ -72,11 +77,11 @@ class AssetRepository(Protocol):
         """Persist asset"""
         ...
 
-    def find_all(self) -> List[DataAsset]:
+    def find_all(self) -> list[DataAsset]:
         """Get all assets"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[DataAsset]:
+    def find_by_id(self, entity_id: str) -> DataAsset | None:
         """Get asset by ID"""
         ...
 
@@ -92,19 +97,19 @@ class LineageRepository(Protocol):
         """Persist lineage"""
         ...
 
-    def find_all(self) -> List[LineageFlow]:
+    def find_all(self) -> list[LineageFlow]:
         """Get all lineages"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[LineageFlow]:
+    def find_by_id(self, entity_id: str) -> LineageFlow | None:
         """Get lineage by ID"""
         ...
 
-    def find_by_source(self, source_asset_id: str) -> List[LineageFlow]:
+    def find_by_source(self, source_asset_id: str) -> list[LineageFlow]:
         """Get all lineages from source"""
         ...
 
-    def find_by_target(self, target_asset_id: str) -> List[LineageFlow]:
+    def find_by_target(self, target_asset_id: str) -> list[LineageFlow]:
         """Get all lineages to target"""
         ...
 
@@ -120,11 +125,11 @@ class ClassificationRepository(Protocol):
         """Persist classification"""
         ...
 
-    def find_all(self) -> List[Classification]:
+    def find_all(self) -> list[Classification]:
         """Get all classifications"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[Classification]:
+    def find_by_id(self, entity_id: str) -> Classification | None:
         """Get classification by ID"""
         ...
 
@@ -140,15 +145,15 @@ class QualityMetricRepository(Protocol):
         """Persist metric"""
         ...
 
-    def find_all(self) -> List[Any]:
+    def find_all(self) -> list[Any]:
         """Get all metrics"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[Any]:
+    def find_by_id(self, entity_id: str) -> Any | None:
         """Get metric by ID"""
         ...
 
-    def find_by_asset(self, asset_id: str) -> List[Any]:
+    def find_by_asset(self, asset_id: str) -> list[Any]:
         """Get all metrics for asset"""
         ...
 
@@ -164,18 +169,18 @@ class QualityMetricRepository(Protocol):
 class DataGovernanceValidator(Protocol):
     """Validator for data governance"""
 
-    def validate_asset(self, asset: DataAsset) -> List[str]:
+    def validate_asset(self, asset: DataAsset) -> list[str]:
         """Validate asset"""
         ...
 
-    def validate_lineage(self, lineage: LineageFlow) -> List[str]:
+    def validate_lineage(self, lineage: LineageFlow) -> list[str]:
         """Validate lineage"""
         ...
 
-    def validate_classification(self, classification: Classification) -> List[str]:
+    def validate_classification(self, classification: Classification) -> list[str]:
         """Validate classification"""
         ...
 
-    def validate_quality_metric(self, metric: QualityMetric) -> List[str]:
+    def validate_quality_metric(self, metric: QualityMetric) -> list[str]:
         """Validate quality metric"""
         ...

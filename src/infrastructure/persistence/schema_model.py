@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Optional, Tuple
+from typing import Any
 
 from src.infrastructure.sql_identifiers import validate_identifier
 
@@ -38,7 +38,7 @@ class ColumnSpec:
     nullable: bool = True
     primary_key: bool = False
     unique: bool = False
-    default: Optional[Any] = None
+    default: Any | None = None
 
     def __post_init__(self) -> None:
         """Validate table identifiers, columns, and required-column declarations."""
@@ -63,12 +63,12 @@ class ForeignKeySpec:
 class TableSpec:
     """A single control table."""
     name: str
-    columns: Tuple[ColumnSpec, ...]
-    foreign_keys: Tuple[ForeignKeySpec, ...] = field(default_factory=tuple)
+    columns: tuple[ColumnSpec, ...]
+    foreign_keys: tuple[ForeignKeySpec, ...] = field(default_factory=tuple)
     #: Columns schema validation insists on. Stated explicitly rather than
     #: inferred from keys and nullability, because the two do not agree for
     #: every table and inferring would silently change validation strictness.
-    required_columns: Tuple[str, ...] = field(default_factory=tuple)
+    required_columns: tuple[str, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         """Implement the __post_init__ protocol hook."""
@@ -82,11 +82,11 @@ class TableSpec:
             )
 
     @property
-    def column_names(self) -> Tuple[str, ...]:
+    def column_names(self) -> tuple[str, ...]:
         """Execute the column names operation."""
         return tuple(c.name for c in self.columns)
 
-    def required_column_names(self) -> Tuple[str, ...]:
+    def required_column_names(self) -> tuple[str, ...]:
         """Columns that must exist for the table to be considered valid.
 
         Falls back to keys and non-defaulted mandatory columns when no explicit
@@ -105,7 +105,7 @@ class TableSpec:
 class SchemaSpec:
     """The complete set of control tables."""
 
-    tables: Tuple[TableSpec, ...]
+    tables: tuple[TableSpec, ...]
 
     def table(self, name: str) -> TableSpec:
         """Execute the table operation."""
@@ -115,7 +115,7 @@ class SchemaSpec:
         raise KeyError(f"Unknown control table: {name}")
 
     @property
-    def table_names(self) -> Tuple[str, ...]:
+    def table_names(self) -> tuple[str, ...]:
         """Execute the table names operation."""
         return tuple(t.name for t in self.tables)
 

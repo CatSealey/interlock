@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -10,44 +10,44 @@ from pydantic import BaseModel, Field
 class RoleMappingModel(BaseModel):
     """Legacy -> target role mapping (legacy_role omitted for blueprint roles)."""
     target_role: str = Field(min_length=1, max_length=255)
-    legacy_role: Optional[str] = Field(default=None, max_length=255)
-    parent_role: Optional[str] = Field(default=None, max_length=255)
+    legacy_role: str | None = Field(default=None, max_length=255)
+    parent_role: str | None = Field(default=None, max_length=255)
 
 
 class ConflictModel(BaseModel):
     severity: str
     code: str
     message: str
-    items: List[str] = []
+    items: list[str] = []
 
 
 class AssessmentResponse(BaseModel):
     total_roles: int
     system_roles: int
     conforming_roles: int
-    non_conforming_roles: List[str]
+    non_conforming_roles: list[str]
     hierarchy_edges: int
-    cycles: List[str]
-    orphan_roles: List[str]
+    cycles: list[str]
+    orphan_roles: list[str]
     normalization_score: float
-    findings: List[ConflictModel]
-    warnings: List[str]
+    findings: list[ConflictModel]
+    warnings: list[str]
 
 
 class ImportPreviewResponse(BaseModel):
     source: str
     total_rows: int
-    mappings: List[RoleMappingModel]
-    row_errors: List[str]
-    conflicts: List[ConflictModel]
+    mappings: list[RoleMappingModel]
+    row_errors: list[str]
+    conflicts: list[ConflictModel]
 
 
 class MappingsRequest(BaseModel):
-    mappings: List[RoleMappingModel] = Field(min_length=1, max_length=5000)
+    mappings: list[RoleMappingModel] = Field(min_length=1, max_length=5000)
 
 
 class OptionalMappingsRequest(BaseModel):
-    mappings: List[RoleMappingModel] = Field(default_factory=list, max_length=5000)
+    mappings: list[RoleMappingModel] = Field(default_factory=list, max_length=5000)
 
 
 class StatementModel(BaseModel):
@@ -55,14 +55,14 @@ class StatementModel(BaseModel):
     action: str
     sql: str
     status: str
-    detail: Optional[str] = None
+    detail: str | None = None
 
 
 class PlanResponse(BaseModel):
     blocked: bool
     total_statements: int
-    conflicts: List[ConflictModel]
-    phases: List[Dict[str, Any]]
+    conflicts: list[ConflictModel]
+    phases: list[dict[str, Any]]
 
 
 class ExecuteRequest(MappingsRequest):
@@ -80,7 +80,7 @@ class PhaseExecutionResponse(BaseModel):
     failed: int
     skipped: int
     message: str
-    statements: List[StatementModel]
+    statements: list[StatementModel]
 
 
 class CleanupCandidateModel(BaseModel):
@@ -101,7 +101,7 @@ class CleanupResponse(BaseModel):
     dropped: int
     failed: int
     message: str
-    results: List[Dict[str, Any]]
+    results: list[dict[str, Any]]
 
 
 class SectorGuardrail(BaseModel):
@@ -113,20 +113,20 @@ class SectorSummary(BaseModel):
     id: str
     label: str
     summary: str
-    guardrails: List[SectorGuardrail]
+    guardrails: list[SectorGuardrail]
     role_count: int
     guardrails_enforced: bool = False
 
 
 class SectorDetail(SectorSummary):
-    mappings: List[RoleMappingModel]
+    mappings: list[RoleMappingModel]
 
 
 class ValidationCheckModel(BaseModel):
     check_type: str
     passed: bool
     detail: str
-    items: List[str]
+    items: list[str]
 
 
 class ValidationResponse(BaseModel):
@@ -134,4 +134,4 @@ class ValidationResponse(BaseModel):
     passed: int
     failed: int
     validation_pct: float
-    checks: List[ValidationCheckModel]
+    checks: list[ValidationCheckModel]

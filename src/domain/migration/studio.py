@@ -20,8 +20,9 @@ import csv
 import io
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any
 
 from src.domain.core.contracts import AuditLogger
 from src.domain.core.exceptions import (
@@ -44,7 +45,7 @@ ALLOWED_UPLOAD_SUFFIXES = (".csv", ".json", ".txt")
 _LEGACY_PREFIXES = ("LEGACY_", "OLD_")
 _ENV_SUFFIX = re.compile(r"_(PROD|PRD|DEV|TEST|UAT|STG|QA)$")
 
-PHASE_DEFS: Dict[int, Tuple[str, str]] = {
+PHASE_DEFS: dict[int, tuple[str, str]] = {
     1: ("Create target roles", "LOW"),
     2: ("Build target hierarchy", "MEDIUM"),
     3: ("Link legacy roles under targets", "MEDIUM"),
@@ -59,8 +60,8 @@ PHASE_DEFS: Dict[int, Tuple[str, str]] = {
 class RoleMapping:
     """Legacy role -> InterLock target role (legacy may be empty for blueprints)."""
     target_role: str
-    legacy_role: Optional[str] = None
-    parent_role: Optional[str] = None  # target or legacy name of the parent
+    legacy_role: str | None = None
+    parent_role: str | None = None  # target or legacy name of the parent
 
 
 @dataclass
@@ -69,9 +70,9 @@ class Statement:
     phase: int
     action: str  # CREATE_ROLE | GRANT_ROLE | DROP_ROLE
     sql: str
-    args: Tuple[str, ...]
+    args: tuple[str, ...]
     status: str = "PENDING"  # PENDING | SKIPPED | SUCCEEDED | FAILED | PREVIEW
-    detail: Optional[str] = None
+    detail: str | None = None
 
 
 @dataclass
@@ -80,7 +81,7 @@ class Conflict:
     severity: str  # ERROR | WARNING
     code: str
     message: str
-    items: List[str] = field(default_factory=list)
+    items: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -89,33 +90,33 @@ class AssessmentReport:
     total_roles: int
     system_roles: int
     conforming_roles: int
-    non_conforming_roles: List[str]
+    non_conforming_roles: list[str]
     hierarchy_edges: int
-    cycles: List[str]
-    orphan_roles: List[str]
+    cycles: list[str]
+    orphan_roles: list[str]
     normalization_score: float
-    findings: List[Conflict]
-    warnings: List[str]
+    findings: list[Conflict]
+    warnings: list[str]
 
 
 @dataclass
 class ImportPreview:
     """Normalised mappings built from an upload or the live environment."""
     source: str
-    mappings: List[RoleMapping]
-    row_errors: List[str]
-    conflicts: List[Conflict]
+    mappings: list[RoleMapping]
+    row_errors: list[str]
+    conflicts: list[Conflict]
     total_rows: int
 
 
 @dataclass
 class PlanPreview:
     """Generated plan: phases of statements plus blocking conflicts."""
-    phases: List[Dict[str, Any]]
-    conflicts: List[Conflict]
+    phases: list[dict[str, Any]]
+    conflicts: list[Conflict]
     blocked: bool
     total_statements: int
-    statements: List[Statement] = field(default_factory=list)
+    statements: list[Statement] = field(default_factory=list)
 
 
 @dataclass
@@ -128,7 +129,7 @@ class PhaseExecution:
     succeeded: int
     failed: int
     skipped: int
-    statements: List[Statement]
+    statements: list[Statement]
     message: str
 
 
@@ -147,7 +148,7 @@ class ValidationCheck:
     check_type: str
     passed: bool
     detail: str
-    items: List[str] = field(default_factory=list)
+    items: list[str] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -170,11 +171,11 @@ def _is_conforming(name: str) -> bool:
     return name.upper().startswith(TARGET_PREFIXES)
 
 
-def _find_cycles(graph: Dict[str, Sequence[str]]) -> List[str]:
+def _find_cycles(graph: dict[str, Sequence[str]]) -> list[str]:
     return MigrationValidator.detect_cycles({k: list(v) for k, v in graph.items()})
 
 
-def parse_legacy_upload(filename: str, content: bytes) -> List[Dict[str, str]]:
+def parse_legacy_upload(filename: str, content: bytes) -> list[dict[str, str]]:
     """Parse an uploaded CSV / JSON / TXT file into ``{legacy_role, parent_role}`` rows.
 
     Raises :class:`ValidationError` for bad type, size, encoding or shape.
@@ -192,7 +193,7 @@ def parse_legacy_upload(filename: str, content: bytes) -> List[Dict[str, str]]:
     except UnicodeDecodeError as exc:
         raise ValidationError("File must be UTF-8 encoded text") from exc
 
-    rows: List[Dict[str, str]] = []
+    rows: list[dict[str, str]] = []
     if name.endswith(".json"):
         try:
             data = json.loads(text)
@@ -220,7 +221,9 @@ def parse_legacy_upload(filename: str, content: bytes) -> List[Dict[str, str]]:
         pkey = next((f for f in ("parent_role", "parent") if f in fields), None)
         for raw in reader:
             row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items()}
-            rows.append({"legacy_role": row.get(key, ""), "parent_role": row.get(pkey, "") if pkey else ""})
+            rows.append(
+                {"legacy_role": row.get(key, ""), "parent_role": row.get(pkey, "") if pkey else ""}
+            )
     else:
         for line in text.splitlines():
             if line.strip() and not line.strip().startswith("#"):
@@ -244,14 +247,14 @@ class MigrationStudioService:
 
     # -- live state ---------------------------------------------------------
 
-    def _protected(self) -> Set[str]:
+    def _protected(self) -> set[str]:
         return set(SYSTEM_ROLES) | {
             r.upper() for r in getattr(self.executor, "PROTECTED_ROLES", set())}
 
-    def _live_roles(self) -> Set[str]:
+    def _live_roles(self) -> set[str]:
         return {r.upper() for r in self.executor.get_provider_roles()}
 
-    def _live_hierarchy(self) -> Dict[str, List[str]]:
+    def _live_hierarchy(self) -> dict[str, list[str]]:
         """parent -> [children] (a parent inherits its children)."""
         return {
             p.upper(): [c.upper() for c in cs]
@@ -264,7 +267,7 @@ class MigrationStudioService:
         roles = self._live_roles()
         hierarchy = self._live_hierarchy()
         protected = self._protected()
-        warnings: List[str] = []
+        warnings: list[str] = []
         if not roles:
             warnings.append(
                 "The provider returned no roles. The connection may be unavailable "
@@ -280,7 +283,7 @@ class MigrationStudioService:
         cycles = _find_cycles(hierarchy)
         score = round(len(conforming) / len(custom) * 100, 1) if custom else 0.0
 
-        findings: List[Conflict] = []
+        findings: list[Conflict] = []
         if non_conforming:
             findings.append(Conflict(
                 "WARNING", "NON_CONFORMING_NAMES",
@@ -288,9 +291,14 @@ class MigrationStudioService:
                 f"{'/'.join(TARGET_PREFIXES)} prefix and need functional mapping.",
                 non_conforming[:50]))
         if cycles:
-            findings.append(Conflict(
-                "ERROR", "CYCLIC_INHERITANCE", f"{len(cycles)} cyclic role inheritance(s) detected.",
-                cycles[:50]))
+            findings.append(
+                Conflict(
+                    "ERROR",
+                    "CYCLIC_INHERITANCE",
+                    f"{len(cycles)} cyclic role inheritance(s) detected.",
+                    cycles[:50],
+                )
+            )
         if orphans:
             findings.append(Conflict(
                 "WARNING", "ORPHAN_ROLES",
@@ -305,15 +313,15 @@ class MigrationStudioService:
     # -- import / normalise -------------------------------------------------
 
     def preview_from_rows(
-        self, rows: List[Dict[str, str]], target_prefix: str, source: str,
+        self, rows: list[dict[str, str]], target_prefix: str, source: str,
     ) -> ImportPreview:
         """Normalise legacy rows into mappings and detect conflicts. No writes."""
         if target_prefix not in TARGET_PREFIXES:
             raise ValidationError(f"target_prefix must be one of {', '.join(TARGET_PREFIXES)}")
         protected = self._protected()
-        mappings: List[RoleMapping] = []
-        errors: List[str] = []
-        seen_legacy: Set[str] = set()
+        mappings: list[RoleMapping] = []
+        errors: list[str] = []
+        seen_legacy: set[str] = set()
         for i, row in enumerate(rows, start=1):
             legacy = (row.get("legacy_role") or "").strip()
             parent = (row.get("parent_role") or "").strip() or None
@@ -346,7 +354,7 @@ class MigrationStudioService:
         """Build mappings from non-conforming custom roles in the live estate."""
         protected = self._protected()
         hierarchy = self._live_hierarchy()
-        parent_of: Dict[str, str] = {}
+        parent_of: dict[str, str] = {}
         for p, cs in hierarchy.items():
             for c in cs:
                 parent_of.setdefault(c, p)
@@ -356,11 +364,11 @@ class MigrationStudioService:
             if r not in protected and not _is_conforming(r)]
         return self.preview_from_rows(rows, target_prefix, "live")
 
-    def _mapping_conflicts(self, mappings: Sequence[RoleMapping]) -> List[Conflict]:
-        conflicts: List[Conflict] = []
+    def _mapping_conflicts(self, mappings: Sequence[RoleMapping]) -> list[Conflict]:
+        conflicts: list[Conflict] = []
         protected = self._protected()
-        by_target: Dict[str, List[str]] = {}
-        invalid: List[str] = []
+        by_target: dict[str, list[str]] = {}
+        invalid: list[str] = []
         for m in mappings:
             try:
                 validate_identifier(m.target_role, "target role")
@@ -382,7 +390,9 @@ class MigrationStudioService:
                     f"{m.target_role} does not use an {'/'.join(TARGET_PREFIXES)} prefix",
                     [m.target_role]))
         if invalid:
-            conflicts.append(Conflict("ERROR", "INVALID_IDENTIFIER", "Invalid identifiers", invalid))
+            conflicts.append(
+                Conflict("ERROR", "INVALID_IDENTIFIER", "Invalid identifiers", invalid)
+            )
         for target, sources in by_target.items():
             if len(sources) > 1:
                 conflicts.append(Conflict(
@@ -395,7 +405,7 @@ class MigrationStudioService:
 
     # -- planning -----------------------------------------------------------
 
-    def _resolve_parent(self, m: RoleMapping, mappings: Sequence[RoleMapping]) -> Optional[str]:
+    def _resolve_parent(self, m: RoleMapping, mappings: Sequence[RoleMapping]) -> str | None:
         if not m.parent_role:
             return None
         p = m.parent_role.upper()
@@ -404,8 +414,8 @@ class MigrationStudioService:
                 return other.target_role.upper()
         return p
 
-    def _planned_graph(self, mappings: Sequence[RoleMapping]) -> Dict[str, List[str]]:
-        graph: Dict[str, List[str]] = {}
+    def _planned_graph(self, mappings: Sequence[RoleMapping]) -> dict[str, list[str]]:
+        graph: dict[str, list[str]] = {}
         for m in mappings:
             parent = self._resolve_parent(m, mappings)
             if parent:
@@ -422,7 +432,7 @@ class MigrationStudioService:
         live_h = self._live_hierarchy()
 
         # Combined graph (live + planned) cycle check
-        combined: Dict[str, List[str]] = {k: list(v) for k, v in live_h.items()}
+        combined: dict[str, list[str]] = {k: list(v) for k, v in live_h.items()}
         for m in mappings:
             if m.legacy_role:
                 combined.setdefault(m.target_role.upper(), []).append(m.legacy_role.upper())
@@ -433,7 +443,7 @@ class MigrationStudioService:
                 conflicts.append(Conflict("ERROR", "CYCLE", f"{cyc} (after applying plan)", []))
                 blocked = True
 
-        statements: List[Statement] = []
+        statements: list[Statement] = []
         if not any(c.code == "INVALID_IDENTIFIER" for c in conflicts):
             statements = self._statements(mappings, live_roles, live_h)
         phases = []
@@ -450,18 +460,20 @@ class MigrationStudioService:
             total_statements=len(statements), statements=statements)
 
     @staticmethod
-    def _stmt_dict(s: Statement) -> Dict[str, Any]:
+    def _stmt_dict(s: Statement) -> dict[str, Any]:
         return {"phase": s.phase, "action": s.action, "sql": s.sql,
                 "status": s.status, "detail": s.detail}
 
     def _statements(
-        self, mappings: Sequence[RoleMapping], live_roles: Set[str],
-        live_h: Dict[str, List[str]],
-    ) -> List[Statement]:
-        out: List[Statement] = []
-        seen: Set[Tuple[str, Tuple[str, ...]]] = set()
+        self, mappings: Sequence[RoleMapping], live_roles: set[str],
+        live_h: dict[str, list[str]],
+    ) -> list[Statement]:
+        out: list[Statement] = []
+        seen: set[tuple[str, tuple[str, ...]]] = set()
 
-        def add(phase: int, action: str, sql: str, args: Tuple[str, ...], skip: Optional[str]) -> None:
+        def add(
+            phase: int, action: str, sql: str, args: tuple[str, ...], skip: str | None
+        ) -> None:
             key = (action, args)
             if key in seen:
                 return
@@ -556,12 +568,12 @@ class MigrationStudioService:
 
     # -- cleanup ------------------------------------------------------------
 
-    def cleanup_candidates(self, mappings: Sequence[RoleMapping]) -> List[CleanupCandidate]:
+    def cleanup_candidates(self, mappings: Sequence[RoleMapping]) -> list[CleanupCandidate]:
         """Which legacy roles may be dropped. Read-only."""
         live = self._live_roles()
         hier = self._live_hierarchy()
         protected = self._protected()
-        out: List[CleanupCandidate] = []
+        out: list[CleanupCandidate] = []
         for m in mappings:
             if not m.legacy_role:
                 continue
@@ -573,7 +585,9 @@ class MigrationStudioService:
             elif t not in live:
                 out.append(CleanupCandidate(lg, t, False, "Target role has not been created"))
             elif lg not in hier.get(t, []):
-                out.append(CleanupCandidate(lg, t, False, "Legacy role is not yet linked under target"))
+                out.append(
+                    CleanupCandidate(lg, t, False, "Legacy role is not yet linked under target")
+                )
             else:
                 out.append(CleanupCandidate(lg, t, True, "Migrated and linked"))
         return out
@@ -581,11 +595,11 @@ class MigrationStudioService:
     def execute_cleanup(
         self, mappings: Sequence[RoleMapping], dry_run: bool = True,
         confirm: bool = False, actor: str = "SYSTEM",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Preview (default) or DROP eligible legacy roles."""
         cands = self.cleanup_candidates(mappings)
         eligible = [c for c in cands if c.eligible]
-        results: List[Dict[str, Any]] = []
+        results: list[dict[str, Any]] = []
         if dry_run:
             for c in cands:
                 results.append({"role": c.legacy_role,
@@ -622,7 +636,7 @@ class MigrationStudioService:
 
     # -- post-migration validation -----------------------------------------
 
-    def validate(self, mappings: Sequence[RoleMapping]) -> List[ValidationCheck]:
+    def validate(self, mappings: Sequence[RoleMapping]) -> list[ValidationCheck]:
         """Live checks against the provider. Read-only."""
         roles = self._live_roles()
         hier = self._live_hierarchy()
@@ -631,11 +645,16 @@ class MigrationStudioService:
             return [ValidationCheck(
                 "CONNECTIVITY", False,
                 "The provider returned no roles; validation cannot be trusted.")]
-        checks: List[ValidationCheck] = []
+        checks: list[ValidationCheck] = []
         cycles = _find_cycles(hier)
-        checks.append(ValidationCheck(
-            "CYCLE_DETECTION", not cycles,
-            "No cyclic inheritance" if not cycles else f"{len(cycles)} cycle(s) found", cycles[:50]))
+        checks.append(
+            ValidationCheck(
+                "CYCLE_DETECTION",
+                not cycles,
+                "No cyclic inheritance" if not cycles else f"{len(cycles)} cycle(s) found",
+                cycles[:50],
+            )
+        )
         custom = [r for r in roles if r not in protected]
         children = {c for cs in hier.values() for c in cs}
         orphans = [r for r in custom if r not in children and not hier.get(r)]
@@ -649,10 +668,16 @@ class MigrationStudioService:
             else f"{len(bad)} role(s) do not follow the naming convention", bad[:50]))
         if mappings:
             missing = sorted({m.target_role.upper() for m in mappings} - roles)
-            checks.append(ValidationCheck(
-                "TARGETS_EXIST", not missing,
-                "All target roles exist" if not missing else f"{len(missing)} target role(s) missing",
-                missing[:50]))
+            checks.append(
+                ValidationCheck(
+                    "TARGETS_EXIST",
+                    not missing,
+                    "All target roles exist"
+                    if not missing
+                    else f"{len(missing)} target role(s) missing",
+                    missing[:50],
+                )
+            )
             absent = []
             for m in mappings:
                 parent = self._resolve_parent(m, mappings)
@@ -677,7 +702,7 @@ class MigrationStudioService:
 # Sector blueprints (static catalogue)
 # ---------------------------------------------------------------------------
 
-SECTOR_BLUEPRINTS: Dict[str, Dict[str, Any]] = {
+SECTOR_BLUEPRINTS: dict[str, dict[str, Any]] = {
     "fsi": {
         "label": "Financial Services (FSI)",
         "summary": "Strict PII handling, segregation of duties and SOC2-style role inheritance.",

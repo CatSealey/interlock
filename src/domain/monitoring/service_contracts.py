@@ -8,11 +8,10 @@ to subclass the real service (structural typing), mirroring the existing
 ``execution_contracts.py``/``contracts.py``.
 """
 
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Protocol
 
 from src.domain.core.contracts import Result
 from src.domain.core.pagination import Page, PageRequest
-from src.domain.monitoring.webhook_sender import WebhookDeliveryOutcome
 from src.domain.monitoring.contracts import (
     AccessEventDTO,
     AlertExecutionDTO,
@@ -26,16 +25,17 @@ from src.domain.monitoring.contracts import (
     TaskExecutionDTO,
     TrustFindingDTO,
 )
+from src.domain.monitoring.webhook_sender import WebhookDeliveryOutcome
 
 
 class RbacDriftServiceProtocol(Protocol):
     """Contract for RBAC drift use cases."""
 
-    def run_drift_scan(self) -> Result[List[DriftFindingDTO]]:
+    def run_drift_scan(self) -> Result[list[DriftFindingDTO]]:
         """Run all 9 RBAC drift detection categories."""
         ...
 
-    def list_findings(self) -> Result[List[DriftFindingDTO]]:
+    def list_findings(self) -> Result[list[DriftFindingDTO]]:
         """Return cached drift findings."""
         ...
 
@@ -48,12 +48,12 @@ class RbacDriftServiceProtocol(Protocol):
         ...
 
     def track_manual_activity(
-        self, hours: int = 24, *, additional_whitelist: Optional[List[str]] = None
-    ) -> Result[List[Dict[str, Any]]]:
+        self, hours: int = 24, *, additional_whitelist: list[str] | None = None
+    ) -> Result[list[dict[str, Any]]]:
         """Surface manual GRANT/REVOKE activity outside the sync process."""
         ...
 
-    def generate_periodic_review(self, lookback_days: int = 7) -> Result[Dict[str, Any]]:
+    def generate_periodic_review(self, lookback_days: int = 7) -> Result[dict[str, Any]]:
         """Generate the periodic access review report."""
         ...
 
@@ -62,12 +62,12 @@ class TaskMonitoringServiceProtocol(Protocol):
     """Contract for Task Monitoring use cases."""
 
     def get_fleet(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[TaskExecutionDTO]]:
         """Fetch the account-wide task fleet."""
         ...
 
-    def get_dag(self, task_name: str) -> Result[Dict[str, Any]]:
+    def get_dag(self, task_name: str) -> Result[dict[str, Any]]:
         """Return the cascade/DAG view for one task."""
         ...
 
@@ -88,12 +88,12 @@ class AlertMonitoringServiceProtocol(Protocol):
     """Contract for Alert Monitoring use cases."""
 
     def get_fleet(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[AlertExecutionDTO]]:
         """Fetch the account-wide alert fleet."""
         ...
 
-    def test_condition(self, condition_sql: str) -> Result[Dict[str, Any]]:
+    def test_condition(self, condition_sql: str) -> Result[dict[str, Any]]:
         """Dry-run an alert condition without firing its action."""
         ...
 
@@ -114,7 +114,7 @@ class DataIngestionServiceProtocol(Protocol):
     """Contract for Data Ingestion use cases."""
 
     def get_fleet(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[PipeStatusDTO]]:
         """Fetch pipe fleet status."""
         ...
@@ -135,7 +135,7 @@ class DataIngestionServiceProtocol(Protocol):
 class TrustCenterServiceProtocol(Protocol):
     """Contract for Trust Center use cases."""
 
-    def get_findings(self, page: Optional[PageRequest] = None) -> Result[Page[TrustFindingDTO]]:
+    def get_findings(self, page: PageRequest | None = None) -> Result[Page[TrustFindingDTO]]:
         """Return Trust Center findings sorted by severity."""
         ...
 
@@ -149,7 +149,7 @@ class TrustCenterServiceProtocol(Protocol):
         """Approve a temporary compliance exception for a finding."""
         ...
 
-    def compute_posture_score(self, findings: List[TrustFindingDTO]) -> int:
+    def compute_posture_score(self, findings: list[TrustFindingDTO]) -> int:
         """Compute the executive security posture score."""
         ...
 
@@ -158,20 +158,20 @@ class AccessHistoryServiceProtocol(Protocol):
     """Contract for Access History use cases."""
 
     def get_events(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[AccessEventDTO]]:
         """Fetch column-level access events."""
         ...
 
-    def search_by_column(self, column_name: str) -> Result[List[AccessEventDTO]]:
+    def search_by_column(self, column_name: str) -> Result[list[AccessEventDTO]]:
         """Search cached access events by column name."""
         ...
 
-    def get_lineage(self, query_id: str) -> Result[Dict[str, Any]]:
+    def get_lineage(self, query_id: str) -> Result[dict[str, Any]]:
         """Return the object lineage for a query."""
         ...
 
-    def get_exfiltration_flags(self) -> Result[List[AccessEventDTO]]:
+    def get_exfiltration_flags(self) -> Result[list[AccessEventDTO]]:
         """Return only events flagged as exfiltration risk."""
         ...
 
@@ -180,7 +180,7 @@ class LoginHistoryServiceProtocol(Protocol):
     """Contract for Login History use cases."""
 
     def get_anomalies(
-        self, hours: int = 24, page: Optional[PageRequest] = None
+        self, hours: int = 24, page: PageRequest | None = None
     ) -> Result[Page[LoginAnomalyDTO]]:
         """Fetch login history and flag brute-force sources."""
         ...
@@ -193,7 +193,7 @@ class LoginHistoryServiceProtocol(Protocol):
 class NotificationServiceProtocol(Protocol):
     """Contract for Notifications use cases."""
 
-    def list_channels(self) -> Result[List[NotificationChannelDTO]]:
+    def list_channels(self) -> Result[list[NotificationChannelDTO]]:
         """Return all registered notification channels."""
         ...
 
@@ -202,7 +202,7 @@ class NotificationServiceProtocol(Protocol):
         channel_type: str,
         endpoint_url: str,
         min_severity: str,
-        subscribed_categories: List[str],
+        subscribed_categories: list[str],
     ) -> Result[NotificationChannelDTO]:
         """Register a new notification channel."""
         ...
@@ -211,13 +211,13 @@ class NotificationServiceProtocol(Protocol):
         """Send a one-off test message to a channel."""
         ...
 
-    def get_delivery_log(self, channel_id: str) -> Result[List[DeliveryAttemptDTO]]:
+    def get_delivery_log(self, channel_id: str) -> Result[list[DeliveryAttemptDTO]]:
         """Return the delivery/DLQ log for one channel."""
         ...
 
     def route_and_deliver(
-        self, category: str, severity: str, message: Dict[str, Any]
-    ) -> Result[List[DeliveryAttemptDTO]]:
+        self, category: str, severity: str, message: dict[str, Any]
+    ) -> Result[list[DeliveryAttemptDTO]]:
         """Route an event to subscribed channels and deliver it."""
         ...
 
@@ -246,7 +246,7 @@ class MonitoringConfigServiceProtocol(Protocol):
         self,
         assigned_warehouse: str,
         monthly_credit_cap: int,
-        schedules: Dict[str, str],
+        schedules: dict[str, str],
         log_retention_days: int,
     ) -> Result[MonitoringConfigDTO]:
         """Update the monitoring configuration."""

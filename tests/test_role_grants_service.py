@@ -1,9 +1,11 @@
 """Tests for RoleGrantsService - Grant inspection and mutation operations"""
 
 from unittest.mock import Mock
+
 import pytest
-from src.domain.rbac.role_grants_service import RoleGrantsService, RoleGrants
+
 from src.domain.rbac.contracts import RoleDefinitionDTO
+from src.domain.rbac.role_grants_service import RoleGrants, RoleGrantsService
 
 
 class TestRoleGrantsService:

@@ -1,11 +1,12 @@
 """Unit tests for SoD service"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pytest
+
+from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
-from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 
 
 class MockSoDConstraintRepository:
@@ -19,15 +20,15 @@ class MockSoDConstraintRepository:
         self.constraints[entity.constraint_name] = entity
         return entity
 
-    def find_all(self) -> List[SoDConstraintDTO]:
+    def find_all(self) -> list[SoDConstraintDTO]:
         """Return all constraint entities."""
         return list(self.constraints.values())
 
-    def find_by_id(self, entity_id: str) -> Optional[SoDConstraintDTO]:
+    def find_by_id(self, entity_id: str) -> SoDConstraintDTO | None:
         """Find a constraint entity by its ID."""
         return self.constraints.get(entity_id)
 
-    def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
+    def find_by_severity(self, severity: str) -> list[SoDConstraintDTO]:
         """Find all constraint entities with the given severity."""
         return [c for c in self.constraints.values() if c.severity == severity]
 
@@ -50,15 +51,15 @@ class MockSoDViolationRepository:
         self.violations[entity.violation_id] = entity
         return entity
 
-    def find_all(self) -> List[SoDViolationDTO]:
+    def find_all(self) -> list[SoDViolationDTO]:
         """Return all violation entities."""
         return list(self.violations.values())
 
-    def find_by_constraint(self, constraint_name: str) -> List[SoDViolationDTO]:
+    def find_by_constraint(self, constraint_name: str) -> list[SoDViolationDTO]:
         """Find all violation entities for the given constraint."""
         return [v for v in self.violations.values() if v.constraint_name == constraint_name]
 
-    def find_unresolved(self) -> List[SoDViolationDTO]:
+    def find_unresolved(self) -> list[SoDViolationDTO]:
         """Find all unresolved violation entities."""
         return [v for v in self.violations.values() if not v.is_resolved]
 
@@ -79,12 +80,12 @@ class MockAuditLogger:
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log an audit event."""
@@ -102,9 +103,9 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a successful audit event."""
@@ -116,10 +117,10 @@ class MockAuditLogger:
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log a failed audit event."""

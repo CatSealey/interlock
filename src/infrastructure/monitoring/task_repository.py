@@ -1,6 +1,7 @@
 """Task execution snapshot repository, backed by the JSON control-layer table."""
 
-from typing import Any, Dict, List
+from typing import Any
+
 from src.domain.monitoring.contracts import TaskExecutionDTO, TaskRepository
 from src.infrastructure.persistence.json_repository import GenericJsonRepository
 from src.infrastructure.ports.database_client import DatabaseClientProtocol
@@ -13,7 +14,7 @@ class TaskRepositoryImpl(GenericJsonRepository[TaskExecutionDTO], TaskRepository
         """Initialize the component."""
         super().__init__(client, "MONITORING_TASK_EXECUTIONS")
 
-    def _to_dict(self, entity: TaskExecutionDTO) -> Dict[str, Any]:
+    def _to_dict(self, entity: TaskExecutionDTO) -> dict[str, Any]:
         """Convert task execution to dict for storage."""
         return {
             "task_name": entity.task_name,
@@ -24,9 +25,9 @@ class TaskRepositoryImpl(GenericJsonRepository[TaskExecutionDTO], TaskRepository
             "child_tasks_affected": entity.child_tasks_affected,
         }
 
-    def _from_dict(self, data: Dict[str, Any]) -> TaskExecutionDTO:
+    def _from_dict(self, data: dict[str, Any]) -> TaskExecutionDTO:
         """Convert dict to task execution DTO."""
-        children: List[str] = list(data.get("child_tasks_affected") or [])
+        children: list[str] = list(data.get("child_tasks_affected") or [])
         return TaskExecutionDTO(
             task_name=str(data.get("task_name", "")),
             state=str(data.get("state", "UNKNOWN")),

@@ -16,11 +16,11 @@ Prerequisites:
 
 # The hyphenated filename is an established CI/CD command contract.
 
-import os
-import sys
 import argparse
+import os
 import subprocess
-from typing import Optional
+import sys
+
 import snowflake.connector
 
 
@@ -73,7 +73,7 @@ class SnowflakeConnectionContext:
     def __init__(self, connection_name: str):
         """Initialize the component."""
         self.connection_name = connection_name
-        self.conn: Optional[snowflake.connector.SnowflakeConnection] = None
+        self.conn: snowflake.connector.SnowflakeConnection | None = None
 
     def connect(self) -> snowflake.connector.SnowflakeConnection:
         """Execute the connect operation."""

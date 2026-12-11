@@ -1,13 +1,12 @@
 """Unit tests for the Governance Templates API handlers (invoked directly)."""
 
 import asyncio
+import importlib
 import json
 from types import SimpleNamespace
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pytest
-
-import importlib
 
 from src.api.v1.templates.schemas import (
     BespokeRequestCreate,
@@ -19,7 +18,6 @@ from src.domain.rbac.contracts import RoleDefinitionDTO
 from src.domain.templates.services import TemplateService
 from src.domain.templates.validators import TemplateValidator
 
-
 tr = importlib.import_module("src.api.v1.templates.router")
 
 
@@ -29,17 +27,17 @@ def run(coro):
 
 class MemRepo:
     def __init__(self, id_attr: str) -> None:
-        self.items: Dict[str, Any] = {}
+        self.items: dict[str, Any] = {}
         self.id_attr = id_attr
 
     def save(self, e):
         self.items[getattr(e, self.id_attr)] = e
         return e
 
-    def find_all(self) -> List[Any]:
+    def find_all(self) -> list[Any]:
         return list(self.items.values())
 
-    def find_by_id(self, i: str) -> Optional[Any]:
+    def find_by_id(self, i: str) -> Any | None:
         return self.items.get(i)
 
     def delete(self, i: str) -> bool:
@@ -63,7 +61,9 @@ def env(monkeypatch):
         compliance_document_repository=repos.doc,
     )
     monkeypatch.setattr(tr, "get_container", lambda: container)
-    service = TemplateService(repos.template, repos.doc, repos.audit, TemplateValidator(), NullLogger())
+    service = TemplateService(
+        repos.template, repos.doc, repos.audit, TemplateValidator(), NullLogger()
+    )
     repos.service = service
     return repos
 
@@ -85,7 +85,9 @@ def test_library_has_guides_and_unavailable(env):
 
 def test_create_list_get_delete_template_and_audit(env):
     t = _create(env)
-    assert [x.template_id for x in run(tr.list_templates(None, None, env.service))] == [t.template_id]
+    assert [x.template_id for x in run(tr.list_templates(None, None, env.service))] == [
+        t.template_id
+    ]
     assert run(tr.get_template(t.template_id, env.service)).template_name == "T1"
     run(tr.delete_template(t.template_id, env.service))
     with pytest.raises(ResourceNotFoundError):
@@ -98,7 +100,9 @@ def test_create_from_guide_and_validation(env):
     req = CreateTemplateRequest(template_name="G", template_type="RLS_IMPLEMENTATION",
                                 category="SECURITY", from_guide_id="rls-implementation")
     assert "RLS" in run(tr.create_template(req, env.service)).content
-    bad = CreateTemplateRequest(template_name="x", template_type="NOPE", category="GOVERNANCE", content="c")
+    bad = CreateTemplateRequest(
+        template_name="x", template_type="NOPE", category="GOVERNANCE", content="c"
+    )
     with pytest.raises(ValidationError):
         run(tr.create_template(bad, env.service))
     with pytest.raises(ResourceNotFoundError):
@@ -184,8 +188,15 @@ def test_role_register_live_and_export(env):
 
 
 def _cr(**kw):
-    base = dict(requester_name="A", requester_email="a@x.com", manager_name="M", change_type="grant",
-                affected_user="u", roles_to_grant=["R1"], business_justification="needed")
+    base = dict(
+        requester_name="A",
+        requester_email="a@x.com",
+        manager_name="M",
+        change_type="grant",
+        affected_user="u",
+        roles_to_grant=["R1"],
+        business_justification="needed",
+    )
     base.update(kw)
     return ChangeRequestCreate(**base)
 

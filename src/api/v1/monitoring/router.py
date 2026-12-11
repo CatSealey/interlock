@@ -7,15 +7,15 @@ which owns its own path prefix and request/response models.
 
 from fastapi import APIRouter
 
-from src.api.v1.monitoring import rbac_drift as _rbac_drift
-from src.api.v1.monitoring import tasks as _tasks
-from src.api.v1.monitoring import alerts as _alerts
-from src.api.v1.monitoring import ingestion as _ingestion
-from src.api.v1.monitoring import trust_center as _trust_center
 from src.api.v1.monitoring import access_history as _access_history
+from src.api.v1.monitoring import alerts as _alerts
+from src.api.v1.monitoring import config as _config
+from src.api.v1.monitoring import ingestion as _ingestion
 from src.api.v1.monitoring import login_history as _login_history
 from src.api.v1.monitoring import notifications as _notifications
-from src.api.v1.monitoring import config as _config
+from src.api.v1.monitoring import rbac_drift as _rbac_drift
+from src.api.v1.monitoring import tasks as _tasks
+from src.api.v1.monitoring import trust_center as _trust_center
 
 router = APIRouter()
 

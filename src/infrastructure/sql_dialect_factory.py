@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from src.infrastructure.databases.databricks.databricks_sql_dialect import (
+    DatabricksSqlDialect,
+)
+from src.infrastructure.databases.snowflake.snowflake_sql_dialect import (
+    SnowflakeSqlDialect,
+)
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.provider_config import resolve_provider
-from src.infrastructure.databases.snowflake.snowflake_sql_dialect import SnowflakeSqlDialect
-from src.infrastructure.databases.databricks.databricks_sql_dialect import DatabricksSqlDialect
 
 
 class SqlDialectFactory:

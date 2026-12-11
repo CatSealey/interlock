@@ -1,13 +1,14 @@
 """API endpoints for managing segregation of duties (SoD) constraints and violations."""
 
-from typing import List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.domain.sod.services import SoDService
-from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
+
 from src.api.dependencies import get_sod_service
 from src.api.v1.result_http import unwrap
 from src.domain.core.exceptions import DatabaseUnavailableError
+from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
+from src.domain.sod.services import SoDService
 
 router = APIRouter(prefix="/api/v1/sod", tags=["sod"])
 
@@ -21,9 +22,9 @@ class CreateConstraintRequest(BaseModel):
     constraint_type: str
     role_or_function_a: str
     role_or_function_b: str
-    description: Optional[str] = None
+    description: str | None = None
     severity: str = "HIGH"
-    enforced_on: Optional[str] = None
+    enforced_on: str | None = None
 
 class ResolveViolationRequest(BaseModel):
     """Request model for resolving a segregation of duties violation."""
@@ -37,14 +38,14 @@ class ScanViolationsResponse(BaseModel):
     new_violation_count: int
     already_open_count: int
     hierarchy_available: bool
-    warnings: List[str] = []
-    new_violations: List[SoDViolationDTO]
+    warnings: list[str] = []
+    new_violations: list[SoDViolationDTO]
 
 # ============================================================================
 # ENDPOINTS
 # ============================================================================
 
-@router.get("/constraints", response_model=List[SoDConstraintDTO])
+@router.get("/constraints", response_model=list[SoDConstraintDTO])
 async def get_constraints(service: SoDService = Depends(get_sod_service)):
     """Return get constraints."""
     result = service.get_all_constraints()
@@ -78,7 +79,7 @@ async def delete_constraint(constraint_name: str, service: SoDService = Depends(
         raise HTTPException(status_code=500, detail=result.errors)
     return {"message": "Constraint deleted successfully"}
 
-@router.get("/violations", response_model=List[SoDViolationDTO])
+@router.get("/violations", response_model=list[SoDViolationDTO])
 async def get_violations(service: SoDService = Depends(get_sod_service)):
     """Return get violations."""
     result = service.get_all_violations()

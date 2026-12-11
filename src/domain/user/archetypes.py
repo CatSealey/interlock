@@ -6,8 +6,6 @@ here and needs no change to the provisioning service (open/closed).
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 from src.domain.user.governance_contracts import (
     IDENTITY_TYPE_BREAK_GLASS,
     IDENTITY_TYPE_HUMAN_SSO,
@@ -77,18 +75,18 @@ BREAK_GLASS_ADMIN = ProvisioningArchetypeDTO(
 class ArchetypeRegistry:
     """Lookup for the supported provisioning archetypes."""
 
-    def __init__(self, archetypes: Optional[List[ProvisioningArchetypeDTO]] = None) -> None:
+    def __init__(self, archetypes: list[ProvisioningArchetypeDTO] | None = None) -> None:
         """Initialize the component."""
         defaults = [HUMAN_SSO, SERVICE_PRINCIPAL, BREAK_GLASS_ADMIN]
-        self._by_type: Dict[str, ProvisioningArchetypeDTO] = {
+        self._by_type: dict[str, ProvisioningArchetypeDTO] = {
             a.identity_type: a for a in (archetypes or defaults)
         }
 
-    def all(self) -> List[ProvisioningArchetypeDTO]:
+    def all(self) -> list[ProvisioningArchetypeDTO]:
         """Every registered archetype, in registration order."""
         return list(self._by_type.values())
 
-    def get(self, identity_type: str) -> Optional[ProvisioningArchetypeDTO]:
+    def get(self, identity_type: str) -> ProvisioningArchetypeDTO | None:
         """The archetype for an identity type, or None if unknown."""
         return self._by_type.get((identity_type or "").upper())
 

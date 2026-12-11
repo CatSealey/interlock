@@ -1,16 +1,13 @@
 """Migration Service - Orchestrates all migration workflows"""
 
-from typing import Any, Dict, List, Optional
-from src.domain.migration.models import (
-    MigrationPlan, MigrationPhase, ValidationResult
-)
-from src.domain.migration.validators import MigrationValidator
-from src.domain.core.contracts import Result
-from src.domain.migration.contracts import (
-    MigrationRepository, MigrationValidator as MigrationValidatorContract
-)
-from src.domain.core.contracts import AuditLogger
+from src.domain.core.contracts import AuditLogger, Result
 from src.domain.core.exceptions import AppError
+from src.domain.migration.contracts import MigrationRepository
+from src.domain.migration.contracts import (
+    MigrationValidator as MigrationValidatorContract,
+)
+from src.domain.migration.models import MigrationPhase, MigrationPlan, ValidationResult
+from src.domain.migration.validators import MigrationValidator
 
 
 class MigrationService:
@@ -54,7 +51,7 @@ class MigrationService:
         except AppError as e:
             return Result.fail([f"Failed to create plan: {str(e)}"])
 
-    def get_plan(self, plan_id: str) -> Result[Optional[MigrationPlan]]:
+    def get_plan(self, plan_id: str) -> Result[MigrationPlan | None]:
         """Retrieve migration plan"""
         try:
             plan = self.plan_repo.find_by_id(plan_id)
@@ -64,7 +61,7 @@ class MigrationService:
         except AppError as e:
             return Result.fail([f"Failed to retrieve plan: {str(e)}"])
 
-    def list_plans(self) -> Result[List[MigrationPlan]]:
+    def list_plans(self) -> Result[list[MigrationPlan]]:
         """List all migration plans"""
         try:
             plans = self.plan_repo.find_all()
@@ -99,7 +96,7 @@ class MigrationService:
     # PHASE MANAGEMENT
     # =========================================================================
 
-    def get_phase(self, plan_id: str, phase_number: int) -> Result[Optional[MigrationPhase]]:
+    def get_phase(self, plan_id: str, phase_number: int) -> Result[MigrationPhase | None]:
         """Get specific phase from plan"""
         try:
             result = self.get_plan(plan_id)
@@ -158,7 +155,7 @@ class MigrationService:
         except AppError as e:
             return Result.fail([f"Failed to add validation result: {str(e)}"])
 
-    def get_validation_summary(self, plan_id: str) -> Result[Dict[str, int]]:
+    def get_validation_summary(self, plan_id: str) -> Result[dict[str, int]]:
         """Get validation summary for plan"""
         try:
             result = self.get_plan(plan_id)

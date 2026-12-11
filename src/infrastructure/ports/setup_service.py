@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol, Tuple
+from typing import Any, Protocol
 
 
 class SetupServiceProtocol(Protocol):
@@ -15,11 +15,11 @@ class SetupServiceProtocol(Protocol):
         """Execute the check all stages operation."""
         ...
 
-    def create_database_and_schema(self) -> Tuple[bool, str]:
+    def create_database_and_schema(self) -> tuple[bool, str]:
         """Create or render create database and schema."""
         ...
 
-    def create_control_tables(self) -> Tuple[bool, str]:
+    def create_control_tables(self) -> tuple[bool, str]:
         """Create or render create control tables."""
         ...
 

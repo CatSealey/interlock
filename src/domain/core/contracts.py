@@ -1,7 +1,7 @@
 """Common interfaces/protocols (contracts) used across the application"""
 
-from typing import Any, Dict, Generic, List, Optional, Protocol, TypeVar
 from dataclasses import dataclass
+from typing import Any, Generic, Protocol, TypeVar
 
 T = TypeVar('T')
 T_co = TypeVar('T_co', covariant=True)
@@ -16,8 +16,8 @@ T_contra = TypeVar('T_contra', contravariant=True)
 class Result(Generic[T]):
     """Result type for operation outcomes - Success or Failure"""
     success: bool
-    value: Optional[T] = None
-    errors: Optional[List[str]] = None
+    value: T | None = None
+    errors: list[str] | None = None
 
     @staticmethod
     def ok(value: T) -> 'Result[T]':
@@ -25,12 +25,12 @@ class Result(Generic[T]):
         return Result(success=True, value=value, errors=None)
 
     @staticmethod
-    def fail(errors: List[str]) -> 'Result[Any]':
+    def fail(errors: list[str]) -> 'Result[Any]':
         """Create failed result - returns untyped Result, let caller specify type"""
         return Result(success=False, value=None, errors=errors)
 
     @staticmethod
-    def failure(errors: List[str]) -> 'Result[Any]':
+    def failure(errors: list[str]) -> 'Result[Any]':
         """Alias for fail() - Create failed result"""
         return Result.fail(errors)
 
@@ -48,7 +48,7 @@ class Result(Generic[T]):
         return " | ".join(self.errors or [])
 
     @property
-    def data(self) -> Optional[T]:
+    def data(self) -> T | None:
         """Alias for value to support .data accessor"""
         return self.value
 
@@ -64,11 +64,11 @@ class Repository(Protocol[T]):
         """Persist entity and return saved version"""
         ...
 
-    def find_all(self) -> List[T]:
+    def find_all(self) -> list[T]:
         """Retrieve all entities"""
         ...
 
-    def find_by_id(self, entity_id: str) -> Optional[T]:
+    def find_by_id(self, entity_id: str) -> T | None:
         """Retrieve entity by ID"""
         ...
 
@@ -96,7 +96,7 @@ class Gateway(Protocol):
 class SnowflakeGateway(Protocol):
     """Contract for Snowflake operations"""
 
-    def execute_sql(self, sql: str) -> List[Dict[str, Any]]:
+    def execute_sql(self, sql: str) -> list[dict[str, Any]]:
         """Execute SQL and return results"""
         ...
 
@@ -115,12 +115,12 @@ class AuditLogger(Protocol):
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log an action"""
@@ -129,9 +129,9 @@ class AuditLogger(Protocol):
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log successful action"""
@@ -140,16 +140,16 @@ class AuditLogger(Protocol):
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
         """Log failed action"""
         ...
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         """Get recent audit events"""
         ...
 
@@ -161,7 +161,7 @@ class AuditLogger(Protocol):
 class Validator(Protocol[T_contra]):
     """Contract for entity validation"""
 
-    def validate(self, entity: T_contra) -> List[str]:
+    def validate(self, entity: T_contra) -> list[str]:
         """Validate entity, return list of errors (empty if valid)"""
         ...
 
@@ -177,7 +177,7 @@ class Service(Protocol[T]):
         """Create new entity"""
         ...
 
-    def update(self, entity_id: str, updates: Dict[str, Any]) -> Result[T]:
+    def update(self, entity_id: str, updates: dict[str, Any]) -> Result[T]:
         """Update entity"""
         ...
 
@@ -185,10 +185,10 @@ class Service(Protocol[T]):
         """Delete entity"""
         ...
 
-    def get_all(self) -> List[T]:
+    def get_all(self) -> list[T]:
         """Get all entities"""
         ...
 
-    def get_by_id(self, entity_id: str) -> Optional[T]:
+    def get_by_id(self, entity_id: str) -> T | None:
         """Get entity by ID"""
         ...
