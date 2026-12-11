@@ -1,5 +1,5 @@
 import { BaseApiService } from './BaseApiService'
-import type { SoDConstraint, SoDViolation } from '@/types/sod'
+import type { SoDConstraint, SoDScanResult, SoDViolation } from '@/types/sod'
 import type { OperationResponse } from '@/types/setup'
 
 export class SoDService extends BaseApiService {
@@ -25,8 +25,16 @@ export class SoDService extends BaseApiService {
   return response.data
   }
 
+  public async scanViolations() {
+  const response = await this.post<SoDScanResult>('/violations/scan')
+  return response.data
+  }
+
   public async resolveViolation(data: { violation_id: string; resolution_notes: string }) {
-  const response = await this.post<OperationResponse>('/violations/resolve', data)
+  const response = await this.post<OperationResponse>('/violations/resolve', {
+    violation_id: data.violation_id,
+    notes: data.resolution_notes,
+  })
   return response.data
   }
 }

@@ -4,29 +4,27 @@ This document describes the architecture of the current InterLock repository and
 
 ## Current Architecture
 
-InterLock is now a hybrid of two front ends over one Python backend: an original Streamlit application (`interlock.py` + `pages/`), and a newer FastAPI + React stack (`src/api/` + `frontend/`) that is where active feature development happens. Both front ends share the same `src/domain`, `src/application`, and `src/infrastructure` layers.
+InterLock is a FastAPI backend (`src/api/`) serving a React + TypeScript frontend (`frontend/`). The legacy Streamlit application has been removed. In production a single container runs the API and serves the built React app from the same origin.
 
 ### Entry points
 
-- `interlock.py` configures Streamlit, loads branding and theme helpers, initializes the application container, and dynamically registers all page files under `pages/`.
-- `src/api/main.py` is the FastAPI entry point (run with `python -m src.api.main`), backing the React frontend in `frontend/`.
+- `src/api/main.py` is the FastAPI entry point (run with `python -m src.api.main`, or `uvicorn src.api.main:app` in the container). When a frontend build exists (`frontend/dist`, or `FRONTEND_DIST`), it also serves the SPA with an `index.html` fallback for client-side routes; API paths still return JSON 404s.
 
 ### UI layer
 
-- `pages/` contains the original Streamlit operator-facing workspaces (Home, RBAC Orchestration, RLS planning, SoD, health checks, user management, auth/network security, monitoring, integrations, data governance, migration, governance templates, knowledge base, settings).
-- `frontend/src/` contains the React/TypeScript UI (pages, components, hooks, services) that consumes the FastAPI backend and is the primary surface for new feature work.
+- `frontend/src/` contains the React/TypeScript UI (pages, components, hooks, services) that consumes the FastAPI backend: Home (setup wizard), RBAC, FGAC, SoD, Health Checks, User Management, Auth & Network, Monitoring, Integrations, Data Governance, Migration Studio, Governance Templates, Knowledge Base and Settings.
+- The page and tab list that drives feature-visibility settings is the static config in `src/domain/settings/pages_config.py`.
 
 ### Application and domain layers
 
-- `src/application/` contains use cases and the dependency-injection container (`src/application/container.py`); `src/api/container.py` provides the equivalent wiring for the FastAPI app.
+- `src/application/` contains use cases; `src/api/container.py` wires services and repositories for the FastAPI app.
 - `src/domain/` contains service, model, validator, and contract modules grouped by governance domain.
-- `src/ui/components/` (Streamlit) and `frontend/src/components/` (React) contain reusable UI components used by page-level workflows.
+- `frontend/src/components/` contains reusable UI components used by page-level workflows.
 
 ### Infrastructure and persistence
 
-- `src/infrastructure/` contains repository implementations, the audit logger, and the multi-provider database abstraction (`src/infrastructure/databases/`, `src/infrastructure/provider_config.py`) that currently ships a Snowflake implementation.
-- The Streamlit pages still use `StreamlitStateStore` (`st.session_state`) as a backing store for parts of the app; the FastAPI/React stack talks to the repository layer directly.
-- Session-state persistence is not a substitute for a durable operational database.
+- `src/infrastructure/` contains repository implementations, the audit logger, and the multi-provider database abstraction (`src/infrastructure/databases/`, `src/infrastructure/provider_config.py`) with a Snowflake implementation and a Databricks placeholder (reads degrade, writes refuse until its access model is mapped).
+- Repositories persist to control tables in a governance database/schema in the customer's platform account, created by the Setup Wizard from the declarative spec in `src/infrastructure/persistence/control_schema_spec.py`.
 
 ## Current Runtime Model
 
@@ -63,15 +61,11 @@ The target production architecture remains reasonable, but it should be describe
 
 ```text
 .
-├── interlock.py          # Streamlit entry point
-├── pages/                # Streamlit pages
 ├── src/
 │   ├── api/               # FastAPI app (entry point: src/api/main.py)
 │   ├── application/
 │   ├── domain/
-│   ├── infrastructure/
-│   ├── presentation/
-│   └── utils/
+│   └── infrastructure/
 ├── frontend/              # React + TypeScript app served against src/api
 ├── tests/
 ├── docs/                  # Tracked engineering documentation (this folder)

@@ -21,7 +21,7 @@ from src.infrastructure.persistence.control_schema import ControlSchema
 from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
 from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
 from src.infrastructure.sql_dialect_factory import SqlDialectFactory
-from src.utils.ui.page_discovery import discover_pages_config
+from src.domain.settings.pages_config import get_pages_config
 from src.infrastructure.databases.errors import DRIVER_ERRORS
 
 logger = logging.getLogger(__name__)
@@ -402,7 +402,7 @@ class SnowflakeSetupService(BaseSetupService):
                 return True
 
             logger.info("Seeding APP_FEATURE_SETTINGS via dynamic page discovery...")
-            pages_config = discover_pages_config()
+            pages_config = get_pages_config()
 
             def record(setting_id, feature_type, page_id, tab_name):
                 """Execute the record operation."""

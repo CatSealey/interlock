@@ -29,23 +29,7 @@ except ImportError:  # pragma: no cover - exercised in environments without the 
 from src.infrastructure.databases.base_client import BaseDatabaseClient
 from src.infrastructure.databases.provider_auth import record_if_auth_expired
 
-try:
-    import streamlit as st
-    from streamlit.errors import StreamlitAPIException
-    from streamlit.runtime import exists as st_runtime_exists
-    HAS_STREAMLIT = True
-    _STREAMLIT_ERRORS: Tuple[Type[BaseException], ...] = (StreamlitAPIException,)
-except ImportError:
-    st = None
-    HAS_STREAMLIT = False
-    _STREAMLIT_ERRORS = ()
-
-    def st_runtime_exists() -> bool:
-        """Stand in for the Streamlit runtime probe when Streamlit is absent."""
-        return False
-
-# Fallback cache for when Streamlit runtime is not available (e.g. FastAPI workers)
-# 1024 items, 5 minute TTL
+# Process-wide query cache: 1024 items, 5 minute TTL
 if CACHETOOLS_AVAILABLE and TTLCache is not None:
     _BACKEND_CACHE = TTLCache(maxsize=1024, ttl=300)
 else:
@@ -103,25 +87,12 @@ class SnowflakeClient(BaseDatabaseClient):
                 "database": os.getenv("SNOWFLAKE_DATABASE"),
                 "schema": os.getenv("SNOWFLAKE_SCHEMA"),
                 "role": os.getenv("SNOWFLAKE_ROLE"),
+                # Named profile in ~/.snowflake/config.toml (same variable the deploy
+                # script uses); explicit values above still override the profile.
+                "connection": os.getenv("SNOWFLAKE_CONNECTION"),
             }
             # Clean up None values
             self.params.update({k: v for k, v in env_params.items() if v is not None})
-
-        # Handle Streamlit secrets if available and params are still missing key fields
-        if not self._is_native_app and st is not None:
-            try:
-                if hasattr(st, "secrets") and "snowflake" in st.secrets:
-                    secrets = st.secrets["snowflake"]
-                    for key in [
-                        "account", "user", "password", "warehouse",
-                        "database", "schema", "role", "connection"]:
-                        if key in secrets and key not in self.params:
-                            self.params[key] = secrets[key]
-            except (KeyError, AttributeError, FileNotFoundError):
-                # No secrets.toml (StreamlitSecretNotFoundError subclasses
-                # FileNotFoundError) or no "snowflake" section in it. Env vars and
-                # explicit params remain the source of truth.
-                pass
 
     def connect(self) -> bool:
         """Establish a connection to Snowflake."""
@@ -133,21 +104,6 @@ class SnowflakeClient(BaseDatabaseClient):
             connector = snowflake_connector
             if self._is_native_app:
                 self._conn = connector.connect(connection_name="fallback")
-            elif st is not None and "connection" in self.params:
-                try:
-                    conn_name = str(self.params["connection"])
-                    conn_wrapper = st.connection(conn_name)
-                    self._conn = getattr(conn_wrapper, "raw_connection", conn_wrapper)
-                except (*_STREAMLIT_ERRORS, KeyError, AttributeError, TypeError):
-                    # st.connection could not resolve the named connection; build
-                    # the connection from our own params instead.
-                    conn_name = self.params.get("connection")
-                    remaining_params = {k: v for k, v in self.params.items() if k != "connection"}
-                    if isinstance(conn_name, str):
-                        self._conn = connector.connect(
-                            connection_name=conn_name, **remaining_params)
-                    else:
-                        self._conn = connector.connect(**self.params)
             else:
                 if "connection" in self.params:
                     conn_name_val = self.params.pop("connection")
@@ -164,7 +120,7 @@ class SnowflakeClient(BaseDatabaseClient):
 
             self._error = None
             return True
-        except (*_DRIVER_ERRORS, *_STREAMLIT_ERRORS, TypeError) as e:
+        except (*_DRIVER_ERRORS, TypeError) as e:
             # Driver/network failures and bad connection params are reported to the
             # caller as a message; anything else is a bug and should surface.
             self._error = str(e)
@@ -206,19 +162,12 @@ class SnowflakeClient(BaseDatabaseClient):
                     "INSERT ", "UPDATE ", "DELETE ", "MERGE ",
                     "CREATE ", "DROP ", "GRANT ", "REVOKE "])
             if is_mutation:
-                if HAS_STREAMLIT and st is not None and st_runtime_exists():
-                    try:
-                        st.cache_data.clear()
-                    except (*_STREAMLIT_ERRORS, AttributeError, RuntimeError):
-                        # Clearing the view cache is best-effort; the backend cache
-                        # below is the one that must be invalidated.
-                        pass
                 _BACKEND_CACHE.clear()
 
             # OPTIMIZATION: Use cached execution for metadata and
             # explicitly requested read-only queries.
             # This significantly reduces Snowflake costs by preventing
-            # redundant queries on every Streamlit rerun.
+            # redundant repeated queries.
 
             # 1. Automatic caching for SHOW, DESCRIBE, CURRENT_ functions
             is_metadata_query = any(keyword in upper_sql for keyword in [
@@ -238,7 +187,7 @@ class SnowflakeClient(BaseDatabaseClient):
 
             if use_cache and (
                 is_metadata_query or is_costly_select or is_select) and cache_params is not None:
-                # Try backend cache first (safe for both Streamlit and FastAPI)
+                # Try the process-wide cache first
                 cache_key = f"{
                     self.params.get('account')}:{self.params.get('user')}:{sql}:{cache_params!r}"
                 if cache_key in _BACKEND_CACHE:
@@ -246,8 +195,7 @@ class SnowflakeClient(BaseDatabaseClient):
                     if _is_cached_rows(cached_data):
                         return CachedCursor(cached_data), None
 
-                # Fallback to Streamlit cache if available, otherwise hit database
-                results, err = self._fetch_cached(sql, cache_params)
+                results, err = self._fetch_direct(sql, cache_params)
                 if err:
                     return None, self._failure(err)
 
@@ -281,59 +229,12 @@ class SnowflakeClient(BaseDatabaseClient):
                 return None
         return None
 
-    def _fetch_cached(
-            self,
-            sql: str,
-            params: Optional[Tuple[Any, ...]] = None) -> Tuple[
-                Optional[List[Dict[str, Any]]], Optional[str]]:
-        """
-        Internal cached fetch for metadata queries.
-        Returns the data directly instead of a cursor, as cursors cannot be cached.
-        """
-        # If Streamlit is not available or runtime doesn't exist, we can't use st.cache_data
-        if not HAS_STREAMLIT or not st_runtime_exists():
-            return self._fetch_direct(sql, params)
-
-        try:
-            # Wrap the Streamlit cache call
-            return self._st_cached_fetch(sql, params)
-        except (*_STREAMLIT_ERRORS, AttributeError, TypeError, RuntimeError):
-            # Only the caching plumbing is guarded here: _fetch_direct already
-            # converts driver failures into a returned error, so nothing from the
-            # database escapes as an exception.
-            return self._fetch_direct(sql, params)
-
-    def _st_cached_fetch(
-            self,
-            sql: str,
-            params: Optional[Tuple[Any, ...]] = None) -> Tuple[
-                Optional[List[Dict[str, Any]]], Optional[str]]:
-        """Streamlit-wrapped cache call"""
-        # Final safety check for the type checker and runtime
-        if st is None or not st_runtime_exists():
-            return self._fetch_direct(sql, params)
-
-        # We know st is not None here
-        cache_decorator = getattr(st, "cache_data", None)
-        if not cache_decorator:
-            return self._fetch_direct(sql, params)
-
-        @cache_decorator(ttl=300, show_spinner=False)
-        def _inner_cached(
-            sql_query: str,
-            query_params: Optional[Tuple[Any, ...]]) -> Tuple[
-                Optional[List[Dict[str, Any]]], Optional[str]]:
-            """Execute the inner cached operation."""
-            return self._fetch_direct(sql_query, query_params)
-
-        return _inner_cached(sql, params)
-
     def _fetch_direct(
             self,
             sql: str,
             params: Optional[Tuple[Any, ...]] = None) -> Tuple[
                 Optional[List[Dict[str, Any]]], Optional[str]]:
-        """Direct database fetch without Streamlit caching"""
+        """Direct database fetch without caching"""
         if not self._conn and not self.connect():
             return None, self._failure(self._error)
 

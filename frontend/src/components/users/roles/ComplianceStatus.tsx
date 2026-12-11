@@ -2,12 +2,15 @@ import { ShieldAlert, Shield, ShieldCheck, Lock, ExternalLink } from 'lucide-rea
 import { Card } from '@/components/ui/Card'
 import { User } from '@/models/User'
 import React from 'react'
+import { useSCIMHealth } from '@/hooks/useUser'
 
 interface ComplianceStatusProps {
   user: User | undefined
 }
 
 export default function ComplianceStatus({ user }: ComplianceStatusProps) {
+  const { data: scimHealth, isLoading: scimHealthLoading } = useSCIMHealth()
+
   if (!user) return null
 
   return (
@@ -79,20 +82,28 @@ export default function ComplianceStatus({ user }: ComplianceStatusProps) {
           </span>
         </div>
         <div className="space-y-3">
-          <div className="p-3 bg-sky-50 dark:bg-sky-900/10 rounded-xl border border-sky-100 dark:border-sky-900/30 flex justify-between items-center text-xs">
-            <div className="flex items-center gap-2 font-bold text-sky-800 dark:text-sky-400">
-              <Lock size={14} /> Okta Group Mapping
-            </div>
-            <span className="font-bold">SYNC_SUCCESS</span>
-          </div>
-          <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col gap-1">
-            <span className="text-[10px] text-slate-400 font-bold uppercase">
-              Last Sync Timestamp
-            </span>
-            <span className="text-xs font-mono dark:text-slate-300">
-              {user.lastLogin || 'Never'}
-            </span>
-          </div>
+          {scimHealthLoading ? (
+            <p className="text-xs text-slate-400">Loading SCIM status...</p>
+          ) : scimHealth ? (
+            <>
+              <div className="p-3 bg-sky-50 dark:bg-sky-900/10 rounded-xl border border-sky-100 dark:border-sky-900/30 flex justify-between items-center text-xs">
+                <div className="flex items-center gap-2 font-bold text-sky-800 dark:text-sky-400">
+                  <Lock size={14} /> IdP Group Mappings ({scimHealth.group_mappings})
+                </div>
+                <span className="font-bold">{scimHealth.status}</span>
+              </div>
+              <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col gap-1">
+                <span className="text-[10px] text-slate-400 font-bold uppercase">
+                  Last Sync Timestamp
+                </span>
+                <span className="text-xs font-mono dark:text-slate-300">
+                  {scimHealth.last_sync || 'Never'}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-slate-400">SCIM status is unavailable.</p>
+          )}
         </div>
       </Card>
     </div>

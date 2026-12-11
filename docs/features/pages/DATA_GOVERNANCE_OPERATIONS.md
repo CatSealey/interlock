@@ -2,7 +2,7 @@
 
 ## Overview
 
-Comprehensive features for data governance, warehouse management, data lake generation, and operational automation that complete the full Snowflake governance stack.
+Comprehensive features for data governance, warehouse management, data lake generation, and operational automation that complete the full data-platform governance stack (Snowflake as the reference platform).
 
 ---
 

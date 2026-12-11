@@ -6,6 +6,7 @@ import { toggleTheme as toggleAppTheme, isDarkMode, onThemeChange } from '../../
 import { useSettings } from '@/hooks/useSettings'
 import { useSetupStatus } from '@/hooks/useSetup'
 import { NAV_ITEMS } from '@/config/navigation'
+import { API_BASE_URL } from '@/api/client'
 import SetupWizardModal from '@/components/setup/SetupWizardModal'
 import { SetupWizardHeader } from '@/components/setup/SetupWizardHeader'
 
@@ -130,7 +131,7 @@ export default function Layout({ children }: LayoutProps) {
             className="text-xs"
             style={{ color: `rgb(var(--color-text-secondary))` }}
           >
-            <p>API: http://localhost:8000</p>
+            <p>API: {API_BASE_URL || window.location.origin}</p>
             <p className="mt-1">Docs: /api/docs</p>
           </div>
         </div>

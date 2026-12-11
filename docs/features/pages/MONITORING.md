@@ -2,7 +2,7 @@
 
 ## Overview
 
-Comprehensive monitoring capabilities providing automated detection, alerting, and manual investigation across all critical Snowflake infrastructure components. The app supports both new deployments and migration of existing Snowflake environments, with zero or minimal manual oversight required.
+Comprehensive monitoring capabilities providing automated detection, alerting, and manual investigation across all critical data-platform infrastructure components (Snowflake is the reference platform). The app supports both new deployments and migration of existing environments, with zero or minimal manual oversight required.
 
 ## Core Monitoring Pillars
 

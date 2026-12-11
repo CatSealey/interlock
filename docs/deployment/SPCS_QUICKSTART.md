@@ -13,11 +13,11 @@ Deploy InterLock to Snowflake as a container (SPCS) Native App from your machine
 
 ```bash
 docker build -t interlock_images:latest .
-docker run -p 8501:8501 \
+docker run -p 8000:8000 \
   -e SNOWFLAKE_ACCOUNT=... -e SNOWFLAKE_USER=... -e SNOWFLAKE_PASSWORD=... \
   -e SNOWFLAKE_WAREHOUSE=... -e SNOWFLAKE_ROLE=... \
   interlock_images:latest
-# http://localhost:8501
+# http://localhost:8000
 ```
 
 The app's Snowflake client reads these `SNOWFLAKE_*` variables when it is not running inside Snowflake.
@@ -46,9 +46,11 @@ The script creates the package database, schema and image repository, logs Docke
 | Image repository | `interlock_dev_images` | `interlock_images` |
 | Application | `INTERLOCK_DEV` | `INTERLOCK` |
 
-## Scope of the current image
+## The current image
 
-The `Dockerfile` runs the **Streamlit** app (`interlock.py`) on port 8501. It does not build the React frontend or start the FastAPI service. Serving those from the container is not yet part of the deployment.
+The `Dockerfile` is a multi-stage build: Node builds the React frontend, then a Python image runs the FastAPI server (`uvicorn src.api.main:app`) on port 8000, which also serves the built React app. The health check is `GET /health`.
+
+The SPCS service specification ([service_spec.yml](../../service_spec.yml)) and the `start_service` procedure in `setup_script.sql` have **not** been validated against a live Snowflake account; check the image path in the spec and the Native App manifest privileges before release.
 
 ## Troubleshooting
 
@@ -58,4 +60,4 @@ The `Dockerfile` runs the **Streamlit** app (`interlock.py`) on port 8501. It do
 | Registry authentication failed | Check `SNOWFLAKE_PASSWORD` and the profile's account/user |
 | Docker build failed | Check `requirements.txt`; use `docker build --progress=plain` |
 | Image push timeout | Retry; the first push is slow |
-| Port 8501 in use | `docker run -p 8502:8501 ...` |
+| Port 8000 in use | `docker run -p 8001:8000 ...` |

@@ -30,24 +30,24 @@ const Monitoring: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard')
 
   const tabs = useMemo(() => {
-    const allTabs: Array<{ id: TabId; label: string; icon: React.ReactNode; streamlitName: string }> = [
-      { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 size={18} className="text-primary-600" />, streamlitName: 'Configuration' },
-      { id: 'drift', label: 'RBAC Drift', icon: <RefreshCcw size={18} className="text-primary-600" />, streamlitName: 'RBAC Drift' },
-      { id: 'tasks', label: 'Task Monitoring', icon: <Play size={18} className="text-primary-600" />, streamlitName: 'Task Monitoring' },
-      { id: 'alerts', label: 'Alert Monitoring', icon: <Bell size={18} className="text-primary-600" />, streamlitName: 'Alert Monitoring' },
-      { id: 'ingestion', label: 'Data Ingestion', icon: <Download size={18} className="text-primary-600" />, streamlitName: 'Data Ingestion' },
-      { id: 'trust', label: 'Trust Center', icon: <HeartPulse size={18} className="text-primary-600" />, streamlitName: 'Trust Center' },
-      { id: 'access', label: 'Access History', icon: <User size={18} className="text-primary-600" />, streamlitName: 'Access History' },
-      { id: 'login', label: 'Login History', icon: <Lock size={18} className="text-primary-600" />, streamlitName: 'Login History' },
-      { id: 'notifications', label: 'Notifications', icon: <Mail size={18} className="text-primary-600" />, streamlitName: 'Notifications' },
-      { id: 'config', label: 'Config & Dashboard', icon: <Sliders size={18} className="text-primary-600" />, streamlitName: 'Configuration' },
+    const allTabs: Array<{ id: TabId; label: string; icon: React.ReactNode; settingsKey: string }> = [
+      { id: 'dashboard', label: 'Dashboard', icon: <BarChart3 size={18} className="text-primary-600" />, settingsKey: 'Dashboard' },
+      { id: 'drift', label: 'RBAC Drift', icon: <RefreshCcw size={18} className="text-primary-600" />, settingsKey: 'RBAC Drift' },
+      { id: 'tasks', label: 'Task Monitoring', icon: <Play size={18} className="text-primary-600" />, settingsKey: 'Task Monitoring' },
+      { id: 'alerts', label: 'Alert Monitoring', icon: <Bell size={18} className="text-primary-600" />, settingsKey: 'Alert Monitoring' },
+      { id: 'ingestion', label: 'Data Ingestion', icon: <Download size={18} className="text-primary-600" />, settingsKey: 'Data Ingestion' },
+      { id: 'trust', label: 'Trust Center', icon: <HeartPulse size={18} className="text-primary-600" />, settingsKey: 'Trust Center' },
+      { id: 'access', label: 'Access History', icon: <User size={18} className="text-primary-600" />, settingsKey: 'Access History' },
+      { id: 'login', label: 'Login History', icon: <Lock size={18} className="text-primary-600" />, settingsKey: 'Login History' },
+      { id: 'notifications', label: 'Notifications', icon: <Mail size={18} className="text-primary-600" />, settingsKey: 'Notifications' },
+      { id: 'config', label: 'Config & Dashboard', icon: <Sliders size={18} className="text-primary-600" />, settingsKey: 'Configuration' },
     ]
 
     if (!settings) return allTabs
     const pageSettings = settings['7_Monitoring']
     if (!pageSettings?.tabs) return allTabs
 
-    return allTabs.filter((tab) => pageSettings.tabs?.[tab.streamlitName] !== false)
+    return allTabs.filter((tab) => pageSettings.tabs?.[tab.settingsKey] !== false)
   }, [settings])
 
   useEffect(() => {

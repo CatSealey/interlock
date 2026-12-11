@@ -17,14 +17,14 @@ InterLock is a governance control plane for cloud data platforms: role-based acc
 
 ## The app at a glance
 
-The React frontend (`frontend/`) over the FastAPI backend (`src/api/`) is the main surface for new work. The original Streamlit app (`interlock.py`, `pages/`) is still in the repository and is what the container image runs today.
+The React frontend (`frontend/`) runs over the FastAPI backend (`src/api/`); the container image serves both. The original Streamlit app has been removed.
 
 Main areas: Home (setup wizard), RBAC, FGAC (row/column security), SoD, Health Checks, User Management, Auth & Network, Monitoring, Integrations, Data Governance, Migration Studio, Governance Templates, Knowledge Base, Settings.
 
 ## Current status
 
 - **Working:** the governance workflows in the UI and API, role hierarchy and drift analysis, policy templates, audit logging, and the Snowflake provider (client, SQL dialect, setup service, RBAC execution gateway).
-- **Partial:** health-check scanners return placeholder data rather than querying `ACCOUNT_USAGE`; Databricks is a placeholder provider; the container image serves only the Streamlit UI.
+- **Partial:** health-check scanners return placeholder data rather than querying `ACCOUNT_USAGE`; Databricks is a placeholder provider; several integration, compliance and migration actions are explicitly marked not implemented in the UI.
 - **Not yet:** app-level multi-user authentication, hosted/SaaS deployment, other database providers.
 
 For the authoritative, current picture see [../ARCHITECTURE.md](../ARCHITECTURE.md) and [../features/](../features/).

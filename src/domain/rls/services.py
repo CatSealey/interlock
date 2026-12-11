@@ -89,8 +89,10 @@ class RLSService:
 
         # Creating the policy has no effect until it's attached to the table -
         # without this, "creating" a policy would silently filter nothing.
-        already_attached = policy_dto.policy_name in self.execution_gateway.get_row_access_policy_references(
-            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name)
+        already_attached = (
+            policy_dto.policy_name in self.execution_gateway.get_row_access_policy_references(
+                policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name)
+        )
         if already_attached:
             return None
 

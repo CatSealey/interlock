@@ -2,7 +2,7 @@
 
 ## Overview
 
-A comprehensive, production-grade Role-Based Access Control (RBAC) system using Snowflake's database role feature. This system provides a centralized, scalable approach to managing access across entire Snowflake accounts with automation, drift detection, and compliance monitoring.
+A comprehensive, production-grade Role-Based Access Control (RBAC) system using the platform's database-role feature (Snowflake database roles in the reference implementation). This system provides a centralized, scalable approach to managing access across entire platform accounts with automation, drift detection, and compliance monitoring.
 
 The system uses a **state-driven approach** where a set of control tables define the desired RBAC model, and automated procedures synchronize the account to match that model, detecting and correcting drift along the way.
 

@@ -1,4 +1,4 @@
-# Feature Completion - Snowflake
+# Feature Completion (Snowflake reference platform)
 
 This is designed to track the implementation, tests written and QA status of each fine grain feature that is and will be included in the application.
 

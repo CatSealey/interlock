@@ -2,7 +2,7 @@
 
 ## Overview
 
-Governance Health Checks provide automated validation that your Snowflake governance system is working correctly, policies are being enforced, and there are no gaps in coverage or configuration.
+Governance Health Checks provide automated validation that your data-platform governance system is working correctly, policies are being enforced, and there are no gaps in coverage or configuration.
 
 ---
 

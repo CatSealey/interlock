@@ -63,7 +63,7 @@ class TestRecorder:
 
     def test_no_recorder_outside_a_request_is_harmless(self):
         """Test that calling the recorder outside a request context is harmless."""
-        # Streamlit drives the same client with no request in flight.
+        # A script drives the same client with no request in flight.
         record_if_auth_expired(EXPIRED)  # must not raise
 
 

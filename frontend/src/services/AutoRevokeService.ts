@@ -1,5 +1,5 @@
 import { BaseApiService } from './BaseApiService'
-import type { AutoRevokeConfig, GuardrailRule, ExpiredGrant } from '@/types/auto-revoke'
+import type { AutoRevokeConfig, AutoRevokeExecution, GuardrailRule, ExpiredGrant } from '@/types/auto-revoke'
 
 export class AutoRevokeService extends BaseApiService {
   protected readonly basePath = '/api/v1/rbac'
@@ -61,8 +61,12 @@ export class AutoRevokeService extends BaseApiService {
   })) as ExpiredGrant[]
   }
 
+  // The API reads dry_run from the query string and defaults it to true; sending
+  // it in the body (as before) was ignored, so a "real" revoke ran as a dry run.
   public async triggerAutoRevoke(options: { dry_run?: boolean } = {}) {
-  const response = await this.post('/auto-revoke/trigger', options)
+  const response = await this.post<AutoRevokeExecution>('/auto-revoke/trigger', undefined, {
+    params: { dry_run: options.dry_run ?? true },
+  })
   return response.data
   }
 }

@@ -38,6 +38,23 @@ logger = logging.getLogger(__name__)
 ALLOWED_EXPIRATION_DAYS = (30, 60, 90)
 
 
+def expand_roles(roles: List[str], hierarchy: Dict[str, List[str]]) -> Set[str]:
+    """Every role reachable from ``roles`` through inheritance, cycle-safe.
+
+    Shared by role-assignment screening and the SoD violation scan so both use
+    one definition of "effective roles".
+    """
+    seen: Set[str] = set()
+    stack = list(roles)
+    while stack:
+        role = stack.pop()
+        if role in seen:
+            continue
+        seen.add(role)
+        stack.extend(hierarchy.get(role, []))
+    return seen
+
+
 class RoleAssignmentService:
     """Screens, executes and time-bounds role assignments for a user."""
 
@@ -422,15 +439,7 @@ class RoleAssignmentService:
 
     def _expand(self, roles: List[str], hierarchy: Dict[str, List[str]]) -> Set[str]:
         """Every role reachable from the given roles, including themselves."""
-        seen: Set[str] = set()
-        stack = list(roles)
-        while stack:
-            role = stack.pop()
-            if role in seen:
-                continue
-            seen.add(role)
-            stack.extend(hierarchy.get(role, []))
-        return seen
+        return expand_roles(roles, hierarchy)
 
     def _path_to(
         self, start: str, target: str, hierarchy: Dict[str, List[str]]

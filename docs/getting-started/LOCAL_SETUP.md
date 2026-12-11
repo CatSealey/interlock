@@ -21,7 +21,15 @@ pip install -r requirements.txt
 
 ## 3. Provide credentials
 
-The app's Snowflake client reads these environment variables when it is not running inside Snowflake:
+The app's Snowflake client reads its connection from environment variables when it is not running inside Snowflake. **They must be set before the backend starts**: with none set, queries fail with `Default connection with name 'default' cannot be found`.
+
+**Option A: a named profile** from `~/.snowflake/config.toml` (the same profiles `deploy-app-package.py` uses):
+
+```bash
+export SNOWFLAKE_CONNECTION="personal-testing"
+```
+
+**Option B: individual settings** (these override values from the profile if both are set):
 
 ```bash
 export SNOWFLAKE_ACCOUNT="xy12345.us-east-1"
@@ -34,7 +42,7 @@ export SNOWFLAKE_ROLE="ACCOUNTADMIN"
 
 Put them in your shell profile or a local file you source yourself. Only `.env` (not `.env.local`) is in `.gitignore`, so if you keep credentials in a file, name it `.env` or add your filename to `.gitignore` first.
 
-The deployment script (`deploy-app-package.py`) instead uses a named profile in `~/.snowflake/config.toml`; see [GETTING_STARTED.md](./GETTING_STARTED.md).
+See [GETTING_STARTED.md](./GETTING_STARTED.md) for the profile format.
 
 ## 4. Start the app
 
@@ -42,8 +50,6 @@ The deployment script (`deploy-app-package.py`) instead uses a named profile in 
 python -m src.api.main                       # backend, http://localhost:8000
 cd frontend && npm install && npm run dev    # frontend, http://localhost:5173
 ```
-
-(The legacy Streamlit UI is still available with `streamlit run interlock.py`.)
 
 ## 5. Create the governance schema
 
@@ -53,7 +59,7 @@ Open the app and run the **Setup Wizard** on the Home page. It verifies the conn
 
 | Problem | Check |
 |---|---|
-| Missing credentials | `echo $SNOWFLAKE_ACCOUNT` and the other variables are set in the shell that launched the backend |
+| `Default connection with name 'default' cannot be found` / missing credentials | `echo $SNOWFLAKE_CONNECTION` (or `$SNOWFLAKE_ACCOUNT` and the other variables) are set in the shell that launched the backend; restart it after setting them |
 | Connection failed | Account identifier format (`xy12345.us-east-1`, not just `xy12345`), password, existing warehouse, and any network policy or IP allow-list |
 | Setup wizard stages incomplete | The role lacks privileges to create databases/schemas |
 

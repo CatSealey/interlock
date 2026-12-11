@@ -164,6 +164,7 @@ from src.domain.health_checks.validators import HealthCheckValidatorImpl
 from src.domain.data_governance.services import DataGovernanceService
 from src.domain.data_governance.validators import DataGovernanceValidator
 from src.domain.migration.services import MigrationService
+from src.domain.migration.studio import MigrationStudioService
 from src.domain.migration.validators import MigrationValidator
 from src.domain.templates.services import TemplateService as DataGovernanceTemplateService
 from src.domain.templates.validators import TemplateValidator
@@ -356,6 +357,8 @@ class ServiceContainer:
             violation_repository=self.sod_violation_repository,
             validator=self.sod_validator,
             audit_logger=self.audit_logger,
+            binding_repository=self.binding_repository,
+            role_hierarchy_gateway=self.rbac_execution_gateway,
         )
 
         self.user_service = UserService(
@@ -547,6 +550,11 @@ class ServiceContainer:
         self.migration_service = MigrationService(
             plan_repository=self.migration_plan_repository,
             validator=self.migration_validator,
+            audit_logger=self.audit_logger,
+        )
+
+        self.migration_studio_service = MigrationStudioService(
+            executor=self.rbac_execution_gateway,
             audit_logger=self.audit_logger,
         )
 

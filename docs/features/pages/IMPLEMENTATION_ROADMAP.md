@@ -4,7 +4,7 @@
 
 ## Overview
 
-This document provides comprehensive implementation paths for deploying the InterLock concept in both new Snowflake environments and existing setups requiring migration. It covers feature dependencies, sequencing, effort estimates, and sector-specific considerations.
+This document provides comprehensive implementation paths for deploying the InterLock concept (Snowflake as the reference platform) in both new environments and existing setups requiring migration. It covers feature dependencies, sequencing, effort estimates, and sector-specific considerations.
 
 ---
 

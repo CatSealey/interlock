@@ -26,6 +26,23 @@ export interface PolicyReview {
     sql_text: string
 }
 
+export type SqlPreviewType = 'RLS' | 'MASKING' | 'TAG'
+
+export interface SqlPreviewItem {
+    policy_name: string
+    target: string
+    statements: string[]
+    error: string | null
+}
+
+export interface SqlPreview {
+    policy_type: SqlPreviewType
+    available: boolean
+    reason: string | null
+    sql: string
+    items: SqlPreviewItem[]
+}
+
 export class SecurityGovernanceService extends BaseApiService {
     protected readonly basePath = '/api/v1'
 
@@ -71,6 +88,12 @@ export class SecurityGovernanceService extends BaseApiService {
 
     public async removeLineageTag(request: { asset_name: string; confirmed: boolean; second_confirmation: boolean }) {
         const response = await this.post<{ removed: boolean }>('/ddm/lineage/remove', request)
+        return response.data
+    }
+
+    /** Read-only deployment SQL for the stored policies of one type; never executes. */
+    public async getSqlPreview(policyType: SqlPreviewType) {
+        const response = await this.get<SqlPreview>(`/policy-review/sql-preview/${policyType}`)
         return response.data
     }
 

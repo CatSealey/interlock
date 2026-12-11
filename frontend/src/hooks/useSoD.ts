@@ -57,3 +57,14 @@ export function useResolveSoDViolation() {
   },
   })
 }
+
+export function useScanSoDViolations() {
+  const { sodService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+  mutationFn: () => sodService.scanViolations(),
+  onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: sodQueryKeys.violations() })
+  },
+  })
+}

@@ -10,7 +10,7 @@ Use this folder for deeper functional reference only.
 
 ## Welcome
 
-InterLock is the current product name for the Snowflake governance concept documented here. This index helps you navigate the feature reference material.
+InterLock is the current product name for the data-platform governance concept documented here. **Note:** these feature pages were written with Snowflake as the reference (first supported) platform, so they use Snowflake terms and objects (account roles, `ACCOUNT_USAGE`, SCIM integrations, etc.). The product is platform-agnostic by design; Databricks and others are planned, and each page's concepts map onto the provider abstraction described in [../getting-started/ADDING_A_DATABASE_PROVIDER.md](../getting-started/ADDING_A_DATABASE_PROVIDER.md). This index helps you navigate the feature reference material.
 
 ---
 

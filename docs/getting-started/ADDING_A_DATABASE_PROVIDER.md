@@ -36,7 +36,7 @@ Ports 4 and 5 are declared in [domain/rbac/contracts.py](../../src/domain/rbac/c
 
 ### 1. Register the provider name
 
-Add it to `PROVIDER_DISPLAY_NAMES` in [provider_config.py](../../src/infrastructure/provider_config.py). This one entry drives UI copy in both the React frontend and the Streamlit views — nothing else needs touching for naming.
+Add it to `PROVIDER_DISPLAY_NAMES` in [provider_config.py](../../src/infrastructure/provider_config.py). This one entry drives UI copy in the React frontend — nothing else needs touching for naming.
 
 ```python
 PROVIDER_DISPLAY_NAMES = {

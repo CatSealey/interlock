@@ -15,12 +15,12 @@ class PageSetting(BaseModel):
 class BatchSettings(BaseModel):
     settings: Dict[str, Any]
 
-from src.utils.ui.page_discovery import discover_pages_config
+from src.domain.settings.pages_config import get_pages_config as load_pages_config
 
 @router.get("/config")
 async def get_pages_config():
-    """Return get pages config."""
-    return discover_pages_config()
+    """Return the static page and tab configuration."""
+    return load_pages_config()
 
 @router.get("/")
 async def get_all_settings(service: SettingsService = Depends(get_settings_service)):

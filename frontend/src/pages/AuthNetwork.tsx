@@ -28,22 +28,22 @@ const AuthNetwork: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('network');
 
   const tabs = useMemo(() => {
-    const allTabs: Array<{ id: TabId; label: string; icon: React.ReactNode; streamlitName: string }> = [
-      { id: 'network', label: 'Network Explorer', icon: <Globe size={18} className="text-primary-600" />, streamlitName: 'Network Policies' },
-      { id: 'auth', label: 'Authentication', icon: <Lock size={18} className="text-primary-600" />, streamlitName: 'Authentication' },
-      { id: 'auth-policies', label: 'Auth Policies', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: 'Authentication Policies' },
-      { id: 'user-network-policies', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, streamlitName: 'User Network Policies' },
-      { id: 'service-principals', label: 'Service Principal', icon: <KeyRound size={18} className="text-primary-600" />, streamlitName: 'Service Principal' },
-      { id: 'sessions', label: 'Session & Token Security', icon: <MonitorX size={18} className="text-primary-600" />, streamlitName: 'Session & Token Security' },
-      { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} className="text-primary-600" />, streamlitName: 'Compliance' },
-      { id: 'audit', label: 'Audit', icon: <Network size={18} className="text-primary-600" />, streamlitName: 'Audit' },
+    const allTabs: Array<{ id: TabId; label: string; icon: React.ReactNode; settingsKey: string }> = [
+      { id: 'network', label: 'Network Explorer', icon: <Globe size={18} className="text-primary-600" />, settingsKey: 'Network Explorer' },
+      { id: 'auth', label: 'Authentication', icon: <Lock size={18} className="text-primary-600" />, settingsKey: 'Authentication' },
+      { id: 'auth-policies', label: 'Auth Policies', icon: <ShieldCheck size={18} className="text-primary-600" />, settingsKey: 'Auth Policies' },
+      { id: 'user-network-policies', label: 'Network Policies', icon: <Globe size={18} className="text-primary-600" />, settingsKey: 'Network Policies' },
+      { id: 'service-principals', label: 'Service Principal', icon: <KeyRound size={18} className="text-primary-600" />, settingsKey: 'Service Principals' },
+      { id: 'sessions', label: 'Session & Token Security', icon: <MonitorX size={18} className="text-primary-600" />, settingsKey: 'Sessions' },
+      { id: 'compliance', label: 'Compliance', icon: <ShieldCheck size={18} className="text-primary-600" />, settingsKey: 'Compliance' },
+      { id: 'audit', label: 'Audit', icon: <Network size={18} className="text-primary-600" />, settingsKey: 'Audit' },
     ];
 
     if (!settings) return allTabs;
     const pageSettings = settings['6_Auth_Network_Security'];
     if (!pageSettings?.tabs) return allTabs;
 
-    return allTabs.filter(tab => pageSettings.tabs?.[tab.streamlitName] !== false);
+    return allTabs.filter(tab => pageSettings.tabs?.[tab.settingsKey] !== false);
   }, [settings]);
 
   useEffect(() => {

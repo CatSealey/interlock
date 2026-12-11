@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useServices } from '@/contexts/ServiceContext'
+import type { SqlPreviewType } from '@/services/SecurityGovernanceService'
 
 const keys = {
     taxonomy: ['security-taxonomy'] as const,
@@ -26,6 +27,7 @@ export function useSecurityGovernance() {
     const previewPolicy = useMutation({
         mutationFn: ({ policyName, limit }: { policyName: string; limit?: number }) => securityGovernanceService.previewPolicy(policyName, limit),
     })
+    const sqlPreview = useMutation({ mutationFn: (type: SqlPreviewType) => securityGovernanceService.getSqlPreview(type) })
     const removeLineageTag = useMutation({ mutationFn: securityGovernanceService.removeLineageTag.bind(securityGovernanceService), onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.bindings }) })
-    return { taxonomy, bindings, reviews, bindTag, decideReview, resolveConflict, diff, previewPolicy, removeLineageTag }
+    return { taxonomy, bindings, reviews, bindTag, decideReview, resolveConflict, diff, previewPolicy, sqlPreview, removeLineageTag }
 }

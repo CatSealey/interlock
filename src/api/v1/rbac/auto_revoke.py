@@ -133,6 +133,7 @@ async def trigger_auto_revoke(
             errors=data.get("errors"),
             message=data.get("message", ""),
             dry_run=data.get("dry_run", dry_run),
+            planned_revocations=data.get("planned_revocations"),
         )
     else:
         raise HTTPException(

@@ -600,6 +600,7 @@ class AutoRevokeExecutionResponse(BaseModel):
     errors: Optional[List[str]] = None
     message: str
     dry_run: bool
+    planned_revocations: Optional[List[Dict[str, str]]] = None
 
 
 class GuardrailRuleRequest(BaseModel):

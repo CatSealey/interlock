@@ -25,3 +25,21 @@ export interface ExpiredGrant {
   expiration_date: string
   days_until_expiration: number
 }
+
+/** Response of POST /rbac/auto-revoke/trigger. */
+export interface AutoRevokeExecution {
+  success: boolean
+  revoked_count: number
+  failed_count: number
+  total_expired: number
+  errors?: string[] | null
+  message: string
+  dry_run: boolean
+  /** Present on dry runs: the bindings a real run would revoke. */
+  planned_revocations?: Array<{
+    role_name: string
+    grantee_name: string
+    grantee_type: string
+    binding_id: string
+  }> | null
+}

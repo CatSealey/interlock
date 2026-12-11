@@ -62,6 +62,7 @@ from src.api.v1.rbac import grants as _rbac_grants
 from src.api.v1.rbac import auto_revoke as _rbac_auto_revoke
 from src.api.v1.rbac import database_role_catalog as _rbac_database_role_catalog
 from src.api.v1.rbac import remediation as _rbac_remediation
+from src.api.v1.rbac import role_mutation as _rbac_role_mutation
 
 router = APIRouter(prefix="/api/v1/rbac", tags=["rbac"])
 
@@ -591,3 +592,4 @@ router.include_router(_rbac_grants.router)
 router.include_router(_rbac_auto_revoke.router)
 router.include_router(_rbac_database_role_catalog.router)
 router.include_router(_rbac_remediation.router)
+router.include_router(_rbac_role_mutation.router)

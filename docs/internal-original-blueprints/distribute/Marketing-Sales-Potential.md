@@ -16,7 +16,7 @@ Modern enterprises running Snowflake face three critical governance failures:
 
 3. **Audit transparency is reconstructed, not recorded.** When an audit lands, evidence of who had access, when it changed, and why must be assembled retroactively from query history and email threads—weeks of senior engineering time per cycle.
 
-**InterLock's thesis:** These three failures share one root cause—governance state lives only *implicitly* inside Snowflake—and one fix: an explicit, versioned, auditable control layer that the platform is continuously reconciled against.
+**InterLock's thesis:** These three failures share one root cause—governance state lives only *implicitly* inside the platform (Snowflake first)—and one fix: an explicit, versioned, auditable control layer that the platform is continuously reconciled against.
 
 ---
 
@@ -26,11 +26,11 @@ Modern enterprises running Snowflake face three critical governance failures:
 
 **"Governance that turns invisible access into actionable control."**
 
-InterLock is the data-tier governance control plane for Snowflake—centralising role design, access audits, drift detection, and remediation in one application backed by a tamper-proof audit trail. It makes governance visible, auditable, and automated.
+InterLock is the data-tier governance control plane for cloud data platforms (Snowflake first, Databricks and others planned)—centralising role design, access audits, drift detection, and remediation in one application backed by a tamper-proof audit trail. It makes governance visible, auditable, and automated.
 
 ### Core Elevator Pitch (60 seconds)
 
-*InterLock gives Snowflake teams what their platform can't: a control-plane view of who can reach what data, why, and what's changed. In one first scan, customers find dormant credentials, overprivileged roles, and governance debt they didn't know they had. Then they remediate it—with approval workflows, hard expiry on break-glass access, and a hash-chained audit trail that auditors can verify without touching query history.*
+*InterLock gives data-platform teams (Snowflake first) what their platform can't: a control-plane view of who can reach what data, why, and what's changed. In one first scan, customers find dormant credentials, overprivileged roles, and governance debt they didn't know they had. Then they remediate it—with approval workflows, hard expiry on break-glass access, and a hash-chained audit trail that auditors can verify without touching query history.*
 
 ### Key Value Drivers
 

@@ -27,7 +27,7 @@ There are two separate mechanisms:
 
 | Used by | Where credentials live |
 |---|---|
-| The running app (backend / Streamlit) | `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_WAREHOUSE`, `SNOWFLAKE_ROLE` environment variables (see [LOCAL_SETUP.md](./LOCAL_SETUP.md)) |
+| The running app (backend) | `SNOWFLAKE_CONNECTION` (a named profile) **or** `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD`, `SNOWFLAKE_WAREHOUSE`, `SNOWFLAKE_ROLE` environment variables (see [LOCAL_SETUP.md](./LOCAL_SETUP.md)) |
 | `deploy-app-package.py` | A named profile in `~/.snowflake/config.toml`, plus `SNOWFLAKE_PASSWORD` for registry login |
 | GitLab CI | Masked, protected CI/CD variables (see [CI_CD_SETUP.md](../deployment/CI_CD_SETUP.md)) |
 
@@ -54,6 +54,7 @@ python -c "import snowflake.connector as s; c=s.connect(connection_name='dev-int
 
 ```bash
 git checkout -b feat/your-feature dev-layer     # always branch from dev-layer
+export SNOWFLAKE_CONNECTION=dev-interlock       # connection profile; required before the backend starts
 python -m src.api.main                          # backend :8000
 cd frontend && npm run dev                      # frontend :5173
 ```
@@ -90,7 +91,7 @@ python deploy-app-package.py --connection dev-interlock --environment dev     # 
 python deploy-app-package.py --connection prod-interlock --environment prod   # only after the prod approval process
 ```
 
-Details of what this creates: [SPCS_DEPLOYMENT_GUIDE.md](../deployment/SPCS_DEPLOYMENT_GUIDE.md) and [SPCS_QUICKSTART.md](../deployment/SPCS_QUICKSTART.md). Note that the current image serves the Streamlit UI only.
+Details of what this creates: [SPCS_DEPLOYMENT_GUIDE.md](../deployment/SPCS_DEPLOYMENT_GUIDE.md) and [SPCS_QUICKSTART.md](../deployment/SPCS_QUICKSTART.md). The image runs the FastAPI server and serves the built React app on port 8000.
 
 ## Troubleshooting
 

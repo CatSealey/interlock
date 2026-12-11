@@ -146,6 +146,11 @@ class TestAutoRevokeService:
 
         assert result.success is True
         assert result.data["dry_run"] is True
+        assert result.data["planned_revocations"] == [{
+            "role_name": "ANALYST_ROLE", "grantee_name": "test@example.com",
+            "grantee_type": "USER", "binding_id": result.data["planned_revocations"][0]["binding_id"],
+        }]
+        assert "Dry run" in result.data["message"]
         # In dry-run, executor should not be called
         mock_executor.revoke_role_from_user.assert_not_called()
         mock_binding_repo.delete_binding.assert_not_called()

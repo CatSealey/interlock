@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Scale,
-  ShieldAlert,
   Search,
   Unlock,
   ClipboardCheck,
@@ -10,10 +9,7 @@ import {
   CheckCircle,
   AlertTriangle,
   Info,
-  Shield,
   ArrowRight,
-  Filter,
-  History
 } from 'lucide-react';
 import { useSettings } from '../hooks/useSettings';
 import { SoDConstraint } from '@/types/sod';
@@ -21,17 +17,22 @@ import {
   useSoDConstraints,
   useSoDViolations,
   useCreateSoDConstraint,
-  useDeleteSoDConstraint,
-  useResolveSoDViolation
+  useDeleteSoDConstraint
 } from '../hooks/useSoD';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { StandardCard } from '@/components/ui/StandardCard';
 import { Select } from '@/components/ui/Select';
+import { ViolationScannerTab } from '@/components/sod/ViolationScannerTab';
+import { severityColor } from '@/components/sod/severity';
+import { ExceptionRequestPanel } from '@/components/sod/ExceptionRequestPanel';
+import { ExceptionAuditTab } from '@/components/sod/ExceptionAuditTab';
+import { SoDExceptionWorkbench } from '@/components/users/roles/SoDExceptionWorkbench';
 
 const SoD: React.FC = () => {
   const { data: settings } = useSettings();
-  const [activeTab, setActiveTab] = useState<'matrix' | 'scanner' | 'exceptions' | 'audit'>('matrix');
+  type SoDTab = 'matrix' | 'scanner' | 'exceptions' | 'audit';
+  const [activeTab, setActiveTab] = useState<SoDTab>('matrix');
 
   const {
     data: constraints = [],
@@ -49,7 +50,6 @@ const SoD: React.FC = () => {
 
   const createConstraintMutation = useCreateSoDConstraint();
   const deleteConstraintMutation = useDeleteSoDConstraint();
-  const resolveViolationMutation = useResolveSoDViolation();
 
   const loading = constraintsLoading || violationsLoading;
   const error = (constraintsError || violationsError) ? "Failed to synchronize conflict matrix" : null;
@@ -67,10 +67,10 @@ const SoD: React.FC = () => {
 
   const tabs = useMemo(() => {
     const allTabs = [
-      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} className="text-primary-600" />, streamlitName: 'Conflict Matrix' },
-      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} className="text-primary-600" />, streamlitName: 'Violation Scanner' },
-      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} className="text-primary-600" />, streamlitName: 'Break-Glass Exceptions' },
-      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} className="text-primary-600" />, streamlitName: 'Exception Audit' },
+      { id: 'matrix', label: 'Conflict Matrix', icon: <Scale size={18} className="text-primary-600" />, settingsKey: 'Conflict Matrix' },
+      { id: 'scanner', label: 'Violation Scanner', icon: <Search size={18} className="text-primary-600" />, settingsKey: 'Violation Scanner' },
+      { id: 'exceptions', label: 'Break-Glass Exceptions', icon: <Unlock size={18} className="text-primary-600" />, settingsKey: 'Break-Glass Exceptions' },
+      { id: 'audit', label: 'Exception Audit', icon: <ClipboardCheck size={18} className="text-primary-600" />, settingsKey: 'Exception Audit' },
     ];
 
     if (!settings) return allTabs;
@@ -79,14 +79,14 @@ const SoD: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(tab => {
-      return pageSettings.tabs?.[tab.streamlitName] !== false;
+      return pageSettings.tabs?.[tab.settingsKey] !== false;
     });
   }, [settings]);
 
   // Ensure active tab is valid
   useEffect(() => {
     if (tabs.length > 0 && !tabs.find(t => t.id === activeTab)) {
-      setActiveTab(tabs[0].id as any);
+      setActiveTab(tabs[0].id as SoDTab);
     }
   }, [tabs, activeTab]);
 
@@ -99,7 +99,7 @@ const SoD: React.FC = () => {
     try {
       await createConstraintMutation.mutateAsync(newConstraint);
       setNewConstraint({ constraint_type: 'ROLE_CONFLICT', severity: 'HIGH' });
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
     }
   };
@@ -107,27 +107,12 @@ const SoD: React.FC = () => {
   const handleDeleteConstraint = async (name: string) => {
     try {
       await deleteConstraintMutation.mutateAsync(name);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
     }
   };
 
-  const handleResolveViolation = async (violationId: string, notes: string) => {
-    try {
-      await resolveViolationMutation.mutateAsync({ violation_id: violationId, resolution_notes: notes });
-    } catch (err: any) {
-      console.error(err);
-    }
-  };
-
-  const getSeverityColor = (severity: string) => {
-    switch (severity.toUpperCase()) {
-      case 'CRITICAL': return 'text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400';
-      case 'HIGH': return 'text-orange-600 bg-orange-100 dark:bg-orange-900/30 dark:text-orange-400';
-      case 'MEDIUM': return 'text-yellow-600 bg-yellow-100 dark:bg-yellow-900/30 dark:text-yellow-400';
-      default: return 'text-blue-600 bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400';
-    }
-  };
+  const getSeverityColor = severityColor;
 
   return (
     <div>
@@ -151,7 +136,7 @@ const SoD: React.FC = () => {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id as SoDTab)}
             className={`flex items-center gap-2 px-6 py-4 text-sm whitespace-nowrap border-b-2 transition-all duration-200 ${activeTab === tab.id
               ? 'border-primary-600 text-primary-600'
               : 'border-transparent text-gray-400 hover:text-gray-600 hover:border-gray-300'
@@ -293,171 +278,14 @@ const SoD: React.FC = () => {
             </div>
           )}
 
-          {activeTab === 'scanner' && (
-            <div className="space-y-6">
-              <StandardCard
-                title="Live Violation Scanner"
-                subtitle="Detecting toxic privilege combinations across the RBAC graph"
-                icon={<ShieldAlert size={20} />}
-                iconColor="text-orange-600"
-                extra={
-                  <div className="flex items-center gap-2 px-3 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl">
-                    <Filter size={14} className="text-gray-400" />
-                    <Select
-                      className="bg-transparent border-0 !p-0 !rounded-none"
-                      options={[
-                        { label: 'All severities', value: 'all' },
-                        { label: 'Unresolved Only', value: 'unresolved' },
-                      ]}
-                    />
-                  </div>
-                }
-              >
-                {violations.filter(v => !v.is_resolved).length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-20 bg-green-50/50 dark:bg-green-900/10 rounded-2xl border-2 border-dashed border-green-100 dark:border-green-900/20">
-                    <CheckCircle size={64} className="text-green-500 mb-4 opacity-20" />
-                    <p className="font-bold text-green-700 dark:text-green-400 text-lg">Clean Slate: No Violations</p>
-                    <p className="text-green-600/60 dark:text-green-400/60 text-sm mt-1">All users and roles comply with defined SoD constraints.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {violations.filter(v => !v.is_resolved).map((violation, idx) => (
-                      <div key={idx} className="p-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xs hover:shadow-md transition-all">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                          <div className="flex items-start gap-4">
-                            <div className="mt-1 p-2 bg-red-50 dark:bg-red-900/30 rounded-lg text-red-600">
-                              <AlertTriangle size={20} />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2 mb-1">
-                                <h4 className="font-bold text-lg dark:text-white">{violation.user_or_role}</h4>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${getSeverityColor(violation.severity)}`}>
-                                  {violation.severity}
-                                </span>
-                              </div>
-                              <p className="text-sm text-gray-500 mb-3">Violation of <span className="font-bold text-gray-700 dark:text-gray-300">{violation.constraint_name}</span> detected</p>
-                              <div className="flex items-center gap-3">
-                                <code className="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-xs rounded border border-gray-200 dark:border-gray-700 text-red-600 dark:text-red-400">{violation.role_a}</code>
-                                <span className="text-gray-300 font-bold">+</span>
-                                <code className="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-xs rounded border border-gray-200 dark:border-gray-700 text-red-600 dark:text-red-400">{violation.role_b}</code>
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button variant="ghost" size="sm" className="flex-1 md:flex-none">
-                              Details
-                            </Button>
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              className="flex-1 md:flex-none"
-                              onClick={() => handleResolveViolation(violation.violation_id, "Mitigated via technical controls")}
-                            >
-                              Grant Exception
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </StandardCard>
-            </div>
-          )}
+          {activeTab === 'scanner' && <ViolationScannerTab violations={violations} />}
 
-          {activeTab === 'audit' && (
-            <StandardCard
-              title="Historical Exception Logs"
-              icon={<History size={20} />}
-              noPadding
-              extra={
-                <div className="text-xs font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 px-3 py-1 rounded-full uppercase">
-                  Audited System
-                </div>
-              }
-            >
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="text-[11px] font-bold text-gray-400 tracking-widest uppercase border-b border-gray-100 dark:border-gray-700">
-                      <th className="px-6 py-4">Subject</th>
-                      <th className="px-6 py-4">Constraint</th>
-                      <th className="px-6 py-4">Role A</th>
-                      <th className="px-6 py-4">Role B</th>
-                      <th className="px-6 py-4">Status</th>
-                      <th className="px-6 py-4">Notes</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
-                    {violations.filter(v => v.is_resolved).map((violation, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-900/40 transition-colors">
-                        <td className="px-6 py-4">
-                          <span className="font-bold text-gray-900 dark:text-white">{violation.user_or_role}</span>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{violation.constraint_name}</td>
-                        <td className="px-6 py-4"><code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">{violation.role_a}</code></td>
-                        <td className="px-6 py-4"><code className="text-xs bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded">{violation.role_b}</code></td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-green-600 bg-green-100 dark:bg-green-900/30 dark:text-green-400 px-2 py-0.5 rounded-full uppercase">
-                            <CheckCircle size={10} /> Resolved
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-400 italic">
-                          {violation.resolution_notes || 'No notes provided'}
-                        </td>
-                      </tr>
-                    ))}
-                    {violations.filter(v => v.is_resolved).length === 0 && (
-                      <tr>
-                        <td colSpan={6} className="px-6 py-12 text-center text-gray-400 italic font-medium">
-                          No historical exceptions found in the vault.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </StandardCard>
-          )}
+          {activeTab === 'audit' && <ExceptionAuditTab />}
 
           {activeTab === 'exceptions' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <StandardCard title="Active Break-Glass Sessions" icon={<Unlock size={20} />}>
-                <div className="space-y-4">
-                  <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-100 dark:border-amber-800/50">
-                    <div className="flex justify-between items-start mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-amber-700 dark:text-amber-400">J_DOE</span>
-                        <span className="text-[10px] bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-200 px-1.5 py-0.5 rounded font-bold uppercase">ACCOUNTADMIN</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-amber-600">Expires in 14m</span>
-                    </div>
-                    <p className="text-xs text-amber-800/70 dark:text-amber-400/70 italic">"Emergency patching of production pipeline - Incident #4421"</p>
-                  </div>
-                  <button className="w-full py-4 border-2 border-dashed border-gray-100 dark:border-gray-700 hover:border-primary-500 hover:bg-primary-50/30 dark:hover:bg-primary-900/10 text-gray-400 hover:text-primary-600 rounded-2xl transition-all flex flex-col items-center justify-center gap-2">
-                    <Plus size={24} />
-                    <span className="font-bold">Request New Exception</span>
-                    <span className="text-[10px] opacity-60">Justification & Multi-Factor Approval Required</span>
-                  </button>
-                </div>
-              </StandardCard>
-
-              <StandardCard title="Recent Approvals" icon={<Shield size={20} />}>
-                <div className="space-y-3">
-                  {[
-                    { user: 'S_SMITH', role: 'SECURITYADMIN', time: '2 hours ago', status: 'Expired' },
-                    { user: 'B_BROWN', role: 'ACCOUNTADMIN', time: 'Yesterday', status: 'Revoked' },
-                  ].map((ex, i) => (
-                    <div key={i} className="flex items-center justify-between p-3 bg-gray-50/50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-800">
-                      <div>
-                        <p className="text-sm font-bold dark:text-white">{ex.user}</p>
-                        <p className="text-[10px] text-gray-400">{ex.role} • {ex.time}</p>
-                      </div>
-                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{ex.status}</span>
-                    </div>
-                  ))}
-                </div>
-              </StandardCard>
+            <div className="space-y-8">
+              <ExceptionRequestPanel constraints={constraints} />
+              <SoDExceptionWorkbench />
             </div>
           )}
         </div>

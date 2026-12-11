@@ -7,22 +7,33 @@ import {
   Globe,
   HardDrive,
   BarChart3,
-  Search,
-  AlertCircle,
-  CheckCircle,
-  Settings,
-  RefreshCw,
-  UserCheck,
-  List,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StandardCard } from "@/components/ui/StandardCard";
-import { Button } from "@/components/ui/Button";
+import { ScanTab } from "@/components/health-checks/ScanTab";
+import { HealthDashboardTab } from "@/components/health-checks/HealthDashboardTab";
+import {
+  useScanDormancy,
+  useScanPrivilege,
+  useScanFutureGrants,
+  useScanNetwork,
+  useScanResource,
+} from "@/hooks/useHealthChecks";
+
+const inputClass =
+  "w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white";
 
 const HealthChecks: React.FC = () => {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("dormancy");
+  const [inactiveDays, setInactiveDays] = useState<number>(90);
+  const [dormantDays, setDormantDays] = useState<number>(180);
+  const [adminLimit, setAdminLimit] = useState<number>(5);
+  const dormancy = useScanDormancy();
+  const privilege = useScanPrivilege();
+  const futureGrants = useScanFutureGrants();
+  const network = useScanNetwork();
+  const resource = useScanResource();
 
   const tabs = useMemo(() => {
     const allTabs = [
@@ -30,37 +41,37 @@ const HealthChecks: React.FC = () => {
         id: "dormancy",
         label: "Dormancy Sweeper",
         icon: <Clock size={18} className="text-primary-600" />,
-        streamlitName: "Dormancy Sweeper",
+        settingsKey: "Dormancy Sweeper",
       },
       {
         id: "privilege",
         label: "Privilege Footprint",
         icon: <Shield size={18} className="text-primary-600" />,
-        streamlitName: "Privilege Footprint",
+        settingsKey: "Privilege Footprint",
       },
       {
         id: "future-grants",
         label: "Future Grants",
         icon: <Zap size={18} className="text-primary-600" />,
-        streamlitName: "Future Grants",
+        settingsKey: "Future Grants",
       },
       {
         id: "network",
         label: "Network Perimeter",
         icon: <Globe size={18} className="text-primary-600" />,
-        streamlitName: "Network Perimeter",
+        settingsKey: "Network Perimeter",
       },
       {
         id: "resource",
         label: "Resource Auditor",
         icon: <HardDrive size={18} className="text-primary-600" />,
-        streamlitName: "Resource Auditor",
+        settingsKey: "Resource Auditor",
       },
       {
         id: "dashboard",
         label: "Health Dashboard",
         icon: <BarChart3 size={18} className="text-primary-600" />,
-        streamlitName: "Health Dashboard",
+        settingsKey: "Health Dashboard",
       },
     ];
 
@@ -69,7 +80,7 @@ const HealthChecks: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(
-      (tab) => pageSettings.tabs?.[tab.streamlitName] !== false,
+      (tab) => pageSettings.tabs?.[tab.settingsKey] !== false,
     );
   }, [settings]);
 
@@ -105,318 +116,158 @@ const HealthChecks: React.FC = () => {
 
       <div className="space-y-8">
         {activeTab === "dormancy" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <StandardCard title="Dormancy Configuration" icon={<Clock size={20} />}>
-              <div className="space-y-6">
-                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-sm text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800/50">
-                  <p className="font-semibold mb-1">Audit Logic:</p>
-                  <ul className="list-disc list-inside space-y-1 opacity-80">
-                    <li>Identifies users inactive for X days</li>
-                    <li>Flags roles with zero queries for Y days</li>
-                    <li>Highlights stale service account credentials</li>
-                  </ul>
-                </div>
+          <ScanTab
+            title="Inactive Identity & Dormancy Sweeper"
+            icon={<Clock size={20} />}
+            bullets={[
+              "Identifies users inactive beyond the threshold",
+              "Flags roles with zero query execution beyond the dormant threshold",
+              "Highlights credentials for suspension review",
+            ]}
+            buttonLabel="Scan Inactive Identities"
+            idleHint="Configure thresholds and click scan to see dormant entities."
+            mutation={{
+              mutate: () =>
+                dormancy.mutate({
+                  inactive_days_threshold: inactiveDays,
+                  dormant_days_threshold: dormantDays,
+                }),
+              isPending: dormancy.isPending,
+              error: dormancy.error,
+              data: dormancy.data,
+            }}
+            controls={
+              <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label htmlFor="hc-inactive" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Inactivity Threshold (Days)
                   </label>
                   <input
+                    id="hc-inactive"
                     type="number"
-                    defaultValue={90}
-                    className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-all dark:text-white"
+                    min={30}
+                    max={365}
+                    value={inactiveDays}
+                    onChange={(e) => setInactiveDays(Number(e.target.value))}
+                    className={inputClass}
                   />
                 </div>
-                <Button variant="primary" className="w-full" icon={<RefreshCw size={18} />}>
-                  Scan Inactive Identities
-                </Button>
+                <div>
+                  <label htmlFor="hc-dormant" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Dormant Role Threshold (Days)
+                  </label>
+                  <input
+                    id="hc-dormant"
+                    type="number"
+                    min={30}
+                    max={730}
+                    value={dormantDays}
+                    onChange={(e) => setDormantDays(Number(e.target.value))}
+                    className={inputClass}
+                  />
+                </div>
               </div>
-            </StandardCard>
-
-            <StandardCard title="Scan Results" icon={<List size={20} />}>
-              <div className="flex flex-col items-center justify-center py-20 text-gray-400 dark:text-gray-500 bg-gray-50/50 dark:bg-gray-900/30 rounded-xl border-2 border-dashed border-gray-100 dark:border-gray-800">
-                <UserCheck size={48} className="mb-3 opacity-20" />
-                <p className="font-medium">No active scan results</p>
-                <p className="text-xs mt-1">
-                  Configure threshold and click scan to see dormant entities.
-                </p>
-              </div>
-            </StandardCard>
-          </div>
+            }
+          />
         )}
 
         {activeTab === "privilege" && (
-          <StandardCard
+          <ScanTab
             title="High-Privilege Footprint Tracker"
-            subtitle="Monitoring ACCOUNTADMIN and SECURITYADMIN distribution"
             icon={<Shield size={20} />}
-            extra={
-              <Button variant="primary" icon={<RefreshCw size={18} />}>
-                Scan Privilege Distribution
-              </Button>
-            }
-          >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-              {[
-                {
-                  label: "Admin Roles",
-                  value: "4",
-                  sub: "Users with AccountAdmin",
-                  color: "text-amber-600",
-                },
-                {
-                  label: "Oversized Roles",
-                  value: "12",
-                  sub: "Excessive permissions",
-                  color: "text-rose-600",
-                },
-                {
-                  label: "Consolidation Ratio",
-                  value: "82%",
-                  sub: "Role usage efficiency",
-                  color: "text-emerald-600",
-                },
-              ].map((stat, i) => (
-                <div
-                  key={i}
-                  className="p-6 bg-gray-50 dark:bg-gray-900/50 rounded-xl border border-gray-100 dark:border-gray-800"
-                >
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">
-                    {stat.label}
-                  </p>
-                  <p className={`text-2xl font-black ${stat.color}`}>
-                    {stat.value}
-                  </p>
-                  <p className="text-[10px] text-gray-400 mt-1">{stat.sub}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-4 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-sm text-amber-700 dark:text-amber-300 border border-amber-100 dark:border-amber-800/50 mb-6">
-              <div className="flex gap-3">
-                <AlertCircle className="shrink-0" size={18} />
-                <p>
-                  <strong>Warning:</strong> Multiple users identified with
-                  direct ACCOUNTADMIN grants without MFA enabled. It is
-                  recommended to enforce MFA for all high-privilege roles.
-                </p>
+            bullets={[
+              "Counts ACCOUNTADMIN role assignments",
+              "Flags users with multiple high-privilege roles",
+              "Recommends role consolidation",
+            ]}
+            buttonLabel="Scan Privilege Distribution"
+            idleHint="Click scan to analyze privilege distribution."
+            mutation={{
+              mutate: () => privilege.mutate({ accountadmin_limit: adminLimit }),
+              isPending: privilege.isPending,
+              error: privilege.error,
+              data: privilege.data,
+            }}
+            controls={
+              <div>
+                <label htmlFor="hc-admin-limit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  ACCOUNTADMIN Limit
+                </label>
+                <input
+                  id="hc-admin-limit"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={adminLimit}
+                  onChange={(e) => setAdminLimit(Number(e.target.value))}
+                  className={inputClass}
+                />
               </div>
-            </div>
-          </StandardCard>
+            }
+          />
         )}
 
         {activeTab === "future-grants" && (
-          <StandardCard
-            title="Future Grants Alignment"
-            subtitle="Ensuring new database objects inherit correct permissions"
+          <ScanTab
+            title="Future Grants Alignment Verification"
             icon={<Zap size={20} />}
-          >
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 border border-gray-100 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-900/30">
-                  <h4 className="font-bold text-sm mb-2">Schema Coverage</h4>
-                  <div className="h-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary-500 w-[94%]" />
-                  </div>
-                  <p className="text-[10px] text-gray-500 mt-2">
-                    94% of schemas have future grants defined for managed roles.
-                  </p>
-                </div>
-                <div className="p-4 border border-gray-100 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-900/30">
-                  <h4 className="font-bold text-sm mb-2">Misalignment Risk</h4>
-                  <div className="h-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                    <div className="h-full bg-rose-500 w-[12%]" />
-                  </div>
-                  <p className="text-[10px] text-gray-500 mt-2">
-                    12 schemas found with manually overridden grants.
-                  </p>
-                </div>
-              </div>
-              <button className="w-full py-3 border-2 border-dashed border-gray-200 dark:border-gray-700 hover:border-primary-500 text-gray-500 hover:text-primary-600 font-semibold rounded-xl transition-all flex items-center justify-center gap-2">
-                <Search size={18} />
-                Audit Grant Alignment
-              </button>
-            </div>
-          </StandardCard>
+            bullets={[
+              "Verifies FUTURE GRANTS are configured on all databases",
+              "Checks that new objects follow naming conventions",
+              "Flags databases without governance policies",
+            ]}
+            buttonLabel="Verify Future Grants"
+            idleHint="Click verify to check future grants configuration."
+            mutation={{
+              mutate: () => futureGrants.mutate(),
+              isPending: futureGrants.isPending,
+              error: futureGrants.error,
+              data: futureGrants.data,
+            }}
+          />
         )}
 
         {activeTab === "network" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <StandardCard title="Network Perimeter Audit" icon={<Globe size={20} />}>
-              <div className="space-y-4">
-                {[
-                  { label: "Active Policies", value: "3" },
-                  { label: "Public Shares", value: "1" },
-                  { label: "Blocked Geographies", value: "14" },
-                ].map((item, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-100 dark:border-gray-800"
-                  >
-                    <span className="text-sm font-medium dark:text-gray-300">
-                      {item.label}
-                    </span>
-                    <span className="text-sm font-bold text-primary-600">
-                      {item.value}
-                    </span>
-                  </div>
-                ))}
-                <Button variant="primary" className="w-full" icon={<Shield size={18} />}>
-                  Run External Exposure Scan
-                </Button>
-              </div>
-            </StandardCard>
-
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <h4 className="text-lg font-bold mb-4 dark:text-white">
-                Blocked External Access
-              </h4>
-              <div className="space-y-3">
-                {[
-                  {
-                    ip: "192.168.1.1",
-                    reason: "Unrecognized source",
-                    time: "2 mins ago",
-                  },
-                  {
-                    ip: "45.12.3.99",
-                    reason: "High risk subnet",
-                    time: "14 mins ago",
-                  },
-                  {
-                    ip: "103.44.21.5",
-                    reason: "Failed auth cascade",
-                    time: "1 hour ago",
-                  },
-                ].map((attempt, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between text-xs p-2 border-b border-gray-50 dark:border-gray-800"
-                  >
-                    <span className="font-mono text-gray-500">
-                      {attempt.ip}
-                    </span>
-                    <span className="text-rose-500 font-medium">
-                      {attempt.reason}
-                    </span>
-                    <span className="text-gray-400">{attempt.time}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          <ScanTab
+            title="Network Perimeter & Data Share Monitor"
+            icon={<Globe size={20} />}
+            bullets={[
+              "Detects public data shares",
+              "Monitors IP whitelisting effectiveness",
+              "Alerts on cross-account data sharing",
+            ]}
+            buttonLabel="Audit Network Exposure"
+            idleHint="Click audit to check network exposure."
+            mutation={{
+              mutate: () => network.mutate(),
+              isPending: network.isPending,
+              error: network.error,
+              data: network.data,
+            }}
+          />
         )}
 
         {activeTab === "resource" && (
-          <StandardCard title="Resource Auditor" icon={<HardDrive size={20} />}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-4">
-                <h4 className="text-sm font-bold text-gray-500 uppercase">
-                  Warehouse Efficiency
-                </h4>
-                <div className="p-6 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-xl border border-emerald-100 dark:border-emerald-800/50">
-                  <p className="text-3xl font-black text-emerald-600">92%</p>
-                  <p className="text-xs text-emerald-700 dark:text-emerald-400 font-medium mt-1">
-                    Optimization Score
-                  </p>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Your warehouses are currently configured for high efficiency
-                  with minimal auto-resume wastage.
-                </p>
-              </div>
-              <div className="space-y-4">
-                <h4 className="text-sm font-bold text-gray-500 uppercase">
-                  Actions Required
-                </h4>
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3 p-3 bg-rose-50 dark:bg-rose-900/20 rounded-lg text-xs text-rose-700 dark:text-rose-300">
-                    <AlertCircle size={14} />
-                    <span>
-                      WAREHOUSE_X: High idle-time detected (4.2 credits/day)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg text-xs text-amber-700 dark:text-amber-300">
-                    <Settings size={14} />
-                    <span>Enable Auto-Suspend for DATA_LOAD_WH</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </StandardCard>
+          <ScanTab
+            title="Compute Resource & Wastage Auditor"
+            icon={<HardDrive size={20} />}
+            bullets={[
+              "Identifies over-provisioned warehouses",
+              "Finds unused databases and schemas",
+              "Recommends right-sizing",
+            ]}
+            buttonLabel="Audit Resources"
+            idleHint="Click audit to check compute resources."
+            mutation={{
+              mutate: () => resource.mutate(),
+              isPending: resource.isPending,
+              error: resource.error,
+              data: resource.data,
+            }}
+          />
         )}
 
-        {activeTab === "dashboard" && (
-          <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {[
-                {
-                  label: "Overall Score",
-                  value: "88/100",
-                  icon: <Activity className="text-primary-600" />,
-                  trend: "+4%",
-                },
-                {
-                  label: "Open Issues",
-                  value: "14",
-                  icon: <AlertCircle className="text-rose-500" />,
-                  trend: "-2",
-                },
-                {
-                  label: "Auto-Remedied",
-                  value: "142",
-                  icon: <CheckCircle className="text-emerald-500" />,
-                  trend: "+12",
-                },
-                {
-                  label: "Next Scan",
-                  value: "2h 14m",
-                  icon: <Clock className="text-blue-500" />,
-                  trend: "Scheduled",
-                },
-              ].map((metric, i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700"
-                >
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="p-2 bg-gray-50 dark:bg-gray-900 rounded-lg">
-                      {metric.icon}
-                    </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700 text-gray-500">
-                      {metric.trend}
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">
-                    {metric.label}
-                  </p>
-                  <p className="text-2xl font-black dark:text-white">
-                    {metric.value}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <StandardCard title="Security Posture Timeline" icon={<BarChart3 size={20} />}>
-              <div className="h-64 flex items-end gap-2 px-4 border-b border-l border-gray-100 dark:border-gray-800">
-                {[65, 72, 68, 84, 88, 85, 92, 88].map((h, i) => (
-                  <div
-                    key={i}
-                    className="flex-1 bg-primary-100 dark:bg-primary-900/30 rounded-t-lg transition-all hover:bg-primary-500 group relative"
-                    style={{ height: `${h}%` }}
-                  >
-                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                      {h}%
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between mt-4 text-[10px] text-gray-400 font-bold uppercase tracking-widest px-4">
-                <span>Jun 2026</span>
-                <span>Jul 2026</span>
-              </div>
-            </StandardCard>
-          </div>
-        )}
+        {activeTab === "dashboard" && <HealthDashboardTab />}
       </div>
     </div>
   );

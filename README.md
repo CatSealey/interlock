@@ -1,6 +1,6 @@
-# InterLock — Snowflake Governance Platform
+# InterLock — Data Platform Governance
 
-InterLock is an enterprise governance platform for Snowflake that runs **inside your Snowflake account** as a Native App. It gives teams a single control plane for RBAC, row/column-level security, segregation of duties, health checks, and compliance reporting — with a Python/FastAPI + Streamlit backend and a React/TypeScript frontend.
+InterLock is an enterprise governance platform for cloud data platforms that runs **inside your own platform account**. Snowflake is the first supported platform (delivered as a Native App on SPCS); Databricks and others are planned through a provider abstraction. It gives teams a single control plane for RBAC, row/column-level security, segregation of duties, health checks, and compliance reporting — with a Python/FastAPI backend and a React/TypeScript frontend.
 
 ---
 
@@ -41,9 +41,7 @@ InterLock is an enterprise governance platform for Snowflake that runs **inside 
 │   ├── domain/               # Domain services (RBAC, RLS/CLS, SoD, guardrails, ...)
 │   ├── application/          # Use cases / orchestration
 │   ├── infrastructure/       # Persistence + provider gateways (Snowflake, Databricks)
-│   ├── presentation/          # Streamlit page composition helpers
-│   └── utils/
-├── pages/                   # Streamlit multi-page app (legacy UI, numbered for nav order)
+│   └── ...
 ├── frontend/                 # React + TypeScript SPA (Vite)
 │   └── src/
 │       ├── pages/            # Route-level page orchestrators (RBAC, FGAC, SoD, ...)
@@ -55,7 +53,8 @@ InterLock is an enterprise governance platform for Snowflake that runs **inside 
 ├── frontend/tests/            # Frontend test suite, mirroring frontend/src
 ├── setup_script.sql            # Native App auto-initialization (runs on client install)
 ├── manifest.yml                # Native App configuration, permissions, metadata
-├── interlock.py                 # Streamlit entry point
+├── service_spec.yml             # SPCS service specification for the container
+├── Dockerfile                   # Builds the React app and runs the FastAPI server
 └── .gitlab-ci.yml                # CI/CD (dev/prod deploy pipelines)
 ```
 
@@ -63,21 +62,22 @@ InterLock is an enterprise governance platform for Snowflake that runs **inside 
 
 ## Prerequisites
 
-- **Python 3.11+** (backend, Streamlit) — CI targets 3.11; local dev has been run on 3.13
+- **Python 3.11+** (backend) — CI targets 3.11; local dev has been run on 3.13
 - **Node.js 18+** and npm (frontend)
-- A **Snowflake account** with rights to create databases/schemas and install Native Apps (for full end-to-end use)
+- A **Snowflake account** (the first supported platform) with rights to create databases/schemas and install Native Apps (for full end-to-end use)
 
 ---
 
 ## Quick Start
 
-### Backend / Streamlit app
+### Backend (FastAPI)
 
 ```bash
 git clone <repo-url>
 cd interlock-database-governance
 pip install -r requirements.txt
-streamlit run interlock.py
+export SNOWFLAKE_CONNECTION=<profile>   # a profile in ~/.snowflake/config.toml (or set SNOWFLAKE_ACCOUNT/USER/PASSWORD/...)
+python -m src.api.main        # http://localhost:8000 (API docs at /docs)
 ```
 
 ### Frontend (React SPA)
@@ -173,4 +173,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, coding conventions, and th
 
 This project is proprietary — all rights reserved. See [LICENSE](LICENSE).
 
-Built on Streamlit, FastAPI, Snowflake Snowpark, React, and Vite.
+Built on FastAPI, React and Vite, with a pluggable platform provider layer (Snowflake Snowpark today).

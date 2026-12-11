@@ -207,16 +207,25 @@ SELECT
 SELECT 'InterLock Native App initialized successfully!' AS message;
 
 -- ============================================================================
--- 9. CREATE STREAMLIT INTERFACE
+-- 9. CONTAINER SERVICE (FastAPI + React)
 -- ============================================================================
--- 1. Create the Streamlit object inside your interlock_core schema
-CREATE STREAMLIT IF NOT EXISTS interlock_core.interlock_streamlit
-  FROM '/'
-  MAIN_FILE = 'interlock.py';
+-- UNTESTED against a live Snowflake account. The consumer grants CREATE COMPUTE POOL and
+-- BIND SERVICE ENDPOINT through the app's privileges (manifest), then calls
+-- interlock_core.start_service('<pool>') to start the UI.
+CREATE OR REPLACE PROCEDURE interlock_core.start_service(pool_name STRING)
+RETURNS STRING
+LANGUAGE SQL
+AS
+$$
+BEGIN
+    CREATE SERVICE IF NOT EXISTS interlock_core.interlock_service
+        IN COMPUTE POOL IDENTIFIER(:pool_name)
+        FROM SPECIFICATION_FILE = '/service_spec.yml';
+    GRANT SERVICE ROLE interlock_core.interlock_service!all_endpoints_usage
+        TO APPLICATION ROLE interlock_app_public;
+    RETURN 'InterLock service started';
+END;
+$$;
 
--- 2. Grant access to your application role so users can view it
-GRANT USAGE ON SCHEMA interlock_core 
-  TO APPLICATION ROLE interlock_app_public;
-
-GRANT USAGE ON STREAMLIT interlock_core.interlock_streamlit 
+GRANT USAGE ON PROCEDURE interlock_core.start_service(STRING)
   TO APPLICATION ROLE interlock_app_public;

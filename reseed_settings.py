@@ -6,7 +6,7 @@ import json
 import logging
 
 from src.infrastructure.databases.snowflake.snowflake_client import SnowflakeClient
-from src.utils.ui.page_discovery import discover_pages_config
+from src.domain.settings.pages_config import get_pages_config
 
 # Add project root to path
 sys.path.append(os.getcwd())
@@ -30,7 +30,7 @@ def reseed_settings():
 
     # 2. Discover new labels (emojis already stripped)
     logger.info("Discovering pages and tabs from source code...")
-    pages_config = discover_pages_config()
+    pages_config = get_pages_config()
 
     # 3. Insert new records
     logger.info("Inserting new settings records...")

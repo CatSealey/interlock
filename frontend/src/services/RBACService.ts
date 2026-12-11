@@ -22,6 +22,9 @@ import type {
   PrivilegeMutation,
   PrivilegePreview,
   StagedMutation,
+  UpdateRoleParentRequest,
+  UpdateRoleParentResponse,
+  UpdateRoleOwnerResponse,
   BulkPrivilegeMutationResponse,
 } from '@/types/rbac'
 
@@ -40,6 +43,22 @@ export class RBACService extends BaseApiService {
 
   public async archiveRole(roleName: string) {
     const response = await this.post<CreateRoleResponse>(`/roles/${encodeURIComponent(roleName)}/archive`)
+    return response.data
+  }
+
+  public async updateRoleParent(roleName: string, request: UpdateRoleParentRequest) {
+    const response = await this.put<UpdateRoleParentResponse>(
+      `/roles/${encodeURIComponent(roleName)}/parent`,
+      request,
+    )
+    return response.data
+  }
+
+  public async updateRoleOwner(roleName: string, businessOwner: string) {
+    const response = await this.put<UpdateRoleOwnerResponse>(
+      `/roles/${encodeURIComponent(roleName)}/owner`,
+      { business_owner: businessOwner },
+    )
     return response.data
   }
 

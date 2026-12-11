@@ -389,8 +389,15 @@ class AutoRevokeService:
                 "failed_count": failed_count,
                 "total_expired": len(expired),
                 "errors": errors if errors else None,
-                "message": f"Revoked {revoked_count} expired bindings, {failed_count} failed",
+                "message": (
+                    f"Dry run: {len(revocation_plan)} expired binding(s) would be revoked; "
+                    "nothing was changed"
+                    if dry_run
+                    else f"Revoked {revoked_count} expired bindings, {failed_count} failed"
+                ),
                 "dry_run": dry_run,
+                # What a real run would act on (dry run only; a real run reports counts).
+                "planned_revocations": revocation_plan if dry_run else None,
             })
 
         except AppError as e:

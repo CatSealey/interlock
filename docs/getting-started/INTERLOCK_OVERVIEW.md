@@ -80,38 +80,28 @@ Think of it as a command center for data-platform security: you can provision us
 ## Architecture Overview
 
 ```
-┌───────────────────────────────┐      ┌───────────────────────────────┐
-│  Streamlit Web Application    │      │  React + TypeScript Frontend  │
-│  (interlock.py + pages/)      │      │  (frontend/, via FastAPI)     │
-└────────┬───────────────────────┘      └────────────┬──────────────────┘
-         │                                            │
-         ▼                                            ▼
-┌─────────────────┐                          ┌────────────────────┐
-│  Application    │                          │  FastAPI app        │
-│  Layer          │                          │  (src/api/)          │
-│  (Use Cases,    │                          └────────────────────┘
-│  Dependency     │
-│  Injection)     │
-└─────────────────┘
-    │
-    ▼
+┌───────────────────────────────┐
+│  React + TypeScript Frontend  │
+│  (frontend/, served by FastAPI)│
+└───────────────┬───────────────┘
+                ▼
+┌───────────────────────────────┐
+│  FastAPI app (src/api/)       │
+│  + application use cases      │
+└───────────────┬───────────────┘
+                ▼
 ┌────────────────────────────────────────────────────────┐
 │  Domain Layer (Business Logic)                         │
-│  ├─ RBAC Services                                      │
-│  ├─ RLS Planning Services                              │
-│  ├─ Data Governance Services                           │
-│  ├─ Health Check Validators                            │
-│  ├─ User Management Services                           │
-│  └─ More...                                            │
-└────────────────────────────────────────────────────────┘
-    │
-    ▼
+│  RBAC, RLS/CLS, SoD, Health Checks, Users, Data        │
+│  Governance, Templates, Migration, Integrations ...    │
+└───────────────┬────────────────────────────────────────┘
+                ▼
 ┌────────────────────────────────────────────────────────┐
 │  Infrastructure Layer                                  │
-│  ├─ Database provider abstraction (Snowflake; Databricks placeholder) │
-│  ├─ Control-table repositories + Streamlit session state │
-│  ├─ Audit Logger                                       │
-│  └─ Repositories                                       │
+│  ├─ Database provider abstraction                      │
+│  │   (Snowflake; Databricks placeholder)               │
+│  ├─ Control-table repositories                         │
+│  └─ Audit logger                                       │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -130,7 +120,7 @@ Think of it as a command center for data-platform security: you can provision us
 
 ### 🚧 Partial
 - Health-check scanners return placeholder data rather than querying `ACCOUNT_USAGE`
-- Container image serves the Streamlit UI only; the React frontend is not yet part of it
+- The SPCS service specification and `start_service` procedure are not yet validated against a live Snowflake account
 - CI/CD pipeline has known gaps (see [../deployment/CI_CD_SETUP.md](../deployment/CI_CD_SETUP.md))
 - Databricks provider is a placeholder: reads return empty, writes are refused
 
@@ -182,9 +172,9 @@ Every action (create, update, delete, execute) is logged with who did it, when, 
 
 ## Technology Stack
 
-- **Frontends**: Streamlit (Python, `pages/`) and React + TypeScript (`frontend/`, the primary surface for new work)
-- **Backend**: Python (FastAPI in `src/api/`, plus domain services and repositories shared by both front ends)
-- **Persistence**: Control tables in a governance database/schema in the customer's platform account (Snowflake today), accessed through repositories; the original Streamlit pages also use `st.session_state` for some state.
+- **Frontend**: React + TypeScript (`frontend/`)
+- **Backend**: Python (FastAPI in `src/api/`, plus domain services and repositories)
+- **Persistence**: Control tables in a governance database/schema in the customer's platform account (Snowflake today), accessed through repositories.
 - **Integration Points**: Snowflake (Databricks planned), Slack, Teams, Azure AD, Okta, dbt, Tableau, Looker
 - **Logging**: Custom audit logger with structured event capture
 
@@ -201,21 +191,17 @@ cd interlock-database-governance
 pip install -r requirements.txt
 
 # Run the FastAPI + React stack (see QUICKSTART.md)
+export SNOWFLAKE_CONNECTION=<profile>   # required: see LOCAL_SETUP.md
 python -m src.api.main        # backend on http://localhost:8000
 cd frontend && npm install && npm run dev   # frontend on http://localhost:5173
-
-# Or the legacy Streamlit app
-streamlit run interlock.py    # http://localhost:8501
 ```
 
 Key directories:
-- `pages/` - Streamlit page definitions
 - `frontend/src/` - React pages, components, hooks, services
 - `src/api/` - FastAPI app
 - `src/domain/` - Business logic (RBAC, RLS, governance services)
-- `src/application/` - Use cases and dependency injection
+- `src/application/` - Use cases
 - `src/infrastructure/` - Data persistence, database provider abstraction, and logging
-- `src/presentation/` - Streamlit UI components
 
 ---
 

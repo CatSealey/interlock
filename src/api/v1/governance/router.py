@@ -10,6 +10,7 @@ from src.api.dependencies import get_cls_service, get_rls_service, get_security_
 from src.api.v1.result_http import unwrap
 from src.domain.security_governance.services import SecurityGovernanceService
 from src.domain.security_governance.deployment import SecurityDeploymentService
+from src.domain.security_governance.sql_preview import POLICY_TYPES, PolicySQLPreviewService
 from src.domain.security_governance.engine import SnowflakeSecurityEngineAdapter
 from src.domain.column_level_security.services import CLSService
 from src.domain.rls.services import RLSService
@@ -37,7 +38,7 @@ from src.domain.security_governance.advanced import (
     TagDiscoveryService,
     TagPriorityService,
 )
-from src.domain.core.exceptions import ConfigurationError
+from src.domain.core.exceptions import ConfigurationError, ValidationError
 
 router = APIRouter(prefix="/api/v1", tags=["security-governance"])
 break_glass_service = BreakGlassService()
@@ -504,6 +505,26 @@ async def deployment_plan(request: DeploymentRequest) -> Dict[str, Any]:
     plan = SecurityDeploymentService(
         SnowflakeSecurityEngineAdapter(), _UnavailableExecutor()).plan_row_policy(**payload)
     return plan.__dict__
+
+
+@router.get("/policy-review/sql-preview/{policy_type}")
+async def sql_preview(
+    policy_type: str,
+    rls_service: RLSService = Depends(get_rls_service),
+    cls_service: CLSService = Depends(get_cls_service),
+    governance_service: SecurityGovernanceService = Depends(get_security_governance_service),
+) -> Dict[str, Any]:
+    """Read-only deployment SQL for the stored policies of one type (RLS, MASKING, TAG).
+
+    Never executes DDL. ``available`` is false, with a reason, when this
+    provider cannot generate SQL for the type; individual policies that cannot
+    be rendered carry their own ``error``.
+    """
+    if policy_type.upper() not in POLICY_TYPES:
+        raise ValidationError(
+            f"Unknown policy type '{policy_type}'; expected one of {', '.join(POLICY_TYPES)}")
+    return PolicySQLPreviewService(rls_service, cls_service, governance_service).preview(
+        policy_type).to_dict()
 
 
 class _UnavailableExecutor:

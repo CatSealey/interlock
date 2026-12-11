@@ -3,9 +3,8 @@ line-length = 88
 target-version = "py311"  # Set to your Python version
 
 [tool.pylint.basic]
-# Streamlit requires numeric-prefixed page filenames (e.g. "1_RBAC_Orchestration.py")
-# for multipage app ordering, and the deployment script uses a hyphenated CLI-style
-# name; neither is a real module-naming problem, so widen the allowed pattern.
+# The deployment script uses a hyphenated CLI-style name (deploy-app-package.py),
+# which is not a real module-naming problem, so widen the allowed pattern.
 module-rgx = "[a-zA-Z0-9_-]+$"
 
 [tool.pylint."messages control"]

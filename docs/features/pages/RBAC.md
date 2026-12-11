@@ -1,7 +1,7 @@
 # InterLock Module Specification: Advanced Functional RBAC Engine (Enterprise Edition)
 
 ## 🎯 Objective
-To provide an absolute, state-driven control plane for Role-Based Access Control (RBAC) within Snowflake. This module bridges the gap between intended security design (Control Table) and live system reality (Data Plane), enforcing architectural naming conventions, automating user-lifecycle adjustments, and strictly maintaining the principle of least privilege.
+To provide an absolute, state-driven control plane for Role-Based Access Control (RBAC) within the target data platform (Snowflake is the reference implementation). This module bridges the gap between intended security design (Control Table) and live system reality (Data Plane), enforcing architectural naming conventions, automating user-lifecycle adjustments, and strictly maintaining the principle of least privilege.
 
 ---
 

@@ -82,7 +82,7 @@ def begin_request() -> AuthExpiryRecorder:
 
 
 def current_recorder() -> Optional[AuthExpiryRecorder]:
-    """The recorder for the current request, or None outside one (e.g. Streamlit)."""
+    """The recorder for the current request, or None outside one (e.g. a script)."""
     return _RECORDER.get()
 
 

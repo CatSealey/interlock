@@ -1,6 +1,8 @@
 """Templates Service - Domain business logic orchestration"""
 
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.templates.contracts import (
     TemplateDTO,
@@ -170,7 +172,8 @@ class TemplateService:
 
             # Validate document
             doc_dto = ComplianceDocumentDTO(
-                document_id="",  # Will be set
+                document_id=str(uuid4()),
+                generated_at=datetime.now(timezone.utc).isoformat(),
                 template_id=template_id,
                 document_type=document_type,
                 sector=sector,

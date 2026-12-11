@@ -151,6 +151,10 @@ class DataGovernanceService:
         downstream = self.lineage_repo.find_by_source(asset_id)
         return (upstream, downstream)
 
+    def get_all_lineage(self) -> List[LineageFlow]:
+        """Retrieve every tracked lineage flow"""
+        return self.lineage_repo.find_all()
+
     def delete_lineage(self, lineage_id: str) -> Result[bool]:
         """Delete a lineage flow"""
         try:
@@ -224,6 +228,10 @@ class DataGovernanceService:
             msg = f"Failed to save quality metric: {str(e)}"
             self.audit.log_failure("RECORD_QUALITY", metric.metric_id, [msg])
             return Result.fail([msg])
+
+    def get_all_quality_metrics(self) -> List[QualityMetric]:
+        """Get every recorded quality metric"""
+        return self.quality_repo.find_all()
 
     def get_asset_quality_metrics(self, asset_id: str) -> List[QualityMetric]:
         """Get all quality metrics for an asset"""

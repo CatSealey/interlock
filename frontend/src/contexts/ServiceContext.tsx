@@ -18,6 +18,12 @@ import { CredentialGovernanceService } from '@/services/CredentialGovernanceServ
 import { PartnerAccessService } from '@/services/PartnerAccessService';
 import { ServiceAccountService } from '@/services/ServiceAccountService';
 import { MonitoringService } from '@/services/MonitoringService';
+import { TemplatesService } from '@/services/TemplatesService';
+import { MigrationService } from '@/services/MigrationService';
+import { IntegrationsService } from '@/services/IntegrationsService';
+import { DataGovernanceService } from '@/services/DataGovernanceService';
+import { HealthChecksService } from '@/services/HealthChecksService';
+import { KnowledgeBaseService } from '@/services/KnowledgeBaseService';
 
 interface ServiceRegistry {
   userService: UserService;
@@ -39,6 +45,12 @@ interface ServiceRegistry {
   partnerAccessService: PartnerAccessService;
   serviceAccountService: ServiceAccountService;
   monitoringService: MonitoringService;
+  templatesService: TemplatesService;
+  migrationService: MigrationService;
+  integrationsService: IntegrationsService;
+  dataGovernanceService: DataGovernanceService;
+  healthChecksService: HealthChecksService;
+  knowledgeBaseService: KnowledgeBaseService;
 }
 
 const ServiceContext = createContext<ServiceRegistry | null>(null);
@@ -64,6 +76,12 @@ export const ServiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     partnerAccessService: new PartnerAccessService(),
     serviceAccountService: new ServiceAccountService(),
     monitoringService: new MonitoringService(),
+    templatesService: new TemplatesService(),
+    migrationService: new MigrationService(),
+    integrationsService: new IntegrationsService(),
+    dataGovernanceService: new DataGovernanceService(),
+    healthChecksService: new HealthChecksService(),
+    knowledgeBaseService: new KnowledgeBaseService(),
   }), []);
 
   return (
