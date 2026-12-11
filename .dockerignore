@@ -48,3 +48,8 @@ SPCS_*.md
 .AppleDouble
 .LSOverride
 Thumbs.db
+
+# Frontend build inputs that must not leak into the image
+frontend/node_modules
+frontend/dist
+frontend/.env*

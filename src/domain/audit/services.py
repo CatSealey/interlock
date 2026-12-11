@@ -1,13 +1,14 @@
 """Audit Service - Manages audit logging and compliance"""
 
-from typing import Any, Dict, List, Optional
 from datetime import datetime
+from typing import Any
 
 
 class AuditService:
     """Service for managing audit logs and compliance tracking."""
 
     def __init__(self, audit_logger: Any) -> None:
+        """Initialize the component."""
         self.audit_logger = audit_logger
 
     def log_action(
@@ -16,7 +17,7 @@ class AuditService:
         user: str,
         resource: str,
         result: str,
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
     ) -> str:
         """Log an action for audit purposes."""
         return self.audit_logger.log(
@@ -27,11 +28,12 @@ class AuditService:
             details=details or {},
         )
 
-    def get_audit_trail(self, limit: int = 100) -> List[Dict[str, Any]]:
-        """Retrieve recent audit log entries."""
+    def get_audit_trail(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Retrieve recent audit log entries (the trail is not persisted yet, so always empty)."""
+        del limit  # accepted for the interface; nothing is stored to limit
         return []
 
-    def export_audit_report(self, start_date: datetime, end_date: datetime) -> Dict[str, Any]:
+    def export_audit_report(self, start_date: datetime, end_date: datetime) -> dict[str, Any]:
         """Export audit report for compliance."""
         return {
             "start_date": start_date,

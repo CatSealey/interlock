@@ -1,17 +1,17 @@
 """Integrations Service - Orchestrates integration workflows"""
 
-from typing import Any, List, Optional
 from uuid import uuid4
-from src.domain.integrations.models import IntegrationDefinition, IntegrationLog
-from src.domain.core.contracts import Result
+
+from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
 from src.domain.integrations.contracts import (
-    IntegrationRepository,
-    IntegrationLogRepository,
-    IntegrationValidator,
     IntegrationDTO,
     IntegrationLogDTO,
+    IntegrationLogRepository,
+    IntegrationRepository,
+    IntegrationValidator,
 )
-from src.domain.core.contracts import AuditLogger
+from src.domain.integrations.models import IntegrationDefinition, IntegrationLog
 
 
 class IntegrationService:
@@ -24,6 +24,7 @@ class IntegrationService:
         validator: IntegrationValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.integration_repo = integration_repository
         self.log_repo = log_repository
         self.validator = validator
@@ -64,7 +65,7 @@ class IntegrationService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="create_integration",
                 resource=integration_dto.integration_name,
@@ -103,7 +104,7 @@ class IntegrationService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="update_integration",
                 resource=integration_dto.integration_name,
@@ -111,28 +112,28 @@ class IntegrationService:
             )
             return Result.fail([f"Error updating integration: {str(e)}"])
 
-    def get_all_integrations(self) -> Result[List[IntegrationDTO]]:
+    def get_all_integrations(self) -> Result[list[IntegrationDTO]]:
         """Get all integrations"""
         try:
             integrations = self.integration_repo.find_all()
             return Result.ok(integrations)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving integrations: {str(e)}"])
 
-    def get_integration(self, integration_name: str) -> Result[Optional[IntegrationDTO]]:
+    def get_integration(self, integration_name: str) -> Result[IntegrationDTO | None]:
         """Get integration by name"""
         try:
             integration = self.integration_repo.find_by_id(integration_name)
             return Result.ok(integration)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving integration: {str(e)}"])
 
-    def get_integrations_by_type(self, integration_type: str) -> Result[List[IntegrationDTO]]:
+    def get_integrations_by_type(self, integration_type: str) -> Result[list[IntegrationDTO]]:
         """Get integrations by type"""
         try:
             integrations = self.integration_repo.find_by_type(integration_type)
             return Result.ok(integrations)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving integrations: {str(e)}"])
 
     def delete_integration(self, integration_name: str) -> Result[None]:
@@ -148,7 +149,7 @@ class IntegrationService:
                 return Result.ok(None)
             else:
                 return Result.fail([f"Integration '{integration_name}' not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="delete_integration",
                 resource=integration_name,
@@ -192,21 +193,21 @@ class IntegrationService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error logging activity: {str(e)}"])
 
-    def get_integration_logs(self, integration_name: str) -> Result[List[IntegrationLogDTO]]:
+    def get_integration_logs(self, integration_name: str) -> Result[list[IntegrationLogDTO]]:
         """Get logs for an integration"""
         try:
             logs = self.log_repo.find_by_integration(integration_name)
             return Result.ok(logs)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving logs: {str(e)}"])
 
-    def get_all_logs(self) -> Result[List[IntegrationLogDTO]]:
+    def get_all_logs(self) -> Result[list[IntegrationLogDTO]]:
         """Get all integration logs"""
         try:
             logs = self.log_repo.find_all()
             return Result.ok(logs)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving logs: {str(e)}"])

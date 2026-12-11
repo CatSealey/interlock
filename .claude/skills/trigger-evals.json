@@ -1,0 +1,376 @@
+{
+  "repo-map": [
+    {
+      "query": "I need to figure out where the RLS policy deployment lives before I change how it attaches policies, where do I start in this repo",
+      "should_trigger": true
+    },
+    {
+      "query": "new to this codebase - which layer owns validation and where are routers wired up?",
+      "should_trigger": true
+    },
+    {
+      "query": "how do I run just the backend dev server and the frontend together locally?",
+      "should_trigger": true
+    },
+    {
+      "query": "which feature is the canonical reference I should copy for a new service?",
+      "should_trigger": true
+    },
+    {
+      "query": "what's the difference between a Snowflake Native App and a regular container deploy?",
+      "should_trigger": false
+    },
+    {
+      "query": "write a SQL query that counts users per role in Snowflake",
+      "should_trigger": false
+    },
+    {
+      "query": "explain what React Query's staleTime does",
+      "should_trigger": false
+    },
+    {
+      "query": "rename this variable across the file",
+      "should_trigger": false
+    }
+  ],
+  "add-backend-feature": [
+    {
+      "query": "we need a whole new 'data_retention' area: service, use cases, repo, router and tests, can you scaffold it",
+      "should_trigger": true
+    },
+    {
+      "query": "add a new backend feature for classification tags following our layered architecture",
+      "should_trigger": true
+    },
+    {
+      "query": "set up a new domain service + FastAPI router for access reviews",
+      "should_trigger": true
+    },
+    {
+      "query": "create the skeleton for a new area under src/ like we did for monitoring",
+      "should_trigger": true
+    },
+    {
+      "query": "add a GET /rls/policies/{id}/history endpoint to the existing rls router",
+      "should_trigger": false
+    },
+    {
+      "query": "add a nullable column to RBAC_ROLE_DEFINITIONS",
+      "should_trigger": false
+    },
+    {
+      "query": "fix the failing test in tests/unit/test_cls_service.py",
+      "should_trigger": false
+    },
+    {
+      "query": "build a new React page for retention settings",
+      "should_trigger": false
+    }
+  ],
+  "add-api-endpoint": [
+    {
+      "query": "add an endpoint to the sod area that returns conflicts for one role, plus the frontend hook",
+      "should_trigger": true
+    },
+    {
+      "query": "I need POST /monitoring/findings/{id}/dismiss wired from service to UI",
+      "should_trigger": true
+    },
+    {
+      "query": "expose the existing remediation preview through the API and add a react query hook",
+      "should_trigger": true
+    },
+    {
+      "query": "one more route on the templates router please, with tests",
+      "should_trigger": true
+    },
+    {
+      "query": "scaffold an entirely new backend area for audit exports",
+      "should_trigger": false
+    },
+    {
+      "query": "why does the templates router return 422 here?",
+      "should_trigger": false
+    },
+    {
+      "query": "update the docs for the monitoring page",
+      "should_trigger": false
+    },
+    {
+      "query": "refactor deploy_template, it's too long",
+      "should_trigger": false
+    }
+  ],
+  "add-frontend-page": [
+    {
+      "query": "add a new Data Retention page to the frontend with a data hook and a panel",
+      "should_trigger": true
+    },
+    {
+      "query": "I need a new tab panel on the settings page backed by a new API area, scaffold the slice",
+      "should_trigger": true
+    },
+    {
+      "query": "create the frontend feature slice (types, service, query keys, hook) for access reviews",
+      "should_trigger": true
+    },
+    {
+      "query": "new page in the sidebar for classification tags, wire up the route and navigation",
+      "should_trigger": true
+    },
+    {
+      "query": "fix the eslint errors in frontend/src/features/rbac",
+      "should_trigger": false
+    },
+    {
+      "query": "add an endpoint to an existing area and its hook",
+      "should_trigger": false
+    },
+    {
+      "query": "how does the Vite proxy work in dev?",
+      "should_trigger": false
+    },
+    {
+      "query": "write vitest tests for useRoles",
+      "should_trigger": false
+    }
+  ],
+  "add-control-table": [
+    {
+      "query": "we need to persist retention policies, add a new control table for that",
+      "should_trigger": true
+    },
+    {
+      "query": "add a nullable DESCRIPTION column to the monitoring findings table - will that break existing installs?",
+      "should_trigger": true
+    },
+    {
+      "query": "I'm editing control_schema_spec.py to rename a column, anything I should know?",
+      "should_trigger": true
+    },
+    {
+      "query": "feature needs a new JSON field stored on the sod rules table",
+      "should_trigger": true
+    },
+    {
+      "query": "add a new column to a React table component",
+      "should_trigger": false
+    },
+    {
+      "query": "write a migration for my personal postgres side project",
+      "should_trigger": false
+    },
+    {
+      "query": "why is CREATE TABLE failing in the Snowflake worksheet I'm testing in?",
+      "should_trigger": false
+    },
+    {
+      "query": "add a Databricks provider",
+      "should_trigger": false
+    }
+  ],
+  "refactor-safely": [
+    {
+      "query": "ruff says PLR0912 too many branches on calculate_deployment_plan, can you fix it properly",
+      "should_trigger": true
+    },
+    {
+      "query": "this function is 200 lines and has barely any tests, split it up without breaking anything",
+      "should_trigger": true
+    },
+    {
+      "query": "clean up remediation_service.py, it's a mess but I'm scared to touch it",
+      "should_trigger": true
+    },
+    {
+      "query": "simplify the deploy_template flow, behaviour must stay identical",
+      "should_trigger": true
+    },
+    {
+      "query": "add a new parameter to deploy_template so it supports dry-run",
+      "should_trigger": false
+    },
+    {
+      "query": "rename the module src/domain/sod to src/domain/separation",
+      "should_trigger": false
+    },
+    {
+      "query": "ruff reports E501 line too long in 3 files",
+      "should_trigger": false
+    },
+    {
+      "query": "write tests for the cls service",
+      "should_trigger": false
+    }
+  ],
+  "write-tests": [
+    {
+      "query": "add test coverage for the new retention service",
+      "should_trigger": true
+    },
+    {
+      "query": "where do tests for use cases go and what fixtures should I reuse?",
+      "should_trigger": true
+    },
+    {
+      "query": "write vitest tests for the useTemplates hook",
+      "should_trigger": true
+    },
+    {
+      "query": "my new endpoint has no tests yet, what's the house style?",
+      "should_trigger": true
+    },
+    {
+      "query": "run the whole checks before I open a PR",
+      "should_trigger": false
+    },
+    {
+      "query": "refactor this big function safely",
+      "should_trigger": false
+    },
+    {
+      "query": "why is this pytest failing with a KeyError in conftest?",
+      "should_trigger": false
+    },
+    {
+      "query": "update the docs after my change",
+      "should_trigger": false
+    }
+  ],
+  "pre-pr-check": [
+    {
+      "query": "is this ready to go? run the checks",
+      "should_trigger": true
+    },
+    {
+      "query": "run the pre-PR gate, I only changed backend files",
+      "should_trigger": true
+    },
+    {
+      "query": "can you make sure lint and tests pass before I push",
+      "should_trigger": true
+    },
+    {
+      "query": "quick wip check on my uncommitted changes, skip types",
+      "should_trigger": true
+    },
+    {
+      "query": "what's the branch naming convention for MRs?",
+      "should_trigger": false
+    },
+    {
+      "query": "explain this ruff error PLC0415 to me",
+      "should_trigger": false
+    },
+    {
+      "query": "add pytest to the dev dependencies",
+      "should_trigger": false
+    },
+    {
+      "query": "deploy this to dev",
+      "should_trigger": false
+    }
+  ],
+  "branch-and-pr": [
+    {
+      "query": "open a merge request for this work",
+      "should_trigger": true
+    },
+    {
+      "query": "what's the branch flow here, which branch do I target?",
+      "should_trigger": true
+    },
+    {
+      "query": "how should I name my branch and commit message for this fix",
+      "should_trigger": true
+    },
+    {
+      "query": "push this and create the MR to dev-layer",
+      "should_trigger": true
+    },
+    {
+      "query": "run the test suite",
+      "should_trigger": false
+    },
+    {
+      "query": "explain how the GitLab pipeline stages work",
+      "should_trigger": false
+    },
+    {
+      "query": "squash my last three commits into one",
+      "should_trigger": false
+    },
+    {
+      "query": "write the release notes for 1.4",
+      "should_trigger": false
+    }
+  ],
+  "deploy-and-environments": [
+    {
+      "query": "how does a change get from main to production in this project?",
+      "should_trigger": true
+    },
+    {
+      "query": "I changed service_spec.yml, what else do I need to do?",
+      "should_trigger": true
+    },
+    {
+      "query": "what does deploy-app-package.py actually do",
+      "should_trigger": true
+    },
+    {
+      "query": "how do I run the app locally against a dev Snowflake account?",
+      "should_trigger": true
+    },
+    {
+      "query": "add a new react page",
+      "should_trigger": false
+    },
+    {
+      "query": "write a unit test for the template service",
+      "should_trigger": false
+    },
+    {
+      "query": "how do I deploy a Streamlit app on Heroku?",
+      "should_trigger": false
+    },
+    {
+      "query": "fix the dockerfile syntax in my other repo",
+      "should_trigger": false
+    }
+  ],
+  "update-docs": [
+    {
+      "query": "I just finished the monitoring feature, update the docs and completion tracker",
+      "should_trigger": true
+    },
+    {
+      "query": "added a new env var DATABASE_ROLE_MODE, where should that be documented?",
+      "should_trigger": true
+    },
+    {
+      "query": "which doc pages need changing after adding an endpoint?",
+      "should_trigger": true
+    },
+    {
+      "query": "sync the architecture docs with what I just built",
+      "should_trigger": true
+    },
+    {
+      "query": "write a blog post about this feature",
+      "should_trigger": false
+    },
+    {
+      "query": "add docstrings to the service methods",
+      "should_trigger": false
+    },
+    {
+      "query": "update the README of an unrelated repo",
+      "should_trigger": false
+    },
+    {
+      "query": "summarise this diff for a PR description",
+      "should_trigger": false
+    }
+  ]
+}

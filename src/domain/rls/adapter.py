@@ -6,10 +6,10 @@ Architecture:
 - Follows SOLID principles: Single Responsibility (API translation only)
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
 from src.domain.rls.services import RLSService
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.domain.core.contracts import Result
 
 
 class RLSServiceAdapter:
@@ -19,19 +19,25 @@ class RLSServiceAdapter:
     Does NOT add business logic - delegates to RLSService.
     """
 
-    def __init__(self, db: Optional[Any], connector_id: int, workspace_id: int) -> None:
+    def __init__(
+        self,
+        db: Any | None,
+        connector_id: int,
+        workspace_id: int,
+        service: RLSService,
+    ) -> None:
         """Initialize RLS adapter.
 
         Args:
             db: Database connection (reserved for future persistence layer)
             connector_id: Connector identifier for this workspace integration
             workspace_id: Workspace identifier
+            service: Fully configured RLS service to delegate to
         """
         self.db = db
         self.connector_id = connector_id
         self.workspace_id = workspace_id
-        # Service initialized by test fixtures with mocked dependencies
-        self.service: RLSService = RLSService(validator=None, audit_logger=None)  # type: ignore
+        self.service = service
 
     # =========================================================================
     # POLICY ENDPOINTS
@@ -43,10 +49,10 @@ class RLSServiceAdapter:
         table_name: str,
         policy_type: str,
         expression: str,
-        schema_name: Optional[str] = None,
-        database_name: Optional[str] = None,
-        description: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        schema_name: str | None = None,
+        database_name: str | None = None,
+        description: str | None = None,
+    ) -> dict[str, Any]:
         """Create an RLS policy via domain service.
 
         Args:
@@ -87,7 +93,7 @@ class RLSServiceAdapter:
 
         return {"success": False, "error": result.errors or ["Failed to create policy"]}
 
-    def list_policies(self) -> Dict[str, Any]:
+    def list_policies(self) -> dict[str, Any]:
         """List all RLS policies.
 
         Returns:
@@ -112,7 +118,7 @@ class RLSServiceAdapter:
 
         return {"success": False, "error": result.errors or ["Failed to list policies"]}
 
-    def get_policy(self, policy_name: str) -> Dict[str, Any]:
+    def get_policy(self, policy_name: str) -> dict[str, Any]:
         """Get a specific policy by name.
 
         Args:
@@ -136,7 +142,7 @@ class RLSServiceAdapter:
 
         return {"success": False, "error": [f"Policy {policy_name} not found"]}
 
-    def delete_policy(self, policy_name: str) -> Dict[str, Any]:
+    def delete_policy(self, policy_name: str) -> dict[str, Any]:
         """Delete a policy.
 
         Args:
@@ -161,8 +167,8 @@ class RLSServiceAdapter:
         policy_name: str,
         grantee_type: str,
         grantee_name: str,
-        reason: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        reason: str | None = None,
+    ) -> dict[str, Any]:
         """Assign a policy to a grantee.
 
         Args:
@@ -197,7 +203,7 @@ class RLSServiceAdapter:
 
         return {"success": False, "error": result.errors or ["Failed to assign policy"]}
 
-    def get_assignments_by_policy(self, policy_name: str) -> Dict[str, Any]:
+    def get_assignments_by_policy(self, policy_name: str) -> dict[str, Any]:
         """Get all assignments for a policy.
 
         Args:
@@ -225,7 +231,7 @@ class RLSServiceAdapter:
 
         return {"success": False, "error": result.errors or ["Failed to get assignments"]}
 
-    def revoke_assignment(self, assignment_id: str) -> Dict[str, Any]:
+    def revoke_assignment(self, assignment_id: str) -> dict[str, Any]:
         """Revoke a policy assignment.
 
         Args:
@@ -240,4 +246,3 @@ class RLSServiceAdapter:
             return {"success": True}
 
         return {"success": False, "error": result.errors or ["Failed to revoke assignment"]}
-

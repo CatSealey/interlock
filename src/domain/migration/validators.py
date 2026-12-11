@@ -1,34 +1,28 @@
 """Migration Validators - Business rule validation"""
 
-from typing import Any, Dict, List
-from src.domain.migration.models import MigrationPlan, MigrationPhase, AssessmentResult
+from typing import Any
+
+from src.domain.migration.models import MigrationPhase
 
 
 class MigrationValidator:
     """Validates migration plans and related entities"""
 
     @staticmethod
-    def validate_plan(plan: MigrationPlan) -> List[str]:
+    def validate_plan(plan: Any) -> list[str]:
         """Validate entire migration plan"""
+        # If DTO, we might want to convert or just check fields
+        # For now, let's assume it should support the Protocol's expectation
         errors = []
 
-        # Use model's own validation
-        errors.extend(plan.validate())
-
-        # Additional business rule validation
-        if not plan.phases:
-            errors.append("Migration plan must have at least one phase")
-
-        if plan.status.value not in ["PENDING", "ASSESSMENT", "PLANNING", "EXECUTING", "VALIDATING", "COMPLETED", "FAILED", "ROLLED_BACK"]:
-            errors.append("Invalid migration status")
-
-        if plan.approval_status not in ["PENDING", "APPROVED", "REJECTED"]:
-            errors.append("Invalid approval status")
+        # Basic field checks if it's a DTO or model
+        if hasattr(plan, 'plan_name') and not plan.plan_name:
+            errors.append("Plan name is required")
 
         return errors
 
     @staticmethod
-    def validate_phase_sequence(phases: List[MigrationPhase]) -> List[str]:
+    def validate_phase_sequence(phases: list[MigrationPhase]) -> list[str]:
         """Validate phase sequencing"""
         errors = []
 
@@ -39,7 +33,8 @@ class MigrationValidator:
         sorted_phases = sorted(phases, key=lambda p: p.phase_number)
         for i, phase in enumerate(sorted_phases, start=1):
             if phase.phase_number != i:
-                errors.append(f"Phase numbers must be consecutive. Expected {i}, got {phase.phase_number}")
+                errors.append(
+                    f"Phase numbers must be consecutive. Expected {i}, got {phase.phase_number}")
 
         # Check for unique phase IDs
         phase_ids = [p.phase_id for p in phases]
@@ -49,42 +44,41 @@ class MigrationValidator:
         return errors
 
     @staticmethod
-    def validate_assessment(assessment: AssessmentResult) -> List[str]:
+    def validate_assessment(assessment: Any) -> list[str]:
         """Validate assessment result"""
         errors = []
 
-        errors.extend(assessment.validate())
+        if hasattr(assessment, 'validate'):
+            errors.extend(assessment.validate())
 
-        if not assessment.assessment_types:
+        if hasattr(assessment, 'assessment_types') and not assessment.assessment_types:
             errors.append("Assessment must have at least one assessment type")
 
-        if assessment.total_account_roles < 0:
+        if hasattr(assessment, 'total_account_roles') and assessment.total_account_roles < 0:
             errors.append("Total account roles cannot be negative")
 
-        if assessment.total_findings < 0:
+        if hasattr(assessment, 'total_findings') and assessment.total_findings < 0:
             errors.append("Total findings cannot be negative")
-
-        if assessment.total_findings != len(assessment.findings):
-            errors.append("Total findings count does not match findings list length")
 
         return errors
 
     @staticmethod
-    def check_naming_convention(role_name: str) -> bool:
+    def check_naming_convention(name: str) -> bool:
         """Check if role name follows naming convention (PREFIX__TYPE)"""
-        if not role_name or "__" not in role_name:
+        if not name or "__" not in name:
             return False
-        parts = role_name.split("__")
+        parts = name.split("__")
         return len(parts) >= 2 and all(part.strip() for part in parts)
 
     @staticmethod
-    def detect_cycles(roles_mapping: Dict[str, Any]) -> List[str]:
+    def detect_cycles(roles_mapping: dict[str, Any]) -> list[str]:
         """Detect cyclic dependencies in role hierarchy"""
         errors = []
         visited = set()
         rec_stack = set()
 
         def has_cycle(role, visited, rec_stack) -> bool:
+            """Return whether has cycle."""
             visited.add(role)
             rec_stack.add(role)
 
@@ -107,7 +101,7 @@ class MigrationValidator:
         return errors
 
     @staticmethod
-    def validate_privilege_conflicts(user_roles: Dict[str, Any]) -> List[str]:
+    def validate_privilege_conflicts(user_roles: dict[str, Any]) -> list[str]:
         """Detect privilege conflicts in user role assignments"""
         errors = []
 

@@ -1,24 +1,25 @@
 """Health Checks Service - Business logic orchestration"""
 
-from typing import List, Optional
+
+from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
+from src.domain.health_checks.contracts import (
+    HealthCheckValidator,
+    HealthScanDefinitionDTO,
+    HealthScanRepository,
+    HealthStatusDTO,
+    ViolationRepository,
+)
 from src.domain.health_checks.models import (
-    InactivityViolation,
-    PrivilegeViolation,
-    NetworkViolation,
-    ResourceViolation,
     FutureGrantsViolation,
     HealthScanResult,
+    InactivityViolation,
+    NetworkViolation,
+    PrivilegeViolation,
+    ResourceViolation,
     ScanStatus,
     ScanType,
     ViolationSeverity,
-)
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.health_checks.contracts import (
-    HealthScanRepository,
-    ViolationRepository,
-    HealthCheckValidator,
-    HealthScanDefinitionDTO,
-    HealthStatusDTO,
 )
 
 
@@ -36,6 +37,7 @@ class HealthCheckService:
         validator: HealthCheckValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.scan_repo = scan_repository
         self.violation_repo = violation_repository
         self.validator = validator
@@ -54,7 +56,7 @@ class HealthCheckService:
 
         try:
             saved = self.scan_repo.save(scan_def)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to save scan: {str(e)}"
             self.audit.log_failure("CREATE_SCAN", scan_def.scan_name, [error_msg])
             return Result.fail([error_msg])
@@ -70,15 +72,15 @@ class HealthCheckService:
 
         return Result.ok(saved)
 
-    def get_all_scans(self) -> List[HealthScanDefinitionDTO]:
+    def get_all_scans(self) -> list[HealthScanDefinitionDTO]:
         """Retrieve all health scans"""
         return self.scan_repo.find_all()
 
-    def get_scan_by_id(self, scan_id: str) -> Optional[HealthScanDefinitionDTO]:
+    def get_scan_by_id(self, scan_id: str) -> HealthScanDefinitionDTO | None:
         """Retrieve scan by ID"""
         return self.scan_repo.find_by_id(scan_id)
 
-    def get_scans_by_type(self, scan_type: str) -> List[HealthScanDefinitionDTO]:
+    def get_scans_by_type(self, scan_type: str) -> list[HealthScanDefinitionDTO]:
         """Retrieve scans by type"""
         return self.scan_repo.find_by_type(scan_type)
 
@@ -86,7 +88,8 @@ class HealthCheckService:
     # DORMANCY SCANNING
     # ============================================================================
 
-    def scan_inactive_users(self, scan_id: str, threshold_days: int) -> Result[List[InactivityViolation]]:
+    def scan_inactive_users(
+            self, scan_id: str, threshold_days: int) -> Result[list[InactivityViolation]]:
         """
         Scan for inactive users beyond threshold.
 
@@ -96,22 +99,23 @@ class HealthCheckService:
         3. Audit log
         """
         try:
-            violations: List[InactivityViolation] = []
+            violations: list[InactivityViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY
             # This is the orchestration point for business logic
-            
+
             self.audit.log_success("SCAN_INACTIVE_USERS", scan_id, {
                 "threshold_days": threshold_days,
                 "violations_found": len(violations)
             })
 
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to scan inactive users: {str(e)}"
             self.audit.log_failure("SCAN_INACTIVE_USERS", scan_id, [error_msg])
             return Result.fail([error_msg])
 
-    def scan_dormant_roles(self, scan_id: str, threshold_days: int) -> Result[List[InactivityViolation]]:
+    def scan_dormant_roles(
+            self, scan_id: str, threshold_days: int) -> Result[list[InactivityViolation]]:
         """
         Scan for dormant roles beyond threshold.
 
@@ -121,16 +125,16 @@ class HealthCheckService:
         3. Audit log
         """
         try:
-            violations: List[InactivityViolation] = []
+            violations: list[InactivityViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY
-            
+
             self.audit.log_success("SCAN_DORMANT_ROLES", scan_id, {
                 "threshold_days": threshold_days,
                 "violations_found": len(violations)
             })
 
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to scan dormant roles: {str(e)}"
             self.audit.log_failure("SCAN_DORMANT_ROLES", scan_id, [error_msg])
             return Result.fail([error_msg])
@@ -139,7 +143,8 @@ class HealthCheckService:
     # PRIVILEGE SCANNING
     # ============================================================================
 
-    def scan_privilege_footprint(self, scan_id: str, accountadmin_limit: int) -> Result[List[PrivilegeViolation]]:
+    def scan_privilege_footprint(
+            self, scan_id: str, accountadmin_limit: int) -> Result[list[PrivilegeViolation]]:
         """
         Scan for high-privilege distribution violations.
 
@@ -150,16 +155,16 @@ class HealthCheckService:
         4. Audit log
         """
         try:
-            violations: List[PrivilegeViolation] = []
+            violations: list[PrivilegeViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.GRANTS_TO_USERS/ROLES
-            
+
             self.audit.log_success("SCAN_PRIVILEGE_FOOTPRINT", scan_id, {
                 "accountadmin_limit": accountadmin_limit,
                 "violations_found": len(violations)
             })
 
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to scan privilege footprint: {str(e)}"
             self.audit.log_failure("SCAN_PRIVILEGE_FOOTPRINT", scan_id, [error_msg])
             return Result.fail([error_msg])
@@ -168,7 +173,7 @@ class HealthCheckService:
     # FUTURE GRANTS SCANNING
     # ============================================================================
 
-    def scan_future_grants(self, scan_id: str) -> Result[List[FutureGrantsViolation]]:
+    def scan_future_grants(self, scan_id: str) -> Result[list[FutureGrantsViolation]]:
         """
         Scan for future grants alignment violations.
 
@@ -179,7 +184,7 @@ class HealthCheckService:
         4. Audit log
         """
         try:
-            violations: List[FutureGrantsViolation] = []
+            violations: list[FutureGrantsViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.DATABASES for FUTURE GRANTS configuration
 
             self.audit.log_success("SCAN_FUTURE_GRANTS", scan_id, {
@@ -187,7 +192,7 @@ class HealthCheckService:
             })
 
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to scan future grants: {str(e)}"
             self.audit.log_failure("SCAN_FUTURE_GRANTS", scan_id, [error_msg])
             return Result.fail([error_msg])
@@ -196,7 +201,7 @@ class HealthCheckService:
     # NETWORK PERIMETER SCANNING
     # ============================================================================
 
-    def scan_network_perimeter(self, scan_id: str) -> Result[List[NetworkViolation]]:
+    def scan_network_perimeter(self, scan_id: str) -> Result[list[NetworkViolation]]:
         """
         Scan network policies and data shares.
 
@@ -209,15 +214,15 @@ class HealthCheckService:
         """
 
         try:
-            violations: List[NetworkViolation] = []
+            violations: list[NetworkViolation] = []
             # In production, query SHOW NETWORK POLICIES, SHOW SHARES
-            
+
             self.audit.log_success("SCAN_NETWORK_PERIMETER", scan_id, {
                 "violations_found": len(violations)
             })
 
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to scan network perimeter: {str(e)}"
             self.audit.log_failure("SCAN_NETWORK_PERIMETER", scan_id, [error_msg])
             return Result.fail([error_msg])
@@ -226,7 +231,7 @@ class HealthCheckService:
     # RESOURCE SCANNING
     # ============================================================================
 
-    def scan_resource_usage(self, scan_id: str) -> Result[List[ResourceViolation]]:
+    def scan_resource_usage(self, scan_id: str) -> Result[list[ResourceViolation]]:
         """
         Scan compute resource efficiency.
 
@@ -239,15 +244,15 @@ class HealthCheckService:
         """
 
         try:
-            violations: List[ResourceViolation] = []
+            violations: list[ResourceViolation] = []
             # In production, query SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY
-            
+
             self.audit.log_success("SCAN_RESOURCE_USAGE", scan_id, {
                 "violations_found": len(violations)
             })
 
             return Result.ok(violations)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to scan resource usage: {str(e)}"
             self.audit.log_failure("SCAN_RESOURCE_USAGE", scan_id, [error_msg])
             return Result.fail([error_msg])
@@ -256,21 +261,21 @@ class HealthCheckService:
     # VIOLATION MANAGEMENT
     # ============================================================================
 
-    def get_violations_by_scan(self, scan_id: str) -> List[dict]:
+    def get_violations_by_scan(self, scan_id: str) -> list[dict]:
         """Retrieve all violations for a scan"""
         return self.violation_repo.find_by_scan_id(scan_id)
 
-    def get_violations_by_severity(self, severity: str) -> List[dict]:
+    def get_violations_by_severity(self, severity: str) -> list[dict]:
         """Retrieve violations by severity level"""
         return self.violation_repo.find_by_severity(severity)
 
-    def acknowledge_violation(self, violation_id: str, notes: Optional[str] = None) -> Result[bool]:
+    def acknowledge_violation(self, violation_id: str, notes: str | None = None) -> Result[bool]:
         """Acknowledge and close a violation"""
         try:
             self.violation_repo.mark_acknowledged(violation_id, notes)
             self.audit.log_success("ACKNOWLEDGE_VIOLATION", violation_id, {"notes": notes})
             return Result.ok(True)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to acknowledge violation: {str(e)}"
             self.audit.log_failure("ACKNOWLEDGE_VIOLATION", violation_id, [error_msg])
             return Result.fail([error_msg])
@@ -295,11 +300,16 @@ class HealthCheckService:
         try:
             violations = self.violation_repo.find_by_scan_id(scan_id)
 
-            critical_count = len([v for v in violations if v.get("severity") == ViolationSeverity.CRITICAL.value])
-            high_count = len([v for v in violations if v.get("severity") == ViolationSeverity.HIGH.value])
-            medium_count = len([v for v in violations if v.get("severity") == ViolationSeverity.MEDIUM.value])
-            low_count = len([v for v in violations if v.get("severity") == ViolationSeverity.LOW.value])
-            info_count = len([v for v in violations if v.get("severity") == ViolationSeverity.INFO.value])
+            critical_count = len(
+                [v for v in violations if v.get("severity") == ViolationSeverity.CRITICAL.value])
+            high_count = len(
+                [v for v in violations if v.get("severity") == ViolationSeverity.HIGH.value])
+            medium_count = len(
+                [v for v in violations if v.get("severity") == ViolationSeverity.MEDIUM.value])
+            low_count = len(
+                [v for v in violations if v.get("severity") == ViolationSeverity.LOW.value])
+            info_count = len(
+                [v for v in violations if v.get("severity") == ViolationSeverity.INFO.value])
 
             health_score = 100.0
             health_score -= (critical_count * 25)
@@ -327,7 +337,7 @@ class HealthCheckService:
             })
 
             return Result.ok(result)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to calculate health score: {str(e)}"
             self.audit.log_failure("CALCULATE_HEALTH_SCORE", scan_id, [error_msg])
             return Result.fail([error_msg])
@@ -372,11 +382,15 @@ class HealthCheckService:
         # Generate recommendations based on violations
         recommendations = []
         if dormancy_issues > 0:
-            recommendations.append(f"⚠️ Found {dormancy_issues} dormant role(s). Review and deactivate unused roles.")
+            recommendations.append(
+                f"⚠️ Found {dormancy_issues} dormant role(s). Review and deactivate unused roles.")
         if privilege_issues > 0:
-            recommendations.append(f"⚠️ Found {privilege_issues} high-privilege violation(s). Audit role assignments.")
+            recommendations.append(
+                f"⚠️ Found {privilege_issues} high-privilege violation(s). Audit role assignments.")
         if network_issues > 0:
-            recommendations.append(f"⚠️ Found {network_issues} network security issue(s). Check data shares and policies.")
+            recommendations.append(
+                f"⚠️ Found {network_issues} network security issue(s). "
+                f"Check data shares and policies.")
         if not recommendations:
             recommendations.append("✅ All systems healthy. Continue monitoring.")
 

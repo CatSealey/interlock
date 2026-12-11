@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "pylint: whole repo (C/W/E)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/pylint src tests --disable=R --score=n",
+      "problemMatcher": {
+        "owner": "pylint-all",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): ([CWEF]\\d+): (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "code": 4,
+          "message": 5
+        }
+      },
+      "group": "test",
+      "presentation": { "reveal": "never", "panel": "dedicated", "clear": true }
+    }
+  ]
+}

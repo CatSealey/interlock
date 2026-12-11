@@ -1,10 +1,21 @@
 """Data Governance Service - Business logic orchestration"""
 
-from typing import Any, List, Optional
-from src.domain.core.contracts import Result, AuditLogger
-from src.domain.data_governance.models import DataAsset, LineageFlow, Classification, QualityMetric
+
+from src.domain.core.contracts import AuditLogger, Result
+from src.domain.core.exceptions import AppError
+from src.domain.data_governance.contracts import (
+    AssetRepository,
+    ClassificationRepository,
+    LineageRepository,
+    QualityMetricRepository,
+)
+from src.domain.data_governance.models import (
+    Classification,
+    DataAsset,
+    LineageFlow,
+    QualityMetric,
+)
 from src.domain.data_governance.validators import DataGovernanceValidator
-from src.domain.data_governance.contracts import AssetRepository, LineageRepository, ClassificationRepository, QualityMetricRepository
 
 
 class DataGovernanceService:
@@ -23,6 +34,7 @@ class DataGovernanceService:
         validator: DataGovernanceValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.asset_repo = asset_repo
         self.lineage_repo = lineage_repo
         self.classification_repo = classification_repo
@@ -52,7 +64,7 @@ class DataGovernanceService:
         # Step 2: Persist
         try:
             saved = self.asset_repo.save(asset)
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to save asset: {str(e)}"
             self.audit.log_failure("REGISTER_ASSET", asset.asset_id, [error_msg])
             return Result.fail([error_msg])
@@ -66,11 +78,11 @@ class DataGovernanceService:
 
         return Result.ok(saved)
 
-    def get_all_assets(self) -> List[DataAsset]:
+    def get_all_assets(self) -> list[DataAsset]:
         """Retrieve all registered assets"""
         return self.asset_repo.find_all()
 
-    def get_asset(self, asset_id: str) -> Optional[DataAsset]:
+    def get_asset(self, asset_id: str) -> DataAsset | None:
         """Retrieve specific asset"""
         return self.asset_repo.find_by_id(asset_id)
 
@@ -85,7 +97,7 @@ class DataGovernanceService:
                 msg = f"Asset '{asset_id}' not found"
                 self.audit.log_failure("DELETE_ASSET", asset_id, [msg])
                 return Result.fail([msg])
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to delete asset: {str(e)}"
             self.audit.log_failure("DELETE_ASSET", asset_id, [msg])
             return Result.fail([msg])
@@ -124,7 +136,7 @@ class DataGovernanceService:
         # Step 3: Persist
         try:
             saved = self.lineage_repo.save(lineage)
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to save lineage: {str(e)}"
             self.audit.log_failure("TRACK_LINEAGE", lineage.lineage_id, [msg])
             return Result.fail([msg])
@@ -138,11 +150,15 @@ class DataGovernanceService:
 
         return Result.ok(saved)
 
-    def get_asset_lineage(self, asset_id: str) -> tuple[List[LineageFlow], List[LineageFlow]]:
+    def get_asset_lineage(self, asset_id: str) -> tuple[list[LineageFlow], list[LineageFlow]]:
         """Get upstream and downstream lineage for an asset"""
         upstream = self.lineage_repo.find_by_target(asset_id)
         downstream = self.lineage_repo.find_by_source(asset_id)
         return (upstream, downstream)
+
+    def get_all_lineage(self) -> list[LineageFlow]:
+        """Retrieve every tracked lineage flow"""
+        return self.lineage_repo.find_all()
 
     def delete_lineage(self, lineage_id: str) -> Result[bool]:
         """Delete a lineage flow"""
@@ -153,7 +169,7 @@ class DataGovernanceService:
                 return Result.ok(True)
             else:
                 return Result.fail([f"Lineage '{lineage_id}' not found"])
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Failed to delete lineage: {str(e)}"])
 
     # ============================================================================
@@ -164,7 +180,8 @@ class DataGovernanceService:
         """Create a new classification rule"""
         errors = self.validator.validate_classification(classification)
         if errors:
-            self.audit.log_failure("CREATE_CLASSIFICATION", classification.classification_id, errors)
+            self.audit.log_failure(
+                "CREATE_CLASSIFICATION", classification.classification_id, errors)
             return Result.fail(errors)
 
         try:
@@ -174,16 +191,16 @@ class DataGovernanceService:
                 "level": classification.level,
             })
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to save classification: {str(e)}"
             self.audit.log_failure("CREATE_CLASSIFICATION", classification.classification_id, [msg])
             return Result.fail([msg])
 
-    def get_all_classifications(self) -> List[Classification]:
+    def get_all_classifications(self) -> list[Classification]:
         """Get all classifications"""
         return self.classification_repo.find_all()
 
-    def get_classification(self, classification_id: str) -> Optional[Classification]:
+    def get_classification(self, classification_id: str) -> Classification | None:
         """Get specific classification"""
         return self.classification_repo.find_by_id(classification_id)
 
@@ -212,15 +229,19 @@ class DataGovernanceService:
                 "status": metric.status,
             })
             return Result.ok(saved)
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to save quality metric: {str(e)}"
             self.audit.log_failure("RECORD_QUALITY", metric.metric_id, [msg])
             return Result.fail([msg])
 
-    def get_asset_quality_metrics(self, asset_id: str) -> List[QualityMetric]:
+    def get_all_quality_metrics(self) -> list[QualityMetric]:
+        """Get every recorded quality metric"""
+        return self.quality_repo.find_all()
+
+    def get_asset_quality_metrics(self, asset_id: str) -> list[QualityMetric]:
         """Get all quality metrics for an asset"""
         return self.quality_repo.find_by_asset(asset_id)
 
-    def get_quality_metric(self, metric_id: str) -> Optional[QualityMetric]:
+    def get_quality_metric(self, metric_id: str) -> QualityMetric | None:
         """Get specific quality metric"""
         return self.quality_repo.find_by_id(metric_id)

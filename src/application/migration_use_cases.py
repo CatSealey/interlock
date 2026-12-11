@@ -1,18 +1,22 @@
 """Migration Use Cases - Application orchestration layer"""
 
 from dataclasses import dataclass
-from typing import List, Optional
+from datetime import UTC, datetime
 from uuid import uuid4
-from datetime import datetime, timezone
 
+from src.domain.core.exceptions import AppError
 from src.domain.migration.models import (
-    MigrationPlan, AssessmentResult,
-    ValidationResult, NormalizationResult, MigrationStatus, PhaseStatus,
-    ValidationCheckType, AssessmentType
+    AssessmentResult,
+    AssessmentType,
+    MigrationPlan,
+    MigrationStatus,
+    NormalizationResult,
+    PhaseStatus,
+    ValidationCheckType,
+    ValidationResult,
 )
-from src.domain.migration.validators import MigrationValidator
 from src.domain.migration.services import MigrationService
-
+from src.domain.migration.validators import MigrationValidator
 
 # ============================================================================
 # REQUEST/RESPONSE OBJECTS
@@ -24,32 +28,32 @@ class CreatePlanRequest:
     plan_name: str
     source_system: str
     target_system: str
-    description: Optional[str] = None
-    business_owner: Optional[str] = None
+    description: str | None = None
+    business_owner: str | None = None
 
 
 @dataclass
 class CreatePlanResponse:
     """Response from plan creation"""
     success: bool
-    plan_id: Optional[str] = None
-    error_message: Optional[str] = None
+    plan_id: str | None = None
+    error_message: str | None = None
 
 
 @dataclass
 class AssessEnvironmentRequest:
     """Request to assess legacy environment"""
     plan_id: str
-    assessment_types: List[str]
+    assessment_types: list[str]
 
 
 @dataclass
 class AssessEnvironmentResponse:
     """Response from environment assessment"""
     success: bool
-    assessment_id: Optional[str] = None
+    assessment_id: str | None = None
     total_findings: int = 0
-    error_message: Optional[str] = None
+    error_message: str | None = None
 
 
 @dataclass
@@ -64,11 +68,11 @@ class ImportAndNormalizeRequest:
 class ImportAndNormalizeResponse:
     """Response from import/normalization"""
     success: bool
-    import_id: Optional[str] = None
+    import_id: str | None = None
     total_roles: int = 0
     successfully_mapped: int = 0
     conflicts_resolved: int = 0
-    error_message: Optional[str] = None
+    error_message: str | None = None
 
 
 @dataclass
@@ -82,16 +86,16 @@ class ExecuteMigrationRequest:
 class ExecuteMigrationResponse:
     """Response from phase execution"""
     success: bool
-    phase_id: Optional[str] = None
-    rollback_point: Optional[str] = None
-    error_message: Optional[str] = None
+    phase_id: str | None = None
+    rollback_point: str | None = None
+    error_message: str | None = None
 
 
 @dataclass
 class ValidateMigrationRequest:
     """Request to validate migration"""
     plan_id: str
-    check_types: List[str]
+    check_types: list[str]
 
 
 @dataclass
@@ -101,7 +105,7 @@ class ValidateMigrationResponse:
     validation_count: int = 0
     passed_count: int = 0
     failed_count: int = 0
-    error_message: Optional[str] = None
+    error_message: str | None = None
 
 
 # ============================================================================
@@ -112,6 +116,7 @@ class CreateMigrationPlanUseCase:
     """Use case for creating migration plans"""
 
     def __init__(self, migration_service: MigrationService) -> None:
+        """Initialize the component."""
         self.service = migration_service
 
     def execute(self, request: CreatePlanRequest) -> CreatePlanResponse:
@@ -133,9 +138,10 @@ class CreateMigrationPlanUseCase:
             if result.is_success():
                 return CreatePlanResponse(success=True, plan_id=plan.plan_id)
             else:
-                return CreatePlanResponse(success=False, error_message=" | ".join(result.errors or []))
+                return CreatePlanResponse(
+                    success=False, error_message=" | ".join(result.errors or []))
 
-        except Exception as e:
+        except AppError as e:
             return CreatePlanResponse(success=False, error_message=f"Unexpected error: {str(e)}")
 
 
@@ -143,6 +149,7 @@ class AssessEnvironmentUseCase:
     """Use case for assessing legacy environment"""
 
     def __init__(self, migration_service: MigrationService) -> None:
+        """Initialize the component."""
         self.service = migration_service
 
     def execute(self, request: AssessEnvironmentRequest) -> AssessEnvironmentResponse:
@@ -162,7 +169,9 @@ class AssessEnvironmentUseCase:
             assessment = AssessmentResult(
                 assessment_id=str(uuid4()),
                 migration_plan_id=request.plan_id,
-                assessment_types=[AssessmentType[t] for t in request.assessment_types if t in AssessmentType.__members__],
+                assessment_types=[
+                    AssessmentType[t] for t in request.assessment_types if t in
+                    AssessmentType.__members__],
                 total_account_roles=24,  # Simulated
                 total_database_roles=8,
                 total_user_assignments=87,
@@ -194,7 +203,7 @@ class AssessEnvironmentUseCase:
                     error_message=" | ".join(update_result.errors or [])
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssessEnvironmentResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}"
@@ -205,6 +214,7 @@ class ImportAndNormalizeUseCase:
     """Use case for importing and normalizing roles"""
 
     def __init__(self, migration_service: MigrationService) -> None:
+        """Initialize the component."""
         self.service = migration_service
 
     def execute(self, request: ImportAndNormalizeRequest) -> ImportAndNormalizeResponse:
@@ -256,7 +266,7 @@ class ImportAndNormalizeUseCase:
                     error_message=" | ".join(update_result.errors or [])
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ImportAndNormalizeResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}"
@@ -267,6 +277,7 @@ class ExecuteMigrationUseCase:
     """Use case for executing migration phase"""
 
     def __init__(self, migration_service: MigrationService) -> None:
+        """Initialize the component."""
         self.service = migration_service
 
     def execute(self, request: ExecuteMigrationRequest) -> ExecuteMigrationResponse:
@@ -304,7 +315,7 @@ class ExecuteMigrationUseCase:
             # Update phase status
             phase.status = PhaseStatus.COMPLETED
             phase.rollback_point = str(uuid4())
-            phase.end_date = datetime.now(timezone.utc)
+            phase.end_date = datetime.now(UTC)
 
             # Update plan status
             if plan.completion_percentage() == 100:
@@ -325,7 +336,7 @@ class ExecuteMigrationUseCase:
                     error_message=" | ".join(update_result.errors or [])
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ExecuteMigrationResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}"
@@ -336,6 +347,7 @@ class ValidateMigrationUseCase:
     """Use case for validating migration"""
 
     def __init__(self, migration_service: MigrationService) -> None:
+        """Initialize the component."""
         self.service = migration_service
 
     def execute(self, request: ValidateMigrationRequest) -> ValidateMigrationResponse:
@@ -350,7 +362,7 @@ class ValidateMigrationUseCase:
 
             plan = plan_result.data
             assert plan is not None
-            validation_results: List[ValidationResult] = []
+            validation_results: list[ValidationResult] = []
 
             # Create validation results for each check type
             for check_type in request.check_types:
@@ -392,7 +404,7 @@ class ValidateMigrationUseCase:
                     error_message=" | ".join(summary_result.errors or [])
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ValidateMigrationResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}"

@@ -1,8 +1,11 @@
 """Unit tests for RLS adapter - API endpoint integration."""
 
 from typing import Any
+
 import pytest
+
 from src.domain.rls.adapter import RLSServiceAdapter
+from src.domain.rls.services import RLSService
 
 
 @pytest.fixture
@@ -13,13 +16,13 @@ def rls_adapter(
     audit_logger: Any,
 ) -> RLSServiceAdapter:
     """Create RLS adapter with mocked dependencies."""
-    adapter = RLSServiceAdapter(db=None, connector_id=1, workspace_id=1)
-    # Wire up mocks to service
-    adapter.service.policy_repo = rls_policy_repo
-    adapter.service.assignment_repo = rls_assignment_repo
-    adapter.service.validator = rls_validator
-    adapter.service.audit_logger = audit_logger
-    return adapter
+    service = RLSService(
+        policy_repository=rls_policy_repo,
+        assignment_repository=rls_assignment_repo,
+        validator=rls_validator,
+        audit_logger=audit_logger,
+    )
+    return RLSServiceAdapter(db=None, connector_id=1, workspace_id=1, service=service)
 
 
 class TestRLSAdapterBasic:

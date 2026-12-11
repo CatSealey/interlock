@@ -1,13 +1,16 @@
 """Templates Validators - Business rule enforcement"""
 
-from typing import Any, List
-from src.domain.templates.contracts import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
+from src.domain.templates.contracts import (
+    AuditTrailDTO,
+    ComplianceDocumentDTO,
+    TemplateDTO,
+)
 
 
 class TemplateValidator:
     """Validator for governance templates"""
 
-    def validate_template(self, template: TemplateDTO) -> List[str]:
+    def validate_template(self, template: TemplateDTO) -> list[str]:
         """
         Validate template DTO against business rules.
         Returns list of errors (empty if valid).
@@ -37,7 +40,7 @@ class TemplateValidator:
 
         return errors
 
-    def validate_document_export(self, document: ComplianceDocumentDTO) -> List[str]:
+    def validate_document_export(self, document: ComplianceDocumentDTO) -> list[str]:
         """Validate compliance document for export"""
         errors = []
 
@@ -53,7 +56,7 @@ class TemplateValidator:
 
         return errors
 
-    def validate_audit_trail(self, entry: AuditTrailDTO) -> List[str]:
+    def validate_audit_trail(self, entry: AuditTrailDTO) -> list[str]:
         """Validate audit trail entry"""
         errors = []
 

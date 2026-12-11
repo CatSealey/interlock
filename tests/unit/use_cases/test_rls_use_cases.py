@@ -1,19 +1,20 @@
 """Unit tests for RLS use cases"""
 
 import pytest
+
 from src.application.rls_use_cases import (
-    CreatePolicyUseCase,
-    AssignPolicyUseCase,
-    RevokeAssignmentUseCase,
-    CreatePolicyRequest,
     AssignPolicyRequest,
+    AssignPolicyUseCase,
+    CreatePolicyRequest,
+    CreatePolicyUseCase,
+    RevokeAssignmentUseCase,
 )
 from src.domain.rls.services import RLSService
 from src.domain.rls.validators import RLSValidator
 from tests.unit.services.test_rls_service import (
-    MockRLSPolicyRepository,
-    MockRLSAssignmentRepository,
     MockAuditLogger,
+    MockRLSAssignmentRepository,
+    MockRLSPolicyRepository,
 )
 
 
@@ -109,7 +110,9 @@ class TestAssignPolicyUseCase:
 
         assert isinstance(response.success, bool)
 
-    def test_assign_policy_missing_fields(self, assign_policy_use_case: AssignPolicyUseCase) -> None:
+    def test_assign_policy_missing_fields(
+        self, assign_policy_use_case: AssignPolicyUseCase
+    ) -> None:
         """Test assign with missing fields"""
         request: AssignPolicyRequest = AssignPolicyRequest(
             policy_name="",

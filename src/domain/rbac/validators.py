@@ -1,18 +1,23 @@
 """RBAC Validators - Encapsulate validation logic"""
 
-from typing import Any, List, Optional, Set
-from src.domain.rbac.models import RoleDefinition, PROTECTED_ROLES, RoleScope
-from src.domain.rbac.contracts import RoleValidator, RoleDefinitionDTO, RoleBindingDTO, RoleRepository
+
+from src.domain.rbac.contracts import (
+    RoleBindingDTO,
+    RoleDefinitionDTO,
+    RoleRepository,
+    RoleValidator,
+)
+from src.domain.rbac.models import PROTECTED_ROLES, RoleDefinition, RoleScope
 
 
 class RBACValidator(RoleValidator):
     """RBAC validation logic"""
 
-    def __init__(self, role_repository: Optional[RoleRepository] = None):
+    def __init__(self, role_repository: RoleRepository | None = None):
         """Initialize with optional role repository for hierarchy validation"""
         self.role_repo = role_repository
 
-    def validate_definition(self, role: RoleDefinitionDTO) -> List[str]:
+    def validate_definition(self, role: RoleDefinitionDTO) -> list[str]:
         """Validate role definition"""
         model = RoleDefinition(
             role_name=role.role_name,
@@ -24,10 +29,12 @@ class RBACValidator(RoleValidator):
             is_bespoke=role.is_bespoke,
             is_enabled=role.is_enabled,
             business_owner=role.business_owner,
+            business_justification=role.business_justification,
+            review_frequency_days=role.review_frequency_days,
         )
         return model.validate()
 
-    def validate_binding(self, binding: RoleBindingDTO) -> List[str]:
+    def validate_binding(self, binding: RoleBindingDTO) -> list[str]:
         """Validate role binding"""
         errors = []
 
@@ -49,7 +56,7 @@ class RBACValidator(RoleValidator):
 
         return errors
 
-    def validate_hierarchy(self, parent_role: str, child_role: str) -> List[str]:
+    def validate_hierarchy(self, parent_role: str, child_role: str) -> list[str]:
         """Validate role hierarchy before granting (no cycles, roles exist)"""
         errors = []
 
@@ -60,9 +67,10 @@ class RBACValidator(RoleValidator):
         # Case-insensitive names for standard system roles
         p_name = parent_role.upper()
         c_name = child_role.upper()
-        
+
         # Standard system roles are always considered "found"
-        is_system_role = p_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN"]
+        is_system_role = p_name in [
+            "SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN"]
 
         # Check if parent role exists
         if not is_system_role:
@@ -77,7 +85,8 @@ class RBACValidator(RoleValidator):
 
         # Check for circular dependency
         if not is_system_role and self._would_create_cycle(p_name, c_name):
-            errors.append(f"Circular dependency detected: {parent_role} → {child_role} creates a cycle")
+            errors.append(
+                f"Circular dependency detected: {parent_role} → {child_role} creates a cycle")
 
         return errors
 
@@ -91,12 +100,13 @@ class RBACValidator(RoleValidator):
         role_parents = {r.role_name: r.parent_role_name for r in all_roles}
 
         # Traverse from child_role upward to see if we reach parent_role
-        visited: Set[str] = set()
+        visited: set[str] = set()
         current = child_role
 
         while current:
             if current == parent_role:
-                # If child_role → ... → parent_role, then parent_role → child_role would create cycle
+                # If child_role → ... → parent_role, then
+                # parent_role → child_role would create cycle
                 return True
 
             if current in visited:

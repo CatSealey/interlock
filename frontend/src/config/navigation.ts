@@ -1,0 +1,33 @@
+import {
+  Home as HomeIcon,
+  Lock,
+  ShieldCheck,
+  Scale,
+  Activity,
+  Users,
+  Globe,
+  PieChart,
+  Link2,
+  Database,
+  Rocket,
+  FileText,
+  BookOpen,
+  Settings as SettingsIcon,
+} from 'lucide-react'
+
+export const NAV_ITEMS = [
+  { id: '0_Home', path: '/', label: 'Home', icon: HomeIcon },
+  { id: '1_RBAC_Orchestration', path: '/rbac', label: 'RBAC Orchestration', icon: Lock },
+  { id: '2_FGAC_Planner', path: '/fgac', label: 'FGAC Planner', icon: ShieldCheck },
+  { id: '3_SoD_Workspace', path: '/sod', label: 'SoD Workspace', icon: Scale },
+  { id: '4_Health_Checks', path: '/health-checks', label: 'Health Checks', icon: Activity },
+  { id: '5_User_Management', path: '/user-management', label: 'User Management', icon: Users },
+  { id: '6_Auth_Network_Security', path: '/auth-network', label: 'Auth & Network', icon: Globe },
+  { id: '7_Monitoring', path: '/monitoring', label: 'Monitoring', icon: PieChart },
+  { id: '8_Integrations', path: '/integrations', label: 'Integrations', icon: Link2 },
+  { id: '9_Data_Governance', path: '/data-governance', label: 'Data Governance', icon: Database },
+  { id: '10_Migration_Studio', path: '/migration', label: 'Migration Studio', icon: Rocket },
+  { id: '11_Governance_Templates', path: '/templates', label: 'Gov Templates', icon: FileText },
+  { id: '12_Knowledge_Base', path: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen },
+  { id: '13_Settings', path: '/settings', label: 'Settings', icon: SettingsIcon },
+]

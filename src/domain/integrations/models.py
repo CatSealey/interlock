@@ -1,9 +1,9 @@
 """Integrations Domain Models"""
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 
 
 class IntegrationType(Enum):
@@ -29,15 +29,15 @@ class IntegrationDefinition:
     integration_name: str
     integration_type: str
     endpoint_url: str
-    description: Optional[str] = None
+    description: str | None = None
     authentication_method: str = "API_KEY"
     status: str = "TESTING"
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    created_by: Optional[str] = None
-    last_tested_at: Optional[datetime] = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    created_by: str | None = None
+    last_tested_at: datetime | None = None
     health_status: str = "HEALTHY"  # HEALTHY, DEGRADED, UNHEALTHY
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate integration against business rules"""
         errors = []
 
@@ -59,7 +59,7 @@ class IntegrationDefinition:
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'integration_name': self.integration_name,
@@ -75,13 +75,13 @@ class IntegrationDefinition:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'IntegrationDefinition':
+    def from_dict(cls, data: dict[str, Any]) -> 'IntegrationDefinition':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(UTC)
 
         last_tested_at = data.get('last_tested_at')
         if isinstance(last_tested_at, str):
@@ -108,11 +108,11 @@ class IntegrationLog:
     integration_name: str
     action: str  # CREATE, UPDATE, TEST, SYNC, ERROR
     status: str  # SUCCESS, FAILURE
-    details: Optional[str] = None
-    error_message: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    details: str | None = None
+    error_message: str | None = None
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate log entry"""
         errors = []
 
@@ -127,7 +127,7 @@ class IntegrationLog:
 
         return errors
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize to dictionary"""
         return {
             'log_id': self.log_id,
@@ -140,13 +140,13 @@ class IntegrationLog:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'IntegrationLog':
+    def from_dict(cls, data: dict[str, Any]) -> 'IntegrationLog':
         """Deserialize from dictionary"""
         created_at = data.get('created_at')
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(UTC)
 
         return cls(
             log_id=data['log_id'],

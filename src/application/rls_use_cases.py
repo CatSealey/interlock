@@ -1,10 +1,10 @@
 """RLS Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
-from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.domain.rls.services import RLSService
 
+from src.domain.core.exceptions import AppError
+from src.domain.rls.contracts import RLSAssignmentDTO, RLSPolicyDTO
+from src.domain.rls.services import RLSService
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -17,21 +17,22 @@ class CreatePolicyRequest:
     table_name: str
     policy_type: str  # MASKING or ROW_ACCESS
     expression: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    columns_affected: Optional[List[str]] = None
-    description: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    columns_affected: list[str] | None = None
+    description: str | None = None
 
 
 @dataclass
 class CreatePolicyResponse:
     """DTO for create policy response"""
     success: bool
-    policy: Optional[RLSPolicyDTO] = None
-    errors: Optional[List[str]] = None
+    policy: RLSPolicyDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -41,20 +42,21 @@ class AssignPolicyRequest:
     policy_name: str
     grantee_type: str  # USER or ROLE
     grantee_name: str
-    assignment_reason: Optional[str] = None
+    assignment_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
+    approved_by: str | None = None
 
 
 @dataclass
 class AssignPolicyResponse:
     """DTO for assign policy response"""
     success: bool
-    assignment: Optional[RLSAssignmentDTO] = None
-    errors: Optional[List[str]] = None
+    assignment: RLSAssignmentDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -66,6 +68,7 @@ class CreatePolicyUseCase:
     """Use case for creating RLS policy"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, request: CreatePolicyRequest) -> CreatePolicyResponse:
@@ -104,7 +107,7 @@ class CreatePolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreatePolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -115,6 +118,7 @@ class AssignPolicyUseCase:
     """Use case for assigning RLS policy"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, request: AssignPolicyRequest) -> AssignPolicyResponse:
@@ -152,7 +156,7 @@ class AssignPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -163,6 +167,7 @@ class RevokeAssignmentUseCase:
     """Use case for revoking RLS assignment"""
 
     def __init__(self, rls_service: RLSService) -> None:
+        """Initialize the component."""
         self.rls_service = rls_service
 
     def execute(self, assignment_id: str) -> AssignPolicyResponse:
@@ -184,7 +189,7 @@ class RevokeAssignmentUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

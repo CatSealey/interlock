@@ -1,8 +1,9 @@
 """Unit tests for RBAC domain models"""
 
-from typing import List
+
 import pytest
-from src.domain.rbac.models import RoleDefinition, RoleScope, RoleBinding
+
+from src.domain.rbac.models import RoleBinding, RoleDefinition, RoleScope
 
 
 class TestRoleDefinition:
@@ -31,7 +32,7 @@ class TestRoleDefinition:
             role_scope=RoleScope.ACCOUNT,
         )
 
-        errors: List[str] = role.validate()
+        errors: list[str] = role.validate()
         assert len(errors) > 0
         assert any("naming convention" in e.lower() for e in errors)
 
@@ -43,7 +44,7 @@ class TestRoleDefinition:
         )
 
         assert role.is_protected()
-        errors: List[str] = role.validate()
+        errors: list[str] = role.validate()
         assert any("protected" in e.lower() for e in errors)
 
     def test_database_scope_requires_database_name(self) -> None:
@@ -54,7 +55,7 @@ class TestRoleDefinition:
             # Missing database_name
         )
 
-        errors: List[str] = role.validate()
+        errors: list[str] = role.validate()
         assert len(errors) > 0
         assert any("database name" in e.lower() for e in errors)
 
@@ -67,7 +68,7 @@ class TestRoleDefinition:
             # Missing business_owner
         )
 
-        errors: List[str] = role.validate()
+        errors: list[str] = role.validate()
         assert len(errors) > 0
         assert any("business owner" in e.lower() for e in errors)
 

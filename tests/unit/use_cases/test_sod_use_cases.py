@@ -1,19 +1,20 @@
 """Unit tests for SoD use cases"""
 
 import pytest
+
 from src.application.sod_use_cases import (
+    CreateConstraintRequest,
     CreateConstraintUseCase,
+    ReportViolationRequest,
     ReportViolationUseCase,
     ResolveViolationUseCase,
-    CreateConstraintRequest,
-    ReportViolationRequest,
 )
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
 from tests.unit.services.test_sod_service import (
+    MockAuditLogger,
     MockSoDConstraintRepository,
     MockSoDViolationRepository,
-    MockAuditLogger,
 )
 
 
@@ -49,7 +50,9 @@ def resolve_violation_use_case(sod_service: SoDService) -> ResolveViolationUseCa
 class TestCreateConstraintUseCase:
     """Tests for CreateConstraintUseCase"""
 
-    def test_create_constraint_success(self, create_constraint_use_case: CreateConstraintUseCase) -> None:
+    def test_create_constraint_success(
+        self, create_constraint_use_case: CreateConstraintUseCase
+    ) -> None:
         """Test creating constraint through use case"""
         request: CreateConstraintRequest = CreateConstraintRequest(
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
@@ -64,7 +67,9 @@ class TestCreateConstraintUseCase:
         assert response.constraint is not None
         assert response.constraint.constraint_name == "CANNOT_BOTH_APPROVE_AND_EXECUTE"
 
-    def test_create_constraint_missing_name(self, create_constraint_use_case: CreateConstraintUseCase) -> None:
+    def test_create_constraint_missing_name(
+        self, create_constraint_use_case: CreateConstraintUseCase
+    ) -> None:
         """Test creating constraint without name"""
         request: CreateConstraintRequest = CreateConstraintRequest(
             constraint_name="",
@@ -78,7 +83,9 @@ class TestCreateConstraintUseCase:
         assert not response.success
         assert response.errors
 
-    def test_create_constraint_missing_roles(self, create_constraint_use_case: CreateConstraintUseCase) -> None:
+    def test_create_constraint_missing_roles(
+        self, create_constraint_use_case: CreateConstraintUseCase
+    ) -> None:
         """Test creating constraint without roles"""
         request: CreateConstraintRequest = CreateConstraintRequest(
             constraint_name="TEST",
@@ -96,7 +103,9 @@ class TestCreateConstraintUseCase:
 class TestReportViolationUseCase:
     """Tests for ReportViolationUseCase"""
 
-    def test_report_violation_success(self, report_violation_use_case: ReportViolationUseCase) -> None:
+    def test_report_violation_success(
+        self, report_violation_use_case: ReportViolationUseCase
+    ) -> None:
         """Test reporting violation"""
         request: ReportViolationRequest = ReportViolationRequest(
             constraint_name="CANNOT_BOTH_APPROVE_AND_EXECUTE",
@@ -111,7 +120,9 @@ class TestReportViolationUseCase:
 
         assert isinstance(response.success, bool)
 
-    def test_report_violation_missing_fields(self, report_violation_use_case: ReportViolationUseCase) -> None:
+    def test_report_violation_missing_fields(
+        self, report_violation_use_case: ReportViolationUseCase
+    ) -> None:
         """Test report with missing fields"""
         request: ReportViolationRequest = ReportViolationRequest(
             constraint_name="",

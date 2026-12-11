@@ -1,6 +1,7 @@
 """Mock logger implementations for testing."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from tests.mocks.base_mock import BaseMock
 
 
@@ -9,27 +10,27 @@ class MockAuditLogger(BaseMock):
 
     def __init__(self) -> None:
         super().__init__()
-        self.success_logs: List[Dict[str, Any]] = []
-        self.failure_logs: List[Dict[str, Any]] = []
+        self.success_logs: list[dict[str, Any]] = []
+        self.failure_logs: list[dict[str, Any]] = []
 
-    def log_success(self, action: str, resource: str, details: Optional[str] = None) -> None:
+    def log_success(self, action: str, resource: str, details: str | None = None) -> None:
         """Log successful action."""
         self.record_call("log_success", action, resource, details)
         self.record_log("success", action, resource, details)
         self.success_logs.append({"action": action, "resource": resource, "details": details})
 
-    def log_failure(self, action: str, resource: str, reason: Optional[str] = None) -> None:
+    def log_failure(self, action: str, resource: str, reason: str | None = None) -> None:
         """Log failed action."""
         self.record_call("log_failure", action, resource, reason)
         self.record_log("failure", action, resource, reason)
         self.failure_logs.append({"action": action, "resource": resource, "reason": reason})
 
-    def log(self, action: str, resource: str, details: Optional[str] = None) -> None:
+    def log(self, action: str, resource: str, details: str | None = None) -> None:
         """Generic log method."""
         self.record_call("log", action, resource, details)
         self.record_log("generic", action, resource, details)
 
-    def get_recent(self, limit: int = 10) -> List[Any]:
+    def get_recent(self, limit: int = 10) -> list[Any]:
         """Get recent logs."""
         return self.logs[-limit:] if limit else self.logs
 
@@ -51,14 +52,14 @@ class MockAuditLogger(BaseMock):
 class MockDatabaseAuditLogger(BaseMock):
     """Mock implementation of DatabaseAuditLogger."""
 
-    def __init__(self, db: Optional[Any] = None, workspace_id: int = 1) -> None:
+    def __init__(self, db: Any | None = None, workspace_id: int = 1) -> None:
         super().__init__()
         self.db = db
         self.workspace_id = workspace_id
-        self.success_logs: List[Dict[str, Any]] = []
-        self.failure_logs: List[Dict[str, Any]] = []
+        self.success_logs: list[dict[str, Any]] = []
+        self.failure_logs: list[dict[str, Any]] = []
 
-    def log_success(self, action: str, resource: str, details: Optional[str] = None) -> None:
+    def log_success(self, action: str, resource: str, details: str | None = None) -> None:
         """Log successful action to database."""
         self.record_call("log_success", action, resource, details)
         self.success_logs.append({
@@ -68,7 +69,7 @@ class MockDatabaseAuditLogger(BaseMock):
             "workspace_id": self.workspace_id,
         })
 
-    def log_failure(self, action: str, resource: str, reason: Optional[str] = None) -> None:
+    def log_failure(self, action: str, resource: str, reason: str | None = None) -> None:
         """Log failed action to database."""
         self.record_call("log_failure", action, resource, reason)
         self.failure_logs.append({

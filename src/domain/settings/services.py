@@ -1,0 +1,116 @@
+"""Settings Service - Business logic for app feature visibility"""
+
+import logging
+from typing import Any
+
+from src.domain.core.exceptions import AppError
+from src.domain.settings.contracts import SettingsRepository
+from src.domain.settings.pages_config import get_pages_config
+
+logger = logging.getLogger(__name__)
+
+
+class SettingsService:
+    """Service for managing app feature visibility settings"""
+
+    def __init__(self, repository: SettingsRepository) -> None:
+        """Initialize the component."""
+        self.repository = repository
+        self._local_cache: dict[str, dict] | None = None
+
+    def _get_cache(self) -> dict[str, dict]:
+        """Return cached settings, loading them from the repository on first use."""
+        if self._local_cache is None:
+            self._local_cache = self.repository.get_all_settings()
+        return self._local_cache
+
+    def _invalidate_cache(self) -> None:
+        """Drop the cached settings so the next read reloads them."""
+        self._local_cache = None
+
+    def get_page_visibility(self, page_id: str) -> bool:
+        """Get visibility status for a page (cached)"""
+        cache = self._get_cache()
+        if page_id in cache:
+            return cache[page_id].get("visible", True)
+        return True
+
+    def set_page_visibility(self, page_id: str, is_active: bool) -> bool:
+        """Set visibility status for a page"""
+        success = self.repository.set_page_visibility(page_id, is_active)
+        if success:
+            self._invalidate_cache()
+        return success
+
+    def get_tab_visibility(self, page_id: str, tab_name: str) -> bool:
+        """Get visibility status for a tab (cached)"""
+        cache = self._get_cache()
+
+        # If page is inactive, tab is inactive
+        if page_id in cache and not cache[page_id].get("visible", True):
+            return False
+
+        # Check tab visibility
+        if page_id in cache and tab_name in cache[page_id].get("tabs", {}):
+            return cache[page_id]["tabs"][tab_name]
+
+        return True
+
+    def set_tab_visibility(self, page_id: str, tab_name: str, is_active: bool) -> bool:
+        """Set visibility status for a tab"""
+        success = self.repository.set_tab_visibility(page_id, tab_name, is_active)
+        if success:
+            self._invalidate_cache()
+        return success
+
+    def get_all_settings(self) -> dict[str, dict]:
+        """Get all page and tab visibility settings (cached)"""
+        return self._get_cache()
+
+    def save_batch_settings(self, settings_payload: dict[str, Any]) -> bool:
+        """Save a complete dictionary of page/tab visibility in one batch call."""
+        try:
+            success = self.repository.save_batch_settings(settings_payload)
+            if success:
+                self._invalidate_cache()
+            return success
+        except AppError as e:
+            logger.error('Error executing batch save: %s', str(e))
+            return False
+
+    def reset_all_settings(self) -> bool:
+        """Reset all settings to defaults"""
+        success = self.repository.reset_all_settings()
+        if success:
+            self._invalidate_cache()
+        return success
+
+    def show_all_pages(self) -> bool:
+        """Show all pages and tabs using a single batch payload."""
+        try:
+            pages_config = get_pages_config()
+            payload = {}
+            for page_id, data in pages_config.items():
+                payload[page_id] = {
+                    "visible": True,
+                    "tabs": {tab_name: True for tab_name in data.get("tabs", [])}
+                }
+            return self.save_batch_settings(payload)
+        except AppError as e:
+            logger.error('Error showing all pages: %s', str(e))
+            return False
+
+    def hide_all_pages(self) -> bool:
+        """Hide all pages using a single batch payload."""
+        try:
+            all_settings = self.repository.get_all_settings()
+            payload = {}
+            for page_id, data in all_settings.items():
+                payload[page_id] = {
+                    "visible": False,
+                    "tabs": {tab_name: False for tab_name in data.get("tabs", {}).keys()}
+                }
+            return self.save_batch_settings(payload)
+        except AppError as e:
+            logger.error('Error hiding all pages: %s', str(e))
+            return False

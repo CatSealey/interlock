@@ -1,45 +1,51 @@
 """Pre-built RBAC Templates - Common role structures for different industries"""
 
 import logging
-from typing import Optional
-from src.domain.rbac.templates import RBACTemplate, TemplateRole, TemplateGrant, TemplateType
+from dataclasses import replace
+
+from src.domain.rbac.templates import (
+    RBACTemplate,
+    TemplateGrant,
+    TemplateRole,
+    TemplateType,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def _create_base_roles() -> list[TemplateRole]:
-    """Base roles common to all templates"""
+def _create_base_roles(prefix: str) -> list[TemplateRole]:
+    """Base roles unique to a template instance so each deployable structure is isolated."""
     return [
         TemplateRole(
-            name="DATA_LAKE_ENGINEER",
+            name=f"{prefix}__DATA_LAKE_ENGINEER",
             suffix="_DATA_LAKE_ENG",
             scope="ACCOUNT",
             description="Ingests and manages raw data in the data lake",
             business_owner="data-engineering@company.com"
         ),
         TemplateRole(
-            name="ENGINEER",
+            name=f"{prefix}__ENGINEER",
             suffix="_ENGINEER",
             scope="ACCOUNT",
             description="Transforms data and manages pipelines post-ingestion",
             business_owner="data-engineering@company.com"
         ),
         TemplateRole(
-            name="ANALYST",
+            name=f"{prefix}__ANALYST",
             suffix="_ANALYST",
             scope="ACCOUNT",
             description="Consumes data and creates analysis in sandpit environments",
             business_owner="analytics@company.com"
         ),
         TemplateRole(
-            name="READER",
+            name=f"{prefix}__READER",
             suffix="_READER",
             scope="ACCOUNT",
             description="Read-only access to published data",
             business_owner="analytics@company.com"
         ),
         TemplateRole(
-            name="METADATA",
+            name=f"{prefix}__METADATA",
             suffix="_METADATA",
             scope="ACCOUNT",
             description="Metadata-only operations for lineage and cataloging",
@@ -48,22 +54,22 @@ def _create_base_roles() -> list[TemplateRole]:
     ]
 
 
-def _create_base_grants() -> list[TemplateGrant]:
-    """Base role hierarchy common to all templates (Parent inherits from Child)"""
+def _create_base_grants(prefix: str) -> list[TemplateGrant]:
+    """Base role hierarchy unique to a template instance (Parent inherits from Child)."""
     return [
         TemplateGrant(
-            parent_role_name="DATA_LAKE_ENGINEER",
-            child_role_name="ENGINEER",
+            parent_role_name=f"{prefix}__DATA_LAKE_ENGINEER",
+            child_role_name=f"{prefix}__ENGINEER",
             description="Data Lake Engineers inherit base engineering permissions"
         ),
         TemplateGrant(
-            parent_role_name="ENGINEER",
-            child_role_name="ANALYST",
+            parent_role_name=f"{prefix}__ENGINEER",
+            child_role_name=f"{prefix}__ANALYST",
             description="Engineers inherit analyst permissions"
         ),
         TemplateGrant(
-            parent_role_name="ANALYST",
-            child_role_name="READER",
+            parent_role_name=f"{prefix}__ANALYST",
+            child_role_name=f"{prefix}__READER",
             description="Analysts inherit read-only reader permissions"
         ),
     ]
@@ -71,20 +77,21 @@ def _create_base_grants() -> list[TemplateGrant]:
 
 def create_data_platform_template() -> RBACTemplate:
     """Data platform template: base roles + platform-specific admin roles"""
-    base_roles = _create_base_roles()
-    base_grants = _create_base_grants()
+    prefix = "DP"
+    base_roles = _create_base_roles(prefix)
+    base_grants = _create_base_grants(prefix)
 
     # Add platform-specific roles
     platform_roles = [
         TemplateRole(
-            name="DATA_PLATFORM__OWNER",
+            name=f"{prefix}__OWNER",
             suffix="_PLATFORM_OWNER",
             scope="ACCOUNT",
             description="Platform owner - Full administrative control",
             business_owner="platform-admin@company.com"
         ),
         TemplateRole(
-            name="DATA_PLATFORM__PIPELINE_ADMIN",
+            name=f"{prefix}__PIPELINE_ADMIN",
             suffix="_PIPELINE_ADMIN",
             scope="ACCOUNT",
             description="Manages data pipelines, orchestration, and scheduling",
@@ -96,22 +103,22 @@ def create_data_platform_template() -> RBACTemplate:
     platform_grants = [
         TemplateGrant(
             parent_role_name="SYSADMIN",
-            child_role_name="DATA_PLATFORM__OWNER",
+            child_role_name=f"{prefix}__OWNER",
             description="Anchor platform to SYSADMIN hierarchy"
         ),
         TemplateGrant(
-            parent_role_name="DATA_PLATFORM__OWNER",
-            child_role_name="DATA_LAKE_ENGINEER",
+            parent_role_name=f"{prefix}__OWNER",
+            child_role_name=f"{prefix}__DATA_LAKE_ENGINEER",
             description="Owner inherits data lake engineer permissions"
         ),
         TemplateGrant(
-            parent_role_name="DATA_PLATFORM__OWNER",
-            child_role_name="DATA_PLATFORM__PIPELINE_ADMIN",
+            parent_role_name=f"{prefix}__OWNER",
+            child_role_name=f"{prefix}__PIPELINE_ADMIN",
             description="Pipeline admin reports to platform owner"
         ),
         TemplateGrant(
-            parent_role_name="DATA_PLATFORM__OWNER",
-            child_role_name="METADATA",
+            parent_role_name=f"{prefix}__OWNER",
+            child_role_name=f"{prefix}__METADATA",
             description="Owner inherits metadata permissions"
         ),
     ]
@@ -119,31 +126,33 @@ def create_data_platform_template() -> RBACTemplate:
     return RBACTemplate(
         template_type=TemplateType.DATA_PLATFORM,
         name="Data Platform",
-        description="Standard data platform with base engineering hierarchy + platform administration",
+        description="Standard data platform with base engineering "
+        "hierarchy + platform administration",
         documentation="""
         This template provides a standard data platform hierarchy:
 
-        **Base Roles (All Templates)**:
-        - `DATA_LAKE_ENGINEER` — Raw data ingestion and management
-        - `ENGINEER` — Data transformation and pipeline management (inherits from DATA_LAKE_ENGINEER)
-        - `ANALYST` — Data analysis and sandpit objects (inherits from ENGINEER)
-        - `READER` — Read-only data access (inherits from ANALYST)
-        - `METADATA` — Metadata-only operations for lineage and cataloging
+        **Base Roles (Template Scoped)**:
+        - `DP__DATA_LAKE_ENGINEER` — Raw data ingestion and management
+        - `DP__ENGINEER` — Data transformation and pipeline management
+          (inherits from DP__DATA_LAKE_ENGINEER)
+        - `DP__ANALYST` — Data analysis and sandpit objects (inherits from DP__ENGINEER)
+        - `DP__READER` — Read-only data access (inherits from DP__ANALYST)
+        - `DP__METADATA` — Metadata-only operations for lineage and cataloging
 
         **Platform-Specific Roles**:
-        - `DATA_PLATFORM__OWNER` — Full administrative control
-        - `DATA_PLATFORM__PIPELINE_ADMIN` — Manages orchestration and scheduling
+        - `DP__OWNER` — Full administrative control
+        - `DP__PIPELINE_ADMIN` — Manages orchestration and scheduling
 
         **Hierarchy**:
         ```
         SYSADMIN
-          └─ DATA_PLATFORM__OWNER
-              ├─ DATA_LAKE_ENGINEER
-              │   ├─ ENGINEER
-              │   │   ├─ ANALYST
-              │   │   │   └─ READER
-              ├─ DATA_PLATFORM__PIPELINE_ADMIN
-              └─ METADATA
+          └─ DP__OWNER
+              ├─ DP__DATA_LAKE_ENGINEER
+              │   ├─ DP__ENGINEER
+              │   │   ├─ DP__ANALYST
+              │   │   │   └─ DP__READER
+              ├─ DP__PIPELINE_ADMIN
+              └─ DP__METADATA
         ```
 
         **Use Cases**:
@@ -154,45 +163,41 @@ def create_data_platform_template() -> RBACTemplate:
         """,
         roles=base_roles + platform_roles,
         grants=base_grants + platform_grants,
-        use_cases=[
-            "Data warehouses",
-            "Data lakes",
-            "Analytics platforms",
-            "BI/reporting systems"
-        ]
+        use_cases=["Data warehouses", "Data lakes", "Analytics platforms", "BI/reporting systems"],
     )
 
 
 def create_finance_segregated_template() -> RBACTemplate:
     """Finance template: base roles + SoD-compliant finance roles"""
-    base_roles = _create_base_roles()
-    base_grants = _create_base_grants()
+    prefix = "FIN"
+    base_roles = _create_base_roles(prefix)
+    base_grants = _create_base_grants(prefix)
 
     # Add finance-specific roles
     finance_roles = [
         TemplateRole(
-            name="FINANCE__CONTROLLER",
+            name=f"{prefix}__CONTROLLER",
             suffix="_CONTROLLER",
             scope="ACCOUNT",
             description="Finance controller - Full visibility and approval authority",
             business_owner="finance-director@company.com"
         ),
         TemplateRole(
-            name="FINANCE__APPROVER",
+            name=f"{prefix}__APPROVER",
             suffix="_APPROVER",
             scope="ACCOUNT",
             description="Transaction approver (cannot execute trades - SoD)",
             business_owner="finance-director@company.com"
         ),
         TemplateRole(
-            name="FINANCE__EXECUTOR",
+            name=f"{prefix}__EXECUTOR",
             suffix="_EXECUTOR",
             scope="ACCOUNT",
             description="Can execute trades (cannot approve - SoD)",
             business_owner="trading-head@company.com"
         ),
         TemplateRole(
-            name="FINANCE__AUDITOR",
+            name=f"{prefix}__AUDITOR",
             suffix="_AUDITOR",
             scope="ACCOUNT",
             description="Internal auditor - read-only audit access, no execution",
@@ -204,22 +209,22 @@ def create_finance_segregated_template() -> RBACTemplate:
     finance_grants = [
         TemplateGrant(
             parent_role_name="SYSADMIN",
-            child_role_name="FINANCE__CONTROLLER",
+            child_role_name=f"{prefix}__CONTROLLER",
             description="Anchor finance to SYSADMIN hierarchy"
         ),
         TemplateGrant(
-            parent_role_name="FINANCE__CONTROLLER",
-            child_role_name="FINANCE__APPROVER",
+            parent_role_name=f"{prefix}__CONTROLLER",
+            child_role_name=f"{prefix}__APPROVER",
             description="Approver reports to controller"
         ),
         TemplateGrant(
-            parent_role_name="FINANCE__CONTROLLER",
-            child_role_name="FINANCE__EXECUTOR",
+            parent_role_name=f"{prefix}__CONTROLLER",
+            child_role_name=f"{prefix}__EXECUTOR",
             description="Executor reports to controller"
         ),
         TemplateGrant(
-            parent_role_name="FINANCE__CONTROLLER",
-            child_role_name="FINANCE__AUDITOR",
+            parent_role_name=f"{prefix}__CONTROLLER",
+            child_role_name=f"{prefix}__AUDITOR",
             description="Auditor reports to controller"
         ),
     ]
@@ -231,14 +236,14 @@ def create_finance_segregated_template() -> RBACTemplate:
         documentation="""
         This template provides finance-specific roles on top of the base hierarchy:
 
-        **Base Roles** (All templates):
-        - `DATA_LAKE_ENGINEER`, `ENGINEER`, `ANALYST`, `READER`, `METADATA`
+        **Base Roles** (Template scoped):
+        - `FIN__DATA_LAKE_ENGINEER`, `FIN__ENGINEER`, `FIN__ANALYST`, `FIN__READER`, `FIN__METADATA`
 
         **Finance-Specific Roles**:
-        - `FINANCE__CONTROLLER` — Full authority and oversight
-        - `FINANCE__APPROVER` — Approves transactions (cannot execute)
-        - `FINANCE__EXECUTOR` — Executes trades (cannot approve)
-        - `FINANCE__AUDITOR` — Audit-only access (cannot execute or approve)
+        - `FIN__CONTROLLER` — Full authority and oversight
+        - `FIN__APPROVER` — Approves transactions (cannot execute)
+        - `FIN__EXECUTOR` — Executes trades (cannot approve)
+        - `FIN__AUDITOR` — Audit-only access (cannot execute or approve)
 
         **Segregation of Duties (SoD)**:
         - ❌ APPROVER + EXECUTOR = CONFLICT (cannot combine)
@@ -248,11 +253,11 @@ def create_finance_segregated_template() -> RBACTemplate:
 
         **Hierarchy**:
         ```
-        FINANCE__CONTROLLER (top)
-          ├─ DATA_LAKE_ENGINEER (base)
-          ├─ FINANCE__APPROVER (SoD: no execution)
-          ├─ FINANCE__EXECUTOR (SoD: no approval)
-          └─ FINANCE__AUDITOR (audit-only)
+        FIN__CONTROLLER (top)
+          ├─ FIN__DATA_LAKE_ENGINEER (base)
+          ├─ FIN__APPROVER (SoD: no execution)
+          ├─ FIN__EXECUTOR (SoD: no approval)
+          └─ FIN__AUDITOR (audit-only)
         ```
 
         **Use Cases**:
@@ -274,34 +279,35 @@ def create_finance_segregated_template() -> RBACTemplate:
 
 def create_healthcare_compliant_template() -> RBACTemplate:
     """Healthcare template: base roles + HIPAA-compliant roles"""
-    base_roles = _create_base_roles()
-    base_grants = _create_base_grants()
+    prefix = "HC"
+    base_roles = _create_base_roles(prefix)
+    base_grants = _create_base_grants(prefix)
 
     # Add healthcare-specific roles
     healthcare_roles = [
         TemplateRole(
-            name="HEALTHCARE__ADMIN",
+            name=f"{prefix}__ADMIN",
             suffix="_ADMIN",
             scope="ACCOUNT",
             description="System administrator - full control and compliance authority",
             business_owner="it-director@hospital.com"
         ),
         TemplateRole(
-            name="HEALTHCARE__CLINICIAN",
+            name=f"{prefix}__CLINICIAN",
             suffix="_CLINICIAN",
             scope="ACCOUNT",
             description="Clinician (MD/RN) - patient data access with audit logging",
             business_owner="medical-director@hospital.com"
         ),
         TemplateRole(
-            name="HEALTHCARE__PRIVACY_OFFICER",
+            name=f"{prefix}__PRIVACY_OFFICER",
             suffix="_PRIVACY_OFFICER",
             scope="ACCOUNT",
             description="HIPAA Privacy Officer - compliance oversight",
             business_owner="compliance-officer@hospital.com"
         ),
         TemplateRole(
-            name="HEALTHCARE__AUDITOR",
+            name=f"{prefix}__AUDITOR",
             suffix="_AUDITOR",
             scope="ACCOUNT",
             description="Audit reviewer - audit trail access (no PHI access)",
@@ -312,23 +318,23 @@ def create_healthcare_compliant_template() -> RBACTemplate:
     # Add healthcare-specific grants
     healthcare_grants = [
         TemplateGrant(
-            parent_role_name="HEALTHCARE__ADMIN",
-            child_role_name="DATA_LAKE_ENGINEER",
+            parent_role_name=f"{prefix}__ADMIN",
+            child_role_name=f"{prefix}__DATA_LAKE_ENGINEER",
             description="Admin inherits data engineering permissions"
         ),
         TemplateGrant(
-            parent_role_name="HEALTHCARE__ADMIN",
-            child_role_name="HEALTHCARE__CLINICIAN",
+            parent_role_name=f"{prefix}__ADMIN",
+            child_role_name=f"{prefix}__CLINICIAN",
             description="Clinician reports to admin"
         ),
         TemplateGrant(
-            parent_role_name="HEALTHCARE__ADMIN",
-            child_role_name="HEALTHCARE__PRIVACY_OFFICER",
+            parent_role_name=f"{prefix}__ADMIN",
+            child_role_name=f"{prefix}__PRIVACY_OFFICER",
             description="Privacy officer reports to admin"
         ),
         TemplateGrant(
-            parent_role_name="HEALTHCARE__ADMIN",
-            child_role_name="HEALTHCARE__AUDITOR",
+            parent_role_name=f"{prefix}__ADMIN",
+            child_role_name=f"{prefix}__AUDITOR",
             description="Auditor reports to admin"
         ),
     ]
@@ -340,14 +346,14 @@ def create_healthcare_compliant_template() -> RBACTemplate:
         documentation="""
         This template provides HIPAA-compliant healthcare roles:
 
-        **Base Roles** (All templates):
-        - `DATA_LAKE_ENGINEER`, `ENGINEER`, `ANALYST`, `READER`, `METADATA`
+        **Base Roles** (Template scoped):
+        - `HC__DATA_LAKE_ENGINEER`, `HC__ENGINEER`, `HC__ANALYST`, `HC__READER`, `HC__METADATA`
 
         **Healthcare-Specific Roles**:
-        - `HEALTHCARE__ADMIN` — System administrator with compliance authority
-        - `HEALTHCARE__CLINICIAN` — Doctor/nurse with patient data access
-        - `HEALTHCARE__PRIVACY_OFFICER` — HIPAA Privacy Officer
-        - `HEALTHCARE__AUDITOR` — Audit-only (no PHI access)
+        - `HC__ADMIN` — System administrator with compliance authority
+        - `HC__CLINICIAN` — Doctor/nurse with patient data access
+        - `HC__PRIVACY_OFFICER` — HIPAA Privacy Officer
+        - `HC__AUDITOR` — Audit-only (no PHI access)
 
         **HIPAA Compliance Features**:
         - All access to PHI is audit-logged
@@ -358,11 +364,11 @@ def create_healthcare_compliant_template() -> RBACTemplate:
 
         **Hierarchy**:
         ```
-        HEALTHCARE__ADMIN (top)
-          ├─ DATA_LAKE_ENGINEER (base)
-          ├─ HEALTHCARE__CLINICIAN (PHI access)
-          ├─ HEALTHCARE__PRIVACY_OFFICER (compliance)
-          └─ HEALTHCARE__AUDITOR (audit-only, no PHI)
+        HC__ADMIN (top)
+          ├─ HC__DATA_LAKE_ENGINEER (base)
+          ├─ HC__CLINICIAN (PHI access)
+          ├─ HC__PRIVACY_OFFICER (compliance)
+          └─ HC__AUDITOR (audit-only, no PHI)
         ```
 
         **Use Cases**:
@@ -386,41 +392,42 @@ def create_healthcare_compliant_template() -> RBACTemplate:
 
 def create_government_fed_template() -> RBACTemplate:
     """Government template: base roles + FedRAMP-compliant roles"""
-    base_roles = _create_base_roles()
-    base_grants = _create_base_grants()
+    prefix = "GOV"
+    base_roles = _create_base_roles(prefix)
+    base_grants = _create_base_grants(prefix)
 
     # Add government-specific roles
     government_roles = [
         TemplateRole(
-            name="GOVTECH__AUTHORIZING_OFFICIAL",
+            name=f"{prefix}__AUTHORIZING_OFFICIAL",
             suffix="_AUTHORIZING_OFFICIAL",
             scope="ACCOUNT",
             description="Authorizing Official (AO) - Final approval authority",
             business_owner="agency-director@gov.us"
         ),
         TemplateRole(
-            name="GOVTECH__SYSTEM_OWNER",
+            name=f"{prefix}__SYSTEM_OWNER",
             suffix="_SYSTEM_OWNER",
             scope="ACCOUNT",
             description="System owner - Full system control and responsibility",
             business_owner="system-manager@gov.us"
         ),
         TemplateRole(
-            name="GOVTECH__OPERATOR",
+            name=f"{prefix}__OPERATOR",
             suffix="_OPERATOR",
             scope="ACCOUNT",
             description="System operator - Day-to-day operational control",
             business_owner="operations-lead@gov.us"
         ),
         TemplateRole(
-            name="GOVTECH__AUDITOR",
+            name=f"{prefix}__AUDITOR",
             suffix="_AUDITOR",
             scope="ACCOUNT",
             description="Compliance auditor - FedRAMP audit authority",
             business_owner="audit-office@gov.us"
         ),
         TemplateRole(
-            name="GOVTECH__INCIDENT_RESPONDER",
+            name=f"{prefix}__INCIDENT_RESPONDER",
             suffix="_INCIDENT_RESPONDER",
             scope="ACCOUNT",
             description="Incident response team - Security incident handling",
@@ -431,28 +438,28 @@ def create_government_fed_template() -> RBACTemplate:
     # Add government-specific grants
     government_grants = [
         TemplateGrant(
-            parent_role_name="GOVTECH__AUTHORIZING_OFFICIAL",
-            child_role_name="GOVTECH__SYSTEM_OWNER",
+            parent_role_name=f"{prefix}__AUTHORIZING_OFFICIAL",
+            child_role_name=f"{prefix}__SYSTEM_OWNER",
             description="System owner reports to authorizing official"
         ),
         TemplateGrant(
-            parent_role_name="GOVTECH__SYSTEM_OWNER",
-            child_role_name="DATA_LAKE_ENGINEER",
+            parent_role_name=f"{prefix}__SYSTEM_OWNER",
+            child_role_name=f"{prefix}__DATA_LAKE_ENGINEER",
             description="System owner inherits data engineering permissions"
         ),
         TemplateGrant(
-            parent_role_name="GOVTECH__SYSTEM_OWNER",
-            child_role_name="GOVTECH__OPERATOR",
+            parent_role_name=f"{prefix}__SYSTEM_OWNER",
+            child_role_name=f"{prefix}__OPERATOR",
             description="Operator reports to system owner"
         ),
         TemplateGrant(
-            parent_role_name="GOVTECH__SYSTEM_OWNER",
-            child_role_name="GOVTECH__INCIDENT_RESPONDER",
+            parent_role_name=f"{prefix}__SYSTEM_OWNER",
+            child_role_name=f"{prefix}__INCIDENT_RESPONDER",
             description="Incident team reports to system owner"
         ),
         TemplateGrant(
-            parent_role_name="GOVTECH__AUTHORIZING_OFFICIAL",
-            child_role_name="GOVTECH__AUDITOR",
+            parent_role_name=f"{prefix}__AUTHORIZING_OFFICIAL",
+            child_role_name=f"{prefix}__AUDITOR",
             description="Auditor reports to AO for independence"
         ),
     ]
@@ -464,15 +471,15 @@ def create_government_fed_template() -> RBACTemplate:
         documentation="""
         This template provides FedRAMP-aligned government roles:
 
-        **Base Roles** (All templates):
-        - `DATA_LAKE_ENGINEER`, `ENGINEER`, `ANALYST`, `READER`, `METADATA`
+        **Base Roles** (Template scoped):
+        - `GOV__DATA_LAKE_ENGINEER`, `GOV__ENGINEER`, `GOV__ANALYST`, `GOV__READER`, `GOV__METADATA`
 
         **Government-Specific Roles**:
-        - `GOVTECH__AUTHORIZING_OFFICIAL` — Final approval authority (AO)
-        - `GOVTECH__SYSTEM_OWNER` — Full system responsibility
-        - `GOVTECH__OPERATOR` — Day-to-day operations
-        - `GOVTECH__AUDITOR` — FedRAMP audit authority (independent)
-        - `GOVTECH__INCIDENT_RESPONDER` — Security incident response
+        - `GOV__AUTHORIZING_OFFICIAL` — Final approval authority (AO)
+        - `GOV__SYSTEM_OWNER` — Full system responsibility
+        - `GOV__OPERATOR` — Day-to-day operations
+        - `GOV__AUDITOR` — FedRAMP audit authority (independent)
+        - `GOV__INCIDENT_RESPONDER` — Security incident response
 
         **FedRAMP Controls Enforced**:
         - Clear separation of duties (AO → Owner → Operator)
@@ -483,12 +490,12 @@ def create_government_fed_template() -> RBACTemplate:
 
         **Hierarchy**:
         ```
-        GOVTECH__AUTHORIZING_OFFICIAL (top)
-          ├─ GOVTECH__SYSTEM_OWNER
-          │   ├─ DATA_LAKE_ENGINEER (base)
-          │   ├─ GOVTECH__OPERATOR
-          │   └─ GOVTECH__INCIDENT_RESPONDER
-          └─ GOVTECH__AUDITOR (independent audit)
+        GOV__AUTHORIZING_OFFICIAL (top)
+          ├─ GOV__SYSTEM_OWNER
+          │   ├─ GOV__DATA_LAKE_ENGINEER (base)
+          │   ├─ GOV__OPERATOR
+          │   └─ GOV__INCIDENT_RESPONDER
+          └─ GOV__AUDITOR (independent audit)
         ```
 
         **Use Cases**:
@@ -512,20 +519,37 @@ def create_government_fed_template() -> RBACTemplate:
 
 def get_all_templates() -> dict[str, RBACTemplate]:
     """Get all available templates"""
+    data_platform = create_data_platform_template()
+    finance = create_finance_segregated_template()
     templates = {
-        TemplateType.DATA_PLATFORM.value: create_data_platform_template(),
-        TemplateType.FINANCE_SEGREGATED.value: create_finance_segregated_template(),
+        TemplateType.DATA_PLATFORM.value: data_platform,
+        TemplateType.ANALYTICS.value: replace(
+            data_platform,
+            name="Analytics Stack",
+            description="Read-only roles for analytics teams",
+        ),
+        TemplateType.ENGINEERING.value: replace(
+            data_platform,
+            name="Engineering Stack",
+            description="Full access roles for engineering teams",
+        ),
+        TemplateType.FINANCE_SEGREGATED.value: finance,
+        TemplateType.FINANCE.value: replace(
+            finance,
+            name="Finance Stack",
+            description="Finance-specific roles with compliance",
+        ),
         TemplateType.HEALTHCARE_COMPLIANT.value: create_healthcare_compliant_template(),
         TemplateType.GOVERNMENT_FED.value: create_government_fed_template(),
     }
-    logger.info(f"Loaded {len(templates)} templates: {list(templates.keys())}")
+    logger.info('Loaded %s templates: %s', len(templates), list(templates.keys()))
     return templates
 
 
-def get_template_by_type(template_type: TemplateType) -> Optional[RBACTemplate]:
+def get_template_by_type(template_type: TemplateType) -> RBACTemplate | None:
     """Get a specific template by type"""
     templates = get_all_templates()
     template = templates.get(template_type.value)
     if not template:
-        logger.error(f"❌ Template lookup failed for type: {template_type.value}")
+        logger.error('❌ Template lookup failed for type: %s', template_type.value)
     return template

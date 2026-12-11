@@ -1,9 +1,9 @@
 """RBAC Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass
-from typing import Optional, List, Dict, Any
+from datetime import datetime
 from enum import Enum
-
+from typing import Any
 
 # ============================================================================
 # ENUMERATIONS
@@ -55,15 +55,15 @@ class RoleDefinition:
     """
     role_name: str
     role_scope: RoleScope
-    access_level: Optional[str] = None
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    parent_role_name: Optional[str] = None
+    access_level: str | None = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    parent_role_name: str | None = None
     is_bespoke: bool = False
     is_enabled: bool = True
-    business_owner: Optional[str] = None
+    business_owner: str | None = None
     review_frequency_days: int = 90
-    notes: Optional[str] = None
+    business_justification: str | None = None
 
     # ============================================================================
     # BUSINESS RULES (encapsulated as methods)
@@ -97,7 +97,7 @@ class RoleDefinition:
     # VALIDATION (business rule enforcement)
     # ============================================================================
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """
         Validate role definition against business rules.
         Returns list of errors (empty if valid).
@@ -110,7 +110,9 @@ class RoleDefinition:
 
         # Rule 2: Naming convention validation
         if not self._validate_naming():
-            errors.append(f"Role name '{self.role_name}' does not follow naming convention (must contain '__')")
+            errors.append(
+                f"Role name '{self.role_name}' does not follow naming "
+                f"convention (must contain '__')")
 
         # Rule 3: Database scope requires database name
         if self.is_database_scope() and not self.database_name:
@@ -133,6 +135,10 @@ class RoleDefinition:
         # Rule 6: Bespoke role requirements
         if self.is_bespoke and not self.business_owner:
             errors.append("Bespoke roles require a business owner")
+        if self.is_bespoke and not self.business_justification:
+            errors.append("Bespoke roles require a business justification")
+        if self.is_bespoke and self.review_frequency_days not in {30, 90, 365}:
+            errors.append("Bespoke role review frequency must be 30, 90, or 365 days")
 
         return errors
 
@@ -147,7 +153,7 @@ class RoleDefinition:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for persistence"""
         return {
             'ROLE_NAME': self.role_name,
@@ -160,11 +166,11 @@ class RoleDefinition:
             'IS_ENABLED': self.is_enabled,
             'BUSINESS_OWNER': self.business_owner,
             'REVIEW_FREQUENCY_DAYS': self.review_frequency_days,
-            'NOTES': self.notes,
+            'BUSINESS_JUSTIFICATION': self.business_justification,
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'RoleDefinition':
+    def from_dict(cls, data: dict[str, Any]) -> 'RoleDefinition':
         """Create from dictionary"""
         return cls(
             role_name=data['ROLE_NAME'],
@@ -177,7 +183,7 @@ class RoleDefinition:
             is_enabled=data.get('IS_ENABLED', True),
             business_owner=data.get('BUSINESS_OWNER'),
             review_frequency_days=data.get('REVIEW_FREQUENCY_DAYS', 90),
-            notes=data.get('NOTES'),
+            business_justification=data.get('BUSINESS_JUSTIFICATION'),
         )
 
 
@@ -191,10 +197,10 @@ class RoleBinding:
     role_name: str
     grantee_type: str  # 'USER' or 'ROLE'
     grantee_name: str
-    binding_reason: Optional[str] = None
+    binding_reason: str | None = None
     is_exception: bool = False
-    approved_by: Optional[str] = None
-    expires_at: Optional[str] = None
+    approved_by: str | None = None
+    expires_at: str | None = None
 
     def is_user_binding(self) -> bool:
         """Check if binding is for a user"""
@@ -208,7 +214,6 @@ class RoleBinding:
         """Check if binding has expired"""
         if not self.expires_at:
             return False
-        from datetime import datetime
         try:
             expiry = datetime.fromisoformat(self.expires_at)
             return datetime.now() > expiry
@@ -219,7 +224,7 @@ class RoleBinding:
     # SERIALIZATION
     # ============================================================================
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary"""
         return {
             'ROLE_NAME': self.role_name,
@@ -232,7 +237,7 @@ class RoleBinding:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> 'RoleBinding':
+    def from_dict(cls, data: dict[str, Any]) -> 'RoleBinding':
         """Create from dictionary"""
         return cls(
             role_name=data['ROLE_NAME'],

@@ -1,10 +1,10 @@
 """User Management Use Cases - Application-level orchestration"""
 
 from dataclasses import dataclass
-from typing import Optional, List
-from src.domain.user.contracts import UserDTO, AuthPolicyDTO
-from src.domain.user.services import UserService
 
+from src.domain.core.exceptions import AppError
+from src.domain.user.contracts import AuthPolicyDTO, UserDTO
+from src.domain.user.services import UserService
 
 # ============================================================================
 # DATA TRANSFER OBJECTS (DTOs)
@@ -16,19 +16,30 @@ class CreateUserRequest:
     user_name: str
     user_type: str
     email: str
-    display_name: Optional[str] = None
-    description: Optional[str] = None
+    login_name: str | None = None
+    display_name: str | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    description: str | None = None
+    default_warehouse: str | None = None
+    default_namespace: str | None = None
+    default_role: str | None = None
+    default_secondary_roles: str | None = None
+    mins_to_bypass_mfa: int | None = None
+    must_change_password: bool = False
+    break_glass: bool = False
 
 
 @dataclass
 class CreateUserResponse:
     """DTO for create user response"""
     success: bool
-    user: Optional[UserDTO] = None
-    errors: Optional[List[str]] = None
+    user: UserDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -37,22 +48,23 @@ class AssignAuthPolicyRequest:
     """DTO for assign auth policy request"""
     user_name: str
     policy_type: str
-    description: Optional[str] = None
+    description: str | None = None
     requires_mfa: bool = True
     requires_sso: bool = True
     ip_restricted: bool = False
-    allowed_ips: Optional[List[str]] = None
+    allowed_ips: list[str] | None = None
 
 
 @dataclass
 class AssignAuthPolicyResponse:
     """DTO for assign auth policy response"""
     success: bool
-    policy: Optional[AuthPolicyDTO] = None
-    errors: Optional[List[str]] = None
+    policy: AuthPolicyDTO | None = None
+    errors: list[str] | None = None
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -64,6 +76,7 @@ class CreateUserUseCase:
     """Use case for creating user"""
 
     def __init__(self, user_service: UserService) -> None:
+        """Initialize the component."""
         self.user_service = user_service
 
     def execute(self, request: CreateUserRequest) -> CreateUserResponse:
@@ -81,12 +94,21 @@ class CreateUserUseCase:
                 user_name=request.user_name,
                 user_type=request.user_type,
                 email=request.email,
+                login_name=request.login_name,
                 display_name=request.display_name,
+                first_name=request.first_name,
+                last_name=request.last_name,
                 description=request.description,
+                default_warehouse=request.default_warehouse,
+                default_namespace=request.default_namespace,
+                default_role=request.default_role,
+                default_secondary_roles=request.default_secondary_roles,
+                mins_to_bypass_mfa=request.mins_to_bypass_mfa,
+                must_change_password=request.must_change_password,
             )
 
             # Execute business logic
-            result = self.user_service.create_user(user_dto)
+            result = self.user_service.create_user(user_dto, break_glass=request.break_glass)
 
             if result.is_success():
                 return CreateUserResponse(
@@ -99,7 +121,7 @@ class CreateUserUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateUserResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -110,6 +132,7 @@ class AssignAuthPolicyUseCase:
     """Use case for assigning authentication policy"""
 
     def __init__(self, user_service: UserService) -> None:
+        """Initialize the component."""
         self.user_service = user_service
 
     def execute(self, request: AssignAuthPolicyRequest) -> AssignAuthPolicyResponse:
@@ -148,7 +171,7 @@ class AssignAuthPolicyUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return AssignAuthPolicyResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -159,6 +182,7 @@ class DisableUserUseCase:
     """Use case for disabling user"""
 
     def __init__(self, user_service: UserService) -> None:
+        """Initialize the component."""
         self.user_service = user_service
 
     def execute(self, user_name: str) -> CreateUserResponse:
@@ -180,7 +204,7 @@ class DisableUserUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except AppError as e:
             return CreateUserResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],

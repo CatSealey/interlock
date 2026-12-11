@@ -1,16 +1,18 @@
 """Reconciliation Service - Detect drift between control layer and Snowflake"""
 
-from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
-from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository
+from typing import Any
+
+from src.domain.core.exceptions import AppError
+from src.domain.rbac.contracts import RoleHierarchyDiscoveryGateway, RoleRepository
 
 
 @dataclass
 class DriftResult:
     """Result of reconciliation check"""
-    missing_roles: List[str]  # Defined in control layer but not in Snowflake
-    rogue_roles: List[str]    # In Snowflake but not in control layer
-    aligned_roles: List[str]  # In sync
+    missing_roles: list[str]  # Defined in control layer but not in Snowflake
+    rogue_roles: list[str]    # In Snowflake but not in control layer
+    aligned_roles: list[str]  # In sync
     total_control: int
     total_actual: int
     compliance_score: float   # Percentage (0-100)
@@ -33,8 +35,9 @@ class ReconciliationService:
     def __init__(
         self,
         role_repository: RoleRepository,
-        executor: Optional[RBACExecutionGateway] = None,
+        executor: RoleHierarchyDiscoveryGateway | None = None,
     ):
+        """Initialize the component."""
         self.role_repo = role_repository
         self.executor = executor
 
@@ -54,18 +57,21 @@ class ReconciliationService:
             # Get roles from Snowflake, excluding system roles
             actual_role_names = set()
             if self.executor:
-                actual_snowflake_roles = self.executor.get_actual_snowflake_roles()
-                if actual_snowflake_roles:
-                    actual_role_names = set(actual_snowflake_roles) - self.SYSTEM_ROLES
+                actual_provider_roles = self.executor.get_provider_roles()
+                if actual_provider_roles:
+                    actual_role_names = set(actual_provider_roles) - self.SYSTEM_ROLES
 
             # Calculate drift
-            missing_roles = list(control_role_names - actual_role_names)  # Control has but SF doesn't
-            rogue_roles = list(actual_role_names - control_role_names)    # SF has but control doesn't
+            missing_roles = list(
+                control_role_names - actual_role_names)  # Control has but SF doesn't
+            rogue_roles = list(
+                actual_role_names - control_role_names)    # SF has but control doesn't
             aligned_roles = list(control_role_names & actual_role_names)  # Both have
 
             # Calculate compliance score: penalize for both missing and rogue roles
             # Score = aligned roles / (control roles + rogue roles)
-            # This accounts for: roles you defined but didn't deploy, AND roles deployed but not approved
+            # This accounts for: roles you defined but didn't deploy,
+            # AND roles deployed but not approved
             total_expected = len(control_role_names) + len(rogue_roles)
             if total_expected > 0:
                 compliance_score = (len(aligned_roles) / total_expected) * 100
@@ -81,7 +87,7 @@ class ReconciliationService:
                 compliance_score=compliance_score,
             )
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error checking drift: {str(e)}")
             # Return zero results on error
             return DriftResult(
@@ -93,7 +99,7 @@ class ReconciliationService:
                 compliance_score=0.0,
             )
 
-    def get_role_hierarchy_drift(self) -> Dict[str, Any]:
+    def get_role_hierarchy_drift(self) -> dict[str, Any]:
         """
         Check for drift in role hierarchy (grants).
 
@@ -103,7 +109,7 @@ class ReconciliationService:
         try:
             # Get expected hierarchy from control layer
             control_roles = self.role_repo.find_all()
-            expected_hierarchy: Dict[str, List[str]] = {}
+            expected_hierarchy: dict[str, list[str]] = {}
             for role in control_roles:
                 if role.parent_role_name:
                     if role.parent_role_name not in expected_hierarchy:
@@ -134,7 +140,7 @@ class ReconciliationService:
                 "aligned": len(hierarchy_issues) == 0,
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error checking hierarchy drift: {str(e)}")
             return {
                 "expected_hierarchy": {},

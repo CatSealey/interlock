@@ -1,14 +1,17 @@
 """RBAC Template Models - Pre-built role structures for common scenarios"""
 
 from dataclasses import dataclass
-from typing import List, Optional, Dict, Any
 from enum import Enum
+from typing import Any
 
 
 class TemplateType(str, Enum):
     """Supported RBAC template types"""
     DATA_PLATFORM = "data_platform_basic"
+    ANALYTICS = "analytics"
+    ENGINEERING = "engineering"
     FINANCE_SEGREGATED = "finance_segregated"
+    FINANCE = "finance"
     HEALTHCARE_COMPLIANT = "healthcare_compliant"
     MANUFACTURING_OPS = "manufacturing_ops"
     GOVERNMENT_FED = "government_fed"
@@ -22,12 +25,12 @@ class TemplateRole:
     suffix: str
     scope: str  # ACCOUNT, DATABASE, SCHEMA
     description: str
-    database_name: Optional[str] = None
-    schema_name: Optional[str] = None
-    business_owner: Optional[str] = None
+    database_name: str | None = None
+    schema_name: str | None = None
+    business_owner: str | None = None
     is_bespoke: bool = False
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage"""
         return {
             "name": self.name,
@@ -48,7 +51,7 @@ class TemplateGrant:
     child_role_name: str
     description: str
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage"""
         return {
             "parent_role_name": self.parent_role_name,
@@ -64,13 +67,13 @@ class RBACTemplate:
     name: str
     description: str
     documentation: str
-    roles: List[TemplateRole]
-    grants: List[TemplateGrant]
-    use_cases: List[str]  # When to use this template
+    roles: list[TemplateRole]
+    grants: list[TemplateGrant]
+    use_cases: list[str]  # When to use this template
     created_at: str = ""
     version: str = "1.0"
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for storage/export"""
         return {
             "template_type": self.template_type.value,
@@ -94,19 +97,20 @@ class RBACTemplate:
         """Total number of grants in this template"""
         return len(self.grants)
 
-    def validate(self) -> List[str]:
+    def validate(self) -> list[str]:
         """Validate template integrity"""
         errors = []
 
         # Verify all grant references exist
         role_names = {r.name.upper() for r in self.roles}
         # Whitelist standard Snowflake roles that are commonly used as parents
-        system_roles = {"SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"}
-        
+        system_roles = {
+            "SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"}
+
         for grant in self.grants:
             p_name = grant.parent_role_name.upper()
             c_name = grant.child_role_name.upper()
-            
+
             if p_name not in role_names and p_name not in system_roles:
                 errors.append(f"Grant parent not found: {grant.parent_role_name}")
             if c_name not in role_names:
@@ -117,7 +121,9 @@ class RBACTemplate:
             for other_grant in self.grants:
                 if (grant.parent_role_name == other_grant.child_role_name and
                     grant.child_role_name == other_grant.parent_role_name):
-                    errors.append(f"Circular dependency detected: {grant.parent_role_name} ↔ {grant.child_role_name}")
+                    errors.append(
+                        f"Circular dependency detected: {grant.parent_role_name}"
+                        f"↔ {grant.child_role_name}")
 
         # Verify no duplicate roles
         if len(role_names) != len(self.roles):

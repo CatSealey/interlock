@@ -14,5 +14,4 @@ def feature_setup():
     """Setup for feature/E2E tests - can be overridden in specific test classes."""
     # Pre-test setup
     yield
-    # Post-test cleanup
-    pass
+    # Post-test cleanup (nothing to clean up yet)

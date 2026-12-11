@@ -8,4 +8,3 @@ import pytest
 @pytest.mark.usefixtures("cleanup_mocks")
 class BaseTestCase:
     """Base class for all unit tests - ensures consistent setup/teardown."""
-    pass

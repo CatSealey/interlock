@@ -1,11 +1,12 @@
 """Unit tests for SoD service"""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pytest
+
+from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 from src.domain.sod.services import SoDService
 from src.domain.sod.validators import SoDValidator
-from src.domain.sod.contracts import SoDConstraintDTO, SoDViolationDTO
 
 
 class MockSoDConstraintRepository:
@@ -14,22 +15,27 @@ class MockSoDConstraintRepository:
     def __init__(self) -> None:
         self.constraints: dict[str, SoDConstraintDTO] = {}
 
-    def save(self, constraint: SoDConstraintDTO) -> SoDConstraintDTO:
-        self.constraints[constraint.constraint_name] = constraint
-        return constraint
+    def save(self, entity: SoDConstraintDTO) -> SoDConstraintDTO:
+        """Save the constraint entity."""
+        self.constraints[entity.constraint_name] = entity
+        return entity
 
-    def find_all(self) -> List[SoDConstraintDTO]:
+    def find_all(self) -> list[SoDConstraintDTO]:
+        """Return all constraint entities."""
         return list(self.constraints.values())
 
-    def find_by_id(self, constraint_name: str) -> Optional[SoDConstraintDTO]:
-        return self.constraints.get(constraint_name)
+    def find_by_id(self, entity_id: str) -> SoDConstraintDTO | None:
+        """Find a constraint entity by its ID."""
+        return self.constraints.get(entity_id)
 
-    def find_by_severity(self, severity: str) -> List[SoDConstraintDTO]:
+    def find_by_severity(self, severity: str) -> list[SoDConstraintDTO]:
+        """Find all constraint entities with the given severity."""
         return [c for c in self.constraints.values() if c.severity == severity]
 
-    def delete(self, constraint_name: str) -> bool:
-        if constraint_name in self.constraints:
-            del self.constraints[constraint_name]
+    def delete(self, entity_id: str) -> bool:
+        """Delete a constraint entity by its ID."""
+        if entity_id in self.constraints:
+            del self.constraints[entity_id]
             return True
         return False
 
@@ -40,22 +46,27 @@ class MockSoDViolationRepository:
     def __init__(self) -> None:
         self.violations: dict[str, SoDViolationDTO] = {}
 
-    def save(self, violation: SoDViolationDTO) -> SoDViolationDTO:
-        self.violations[violation.violation_id] = violation
-        return violation
+    def save(self, entity: SoDViolationDTO) -> SoDViolationDTO:
+        """Save the violation entity."""
+        self.violations[entity.violation_id] = entity
+        return entity
 
-    def find_all(self) -> List[SoDViolationDTO]:
+    def find_all(self) -> list[SoDViolationDTO]:
+        """Return all violation entities."""
         return list(self.violations.values())
 
-    def find_by_constraint(self, constraint_name: str) -> List[SoDViolationDTO]:
+    def find_by_constraint(self, constraint_name: str) -> list[SoDViolationDTO]:
+        """Find all violation entities for the given constraint."""
         return [v for v in self.violations.values() if v.constraint_name == constraint_name]
 
-    def find_unresolved(self) -> List[SoDViolationDTO]:
+    def find_unresolved(self) -> list[SoDViolationDTO]:
+        """Find all unresolved violation entities."""
         return [v for v in self.violations.values() if not v.is_resolved]
 
-    def delete(self, violation_id: str) -> bool:
-        if violation_id in self.violations:
-            del self.violations[violation_id]
+    def delete(self, entity_id: str) -> bool:
+        """Delete a violation entity by its ID."""
+        if entity_id in self.violations:
+            del self.violations[entity_id]
             return True
         return False
 
@@ -69,14 +80,16 @@ class MockAuditLogger:
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
+        """Log an audit event."""
+        del kwargs
         self._logs.append({
             "action": action,
             "target": target,
@@ -90,25 +103,34 @@ class MockAuditLogger:
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
-        self._logs.append({"event": "success", "action": action, "target": target, "details": details, "resource": resource})
+        """Log a successful audit event."""
+        del kwargs
+        self._logs.append(
+            {"event": "success", "action": action, "target": target,
+             "details": details, "resource": resource})
 
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
-        self._logs.append({"event": "failure", "action": action, "target": target, "errors": errors, "resource": resource, "reason": reason})
+        """Log a failed audit event."""
+        del kwargs
+        self._logs.append(
+            {"event": "failure", "action": action, "target": target,
+             "errors": errors, "resource": resource, "reason": reason})
 
     def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Get the most recent audit logs, up to the specified limit."""
         return self._logs[-limit:]
 
 

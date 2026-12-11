@@ -1,33 +1,39 @@
 """Unit tests for RBAC service"""
 
-from typing import Optional, Dict, List, Any
+from typing import Any
+
 import pytest
-from unittest.mock import Mock, MagicMock
+
+from src.domain.rbac.contracts import RoleBindingDTO, RoleDefinitionDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.validators import RBACValidator
-from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
 
 
 class MockRoleRepository:
     """Mock role repository for testing"""
 
     def __init__(self) -> None:
-        self.roles: Dict[str, RoleDefinitionDTO] = {}
+        self.roles: dict[str, RoleDefinitionDTO] = {}
 
     def save(self, entity: RoleDefinitionDTO) -> RoleDefinitionDTO:
+        """Save a role definition"""
         self.roles[entity.role_name] = entity
         return entity
 
-    def find_all(self) -> List[RoleDefinitionDTO]:
+    def find_all(self) -> list[RoleDefinitionDTO]:
+        """Return all role definitions"""
         return list(self.roles.values())
 
-    def find_by_name(self, role_name: str) -> Optional[RoleDefinitionDTO]:
+    def find_by_name(self, role_name: str) -> RoleDefinitionDTO | None:
+        """Find a role definition by name"""
         return self.roles.get(role_name)
 
-    def find_all_names(self) -> List[str]:
+    def find_all_names(self) -> list[str]:
+        """Return all role names"""
         return list(self.roles.keys())
 
     def delete(self, entity_id: str) -> bool:
+        """Delete a role definition by name"""
         if entity_id in self.roles:
             del self.roles[entity_id]
             return True
@@ -38,29 +44,35 @@ class MockBindingRepository:
     """Mock binding repository for testing"""
 
     def __init__(self) -> None:
-        self.bindings: Dict[str, RoleBindingDTO] = {}
+        self.bindings: dict[str, RoleBindingDTO] = {}
 
     def save(self, entity: RoleBindingDTO) -> RoleBindingDTO:
+        """Save a role binding"""
         key = f"{entity.role_name}:{entity.grantee_name}"
         self.bindings[key] = entity
         return entity
 
-    def find_all(self) -> List[RoleBindingDTO]:
+    def find_all(self) -> list[RoleBindingDTO]:
+        """Return all role bindings"""
         return list(self.bindings.values())
 
-    def find_by_role(self, role_name: str) -> List[RoleBindingDTO]:
+    def find_by_role(self, role_name: str) -> list[RoleBindingDTO]:
+        """Return all role bindings for a specific role"""
         return [b for b in self.bindings.values() if b.role_name == role_name]
 
-    def find_by_grantee(self, grantee_name: str) -> List[RoleBindingDTO]:
+    def find_by_grantee(self, grantee_name: str) -> list[RoleBindingDTO]:
+        """Return all role bindings for a specific grantee"""
         return [b for b in self.bindings.values() if b.grantee_name == grantee_name]
 
     def delete(self, entity_id: str) -> bool:
+        """Delete a role binding by composite key"""
         if entity_id in self.bindings:
             del self.bindings[entity_id]
             return True
         return False
 
     def delete_binding(self, role_name: str, grantee_name: str) -> bool:
+        """Delete a role binding by role name and grantee name"""
         entity_id = f"{role_name}:{grantee_name}"
         return self.delete(entity_id)
 
@@ -69,43 +81,52 @@ class MockAuditLogger:
     """Mock audit logger for testing"""
 
     def __init__(self) -> None:
-        self.logs: List[Dict[str, Any]] = []
+        self.logs: list[dict[str, Any]] = []
 
     def log(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        entity_type: Optional[str] = None,
-        entity_id: Optional[str] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        entity_type: str | None = None,
+        entity_id: str | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
+        """Log an event"""
+        del details, entity_type, entity_id, resource, reason, kwargs
         self.logs.append({'action': action, 'target': target, 'status': 'UNKNOWN'})
 
     def log_success(
         self,
         action: str,
-        target: Optional[str] = None,
-        details: Optional[Dict[str, Any]] = None,
-        resource: Optional[str] = None,
+        target: str | None = None,
+        details: dict[str, Any] | None = None,
+        resource: str | None = None,
         **kwargs: Any
     ) -> None:
+        """Log a successful event"""
+        del details, resource, kwargs
         self.logs.append({'action': action, 'target': target, 'status': 'SUCCESS'})
 
     def log_failure(
         self,
         action: str,
-        target: Optional[str] = None,
-        errors: Optional[List[str]] = None,
-        resource: Optional[str] = None,
-        reason: Optional[str] = None,
+        target: str | None = None,
+        errors: list[str] | None = None,
+        resource: str | None = None,
+        reason: str | None = None,
         **kwargs: Any
     ) -> None:
-        self.logs.append({'action': action, 'target': target, 'status': 'FAILURE', 'errors': errors})
+        """Log a failure event"""
+        del resource, reason, kwargs
+        self.logs.append(
+            {'action': action, 'target': target, 'status': 'FAILURE', 'errors': errors})
 
-    def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:
+    def get_recent(self, limit: int = 100) -> list[dict[str, Any]]:
+        """Return recent logs, up to the specified limit"""
+        del limit
         return self.logs
 
 
@@ -156,6 +177,21 @@ class TestRBACService:
 
         assert result.is_failure()
         assert any("protected" in e.lower() for e in result.errors or [])
+
+    def test_bespoke_role_requires_justification_and_valid_review_cycle(
+            self, service: RBACService) -> None:
+        """Test that bespoke roles require justification and valid review cycle"""
+        result = service.create_role(RoleDefinitionDTO(
+            role_name="DATA__EXCEPTION",
+            role_scope="ACCOUNT",
+            is_bespoke=True,
+            business_owner="owner@example.com",
+            review_frequency_days=60,
+        ))
+
+        assert result.is_failure()
+        assert any("justification" in error.lower() for error in result.errors or [])
+        assert any("30, 90, or 365" in error for error in result.errors or [])
 
     def test_grant_role_success(self, service: RBACService) -> None:
         """Test granting a role"""
@@ -221,6 +257,18 @@ class TestRBACService:
         assert names_result.is_success()
         assert names_result.value is not None
         assert "DATA__ANALYST" in names_result.value
+
+    def test_archive_role_disables_without_deleting(
+            self, service: RBACService) -> None:
+        """Test that archiving a role disables it without deleting"""
+        service.create_role(RoleDefinitionDTO(role_name="DATA__ANALYST", role_scope="ACCOUNT"))
+
+        result = service.archive_role("DATA__ANALYST")
+
+        assert result.is_success()
+        assert result.value is not None
+        assert not result.value.is_enabled
+        assert service.get_role("DATA__ANALYST").value is not None
 
     def test_audit_logging(self, service: RBACService) -> None:
         """Test that actions are audited"""
