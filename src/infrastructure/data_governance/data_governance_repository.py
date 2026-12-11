@@ -64,12 +64,12 @@ class LineageRepositoryImpl(GenericJsonRepository, LineageRepository):
     def find_by_source(self, source_asset_id: str) -> list[LineageFlow]:
         """Find all lineages from source asset"""
         all_lineages = self.find_all()
-        return [l for l in all_lineages if l.source_asset_id == source_asset_id]
+        return [flow for flow in all_lineages if flow.source_asset_id == source_asset_id]
 
     def find_by_target(self, target_asset_id: str) -> list[LineageFlow]:
         """Find all lineages to target asset"""
         all_lineages = self.find_all()
-        return [l for l in all_lineages if l.target_asset_id == target_asset_id]
+        return [flow for flow in all_lineages if flow.target_asset_id == target_asset_id]
 
 
 class ClassificationRepositoryImpl(GenericJsonRepository, ClassificationRepository):

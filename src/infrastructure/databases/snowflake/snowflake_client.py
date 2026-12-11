@@ -187,8 +187,10 @@ class SnowflakeClient(BaseDatabaseClient):
             if use_cache and (
                 is_metadata_query or is_costly_select or is_select) and cache_params is not None:
                 # Try the process-wide cache first
-                cache_key = f"{
-                    self.params.get('account')}:{self.params.get('user')}:{sql}:{cache_params!r}"
+                cache_key = (
+                    f"{self.params.get('account')}:{self.params.get('user')}:"
+                    f"{sql}:{cache_params!r}"
+                )
                 if cache_key in _BACKEND_CACHE:
                     cached_data = _BACKEND_CACHE[cache_key]
                     if _is_cached_rows(cached_data):

@@ -1,7 +1,7 @@
 """Auth/Network Security Repository - Policy persistence via Snowflake"""
 
 import logging
-from typing import Any, Union
+from typing import Any
 
 from src.domain.auth_network.contracts import (
     AuthenticationPolicyDTO,
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class PolicyRepositoryImpl(
-    GenericJsonRepository[Union[NetworkPolicyDTO, AuthenticationPolicyDTO]],
+    GenericJsonRepository[NetworkPolicyDTO | AuthenticationPolicyDTO],
     AuthNetworkSecurityRepository):
     """Repository for storing and retrieving security policies using Snowflake"""
 

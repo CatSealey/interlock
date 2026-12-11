@@ -41,8 +41,8 @@ def _asset(a: DataAsset) -> AssetResponse:
     return AssetResponse(**a.to_dict())
 
 
-def _lineage(l: LineageFlow) -> LineageResponse:
-    return LineageResponse(**l.to_dict())
+def _lineage(flow: LineageFlow) -> LineageResponse:
+    return LineageResponse(**flow.to_dict())
 
 
 def _classification(c: Classification) -> ClassificationResponse:
@@ -179,7 +179,7 @@ async def list_lineage(
     service: DataGovernanceService = Depends(get_data_governance_service),
 ) -> list[LineageResponse]:
     """List all tracked lineage flows."""
-    return [_lineage(l) for l in service.get_all_lineage()]
+    return [_lineage(flow) for flow in service.get_all_lineage()]
 
 
 @router.post("/lineage", response_model=LineageResponse, status_code=201)
@@ -216,8 +216,8 @@ async def get_asset_lineage(
     upstream, downstream = service.get_asset_lineage(asset_id)
     return AssetLineageResponse(
         asset_id=asset_id,
-        upstream=[_lineage(l) for l in upstream],
-        downstream=[_lineage(l) for l in downstream],
+        upstream=[_lineage(flow) for flow in upstream],
+        downstream=[_lineage(flow) for flow in downstream],
     )
 
 

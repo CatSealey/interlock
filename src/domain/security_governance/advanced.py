@@ -216,8 +216,8 @@ class AdvancedMaskingExpressionBuilder:
         """Execute the json path mask operation."""
         if not path or not path.replace("_", "").isalnum():
             raise ValueError("Invalid JSON path")
-        return f"OBJECT_INSERT({
-            value_expression}, '{path}', '{replacement.replace(chr(39), chr(39) * 2)}')"
+        escaped = replacement.replace(chr(39), chr(39) * 2)
+        return f"OBJECT_INSERT({value_expression}, '{path}', '{escaped}')"
 
     @staticmethod
     def noise_addition(value_expression: str, standard_deviation: float) -> str:

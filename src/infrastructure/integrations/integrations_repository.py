@@ -84,4 +84,4 @@ class IntegrationLogRepositoryImpl(GenericJsonRepository[IntegrationLogDTO]):
     def find_by_integration(self, integration_name: str) -> list[IntegrationLogDTO]:
         """Get logs for an integration"""
         all_logs = self.find_all()
-        return [l for l in all_logs if l.integration_name == integration_name]
+        return [log for log in all_logs if log.integration_name == integration_name]

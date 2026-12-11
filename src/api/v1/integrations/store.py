@@ -61,14 +61,14 @@ def validate_provider_config(
         if not isinstance(value, str):
             errors.append(f"'{key}' must be text")
             continue
-        value = value.strip()
-        if len(value) > MAX_VALUE_LEN:
+        text = value.strip()
+        if len(text) > MAX_VALUE_LEN:
             errors.append(f"'{key}' is too long")
             continue
-        if value and field.kind == "url" and not _is_http_url(value):
+        if text and field.kind == "url" and not _is_http_url(text):
             errors.append(f"'{key}' must be an http(s) URL")
             continue
-        clean[key] = value
+        clean[key] = text
     if errors:
         raise ValidationError("Invalid integration configuration", errors=errors)
     return clean

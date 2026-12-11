@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from src.api.dependencies import get_settings_service
+from src.domain.settings.pages_config import get_pages_config as load_pages_config
 from src.domain.settings.services import SettingsService
 
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
@@ -16,8 +17,6 @@ class PageSetting(BaseModel):
 
 class BatchSettings(BaseModel):
     settings: dict[str, Any]
-
-from src.domain.settings.pages_config import get_pages_config as load_pages_config
 
 
 @router.get("/config")

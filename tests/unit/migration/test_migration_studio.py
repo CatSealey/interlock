@@ -7,7 +7,6 @@ import io
 import pytest
 from fastapi import UploadFile
 
-router_mod = importlib.import_module("src.api.v1.migration.router")
 from src.api.v1.migration import schemas as sc
 from src.domain.core.exceptions import (
     ConflictError,
@@ -20,6 +19,8 @@ from src.domain.migration.studio import (
     normalize_role_name,
     parse_legacy_upload,
 )
+
+router_mod = importlib.import_module("src.api.v1.migration.router")
 
 
 class FakeExecutor:

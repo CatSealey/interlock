@@ -286,7 +286,7 @@ class TestCLSCompleteWorkflow:
             parameters={"show_first": 3, "show_last": 4},
         )
 
-        salary_rule = cls_service.create_masking_rule(
+        cls_service.create_masking_rule(
             policy_id=policy_id,
             column_id="salary",
             strategy=MaskingStrategy.HASH.value,

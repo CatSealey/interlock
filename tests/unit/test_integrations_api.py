@@ -5,12 +5,13 @@ import importlib
 
 import pytest
 
-r = importlib.import_module("src.api.v1.integrations.router")
 from src.api.v1.integrations.schemas import ProviderConfigRequest, WebhookRequest
 from src.api.v1.integrations.store import IntegrationStore
 from src.domain.core.exceptions import ResourceNotFoundError, ValidationError
 from src.domain.integrations.services import IntegrationService
 from src.domain.integrations.validators import IntegrationValidator
+
+r = importlib.import_module("src.api.v1.integrations.router")
 
 
 class MemRepo:
@@ -35,14 +36,13 @@ class MemRepo:
         return self.items.pop(i, None) is not None
 
     def find_by_integration(self, n):
-        return [l for l in self.items.values() if l.integration_name == n]
+        return [log for log in self.items.values() if log.integration_name == n]
 
 
 class NullAudit:
     def log(self, *a, **k): ...
     def log_success(self, *a, **k): ...
     def log_failure(self, *a, **k): ...
-
 
 
 @pytest.fixture

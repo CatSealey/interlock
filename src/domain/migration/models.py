@@ -279,7 +279,7 @@ class MigrationPlan:
 
     def can_execute_phase(self, phase_number: int) -> bool:
         """Check if a phase can be executed"""
-        if self.status == MigrationStatus.FAILED or self.status == MigrationStatus.ROLLED_BACK:
+        if self.status in (MigrationStatus.FAILED, MigrationStatus.ROLLED_BACK):
             return False
 
         # Find phase

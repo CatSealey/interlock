@@ -124,11 +124,17 @@ class BaseSetupService:
         try:
             success, msg = self.client.test_connection()
             if success:
-                return {"complete": True, "message": f"Connected to {getattr(
-                    self.client, 'provider', 'database')}", "account": getattr(
-                        self.client, "account", None)}
-            return {"complete": False, "message": msg, "account": getattr(
-                self.client, "account", None)}
+                provider = getattr(self.client, "provider", "database")
+                return {
+                    "complete": True,
+                    "message": f"Connected to {provider}",
+                    "account": getattr(self.client, "account", None),
+                }
+            return {
+                "complete": False,
+                "message": msg,
+                "account": getattr(self.client, "account", None),
+            }
         except (*DRIVER_ERRORS, AppError) as exc:  # pragma: no cover - defensive
             # A credentials probe reports failure as data, never by raising:
             # the setup wizard renders this to explain what is not yet working.

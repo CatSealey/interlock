@@ -79,8 +79,10 @@ class BootstrapValidator:
                     ValidationResult(
                         name="Schema",
                         passed=False,
-                        message=f"❌ {self.control_schema.schema} schema does not exist in {
-                            self.control_schema.database}",
+                        message=(
+                            f"❌ {self.control_schema.schema} schema does not exist in "
+                            f"{self.control_schema.database}"
+                        ),
                         is_critical=True,
                     )
                 )

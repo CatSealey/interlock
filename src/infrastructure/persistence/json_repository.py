@@ -63,7 +63,8 @@ class JsonRepository(ABC, Generic[T]):
     # ============================================================================
 
     def _payload_from_row(
-            self, row: Any, column_index: int, column_name: str = "RECORD_DATA") -> dict[str, Any] | None:
+            self, row: Any, column_index: int, column_name: str = "RECORD_DATA"
+    ) -> dict[str, Any] | None:
         """Extract and decode the JSON payload from a cursor row.
 
         Providers return either dict-like or positional rows, and either a JSON

@@ -33,4 +33,26 @@ select = [
 ]
 ignore = [
     "PLR0913", # Optional: Ignore 'too many arguments' if too strict
+    "PLR0917", # Same reasoning as PLR0913: constructors here take many injected dependencies
+    # The flagged comparisons are HTTP status codes, 0-100 score bounds and size limits that
+    # read clearly inline; a named constant for each adds indirection without clarity.
+    "PLR2004",
+    # `class X(str, Enum)` -> `StrEnum` changes str()/format() output (member value instead of
+    # "X.MEMBER"), which could silently alter generated SQL or API payloads. Convert only after
+    # auditing each enum's usage.
+    "UP042",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Composition root: Container.__init__ wires every service, so its statement count is the
+# number of services, not a sign of tangled logic.
+"src/api/container.py" = ["PLR0915"]
+# Tests and fixtures import lazily on purpose (optional deps, patched modules).
+"tests/**" = ["PLC0415"]
+
+[tool.ruff.lint.pylint]
+# Raised from the pylint defaults (12 / 50 / 6) so only the worst offenders are flagged
+# rather than every moderately long function. Lower these as the flagged ones are refactored.
+max-branches = 20
+max-statements = 80
+max-returns = 8

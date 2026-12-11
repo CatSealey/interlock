@@ -598,16 +598,20 @@ class SnowflakeRBACExecutionGateway(RBACExecutionGateway, DatabaseRoleGateway):
     ) -> str:
         """Execute the sql grant privilege to role operation."""
         target = self._grant_target(object_type, object_name)
-        return f"GRANT {
-            self._privilege(privilege)} ON {target} TO ROLE {self._identifier(role_name)}"
+        return (
+            f"GRANT {self._privilege(privilege)} ON {target} "
+            f"TO ROLE {self._identifier(role_name)}"
+        )
 
     def sql_revoke_privilege_from_role(
         self, privilege: str, object_type: str, object_name: str | None, role_name: str
     ) -> str:
         """Execute the sql revoke privilege from role operation."""
         target = self._grant_target(object_type, object_name)
-        return f"REVOKE {
-            self._privilege(privilege)} ON {target} FROM ROLE {self._identifier(role_name)}"
+        return (
+            f"REVOKE {self._privilege(privilege)} ON {target} "
+            f"FROM ROLE {self._identifier(role_name)}"
+        )
 
     def _grant_target(self, object_type: str, object_name: str | None) -> str:
         """Execute the grant target operation."""

@@ -308,8 +308,8 @@ class SnowflakeSetupService(BaseSetupService):
                 logger.info("Seeding DB_STANDARDIZED_ROLES...")
                 roles = seed_standard_roles_config()
                 values_clause = ",".join([
-                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{
-                        r['ROLE_LEVEL']}', '{r['DESCRIPTION']}', TRUE)"
+                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{r['ROLE_LEVEL']}', "
+                    f"'{r['DESCRIPTION']}', TRUE)"
                     for r in roles
                 ])
                 _, err = self.client.execute(f"""
@@ -336,8 +336,8 @@ class SnowflakeSetupService(BaseSetupService):
                 logger.info("Seeding DB_STANDARDIZED_GRANTS...")
                 grants = seed_standard_grants_config()
                 values_clause = ",".join([
-                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', '{
-                        g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
+                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', "
+                    f"'{g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
                     for g in grants
                 ])
                 _, err = self.client.execute(f"""
@@ -366,11 +366,12 @@ class SnowflakeSetupService(BaseSetupService):
                 if permissions:
                     values = []
                     for p in permissions:
-                        child_obj_type = f"'{
-                            p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
+                        child_obj_type = (
+                            f"'{p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
+                        )
                         values.append(
-                            f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', '{
-                                p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
+                            f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', "
+                            f"'{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
                     values_clause = ",".join(values)
                     _, err = self.client.execute(f"""
                         INSERT INTO {self.control_schema.table('DB_ROLE_PERMISSIONS')}

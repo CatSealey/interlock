@@ -292,7 +292,7 @@ class TestRemediationService:
         # Make executor fail
         executor.create_role = Mock(return_value=False)
 
-        result = service.remediate_drift(dry_run=False, reason="Failure test")
+        service.remediate_drift(dry_run=False, reason="Failure test")
 
         # Should have logged failures
         assert len(audit_logger.logs) > 0

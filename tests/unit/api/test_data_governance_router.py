@@ -11,11 +11,12 @@ from typing import Generic, TypeVar
 import pytest
 from pydantic import ValidationError as PydanticValidationError
 
-r = importlib.import_module("src.api.v1.data_governance.router")
 from src.api.v1.data_governance import schemas as sc
 from src.domain.core.exceptions import ResourceNotFoundError, ValidationError
 from src.domain.data_governance.services import DataGovernanceService
 from src.domain.data_governance.validators import DataGovernanceValidator
+
+r = importlib.import_module("src.api.v1.data_governance.router")
 
 T = TypeVar("T")
 

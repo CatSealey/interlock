@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from fastapi import APIRouter, Depends
 
 from src.api.dependencies import get_credential_governance_service
@@ -59,7 +57,7 @@ async def audit_passwords(
     )
 
 
-@router.get("/rotations/{user_name}", response_model=Optional[KeyRotationResponse])
+@router.get("/rotations/{user_name}", response_model=KeyRotationResponse | None)
 async def get_rotation(
     user_name: str,
     service: CredentialGovernanceService = Depends(get_credential_governance_service),

@@ -176,8 +176,8 @@ class SPCSRegistryAuthenticator:
         try:
             # Use echo + pipe to avoid password in command history
             result = subprocess.run(
-                f'echo "{self.password}" | docker login {
-                    self.registry_url} -u {self.user} --password-stdin',
+                f'echo "{self.password}" | '
+                f'docker login {self.registry_url} -u {self.user} --password-stdin',
                 shell=True,
                 capture_output=True,
                 text=True,
@@ -228,8 +228,8 @@ class SPCSDeployer:
 
             # Create image repository
             cursor.execute(
-                f"CREATE IMAGE REPOSITORY IF NOT EXISTS {
-                    self.package_name}.INTERLOCK_APP_SRC.{self.image_repo};"
+                "CREATE IMAGE REPOSITORY IF NOT EXISTS "
+                f"{self.package_name}.INTERLOCK_APP_SRC.{self.image_repo};"
             )
 
             # Get registry URL

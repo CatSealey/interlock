@@ -7,7 +7,6 @@ from unittest.mock import MagicMock
 import pytest
 from pydantic import ValidationError
 
-r = importlib.import_module("src.api.v1.health_checks.router")
 from src.api.v1.health_checks.schemas import (
     AcknowledgeRequest,
     DormancyScanRequest,
@@ -18,6 +17,8 @@ from src.domain.core.exceptions import AppError
 from src.domain.health_checks.contracts import HealthScanDefinitionDTO
 from src.domain.health_checks.models import InactivityViolation, ViolationSeverity
 from src.domain.health_checks.services import HealthCheckService
+
+r = importlib.import_module("src.api.v1.health_checks.router")
 
 
 class _Audit:
@@ -83,9 +84,9 @@ def test_overview_with_scans() -> None:
 @pytest.mark.parametrize("call", [
     lambda s: r.scan_dormancy(DormancyScanRequest(inactive_days_threshold=60), s),
     lambda s: r.scan_privilege(PrivilegeScanRequest(accountadmin_limit=3), s),
-    lambda s: r.scan_future_grants(s),
-    lambda s: r.scan_network(s),
-    lambda s: r.scan_resource(s),
+    r.scan_future_grants,
+    r.scan_network,
+    r.scan_resource,
 ])
 def test_scans_report_not_implemented(call) -> None:
     body = run(call(_svc()))

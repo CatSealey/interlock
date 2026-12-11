@@ -25,7 +25,8 @@ class CacheableParamsTests(unittest.TestCase):
     def test_different_params_produce_different_cache_keys(self):
         """Guards the collision this change exists to prevent."""
         sql = "SELECT RECORD_DATA FROM T WHERE RECORD_ID = %s"
-        key = lambda p: f"acct:user:{sql}:{SnowflakeClient._cacheable_params(p)!r}"
+        def key(p):
+            return f"acct:user:{sql}:{SnowflakeClient._cacheable_params(p)!r}"
 
         self.assertNotEqual(key(("alice",)), key(("bob",)))
         self.assertEqual(key(("alice",)), key(["alice"]))
