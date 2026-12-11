@@ -6,10 +6,9 @@ Architecture:
 - Follows SOLID principles: Single Responsibility (API translation only)
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 from src.domain.rls.services import RLSService
 from src.domain.rls.contracts import RLSPolicyDTO, RLSAssignmentDTO
-from src.domain.core.contracts import Result
 
 
 class RLSServiceAdapter:
@@ -19,19 +18,25 @@ class RLSServiceAdapter:
     Does NOT add business logic - delegates to RLSService.
     """
 
-    def __init__(self, db: Optional[Any], connector_id: int, workspace_id: int) -> None:
+    def __init__(
+        self,
+        db: Optional[Any],
+        connector_id: int,
+        workspace_id: int,
+        service: RLSService,
+    ) -> None:
         """Initialize RLS adapter.
 
         Args:
             db: Database connection (reserved for future persistence layer)
             connector_id: Connector identifier for this workspace integration
             workspace_id: Workspace identifier
+            service: Fully configured RLS service to delegate to
         """
         self.db = db
         self.connector_id = connector_id
         self.workspace_id = workspace_id
-        # Service initialized by test fixtures with mocked dependencies
-        self.service: RLSService = RLSService(validator=None, audit_logger=None)  # type: ignore
+        self.service = service
 
     # =========================================================================
     # POLICY ENDPOINTS
@@ -240,4 +245,3 @@ class RLSServiceAdapter:
             return {"success": True}
 
         return {"success": False, "error": result.errors or ["Failed to revoke assignment"]}
-

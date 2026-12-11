@@ -1,0 +1,205 @@
+/**
+ * Global CSS variables for theming
+ * These are applied by ThemeProvider based on light/dark mode
+ */
+
+:root {
+  /* Background colors (RGB values set by ThemeProvider) */
+  --color-bg-primary: 255 255 255;
+  --color-bg-secondary: 248 250 252;
+  --color-bg-tertiary: 241 245 249;
+  --color-bg-hover: 226 232 240;
+
+  /* Text colors */
+  --color-text-primary: 15 23 42;
+  --color-text-secondary: 100 116 139;
+  --color-text-tertiary: 148 163 184;
+  --color-text-inverse: 255 255 255;
+
+  /* Brand colors */
+  --color-brand-primary: 2 132 199;
+  --color-brand-light: 14 165 233;
+  --color-brand-dark: 3 105 161;
+
+  /* Border colors */
+  --color-border-light: 226 232 240;
+  --color-border-medium: 203 213 225;
+
+  /* Status colors */
+  --color-success: 22 163 74;
+  --color-warning: 234 88 12;
+  --color-error: 220 38 38;
+  --color-info: 2 132 199;
+}
+
+* {
+  color-scheme: light dark;
+}
+
+html,
+body {
+  background-color: rgb(var(--color-bg-primary));
+  color: rgb(var(--color-text-primary));
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Apply theme colors to common elements */
+body {
+  background-color: rgb(var(--color-bg-primary));
+}
+
+a {
+  color: rgb(var(--color-brand-primary));
+}
+
+a:hover {
+  color: rgb(var(--color-brand-light));
+}
+
+button {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+input,
+select,
+textarea {
+  background-color: rgb(var(--color-bg-secondary));
+  border-color: rgb(var(--color-border-light));
+  color: rgb(var(--color-text-primary));
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: rgb(var(--color-brand-primary));
+  box-shadow: 0 0 0 3px rgba(var(--color-brand-primary), 0.1);
+}
+
+/* Override Tailwind color classes with CSS variables */
+.bg-white {
+  background-color: rgb(var(--color-bg-primary)) !important;
+}
+
+.bg-slate-50,
+.bg-slate-100 {
+  background-color: rgb(var(--color-bg-secondary)) !important;
+}
+
+.bg-slate-200,
+.bg-slate-300 {
+  background-color: rgb(var(--color-bg-tertiary)) !important;
+}
+
+.text-slate-900 {
+  color: rgb(var(--color-text-primary)) !important;
+}
+
+.text-slate-700 {
+  color: rgb(var(--color-text-primary)) !important;
+}
+
+.text-slate-600,
+.text-slate-500 {
+  color: rgb(var(--color-text-secondary)) !important;
+}
+
+.text-slate-400 {
+  color: rgb(var(--color-text-tertiary)) !important;
+}
+
+.bg-primary-600,
+.bg-blue-600 {
+  background-color: rgb(var(--color-brand-primary)) !important;
+}
+
+.bg-primary-500,
+.bg-blue-500 {
+  background-color: rgb(var(--color-brand-light)) !important;
+}
+
+.bg-primary-700,
+.bg-blue-700 {
+  background-color: rgb(var(--color-brand-dark)) !important;
+}
+
+.text-primary-600,
+.text-blue-600 {
+  color: rgb(var(--color-brand-primary)) !important;
+}
+
+.text-primary-500,
+.text-blue-500 {
+  color: rgb(var(--color-brand-light)) !important;
+}
+
+.text-primary-400,
+.text-blue-400 {
+  color: rgb(var(--color-brand-light)) !important;
+}
+
+.border-primary-600,
+.border-blue-600 {
+  border-color: rgb(var(--color-brand-primary)) !important;
+}
+
+.border-slate-200,
+.border-slate-300 {
+  border-color: rgb(var(--color-border-light)) !important;
+}
+
+.card {
+  background-color: rgb(var(--color-bg-primary)) !important;
+  border-color: rgb(var(--color-border-light)) !important;
+}
+
+/* Dark mode overrides */
+.dark .bg-slate-900 {
+  background-color: rgb(var(--color-bg-secondary)) !important;
+}
+
+.dark .bg-white {
+  background-color: rgb(var(--color-bg-primary)) !important;
+}
+
+.dark .text-slate-900 {
+  color: rgb(var(--color-text-inverse)) !important;
+}
+
+.dark .text-slate-700 {
+  color: rgb(var(--color-text-primary)) !important;
+}
+
+.dark .text-slate-600,
+.dark .text-slate-500 {
+  color: rgb(var(--color-text-secondary)) !important;
+}
+
+.dark .text-slate-400,
+.dark .text-slate-300 {
+  color: rgb(var(--color-text-tertiary)) !important;
+}
+
+.dark .border-slate-700,
+.dark .border-slate-600 {
+  border-color: rgb(var(--color-border-light)) !important;
+}
+
+/* Fix text colors in headers */
+h1,
+h2,
+h3,
+.text-slate-900 {
+  color: rgb(var(--color-text-primary)) !important;
+}
+
+.dark h1,
+.dark h2,
+.dark h3,
+.dark .text-slate-900 {
+  color: rgb(var(--color-text-primary)) !important;
+}
+
+.dark .dark\:text-white {
+  color: rgb(var(--color-text-primary)) !important;
+}

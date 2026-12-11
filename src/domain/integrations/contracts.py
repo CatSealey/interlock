@@ -30,7 +30,7 @@ class IntegrationLogDTO:
 class IntegrationRepository(Protocol):
     """Repository for integrations"""
 
-    def save(self, integration: IntegrationDTO) -> IntegrationDTO:
+    def save(self, entity: IntegrationDTO) -> IntegrationDTO:
         """Save or update integration"""
         ...
 
@@ -38,7 +38,7 @@ class IntegrationRepository(Protocol):
         """Get all integrations"""
         ...
 
-    def find_by_id(self, integration_name: str) -> Optional[IntegrationDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[IntegrationDTO]:
         """Get integration by name"""
         ...
 
@@ -46,7 +46,7 @@ class IntegrationRepository(Protocol):
         """Get integrations by type"""
         ...
 
-    def delete(self, integration_name: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete integration by name"""
         ...
 
@@ -54,7 +54,7 @@ class IntegrationRepository(Protocol):
 class IntegrationLogRepository(Protocol):
     """Repository for integration logs"""
 
-    def save(self, log: IntegrationLogDTO) -> IntegrationLogDTO:
+    def save(self, entity: IntegrationLogDTO) -> IntegrationLogDTO:
         """Save log entry"""
         ...
 
@@ -66,7 +66,7 @@ class IntegrationLogRepository(Protocol):
         """Get logs for an integration"""
         ...
 
-    def delete(self, log_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete log entry by ID"""
         ...
 

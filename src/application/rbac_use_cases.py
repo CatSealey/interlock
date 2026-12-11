@@ -1,12 +1,31 @@
 """RBAC Use Cases - Application-level orchestration"""
 
+import logging
 from dataclasses import dataclass
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Protocol
 from src.domain.rbac.contracts import RoleDefinitionDTO, RoleBindingDTO
 from src.domain.rbac.services import RBACService
 from src.domain.rbac.offboarding import OffboardingService
-from src.domain.rbac.template_service import TemplateService
 from src.domain.rbac.templates import TemplateType
+
+logger = logging.getLogger(__name__)
+
+
+class TemplateDeploymentService(Protocol):
+    """Capabilities required by template deployment use cases."""
+
+    def get_template_info(self, template_type: TemplateType, /) -> Any:
+        """Get template information for the specified template type."""
+        raise NotImplementedError
+    def get_deployment_preview(self, template: Any, /) -> Dict[str, Any]:
+        """Get a preview of the deployment for the specified template."""
+        raise NotImplementedError
+    def deploy_template(self, template: Any, /) -> Any:
+        """Deploy the specified template."""
+        raise NotImplementedError
+    def get_available_templates(self) -> Dict[str, Any]:
+        """Get a list of available templates."""
+        raise NotImplementedError
 
 
 # ============================================================================
@@ -24,6 +43,8 @@ class CreateRoleRequest:
     parent_role_name: Optional[str] = None
     is_bespoke: bool = False
     business_owner: Optional[str] = None
+    business_justification: Optional[str] = None
+    review_frequency_days: int = 90
 
 
 @dataclass
@@ -35,6 +56,7 @@ class CreateRoleResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -58,6 +80,7 @@ class GrantRoleResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -69,6 +92,7 @@ class CreateRoleUseCase:
     """Use case for creating a role"""
 
     def __init__(self, rbac_service: RBACService) -> None:
+        """Initialize the component."""
         self.rbac_service = rbac_service
 
     def execute(self, request: CreateRoleRequest) -> CreateRoleResponse:
@@ -88,6 +112,8 @@ class CreateRoleUseCase:
                 parent_role_name=request.parent_role_name,
                 is_bespoke=request.is_bespoke,
                 business_owner=request.business_owner,
+                business_justification=request.business_justification,
+                review_frequency_days=request.review_frequency_days,
             )
 
             # Execute business logic
@@ -104,10 +130,10 @@ class CreateRoleUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return CreateRoleResponse(
                 success=False,
-                errors=[f"Unexpected error: {str(e)}"],
+                errors=[f"Unexpected error: {error}"],
             )
 
 
@@ -115,6 +141,7 @@ class GrantRoleUseCase:
     """Use case for granting a role"""
 
     def __init__(self, rbac_service: RBACService) -> None:
+        """Initialize the component."""
         self.rbac_service = rbac_service
 
     def execute(self, request: GrantRoleRequest) -> GrantRoleResponse:
@@ -151,10 +178,10 @@ class GrantRoleUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return GrantRoleResponse(
                 success=False,
-                errors=[f"Unexpected error: {str(e)}"],
+                errors=[f"Unexpected error: {error}"],
             )
 
 
@@ -162,6 +189,7 @@ class RevokeRoleUseCase:
     """Use case for revoking a role"""
 
     def __init__(self, rbac_service: RBACService) -> None:
+        """Initialize the component."""
         self.rbac_service = rbac_service
 
     def execute(self, role_name: str, grantee_name: str) -> GrantRoleResponse:
@@ -183,10 +211,10 @@ class RevokeRoleUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return GrantRoleResponse(
                 success=False,
-                errors=[f"Unexpected error: {str(e)}"],
+                errors=[f"Unexpected error: {error}"],
             )
 
 
@@ -215,6 +243,7 @@ class OffboardUserResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -222,6 +251,7 @@ class OffboardUserUseCase:
     """Use case for offboarding a user"""
 
     def __init__(self, offboarding_service: OffboardingService) -> None:
+        """Initialize the component."""
         self.offboarding_service = offboarding_service
 
     def execute(self, request: OffboardUserRequest) -> OffboardUserResponse:
@@ -255,10 +285,10 @@ class OffboardUserUseCase:
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return OffboardUserResponse(
                 success=False,
-                errors=[f"Unexpected error: {str(e)}"],
+                errors=[f"Unexpected error: {error}"],
             )
 
 
@@ -270,6 +300,10 @@ class OffboardUserUseCase:
 class DeployTemplateRequest:
     """DTO for template deployment request"""
     template_type: str
+    resolution_strategy: str = "MERGE_AND_APPEND"
+    confirmation_text: Optional[str] = None
+    requires_mfa: bool = False
+    approval_ready: bool = False
 
 
 @dataclass
@@ -280,17 +314,23 @@ class DeployTemplateResponse:
     roles_created: int = 0
     grants_applied: int = 0
     role_names: Optional[List[str]] = None
+    actions_taken: Optional[List[str]] = None
+    dry_run: bool = False
+    unmanaged_roles_count: int = 0
+    migration_redirect_recommended: bool = False
     errors: Optional[List[str]] = None
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
 class DeployTemplateUseCase:
     """Use case for deploying RBAC templates"""
 
-    def __init__(self, template_service: TemplateService) -> None:
+    def __init__(self, template_service: TemplateDeploymentService) -> None:
+        """Initialize the component."""
         self.template_service = template_service
 
     def get_available_templates(self) -> Dict[str, Any]:
@@ -322,11 +362,7 @@ class DeployTemplateUseCase:
     def execute(self, request: DeployTemplateRequest) -> DeployTemplateResponse:
         """Execute template deployment"""
         try:
-            # DEBUG: Log the request to see what's being sent
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.info(f"🚀 Execute DeployTemplate: {request.template_type}")
-
+            logger.info('🚀 Execute DeployTemplate: %s', request.template_type)
             if not request.template_type:
                 return DeployTemplateResponse(
                     success=False,
@@ -349,6 +385,58 @@ class DeployTemplateUseCase:
                     errors=[f"Template not found: {request.template_type}"],
                 )
 
+            if request.resolution_strategy == "DRY_RUN_AUDIT":
+                preview = self.template_service.get_deployment_preview(template)
+                actions = [
+                    *(f"CREATE ROLE {role['name']}" for role in preview["roles_to_create"]),
+                    *(
+                        f"GRANT ROLE {grant['child']} TO ROLE {grant['parent']}"
+                        for grant in preview["grants_to_apply"]),
+                ]
+                return DeployTemplateResponse(
+                    success=True,
+                    template_name=preview["template_name"],
+                    roles_created=preview["total_roles"],
+                    grants_applied=preview["total_grants"],
+                    actions_taken=actions,
+                    dry_run=True,
+                    unmanaged_roles_count=preview["unmanaged_roles_count"],
+                    migration_redirect_recommended=preview["migration_redirect_recommended"],
+                )
+
+            if request.resolution_strategy in {"TAKEOVER_AND_ALIGN", "CLEAN_SLATE"}:
+                if request.resolution_strategy == "CLEAN_SLATE" and (
+                    request.confirmation_text is None or
+                    request.confirmation_text.strip() != "CONFIRM DESTRUCTIVE OVERWRITE"
+                ):
+                    return DeployTemplateResponse(
+                        success=False,
+                        errors=[
+                            "Clean Slate requires the exact "
+                            "confirmation text 'CONFIRM DESTRUCTIVE OVERWRITE'."
+                        ],
+                    )
+
+                if not request.approval_ready or not request.requires_mfa:
+                    return DeployTemplateResponse(
+                        success=False,
+                        errors=[
+                            f"Resolution strategy '{request.resolution_strategy}' requires "
+                            "the approval workflow, verified MFA, and a "
+                            "ready approval quorum before execution."
+                        ],
+                    )
+
+            if request.resolution_strategy not in {
+                "MERGE_AND_APPEND", "TAKEOVER_AND_ALIGN", "CLEAN_SLATE", "DRY_RUN_AUDIT"}:
+                return DeployTemplateResponse(
+                    success=False,
+                    errors=[
+                        f"Resolution strategy '{request.resolution_strategy}' requires "
+                        "the approval workflow and is not available for direct deployment."
+                    ],
+                )
+
             # Deploy
             result = self.template_service.deploy_template(template)
 
@@ -360,20 +448,17 @@ class DeployTemplateUseCase:
                     roles_created=data.get("roles_created", 0),
                     grants_applied=data.get("grants_applied", 0),
                     role_names=data.get("role_names"),
+                    actions_taken=data.get("actions_taken"),
                 )
             else:
-                # Log the actual failure to terminal
-                import logging
-                logger = logging.getLogger(__name__)
-                logger.error(f"❌ Deployment failed in Service: {result.errors}")
-                
+                logger.error('❌ Deployment failed in Service: %s', result.errors)
                 return DeployTemplateResponse(
                     success=False,
                     errors=result.errors,
                 )
 
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return DeployTemplateResponse(
                 success=False,
-                errors=[f"Unexpected error: {str(e)}"],
+                errors=[f"Unexpected error: {error}"],
             )

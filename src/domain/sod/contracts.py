@@ -31,10 +31,21 @@ class SoDViolationDTO:
     resolution_notes: Optional[str] = None
 
 
+@dataclass(frozen=True)
+class SoDScanResultDTO:
+    """Outcome of a toxic-combination scan."""
+    constraints_scanned: int
+    users_evaluated: int
+    new_violations: List[SoDViolationDTO]
+    already_open: int = 0
+    hierarchy_available: bool = True
+    warnings: Optional[List[str]] = None
+
+
 class SoDConstraintRepository(Protocol):
     """Repository for SoD constraints"""
 
-    def save(self, constraint: SoDConstraintDTO) -> SoDConstraintDTO:
+    def save(self, entity: SoDConstraintDTO) -> SoDConstraintDTO:
         """Save or update constraint"""
         ...
 
@@ -42,7 +53,7 @@ class SoDConstraintRepository(Protocol):
         """Get all constraints"""
         ...
 
-    def find_by_id(self, constraint_name: str) -> Optional[SoDConstraintDTO]:
+    def find_by_id(self, entity_id: str) -> Optional[SoDConstraintDTO]:
         """Get constraint by name"""
         ...
 
@@ -50,7 +61,7 @@ class SoDConstraintRepository(Protocol):
         """Get constraints by severity level"""
         ...
 
-    def delete(self, constraint_name: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete constraint by name"""
         ...
 
@@ -58,7 +69,7 @@ class SoDConstraintRepository(Protocol):
 class SoDViolationRepository(Protocol):
     """Repository for SoD violations"""
 
-    def save(self, violation: SoDViolationDTO) -> SoDViolationDTO:
+    def save(self, entity: SoDViolationDTO) -> SoDViolationDTO:
         """Save or update violation"""
         ...
 
@@ -74,7 +85,7 @@ class SoDViolationRepository(Protocol):
         """Get unresolved violations"""
         ...
 
-    def delete(self, violation_id: str) -> bool:
+    def delete(self, entity_id: str) -> bool:
         """Delete violation by ID"""
         ...
 

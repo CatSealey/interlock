@@ -1,6 +1,7 @@
 """RBAC Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional, List, Dict, Any
 from enum import Enum
 
@@ -63,7 +64,7 @@ class RoleDefinition:
     is_enabled: bool = True
     business_owner: Optional[str] = None
     review_frequency_days: int = 90
-    notes: Optional[str] = None
+    business_justification: Optional[str] = None
 
     # ============================================================================
     # BUSINESS RULES (encapsulated as methods)
@@ -110,7 +111,9 @@ class RoleDefinition:
 
         # Rule 2: Naming convention validation
         if not self._validate_naming():
-            errors.append(f"Role name '{self.role_name}' does not follow naming convention (must contain '__')")
+            errors.append(
+                f"Role name '{self.role_name}' does not follow naming "
+                f"convention (must contain '__')")
 
         # Rule 3: Database scope requires database name
         if self.is_database_scope() and not self.database_name:
@@ -133,6 +136,10 @@ class RoleDefinition:
         # Rule 6: Bespoke role requirements
         if self.is_bespoke and not self.business_owner:
             errors.append("Bespoke roles require a business owner")
+        if self.is_bespoke and not self.business_justification:
+            errors.append("Bespoke roles require a business justification")
+        if self.is_bespoke and self.review_frequency_days not in {30, 90, 365}:
+            errors.append("Bespoke role review frequency must be 30, 90, or 365 days")
 
         return errors
 
@@ -160,7 +167,7 @@ class RoleDefinition:
             'IS_ENABLED': self.is_enabled,
             'BUSINESS_OWNER': self.business_owner,
             'REVIEW_FREQUENCY_DAYS': self.review_frequency_days,
-            'NOTES': self.notes,
+            'BUSINESS_JUSTIFICATION': self.business_justification,
         }
 
     @classmethod
@@ -177,7 +184,7 @@ class RoleDefinition:
             is_enabled=data.get('IS_ENABLED', True),
             business_owner=data.get('BUSINESS_OWNER'),
             review_frequency_days=data.get('REVIEW_FREQUENCY_DAYS', 90),
-            notes=data.get('NOTES'),
+            business_justification=data.get('BUSINESS_JUSTIFICATION'),
         )
 
 
@@ -208,7 +215,6 @@ class RoleBinding:
         """Check if binding has expired"""
         if not self.expires_at:
             return False
-        from datetime import datetime
         try:
             expiry = datetime.fromisoformat(self.expires_at)
             return datetime.now() > expiry

@@ -5,6 +5,7 @@ from typing import Optional, List, Dict
 from uuid import uuid4
 from src.domain.templates.contracts import TemplateDTO, ComplianceDocumentDTO, AuditTrailDTO
 from src.domain.templates.services import TemplateService
+from src.domain.core.exceptions import AppError
 
 
 # ============================================================================
@@ -23,6 +24,7 @@ class CreateTemplateRequest:
     frameworks: Optional[List[str]] = None
 
     def __post_init__(self) -> None:
+        """Implement the __post_init__ protocol hook."""
         if self.sectors is None:
             self.sectors = []
         if self.frameworks is None:
@@ -39,6 +41,7 @@ class CreateTemplateResponse:
 
     @property
     def error_message(self) -> str:
+        """Execute the error message operation."""
         return " | ".join(self.errors or [])
 
 
@@ -53,6 +56,7 @@ class GenerateTemplateRequest:
     frameworks: Optional[List[str]] = None
 
     def __post_init__(self) -> None:
+        """Implement the __post_init__ protocol hook."""
         if self.sectors is None:
             self.sectors = []
         if self.frameworks is None:
@@ -113,6 +117,7 @@ class CreateTemplateUseCase:
     """Use case for creating a template"""
 
     def __init__(self, template_service: TemplateService) -> None:
+        """Initialize the component."""
         self.service = template_service
 
     def execute(self, request: CreateTemplateRequest) -> CreateTemplateResponse:
@@ -144,7 +149,7 @@ class CreateTemplateUseCase:
                     success=False,
                     errors=result.errors,
                 )
-        except Exception as e:
+        except AppError as e:
             return CreateTemplateResponse(
                 success=False,
                 errors=[f"Unexpected error: {str(e)}"],
@@ -155,6 +160,7 @@ class GenerateTemplateUseCase:
     """Use case for generating templates"""
 
     def __init__(self, template_service: TemplateService) -> None:
+        """Initialize the component."""
         self.service = template_service
 
     def execute(self, request: GenerateTemplateRequest) -> GenerateTemplateResponse:
@@ -190,7 +196,7 @@ class GenerateTemplateUseCase:
                     error_message=" | ".join(result.errors or []),
                 )
 
-        except Exception as e:
+        except AppError as e:
             return GenerateTemplateResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}",
@@ -214,6 +220,7 @@ class ExportDocumentUseCase:
     """Use case for exporting compliance documents"""
 
     def __init__(self, template_service: TemplateService) -> None:
+        """Initialize the component."""
         self.service = template_service
 
     def execute(self, request: ExportDocumentRequest) -> ExportDocumentResponse:
@@ -242,7 +249,7 @@ class ExportDocumentUseCase:
                     error_message=" | ".join(result.errors or []),
                 )
 
-        except Exception as e:
+        except AppError as e:
             return ExportDocumentResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}",
@@ -253,6 +260,7 @@ class GetTemplatesUseCase:
     """Use case for retrieving templates"""
 
     def __init__(self, template_service: TemplateService) -> None:
+        """Initialize the component."""
         self.service = template_service
 
     def execute_all(self) -> List[TemplateDTO]:
@@ -275,6 +283,7 @@ class GetAuditTrailUseCase:
     """Use case for retrieving audit trail"""
 
     def __init__(self, template_service: TemplateService) -> None:
+        """Initialize the component."""
         self.service = template_service
 
     def execute(self, request: GetAuditTrailRequest) -> GetAuditTrailResponse:
@@ -298,7 +307,7 @@ class GetAuditTrailUseCase:
                     error_message=" | ".join(result.errors or []),
                 )
 
-        except Exception as e:
+        except AppError as e:
             return GetAuditTrailResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}",
@@ -309,12 +318,13 @@ class ExportAuditTrailUseCase:
     """Use case for exporting audit trail"""
 
     def __init__(self, template_service: TemplateService) -> None:
+        """Initialize the component."""
         self.service = template_service
 
-    def execute(self, format: str = "JSON") -> GetAuditTrailResponse:
+    def execute(self, export_format: str = "JSON") -> GetAuditTrailResponse:
         """Execute audit trail export"""
         try:
-            result = self.service.export_audit_trail(format)
+            result = self.service.export_audit_trail(export_format)
 
             if result.is_success():
                 data = result.value
@@ -329,7 +339,7 @@ class ExportAuditTrailUseCase:
                     error_message=" | ".join(result.errors or []),
                 )
 
-        except Exception as e:
+        except AppError as e:
             return GetAuditTrailResponse(
                 success=False,
                 error_message=f"Unexpected error: {str(e)}",

@@ -2,7 +2,8 @@
 
 from typing import Any, List, Dict, Optional, Set
 from dataclasses import dataclass, field
-from src.domain.rbac.contracts import RoleRepository, RoleDefinitionDTO
+from src.domain.rbac.contracts import RBACExecutionGateway, RoleRepository, RoleDefinitionDTO
+from src.domain.core.exceptions import AppError
 
 
 @dataclass
@@ -49,24 +50,28 @@ class HierarchyNode:
 class HierarchyVisualizationService:
     """Service for visualizing role hierarchies"""
 
-    def __init__(self, role_repository: RoleRepository):
+    def __init__(
+        self,
+        role_repository: RoleRepository,
+        executor: Optional[RBACExecutionGateway] = None,
+    ):
+        """Initialize the component."""
         self.role_repo = role_repository
+        self.executor = executor
 
     def build_hierarchy_tree(self, rbac_source: str = "CONTROL") -> List[HierarchyNode]:
         """
         Build complete role hierarchy tree (returns root nodes only).
-        
+
         Args:
             rbac_source: "CONTROL" (Interlock tables), "SNOWFLAKE" (Live SF), or "HYBRID" (Both)
         """
         try:
             # Detect source and fetch roles
             if rbac_source == "SNOWFLAKE":
-                # We need the executor to get actual roles and hierarchy
-                from src.domain.rbac.reconciliation import ReconciliationService
-                # This is a bit of a shortcut - usually we'd pass this in during DI
-                # But to maintain compatibility with existing constructor:
-                all_roles = self._fetch_live_snowflake_roles()
+                # Live discovery via the injected provider gateway; falls back to
+                # the control layer when no gateway is available.
+                all_roles = self._fetch_live_provider_roles()
             else:
                 all_roles = self.role_repo.find_all()
 
@@ -91,20 +96,26 @@ class HierarchyVisualizationService:
             for role in all_roles:
                 parent_name = role.parent_role_name.upper() if role.parent_role_name else None
                 current_name = role.role_name.upper()
-                
+
                 if parent_name:
                     # SYSTEM ROLE ANCHORING: If the parent is a system role (like SYSADMIN)
-                    # and NOT in our node map (e.g. from InterLock source), 
+                    # and NOT in our node map (e.g. from InterLock source),
                     # create a virtual node for it so it appears in the tree.
-                    if parent_name not in nodes_map and parent_name in ["SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"]:
-                         nodes_map[parent_name] = HierarchyNode(
+                    if parent_name not in nodes_map and parent_name in [
+                        "SYSADMIN",
+                        "SECURITYADMIN",
+                        "ACCOUNTADMIN",
+                        "USERADMIN",
+                        "ORGADMIN",
+                        "PUBLIC"]:
+                        nodes_map[parent_name] = HierarchyNode(
                             role_name=parent_name,
                             role_scope="SYSTEM",
                             description="Snowflake System Role",
                             owner="Snowflake",
                             depth=0,
                         )
-                    
+
                     if parent_name in nodes_map:
                         parent_node = nodes_map[parent_name]
                         child_node = nodes_map[current_name]
@@ -120,13 +131,16 @@ class HierarchyVisualizationService:
                     node.is_root = False
 
             # Calculate depths
-            def set_depths(node: HierarchyNode, current_depth: int = 0, current_visited: Optional[Set[str]] = None):
+            def set_depths(
+                    node: HierarchyNode, current_depth: int = 0,
+                    current_visited: Optional[Set[str]] = None):
+                """Apply the set depths operation."""
                 if current_visited is None:
                     current_visited = set()
-                
+
                 if node.role_name in current_visited:
                     return # Avoid infinite recursion on cycles
-                
+
                 current_visited.add(node.role_name)
                 node.depth = current_depth
                 for child in node.children:
@@ -139,35 +153,32 @@ class HierarchyVisualizationService:
 
             return sorted(root_nodes, key=lambda n: n.role_name)
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error building hierarchy tree: {str(e)}")
             return []
 
-    def _fetch_live_snowflake_roles(self) -> List[RoleDefinitionDTO]:
-        """Internal helper to fetch all roles + hierarchy from Snowflake live"""
+    def _fetch_live_provider_roles(self) -> List[RoleDefinitionDTO]:
+        """Fetch all roles + hierarchy live from the provider via the injected gateway"""
+        if self.executor is None:
+            return self.role_repo.find_all()
+
         try:
-            from src.infrastructure.snowflake_gateway.rbac_execution_gateway import SnowflakeRBACExecutor
-            client = getattr(self.role_repo, 'client', None)
-            if not client:
-                return self.role_repo.find_all()
-            
-            executor = SnowflakeRBACExecutor(client, self.role_repo)
-            sf_roles = executor.get_actual_snowflake_roles()
-            sf_hierarchy = executor.get_actual_role_hierarchy() # Returns PARENT -> [CHILDREN]
-            
+            live_roles = self.executor.get_provider_roles()
+            live_hierarchy = self.executor.get_actual_role_hierarchy()  # PARENT -> [CHILDREN]
+
             # Create a reverse map for easier lookup: CHILD -> PARENT
             child_to_parent = {}
-            for parent, children in sf_hierarchy.items():
+            for parent, children in live_hierarchy.items():
                 for child in children:
                     # If multiple parents, this version picks the last one found
                     # for the 'tree' view. Improvements could handle DAGs better.
                     child_to_parent[child.upper()] = parent.upper()
-            
+
             roles_dto = []
-            for role_name in sf_roles:
+            for role_name in live_roles:
                 role_name_up = role_name.upper()
                 parent_role = child_to_parent.get(role_name_up)
-                
+
                 roles_dto.append(RoleDefinitionDTO(
                     role_name=role_name_up,
                     role_scope="ACCOUNT", # Default for live discovery
@@ -176,8 +187,8 @@ class HierarchyVisualizationService:
                     is_enabled=True
                 ))
             return roles_dto
-        except Exception as e:
-            print(f"❌ Error fetching live SF roles: {str(e)}")
+        except AppError as e:
+            print(f"❌ Error fetching live provider roles: {str(e)}")
             return self.role_repo.find_all()
 
     def get_role_family(self, role_name: str) -> Optional[Dict[str, Any]]:
@@ -221,6 +232,7 @@ class HierarchyVisualizationService:
 
             # Get all descendants
             def get_descendants(parent_name: str) -> List[str]:
+                """Return get descendants."""
                 descendants: List[str] = []
                 all_roles = self.role_repo.find_all()
                 for r in all_roles:
@@ -241,9 +253,67 @@ class HierarchyVisualizationService:
                 "hierarchy_level": len(ancestors),  # depth from root
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error getting role family: {str(e)}")
             return None
+
+    def get_role_lineage(self, role_name: str) -> Set[str]:
+        """Get full lineage (ancestors + descendants) for a role"""
+        lineage = {role_name}
+        family = self.get_role_family(role_name)
+        if family:
+            lineage.update(a["name"] for a in family.get("ancestors", []))
+            lineage.update(family.get("all_descendants", []))
+        return lineage
+
+    def filter_tree_by_lineage(
+            self, nodes: List[HierarchyNode], lineage: Set[str]) -> List[HierarchyNode]:
+        """Recursive filter to keep only lineage nodes in the display tree"""
+        filtered = []
+        for node in nodes:
+            if node.role_name in lineage:
+                # Clone node but with filtered children
+                new_node = HierarchyNode(
+                    role_name=node.role_name,
+                    role_scope=node.role_scope,
+                    description=node.description,
+                    owner=node.owner,
+                    depth=node.depth,
+                    is_root=node.is_root
+                )
+                new_node.children = self.filter_tree_by_lineage(node.children, lineage)
+                filtered.append(new_node)
+            else:
+                # Check if any descendants are in lineage
+                children_lineage = self.filter_tree_by_lineage(node.children, lineage)
+                if children_lineage:
+                    new_node = HierarchyNode(
+                        role_name=node.role_name,
+                        role_scope=node.role_scope,
+                        description=node.description,
+                        owner=node.owner,
+                        depth=node.depth,
+                        is_root=node.is_root
+                    )
+                    new_node.children = children_lineage
+                    filtered.append(new_node)
+        return filtered
+
+    def find_roles_by_object_access(
+            self, object_path: str, roles: List[RoleDefinitionDTO]) -> Set[str]:
+        """Heuristic search for roles that might have access to an object based on name/scope"""
+        if not object_path:
+            return set()
+
+        parts = object_path.upper().split('.')
+        highlight_set = set()
+
+        for role in roles:
+            # Simple heuristic: if role name contains parts of the object path
+            if any(p in role.role_name.upper() for p in parts if len(p) > 2):
+                highlight_set.add(role.role_name)
+
+        return highlight_set
 
     def get_hierarchy_stats(self) -> Dict[str, Any]:
         """Get statistics about the role hierarchy"""
@@ -263,7 +333,8 @@ class HierarchyVisualizationService:
 
             # Find leaf roles (no children)
             all_role_names: Set[str] = {r.role_name for r in all_roles}
-            roles_with_children: Set[str] = {r.parent_role_name for r in all_roles if r.parent_role_name}
+            roles_with_children: Set[str] = {
+                r.parent_role_name for r in all_roles if r.parent_role_name}
             leaf_count = len(all_role_names - roles_with_children)
 
             # Calculate depth
@@ -280,7 +351,7 @@ class HierarchyVisualizationService:
                 "by_scope": self._get_roles_by_scope(all_roles),
             }
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error calculating hierarchy stats: {str(e)}")
             return {}
 
@@ -298,9 +369,11 @@ class HierarchyVisualizationService:
             lines: List[str] = ["graph TD"]
 
             def add_node(node: HierarchyNode, parent_id: Optional[str] = None) -> None:
+                """Apply the add node operation."""
                 node_id = f"N_{node.role_name.replace('_', '')}"
                 # Add node with scope indicator
-                scope_icon = {"ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
+                scope_icon = {
+                    "ACCOUNT": "👤", "DATABASE": "🗄️", "SCHEMA": "📁"}.get(node.role_scope, "")
                 lines.append(f'{node_id}["{scope_icon} {node.role_name}"]')
 
                 # Add edge from parent
@@ -316,7 +389,7 @@ class HierarchyVisualizationService:
 
             return "\n".join(lines)
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error generating Mermaid graph: {str(e)}")
             return ""
 
@@ -348,7 +421,7 @@ class HierarchyVisualizationService:
 
             return issues
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error finding circular dependencies: {str(e)}")
             return []
 
@@ -373,35 +446,12 @@ class HierarchyVisualizationService:
 
             return sorted(results, key=lambda r: r["name"])
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Error searching hierarchy: {str(e)}")
             return []
 
-    def get_role_lineage(self, role_name: str) -> Set[str]:
-        """Get all ancestors and descendants for a role to isolate it in the view"""
-        try:
-            lineage = {role_name}
-            
-            # Add Ancestors
-            all_roles = self.role_repo.find_all()
-            roles_map = {r.role_name: r for r in all_roles}
-            
-            current = roles_map.get(role_name)
-            while current and current.parent_role_name:
-                lineage.add(current.parent_role_name)
-                current = roles_map.get(current.parent_role_name)
-            
-            # Add Descendants
-            family = self.get_role_family(role_name)
-            if family and family.get("all_descendants"):
-                lineage.update(family["all_descendants"])
-                
-            return lineage
-        except Exception as e:
-            print(f"❌ Error getting lineage: {str(e)}")
-            return {role_name}
-
     def _get_match_type(self, role: RoleDefinitionDTO, search_term: str) -> str:
+
         """Determine what part of the role matched the search"""
         if search_term in role.role_name.lower():
             return "name"

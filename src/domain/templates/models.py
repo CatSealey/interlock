@@ -1,7 +1,7 @@
 """Templates Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from enum import Enum
 
@@ -125,8 +125,8 @@ class GovernanceTemplate:
     compliance_frameworks: List[ComplianceFramework] = field(default_factory=list)
     version: int = 1
     is_active: bool = True
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
 
     # ============================================================================
@@ -222,13 +222,13 @@ class GovernanceTemplate:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         updated_at = data.get('updated_at')
         if isinstance(updated_at, str):
             updated_at = datetime.fromisoformat(updated_at)
         else:
-            updated_at = updated_at or datetime.utcnow()
+            updated_at = updated_at or datetime.now(timezone.utc)
 
         sections = [TemplateSection.from_dict(s) for s in data.get('sections', [])]
         applicable_sectors = [SectorType(s) for s in data.get('applicable_sectors', [])]
@@ -264,7 +264,7 @@ class ComplianceDocument:
     document_type: str  # PDF, Word, Markdown, etc.
     sector: Optional[SectorType] = None
     compliance_framework: Optional[ComplianceFramework] = None
-    generated_at: datetime = field(default_factory=datetime.utcnow)
+    generated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     generated_by: Optional[str] = None
     file_path: Optional[str] = None
     is_archived: bool = False
@@ -290,7 +290,7 @@ class ComplianceDocument:
         if isinstance(generated_at, str):
             generated_at = datetime.fromisoformat(generated_at)
         else:
-            generated_at = generated_at or datetime.utcnow()
+            generated_at = generated_at or datetime.now(timezone.utc)
 
         sector = SectorType(data['sector']) if data.get('sector') else None
         framework = ComplianceFramework(data['compliance_framework']) if data.get('compliance_framework') else None
@@ -319,7 +319,7 @@ class AuditTrailEntry:
     entity_type: str
     entity_id: str
     action: AuditAction
-    timestamp: datetime = field(default_factory=datetime.utcnow)
+    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     user_id: Optional[str] = None
     details: Optional[str] = None
     changes: Optional[Dict[str, Any]] = None
@@ -346,7 +346,7 @@ class AuditTrailEntry:
         if isinstance(timestamp, str):
             timestamp = datetime.fromisoformat(timestamp)
         else:
-            timestamp = timestamp or datetime.utcnow()
+            timestamp = timestamp or datetime.now(timezone.utc)
 
         return cls(
             trail_id=data['trail_id'],

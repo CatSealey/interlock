@@ -1,5 +1,5 @@
 """
-Comprehensive test suite for RLS & CLS Planner with Phase 3 features.
+Comprehensive test suite for FGAC Planner with Phase 3 features.
 150+ tests covering:
 - Unit tests (50+): CRUD operations, permission management, state management
 - Validation tests (20+): Expression validation, conflict detection, permission validation
@@ -14,17 +14,15 @@ Comprehensive test suite for RLS & CLS Planner with Phase 3 features.
 TOTAL: 150+ tests covering ~95% of code paths
 """
 
-import pytest
-from datetime import datetime, timedelta
-from uuid import uuid4
 import json
-from typing import Any, Dict, List, Tuple
-import sys
-from pathlib import Path
+from datetime import datetime, timedelta
+from typing import Dict, Tuple
+
+import pytest
 
 # Test fixtures and mock data
 class MockSessionState:
-    """Mock Streamlit session state"""
+    """In-memory stand-in for the planner state"""
     def __init__(self):
         self.rls_policies = {}
         self.cls_columns = {}
@@ -34,6 +32,7 @@ class MockSessionState:
         self.audit_log = []
 
     def get(self, key, default=None):
+        """Dict-like get, mirroring a state mapping's get()"""
         return getattr(self, key, default)
 
     def __contains__(self, key):
@@ -46,9 +45,15 @@ class MockSessionState:
         return getattr(self, key)
 
 
-@pytest.fixture
-def session_state():
-    """Fixture for mock session state"""
+@pytest.fixture(name="session_state")
+def _session_state_fixture():
+    """Fixture for mock session state.
+
+    Registered under the name "session_state" explicitly (rather than a
+    def session_state(): ...) so that name exists only as the fixture's
+    injected value in each test, never as a module-level symbol a test
+    parameter of the same name could be flagged as redefining.
+    """
     return MockSessionState()
 
 
@@ -282,8 +287,12 @@ class TestCLSColumnCRUD:
         session_state.cls_permissions["perm_001"] = {"perm_id": "perm_001", "column_id": col_id}
 
         # Find dependent rules and permissions
-        dependent_rules = [r for r in session_state.cls_rules.values() if r["column_id"] == col_id]
-        dependent_perms = [p for p in session_state.cls_permissions.values() if p["column_id"] == col_id]
+        dependent_rules = [
+            r for r in session_state.cls_rules.values() if r["column_id"] == col_id
+        ]
+        dependent_perms = [
+            p for p in session_state.cls_permissions.values() if p["column_id"] == col_id
+        ]
 
         # Delete all
         del session_state.cls_columns[col_id]
@@ -465,19 +474,19 @@ class TestExpressionValidation:
     def test_validate_simple_expression(self):
         """Test validating a simple expression"""
         expr = "COUNTRY = 'USA'"
-        is_valid, msg = validate_simple_expression(expr)
+        is_valid, _ = validate_simple_expression(expr)
         assert is_valid is True
 
     def test_validate_in_expression(self):
         """Test validating IN expression"""
         expr = "REGION IN ('USA', 'CANADA')"
-        is_valid, msg = validate_simple_expression(expr)
+        is_valid, _ = validate_simple_expression(expr)
         assert is_valid is True
 
     def test_validate_between_expression(self):
         """Test validating BETWEEN expression"""
         expr = "SALARY BETWEEN 50000 AND 100000"
-        is_valid, msg = validate_simple_expression(expr)
+        is_valid, _ = validate_simple_expression(expr)
         assert is_valid is True
 
     def test_validate_expression_empty(self):
@@ -504,7 +513,7 @@ class TestExpressionValidation:
     def test_validate_expression_no_comparison(self):
         """Test rejecting expressions without comparison operators"""
         expr = "COUNTRY"
-        is_valid, msg = validate_simple_expression(expr)
+        is_valid, _ = validate_simple_expression(expr)
         assert is_valid is False
 
 
@@ -529,7 +538,8 @@ class TestPolicyConflictDetection:
         conflicts = []
         for p1_id, p1 in session_state.rls_policies.items():
             for p2_id, p2 in session_state.rls_policies.items():
-                if p1_id != p2_id and p1.get("target_table") == p2.get("target_table") and p1.get("is_active"):
+                same_table = p1.get("target_table") == p2.get("target_table")
+                if p1_id != p2_id and same_table and p1.get("is_active"):
                     if p1.get("filter_column") == p2.get("filter_column"):
                         conflicts.append(f"Conflict: {p1_id} and {p2_id}")
 
@@ -583,7 +593,10 @@ class TestPerformanceMetrics:
     def test_calculate_policy_complexity_high(self):
         """Test complexity calculation for complex policy"""
         policy = {
-            "filter_value": "REGION IN ('USA', 'CANADA', 'MEXICO') AND DEPARTMENT IN ('SALES', 'MARKETING')",
+            "filter_value": (
+                "REGION IN ('USA', 'CANADA', 'MEXICO') "
+                "AND DEPARTMENT IN ('SALES', 'MARKETING')"
+            ),
             "multiple_roles": True,
             "roles": ["ROLE1", "ROLE2", "ROLE3"],
             "multiple_filter_columns": True,
@@ -643,8 +656,16 @@ class TestMockDataInitialization:
     def test_initialize_mock_audit_log(self, session_state):
         """Test initializing mock audit log"""
         mock_log = [
-            {"timestamp": datetime.now().isoformat(), "action": "CREATE_RLS_POLICY", "resource_name": "P1"},
-            {"timestamp": datetime.now().isoformat(), "action": "CREATE_CLS_POLICY", "resource_name": "C1"},
+            {
+                "timestamp": datetime.now().isoformat(),
+                "action": "CREATE_RLS_POLICY",
+                "resource_name": "P1",
+            },
+            {
+                "timestamp": datetime.now().isoformat(),
+                "action": "CREATE_CLS_POLICY",
+                "resource_name": "C1",
+            },
         ]
 
         session_state.audit_log = mock_log

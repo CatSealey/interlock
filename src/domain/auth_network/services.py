@@ -10,6 +10,7 @@ from src.domain.auth_network.contracts import (
     AuthNetworkSecurityRepository,
     AuthNetworkValidator,
 )
+from src.domain.core.exceptions import AppError
 
 
 class AuthNetworkSecurityService:
@@ -25,6 +26,7 @@ class AuthNetworkSecurityService:
         validator: AuthNetworkValidator,
         audit_logger: AuditLogger,
     ) -> None:
+        """Initialize the component."""
         self.policy_repo = policy_repository
         self.validator = validator
         self.audit = audit_logger
@@ -53,7 +55,7 @@ class AuthNetworkSecurityService:
         # Step 2: Persist
         try:
             saved = cast(NetworkPolicyDTO, self.policy_repo.save(policy_dto))
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to persist network policy: {str(e)}"
             self.audit.log_failure("CREATE_NETWORK_POLICY", policy_dto.policy_id, [error_msg])
             return Result[NetworkPolicyDTO](success=False, errors=[error_msg])
@@ -63,13 +65,13 @@ class AuthNetworkSecurityService:
             "CREATE_NETWORK_POLICY",
             policy_dto.policy_id,
         )
-        return Result[NetworkPolicyDTO](success=True, value=saved) 
+        return Result[NetworkPolicyDTO](success=True, value=saved)
 
     def get_network_policies(self) -> List[NetworkPolicyDTO]:
         """Retrieve all network security policies"""
         try:
             return self.policy_repo.find_all_network_policies()
-        except Exception as e:
+        except AppError as e:
             self.audit.log_failure("GET_NETWORK_POLICIES", "all", [str(e)])
             return []
 
@@ -77,7 +79,7 @@ class AuthNetworkSecurityService:
         """Retrieve network policy by ID"""
         try:
             return self.policy_repo.find_network_policy_by_id(policy_id)
-        except Exception as e:
+        except AppError as e:
             self.audit.log_failure("GET_NETWORK_POLICY", policy_id, [str(e)])
             return None
 
@@ -87,15 +89,14 @@ class AuthNetworkSecurityService:
             success = self.policy_repo.delete(policy_id)
             if success:
                 self.audit.log_success("DELETE_NETWORK_POLICY", policy_id)
-                return Result(success=True, value=True) 
-            else:
-                error_msg = f"Policy {policy_id} not found"
-                self.audit.log_failure("DELETE_NETWORK_POLICY", policy_id, [error_msg])
-                return Result(success=False, errors=[error_msg]) 
-        except Exception as e:
+                return Result(success=True, value=True)
+            error_msg = f"Policy {policy_id} not found"
+            self.audit.log_failure("DELETE_NETWORK_POLICY", policy_id, [error_msg])
+            return Result(success=False, errors=[error_msg])
+        except AppError as e:
             error_msg = f"Failed to delete policy: {str(e)}"
             self.audit.log_failure("DELETE_NETWORK_POLICY", policy_id, [error_msg])
-            return Result(success=False, errors=[error_msg]) 
+            return Result(success=False, errors=[error_msg])
 
     # ============================================================================
     # AUTHENTICATION POLICY MANAGEMENT
@@ -121,7 +122,7 @@ class AuthNetworkSecurityService:
         # Step 2: Persist
         try:
             saved = cast(AuthenticationPolicyDTO, self.policy_repo.save(policy_dto))
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Failed to persist authentication policy: {str(e)}"
             self.audit.log_failure("CREATE_AUTH_POLICY", policy_dto.policy_id, [error_msg])
             return Result[AuthenticationPolicyDTO](success=False, errors=[error_msg])
@@ -131,13 +132,13 @@ class AuthNetworkSecurityService:
             "CREATE_AUTH_POLICY",
             policy_dto.policy_id,
         )
-        return Result[AuthenticationPolicyDTO](success=True, value=saved) 
+        return Result[AuthenticationPolicyDTO](success=True, value=saved)
 
     def get_authentication_policies(self) -> List[AuthenticationPolicyDTO]:
         """Retrieve all authentication policies"""
         try:
             return self.policy_repo.find_all_authentication_policies()
-        except Exception as e:
+        except AppError as e:
             self.audit.log_failure("GET_AUTH_POLICIES", "all", [str(e)])
             return []
 
@@ -145,7 +146,7 @@ class AuthNetworkSecurityService:
         """Retrieve authentication policy by ID"""
         try:
             return self.policy_repo.find_authentication_policy_by_id(policy_id)
-        except Exception as e:
+        except AppError as e:
             self.audit.log_failure("GET_AUTH_POLICY", policy_id, [str(e)])
             return None
 
@@ -155,15 +156,14 @@ class AuthNetworkSecurityService:
             success = self.policy_repo.delete(policy_id)
             if success:
                 self.audit.log_success("DELETE_AUTH_POLICY", policy_id)
-                return Result(success=True, value=True) 
-            else:
-                error_msg = f"Policy {policy_id} not found"
-                self.audit.log_failure("DELETE_AUTH_POLICY", policy_id, [error_msg])
-                return Result(success=False, errors=[error_msg]) 
-        except Exception as e:
+                return Result(success=True, value=True)
+            error_msg = f"Policy {policy_id} not found"
+            self.audit.log_failure("DELETE_AUTH_POLICY", policy_id, [error_msg])
+            return Result(success=False, errors=[error_msg])
+        except AppError as e:
             error_msg = f"Failed to delete policy: {str(e)}"
             self.audit.log_failure("DELETE_AUTH_POLICY", policy_id, [error_msg])
-            return Result(success=False, errors=[error_msg]) 
+            return Result(success=False, errors=[error_msg])
 
     # ============================================================================
     # COMPLIANCE MANAGEMENT
@@ -204,15 +204,15 @@ class AuthNetworkSecurityService:
             )
             return Result[ComplianceValidationDTO](success=True, value=validation_dto)
 
-        except Exception as e:
+        except AppError as e:
             error_msg = f"Compliance validation failed: {str(e)}"
             self.audit.log_failure("VALIDATE_COMPLIANCE", framework, [error_msg])
-            return Result[ComplianceValidationDTO](success=False, errors=[error_msg]) 
+            return Result[ComplianceValidationDTO](success=False, errors=[error_msg])
 
     def get_compliance_rules(self, framework: str) -> List[ComplianceRuleDTO]:
         """Retrieve compliance rules for framework"""
         try:
             return self.policy_repo.find_compliance_rules(framework)
-        except Exception as e:
+        except AppError as e:
             self.audit.log_failure("GET_COMPLIANCE_RULES", framework, [str(e)])
             return []

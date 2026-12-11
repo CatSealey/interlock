@@ -1,9 +1,14 @@
 """Offboarding Service - Handle graceful user offboarding with grace periods"""
 
-from typing import Any, Dict, List, Optional
-from datetime import datetime, timedelta
+import logging
+
+from typing import Any, Dict, Optional
+from datetime import datetime, timedelta, timezone
 from src.domain.core.contracts import Result, AuditLogger
-from src.domain.rbac.contracts import RoleRepository, RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
+from src.domain.core.exceptions import AppError
+
+logger = logging.getLogger(__name__)
 
 
 class OffboardingService:
@@ -15,6 +20,7 @@ class OffboardingService:
         executor: Optional[RBACExecutionGateway] = None,
         audit_logger: Optional[AuditLogger] = None,
     ):
+        """Initialize the component."""
         self.binding_repo = binding_repository
         self.executor = executor
         self.audit = audit_logger
@@ -62,7 +68,7 @@ class OffboardingService:
                         revoked_count += 1
             else:
                 # Scheduled revocation - mark for future revocation
-                revocation_date = datetime.utcnow() + timedelta(days=grace_period_days)
+                revocation_date = datetime.now(timezone.utc) + timedelta(days=grace_period_days)
                 for binding in user_bindings:
                     self._schedule_revocation(binding, revocation_date)
                     scheduled_count += 1
@@ -87,11 +93,33 @@ class OffboardingService:
                 "grace_period_days": grace_period_days,
             })
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to offboard user: {str(e)}"
             if self.audit:
                 self.audit.log_failure("OFFBOARD_USER", user_name, [msg])
             return Result.fail([msg])
+
+    @staticmethod
+    def _is_revocation_due(binding: RoleBindingDTO, now: datetime) -> bool:
+        """Whether this binding's scheduled revocation has come due.
+
+        An unparseable ``revocation_scheduled_for`` skips that binding rather
+        than aborting the sweep: one corrupt stored timestamp must not stop
+        every other scheduled revocation from being processed.
+        """
+        scheduled = getattr(binding, 'revocation_scheduled_for', None)
+        if not scheduled:
+            return False
+        try:
+            return datetime.fromisoformat(scheduled) <= now
+        except (ValueError, TypeError):
+            logger.warning(
+                'Skipping binding %s:%s - unparseable revocation_scheduled_for %r',
+                getattr(binding, 'role_name', '?'),
+                getattr(binding, 'grantee_name', '?'),
+                scheduled,
+            )
+            return False
 
     def process_scheduled_revocations(self) -> Result[Dict[str, Any]]:
         """
@@ -103,12 +131,10 @@ class OffboardingService:
         try:
             # Get all bindings that are scheduled for revocation
             all_bindings = self.binding_repo.find_all()
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             expired_bindings = [
-                b for b in all_bindings
-                if hasattr(b, 'revocation_scheduled_for') and b.revocation_scheduled_for
-                and datetime.fromisoformat(b.revocation_scheduled_for) <= now
+                b for b in all_bindings if self._is_revocation_due(b, now)
             ]
 
             revoked_count = 0
@@ -129,7 +155,7 @@ class OffboardingService:
                 "processed_at": now.isoformat(),
             })
 
-        except Exception as e:
+        except AppError as e:
             msg = f"Failed to process scheduled revocations: {str(e)}"
             if self.audit:
                 self.audit.log_failure("PROCESS_SCHEDULED_REVOCATIONS", "scheduler", [msg])
@@ -153,7 +179,7 @@ class OffboardingService:
                 )
             return False
 
-        except Exception as e:
+        except AppError as e:
             print(f"❌ Failed to revoke binding: {str(e)}")
             return False
 

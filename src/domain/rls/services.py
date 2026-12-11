@@ -1,8 +1,7 @@
 """RLS Service - Orchestrates all RLS workflows"""
 
-from typing import Any, List, Optional
+from typing import List, Optional
 from uuid import uuid4
-from src.domain.rls.models import RLSPolicyAssignment
 from src.domain.core.contracts import Result
 from src.domain.rls.contracts import (
     RLSPolicyRepository,
@@ -11,8 +10,11 @@ from src.domain.rls.contracts import (
     RLSPolicyDTO,
     RLSAssignmentDTO,
     CoverageStatsDTO,
+    RLSExecutionGateway,
 )
 from src.domain.core.contracts import AuditLogger
+from src.domain.core.exceptions import AppError
+from src.domain.security_governance.advanced import RLSDryRunService
 
 
 class RLSService:
@@ -24,15 +26,90 @@ class RLSService:
         assignment_repository: RLSAssignmentRepository,
         validator: RLSValidator,
         audit_logger: AuditLogger,
+        execution_gateway: Optional[RLSExecutionGateway] = None,
     ) -> None:
+        """Initialize the component."""
         self.policy_repo = policy_repository
         self.assignment_repo = assignment_repository
         self.validator = validator
         self.audit_logger = audit_logger
+        # Optional: deploys ROW_ACCESS policies to the real provider on
+        # create. Without it (unsupported provider, no client configured)
+        # create_policy still works, saving the governance record alone.
+        self.execution_gateway = execution_gateway
 
     # =========================================================================
     # POLICY MANAGEMENT
     # =========================================================================
+
+    def _deploy_row_access_policy(self, policy_dto: RLSPolicyDTO) -> Optional[str]:
+        """Create the real row access policy in the provider.
+
+        Returns an error message on failure, or None on success/skip. Only
+        attempted when there's a gateway, a database/schema to target, and at
+        least one referenced column - a freeform expression with nothing in
+        columns_affected has nothing typed to build an argument list from, so
+        it's left as a governance record only, same as before this existed.
+        """
+        if self.execution_gateway is None:
+            return None
+        if not policy_dto.database_name or not policy_dto.schema_name:
+            return None
+        if not policy_dto.columns_affected:
+            return None
+
+        column_types = self.execution_gateway.get_column_types(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name)
+
+        if not column_types:
+            return (
+                f"Could not read any columns for "
+                f"{policy_dto.database_name}.{policy_dto.schema_name}.{policy_dto.table_name} - "
+                "check the table exists and the connected role has privileges on it."
+            )
+
+        columns = []
+        for column in policy_dto.columns_affected:
+            data_type = column_types.get(column.upper())
+            if not data_type:
+                return (
+                    f"Could not determine the data type for column '{column}' on "
+                    f"{policy_dto.table_name} - does it exist in that table? Columns found: "
+                    f"{', '.join(sorted(column_types)) or 'none'}"
+                )
+            columns.append((column, data_type))
+
+        create_sql = self.execution_gateway.sql_create_row_access_policy(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.policy_name,
+            columns, policy_dto.expression, policy_dto.description or "",
+        )
+        created, create_error = self.execution_gateway.execute(create_sql)
+        if not created:
+            return f"Snowflake rejected the policy: {create_error}"
+
+        # Creating the policy has no effect until it's attached to the table -
+        # without this, "creating" a policy would silently filter nothing.
+        already_attached = (
+            policy_dto.policy_name in self.execution_gateway.get_row_access_policy_references(
+                policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name)
+        )
+        if already_attached:
+            return None
+
+        attach_sql = self.execution_gateway.sql_add_row_access_policy_to_table(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name,
+            policy_dto.policy_name, [column for column, _ in columns],
+        )
+        attached, attach_error = self.execution_gateway.execute(attach_sql)
+        if attached:
+            return None
+
+        # Half-deployed (created but unattached) is worse than not deployed at
+        # all - it looks configured but filters nothing - so roll the create back.
+        drop_sql = self.execution_gateway.sql_drop_row_access_policy(
+            policy_dto.database_name, policy_dto.schema_name, policy_dto.policy_name)
+        self.execution_gateway.execute(drop_sql)
+        return f"Snowflake rejected attaching the policy to {policy_dto.table_name}: {attach_error}"
 
     def create_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:
         """Create new RLS policy"""
@@ -47,6 +124,18 @@ class RLSService:
                 )
                 return Result.fail(errors)
 
+            # Deploy to the provider first: a governance record for a policy
+            # Snowflake rejected would drift from reality immediately.
+            if policy_dto.policy_type == "ROW_ACCESS":
+                deploy_error = self._deploy_row_access_policy(policy_dto)
+                if deploy_error:
+                    self.audit_logger.log_failure(
+                        action="create_policy",
+                        resource=policy_dto.policy_name,
+                        reason=deploy_error,
+                    )
+                    return Result.fail([deploy_error])
+
             # Save
             saved = self.policy_repo.save(policy_dto)
 
@@ -59,7 +148,7 @@ class RLSService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="create_policy",
                 resource=policy_dto.policy_name,
@@ -89,7 +178,7 @@ class RLSService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="update_policy",
                 resource=policy_dto.policy_name,
@@ -102,7 +191,7 @@ class RLSService:
         try:
             policies = self.policy_repo.find_all()
             return Result.ok(policies)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving policies: {str(e)}"])
 
     def get_policy(self, policy_name: str) -> Result[Optional[RLSPolicyDTO]]:
@@ -110,7 +199,7 @@ class RLSService:
         try:
             policy = self.policy_repo.find_by_id(policy_name)
             return Result.ok(policy)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving policy: {str(e)}"])
 
     def get_policies_by_table(self, table_name: str) -> Result[List[RLSPolicyDTO]]:
@@ -118,8 +207,39 @@ class RLSService:
         try:
             policies = self.policy_repo.find_by_table(table_name)
             return Result.ok(policies)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving policies: {str(e)}"])
+
+    def preview_policy(self, policy_name: str, limit: int = 50) -> Result[dict]:
+        """Sample real rows from the policy's table and show which stay visible under it.
+
+        Requires a real ROW_ACCESS policy with database/schema/table
+        coordinates and an execution gateway that can query the provider -
+        a governance-record-only policy (no gateway, or created before
+        database/schema tracking existed) has nothing real to sample.
+        """
+        policy = self.policy_repo.find_by_id(policy_name)
+        if not policy:
+            return Result.fail([f"Policy '{policy_name}' not found"])
+        if policy.policy_type != "ROW_ACCESS":
+            return Result.fail(["Only row access policies can be previewed against real data"])
+        if not policy.database_name or not policy.schema_name:
+            return Result.fail([
+                "This policy has no database/schema recorded, so its table can't be sampled",
+            ])
+        if self.execution_gateway is None:
+            return Result.fail(["Previewing real data isn't supported for this provider"])
+
+        sample = self.execution_gateway.sample_rows(
+            policy.database_name, policy.schema_name, policy.table_name, limit)
+        dry_run = RLSDryRunService()
+        visible_rows, diff = dry_run.evaluate(sample, policy.expression, {})
+        return Result.ok({
+            "sample_rows": sample,
+            "visible_rows": visible_rows,
+            "diff": diff.__dict__,
+            "expression_supported": dry_run.is_expression_supported(policy.expression),
+        })
 
     def delete_policy(self, policy_name: str) -> Result[None]:
         """Delete policy"""
@@ -134,7 +254,7 @@ class RLSService:
                 return Result.ok(None)
             else:
                 return Result.fail([f"Policy '{policy_name}' not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="delete_policy",
                 resource=policy_name,
@@ -152,26 +272,10 @@ class RLSService:
             # Generate ID if not provided
             assignment_id = assignment_dto.assignment_id or str(uuid4())
 
-            assignment = RLSPolicyAssignment(
-                assignment_id=assignment_id,
-                policy_name=assignment_dto.policy_name,
-                grantee_type=assignment_dto.grantee_type,
-                grantee_name=assignment_dto.grantee_name,
-                assignment_reason=assignment_dto.assignment_reason,
-                is_exception=assignment_dto.is_exception,
-                approved_by=assignment_dto.approved_by,
-            )
-
-            errors = self.validator.validate_assignment(assignment)
-            if errors:
-                self.audit_logger.log_failure(
-                    action="assign_policy",
-                    resource=f"{assignment.policy_name}→{assignment.grantee_name}",
-                    reason=" | ".join(errors),
-                )
-                return Result.fail(errors)
-
-            # Update DTO with generated ID
+            # Carry the generated ID onto the DTO, then validate that DTO.
+            # RLSValidator.validate_assignment requires an RLSAssignmentDTO, so
+            # validating an intermediate domain model — which was built here,
+            # checked, and then discarded — rejected every assignment.
             saved_dto = RLSAssignmentDTO(
                 assignment_id=assignment_id,
                 policy_name=assignment_dto.policy_name,
@@ -181,6 +285,26 @@ class RLSService:
                 is_exception=assignment_dto.is_exception,
                 approved_by=assignment_dto.approved_by,
             )
+
+            errors = self.validator.validate_assignment(saved_dto)
+            if errors:
+                self.audit_logger.log_failure(
+                    action="assign_policy",
+                    resource=f"{saved_dto.policy_name}→{saved_dto.grantee_name}",
+                    reason=" | ".join(errors),
+                )
+                return Result.fail(errors)
+
+            # A policy must exist before it can be assigned, otherwise the
+            # control layer accumulates assignments that reference nothing.
+            if self.policy_repo.find_by_id(saved_dto.policy_name) is None:
+                reason = f"Policy '{saved_dto.policy_name}' not found"
+                self.audit_logger.log_failure(
+                    action="assign_policy",
+                    resource=f"{saved_dto.policy_name}→{saved_dto.grantee_name}",
+                    reason=reason,
+                )
+                return Result.fail([reason])
 
             saved = self.assignment_repo.save(saved_dto)
 
@@ -192,7 +316,7 @@ class RLSService:
 
             return Result.ok(saved)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="assign_policy",
                 resource=f"{assignment_dto.policy_name}→{assignment_dto.grantee_name}",
@@ -205,7 +329,7 @@ class RLSService:
         try:
             assignments = self.assignment_repo.find_all()
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving assignments: {str(e)}"])
 
     def get_assignments_by_policy(
@@ -215,7 +339,7 @@ class RLSService:
         try:
             assignments = self.assignment_repo.find_by_policy(policy_name)
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving assignments: {str(e)}"])
 
     def get_assignments_by_grantee(
@@ -225,7 +349,7 @@ class RLSService:
         try:
             assignments = self.assignment_repo.find_by_grantee(grantee_name)
             return Result.ok(assignments)
-        except Exception as e:
+        except AppError as e:
             return Result.fail([f"Error retrieving assignments: {str(e)}"])
 
     def revoke_assignment(self, assignment_id: str) -> Result[None]:
@@ -241,7 +365,7 @@ class RLSService:
                 return Result.ok(None)
             else:
                 return Result.fail([f"Assignment '{assignment_id}' not found"])
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="revoke_assignment",
                 resource=assignment_id,
@@ -291,7 +415,7 @@ class RLSService:
 
             return Result.ok(stats)
 
-        except Exception as e:
+        except AppError as e:
             self.audit_logger.log_failure(
                 action="get_coverage_stats",
                 resource="RLS Coverage",

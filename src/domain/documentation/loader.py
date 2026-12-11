@@ -1,9 +1,13 @@
 """Documentation loader service for accessing governance guides and policies"""
 
+import logging
+
 from pathlib import Path
 from typing import List, Optional
 from dataclasses import dataclass
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -101,5 +105,10 @@ class DocumentationLoader:
                 modified=modified,
                 category=category
             )
-        except Exception:
+        except (OSError, UnicodeDecodeError, ValueError):
+            # Filesystem work, not database: a missing, unreadable, or
+            # undecodable file means skip this document, not fail the listing.
+            # OSError covers not-found/permission/is-a-directory; ValueError
+            # covers an mtime the platform cannot represent.
+            logger.warning('Skipping unreadable document: %s', file_path, exc_info=True)
             return None

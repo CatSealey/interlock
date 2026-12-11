@@ -1,147 +1,153 @@
-# InterLock - Snowflake Governance Platform
+# InterLock — Data Platform Governance
 
-Enterprise governance platform for Snowflake RBAC, RLS, Segregation of Duties, and compliance management.
-
-**Deployed as a Snowflake Native App for maximum security and minimal client setup.**
+InterLock is an enterprise governance platform for cloud data platforms that runs **inside your own platform account**. Snowflake is the first supported platform (delivered as a Native App on SPCS); Databricks and others are planned through a provider abstraction. It gives teams a single control plane for RBAC, row/column-level security, segregation of duties, health checks, and compliance reporting — with a Python/FastAPI backend and a React/TypeScript frontend.
 
 ---
 
-## 🎯 What is InterLock?
+## Table of Contents
 
-InterLock is a comprehensive governance solution that runs **inside your Snowflake account**:
-
-- **RBAC Orchestration** - Design, deploy, and manage role-based access control
-- **RLS Planner** - Define and test row-level security policies
-- **Segregation of Duties** - Prevent conflicting role assignments
-- **Health Checks** - Monitor governance compliance
-- **User Management** - Provision, deprovision, and lifecycle management
-- **Monitoring & Alerts** - Track drift and governance violations
-- **Integrations** - Connect to dbt, Tableau, Matillion, Okta, and more
-- **Compliance Reporting** - Generate SOC2, HIPAA, GDPR, PCI-DSS reports
-
----
-
-## 🚀 Quick Start for Clients
-
-**5-Minute Installation:**
-
-1. Go to your Snowflake account
-2. Navigate to **Apps** → **Marketplace**
-3. Search for "InterLock"
-4. Click **Install**
-5. Select database: `GOVERNANCE_DB`
-6. Click **Install** again
-7. Launch InterLock
-8. Grant 2 permissions (click buttons)
-9. Done! ✅
-
-**No manual SQL. No database setup. Just install and use.**
+- [Key Features](#key-features)
+- [Repository Structure](#repository-structure)
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+- [Environment Variables](#environment-variables)
+- [Testing & Building](#testing--building)
+- [Branching & Deployment](#branching--deployment)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License & Credits](#license--credits)
 
 ---
 
-## 📚 Documentation
+## Key Features
 
-### For Clients Installing InterLock
-→ **[NATIVE_APP_DEPLOYMENT.md](NATIVE_APP_DEPLOYMENT.md)**
-- Installation steps (5 minutes)
-- Permission grants explained
-- Troubleshooting guide
-- What each feature does
-
-### For Developers & Maintainers
-→ **[Documentation/ARCHITECTURE.md](Documentation/ARCHITECTURE.md)**
-- System design
-- Component structure
-- Database schema
-
-### For Feature Reference
-→ **[Documentation/Features/](Documentation/Features/)** folder
-- Detailed feature specifications
-- Use case guides
-- Sector-specific (healthcare, finance, etc.)
+- **RBAC Orchestration** — design, deploy, and track drift on role-based access control
+- **FGAC Planner** — row access policies, column masking, and tag-based dynamic data masking
+- **Segregation of Duties** — detect and prevent conflicting role assignments
+- **Health Checks** — dormancy, privilege footprint, network perimeter, and grant-alignment audits
+- **User Management** — provisioning, deprovisioning, and lifecycle management
+- **Monitoring & Alerting** — drift detection, audit trail, and governance violation tracking
+- **Integrations** — dbt, Tableau, Matillion, Okta, and other identity/data-tool connectors
+- **Compliance Reporting** — SOC2, HIPAA, GDPR, and PCI-DSS report generation
+- **Migration Studio & Templates** — plan legacy RBAC migrations, deploy platform/department quick-start templates
 
 ---
 
-## 📦 Native App Structure
+## Repository Structure
 
-```
-manifest.yml              # App configuration, permissions, metadata
-setup_script.sql          # Auto-initialization (runs on client install)
-interlock.py              # Streamlit entry point
-pages/                    # Multi-page dashboard
-  ├─ 00_Health_Check.py   # Status and diagnostics
-  ├─ 01_Permission_Grants.py
-  ├─ 1_RBAC_Orchestration.py
-  ├─ 2_RLS_and_CLS_Planner.py
-  └─ ... (10 more pages)
-src/                      # Business logic
-  ├─ domain/              # Service layer
-  ├─ application/         # Use cases
-  ├─ infrastructure/       # Data access & integrations
-  └─ ui/                  # UI components
-.github/workflows/
-  └─ deploy-native-app.yml # CI/CD automation
+```text
+├── src/                     # Backend business logic
+│   ├── api/                 # FastAPI routers (v1 endpoints)
+│   ├── domain/               # Domain services (RBAC, RLS/CLS, SoD, guardrails, ...)
+│   ├── application/          # Use cases / orchestration
+│   ├── infrastructure/       # Persistence + provider gateways (Snowflake, Databricks)
+│   └── ...
+├── frontend/                 # React + TypeScript SPA (Vite)
+│   └── src/
+│       ├── pages/            # Route-level page orchestrators (RBAC, FGAC, SoD, ...)
+│       ├── components/       # Feature component trees, mirroring pages/
+│       ├── hooks/             # React Query data hooks
+│       ├── services/ api/     # HTTP clients and query key factories
+│       └── types/ models/     # Shared TypeScript types/domain models
+├── tests/                    # Backend test suite (unit/integration/feature/mocks)
+├── frontend/tests/            # Frontend test suite, mirroring frontend/src
+├── setup_script.sql            # Native App auto-initialization (runs on client install)
+├── manifest.yml                # Native App configuration, permissions, metadata
+├── service_spec.yml             # SPCS service specification for the container
+├── Dockerfile                   # Builds the React app and runs the FastAPI server
+└── .gitlab-ci.yml                # CI/CD (dev/prod deploy pipelines)
 ```
 
 ---
 
-## 🔄 How It Works
+## Prerequisites
 
-### For Clients
-```
-Install from Marketplace
-  ↓
-setup_script.sql auto-runs
-  ├─ Creates GOVERNANCE_DB
-  ├─ Creates CONTROL_LAYER schema
-  ├─ Creates 9 control tables
-  └─ Initializes configuration
-  ↓
-Grant 2 permissions
-  ↓
-✅ Ready to use
-```
-
-### For You (Vendor)
-```
-Push code to GitHub main
-  ↓
-GitHub Actions triggers
-  ├─ Uploads new version
-  ├─ Creates release
-  └─ Marks as default
-  ↓
-Snowflake auto-updates all clients
-  ↓
-✅ Done (0 per-client work)
-```
+- **Python 3.11+** (backend) — CI targets 3.11; local dev has been run on 3.13
+- **Node.js 18+** and npm (frontend)
+- A **Snowflake account** (the first supported platform) with rights to create databases/schemas and install Native Apps (for full end-to-end use)
 
 ---
 
-## 🔒 Why Native App?
+## Quick Start
 
-| Aspect | Native App | Traditional SaaS |
-|--------|-----------|-----------------|
-| **Data location** | Client's account ✅ | External servers ❌ |
-| **Security review** | Quick ✅ | Slow ❌ |
-| **Setup time** | 5 minutes ✅ | 60+ minutes ❌ |
-| **Auto-updates** | Yes ✅ | Yes ✅ |
-| **Your effort/client** | 0 ✅ | High ❌ |
-| **Scales to 1000s** | Easy ✅ | Hard ❌ |
+### Backend (FastAPI)
 
----
-
-## 🛠️ Development
-
-### Local Setup
 ```bash
 git clone <repo-url>
-cd interlock-native-app
+cd interlock-database-governance
 pip install -r requirements.txt
-streamlit run interlock.py
+export SNOWFLAKE_CONNECTION=<profile>   # a profile in ~/.snowflake/config.toml (or set SNOWFLAKE_ACCOUNT/USER/PASSWORD/...)
+python -m src.api.main        # http://localhost:8000 (API docs at /docs)
 ```
 
-### Deploy to Snowflake
+### Frontend (React SPA)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The Vite dev server proxies `/api` requests to `http://localhost:8000` by default — run the FastAPI backend alongside it (see `src/api/`) for the SPA to have data to talk to.
+
+### Installing as a Snowflake Native App (client path)
+
+1. In Snowflake, go to **Apps → Marketplace** and search for "InterLock"
+2. Click **Install**, select the target database, then **Install** again
+3. Launch InterLock and grant the requested permissions
+
+---
+
+## Environment Variables
+
+| Location | Variable | Purpose |
+|---|---|---|
+| `frontend/.env` | `VITE_API_URL` | Base URL the SPA calls for the FastAPI backend (see `frontend/.env.example`) |
+
+The Native App itself does not require client-supplied credentials — it runs inside the client's Snowflake account and uses Snowflake-native session credentials.
+
+---
+
+## Testing & Building
+
+### Backend
+
+```bash
+pytest                 # full backend test suite (tests/unit, tests/integration, tests/feature)
+ruff check .            # lint
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm test                # vitest run
+npm run lint             # eslint
+npm run build             # tsc && vite build
+```
+
+---
+
+## Branching & Deployment
+
+Branches map directly to environments:
+
+```text
+main         # production — protected, deploys INTERLOCK / INTERLOCK_PKG
+  └─ dev-layer    # integration branch — deploys INTERLOCK_DEV / INTERLOCK_DEV_PKG
+       └─ feat/*  # feature branches, cut from dev-layer
+       └─ fix/*   # fix branches, cut from dev-layer
+```
+
+1. Branch from `dev-layer`, naming it `feat/<short-description>` or `fix/<short-description>`.
+2. Open a merge request back into `dev-layer`. Once merged, the `deploy_dev` job in `.gitlab-ci.yml` deploys automatically to the Development Snowflake environment (`INTERLOCK_DEV`).
+3. Verify the change in dev, then open a merge request from `dev-layer` into `main`.
+4. Merging into `main` makes the `deploy_prod` job available in **CI/CD → Pipelines**; it requires a manual trigger (`when: manual`) before it deploys to Production (`INTERLOCK`).
+
+See [docs/deployment/CI_CD_SETUP.md](docs/deployment/CI_CD_SETUP.md) for full setup and troubleshooting.
+
+Manual deploy via the Snowflake CLI (bypasses the branch-triggered pipeline — use only when the Actions pipeline itself can't run):
+
 ```bash
 pip install snowflake-cli-labs
 snow app upload --force
@@ -149,79 +155,22 @@ snow app version create --version <version>
 snow app release create --default
 ```
 
-GitHub Actions automates this on push to `main`.
+---
+
+## Documentation
+
+Architecture notes and getting-started guides live in [`docs/`](docs/README.md), tracked as part of this repository. Internal-only business material (sales/pricing decks, roadmap, detailed feature-reference specs) is kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access to that material if you need it.
 
 ---
 
-## 📈 Scaling
+## Contributing
 
-Your cost is **flat** regardless of client count:
-
-```
-You maintain:    1 repo + 1 provider account = $50-100/month
-Each client:     Uses their own Snowflake account
-Scaling:         1 client = same cost as 1000 clients
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, coding conventions, and the checks to run before opening a pull request.
 
 ---
 
-## 🎁 Key Features
+## License & Credits
 
-### Core
-- RBAC Orchestration with drift detection
-- RLS & Column Masking policies
-- Segregation of Duties enforcement
-- Real-time audit trail
+This project is proprietary — all rights reserved. See [LICENSE](LICENSE).
 
-### Management
-- User provisioning lifecycle
-- Authentication & network policies
-- Credential rotation & expiration
-- Break-glass admin access
-
-### Visibility
-- Health checks & compliance scoring
-- Monitoring & alerting
-- Migration planning for legacy systems
-- Compliance reporting (SOC2, HIPAA, GDPR, PCI-DSS)
-
----
-
-## 📝 What Was Cleaned Up
-
-For the Native App approach, these files were removed as redundant:
-
-- ❌ `setup.py` - Replaced by `setup_script.sql`
-- ❌ `QUICKSTART.md` - Covered by `NATIVE_APP_DEPLOYMENT.md`
-- ❌ `.env.example` - Not needed (Snowflake-native credentials)
-- ❌ `DEPLOYMENT.md` - Specific strategies consolidated
-- ❌ `pages/0_Setup_and_Onboarding.py` - Setup is automatic
-
-**Kept & Repurposed:**
-- ✅ `pages/00_Health_Check.py` - Self-service diagnostics
-- ✅ `pages/01_Permission_Grants.py` - Permission wizard
-- ✅ `manifest.yml` - App configuration
-- ✅ `setup_script.sql` - Auto-initialization
-- ✅ `.github/workflows/deploy-native-app.yml` - CI/CD
-
----
-
-## 📞 Support & Documentation
-
-- **[NATIVE_APP_DEPLOYMENT.md](NATIVE_APP_DEPLOYMENT.md)** - Complete deployment guide
-- **[Documentation/Features/](Documentation/Features/)** - Feature specifications
-- **Health Check Page** - Built-in diagnostics in every client instance
-- **Permission Grants Page** - UI-guided permission setup
-
----
-
-## 🎉 Summary
-
-InterLock is production-ready as a **Snowflake Native App**:
-
-✅ **For clients:** 5-minute install, zero manual setup  
-✅ **For you:** One codebase, automatic updates for all clients  
-✅ **For security:** Data stays inside client Snowflake accounts  
-✅ **For scale:** Flat cost regardless of client count  
-
-**Ready to submit to Snowflake Marketplace.** 🚀
+Built on FastAPI, React and Vite, with a pluggable platform provider layer (Snowflake Snowpark today).

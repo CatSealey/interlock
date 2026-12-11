@@ -3,201 +3,124 @@ Auto-initialization system for InterLock
 
 Automatically detects and creates missing database objects on app startup.
 This eliminates manual setup for new clients.
+
+The schema itself is declared in control_schema_spec.py; the DDL is rendered by
+the configured provider's dialect, so this module contains no provider SQL.
 """
 
 import logging
-from typing import Any, Tuple, List
-from src.infrastructure.snowflake_gateway.snowflake_client import SnowflakeClient
-from src.infrastructure.snowflake_gateway.bootstrap_validator import BootstrapValidator
+from typing import Any, List, Optional, Tuple
+
+from src.infrastructure.databases.base_setup_service import SupportsConnection
+from src.infrastructure.databases.snowflake.bootstrap_validator import BootstrapValidator
+from src.infrastructure.persistence.control_schema import ControlSchema
+from src.infrastructure.persistence.control_schema_spec import CONTROL_SCHEMA_SPEC
+from src.infrastructure.persistence.schema_model import SchemaSpec
+from src.infrastructure.ports.sql_dialect import SqlDialectProtocol
+from src.infrastructure.sql_dialect_factory import SqlDialectFactory
 
 
 logger = logging.getLogger(__name__)
 
 
 class AutoInitializer:
-    """Automatically initialize Snowflake infrastructure on app startup."""
+    """Automatically provision control-layer infrastructure on app startup."""
 
-    # SQL to create all database objects
-    INIT_SQL = """
-    -- Create database
-    CREATE DATABASE IF NOT EXISTS INTERLOCK_DB;
-
-    -- Create schema
-    CREATE SCHEMA IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS;
-
-    -- RBAC_ROLE_DEFINITIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS (
-        ROLE_ID VARCHAR PRIMARY KEY,
-        ROLE_NAME VARCHAR NOT NULL UNIQUE,
-        ROLE_TYPE VARCHAR NOT NULL,
-        ROLE_SCOPE VARCHAR NOT NULL,
-        PARENT_ROLE VARCHAR,
-        BUSINESS_OWNER VARCHAR,
-        IS_ENABLED BOOLEAN DEFAULT TRUE,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- RBAC_ROLE_BINDINGS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS (
-        BINDING_ID VARCHAR PRIMARY KEY,
-        ROLE_ID VARCHAR NOT NULL,
-        USER_NAME VARCHAR NOT NULL,
-        BINDING_REASON VARCHAR,
-        BINDING_DATE TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        EXPIRATION_DATE TIMESTAMP,
-        IS_ACTIVE BOOLEAN DEFAULT TRUE,
-        FOREIGN KEY (ROLE_ID) REFERENCES INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_DEFINITIONS(ROLE_ID)
-    );
-
-    -- RLS_POLICY_DEFINITIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.RLS_POLICY_DEFINITIONS (
-        POLICY_ID VARCHAR PRIMARY KEY,
-        POLICY_NAME VARCHAR NOT NULL,
-        DATABASE_NAME VARCHAR NOT NULL,
-        SCHEMA_NAME VARCHAR NOT NULL,
-        TABLE_NAME VARCHAR NOT NULL,
-        FILTER_COLUMN VARCHAR NOT NULL,
-        FILTER_EXPRESSION VARCHAR NOT NULL,
-        IS_ENABLED BOOLEAN DEFAULT TRUE,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- SOD_CONFLICT_RULES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.SOD_CONFLICT_RULES (
-        RULE_ID VARCHAR PRIMARY KEY,
-        ROLE_1 VARCHAR NOT NULL,
-        ROLE_2 VARCHAR NOT NULL,
-        SEVERITY VARCHAR NOT NULL,
-        DESCRIPTION VARCHAR,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- SOD_EXCEPTIONS
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.SOD_EXCEPTIONS (
-        EXCEPTION_ID VARCHAR PRIMARY KEY,
-        USER_NAME VARCHAR NOT NULL,
-        ROLE_1 VARCHAR NOT NULL,
-        ROLE_2 VARCHAR NOT NULL,
-        JUSTIFICATION VARCHAR NOT NULL,
-        BUSINESS_OWNER VARCHAR,
-        COMPLIANCE_OFFICER VARCHAR,
-        APPROVED_DATE TIMESTAMP,
-        EXPIRATION_DATE TIMESTAMP NOT NULL,
-        STATUS VARCHAR DEFAULT 'PENDING',
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- GOVERNANCE_AUDIT_LOG
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG (
-        LOG_ID VARCHAR PRIMARY KEY,
-        TIMESTAMP TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        ACTION VARCHAR NOT NULL,
-        WHO VARCHAR NOT NULL,
-        WHAT VARCHAR NOT NULL,
-        BEFORE_STATE VARCHAR,
-        AFTER_STATE VARCHAR,
-        STATUS VARCHAR DEFAULT 'SUCCESS',
-        ERROR_MESSAGE VARCHAR
-    );
-
-    -- USER_PROFILES
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.USER_PROFILES (
-        USER_ID VARCHAR PRIMARY KEY,
-        EMAIL VARCHAR NOT NULL UNIQUE,
-        USER_TYPE VARCHAR NOT NULL,
-        STATUS VARCHAR DEFAULT 'ACTIVE',
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- CREDENTIALS_VAULT
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.CREDENTIALS_VAULT (
-        CREDENTIAL_ID VARCHAR PRIMARY KEY,
-        CREDENTIAL_TYPE VARCHAR NOT NULL,
-        CREDENTIAL_NAME VARCHAR NOT NULL,
-        ENCRYPTED_VALUE VARCHAR NOT NULL,
-        EXPIRATION_DATE TIMESTAMP,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        ROTATED_AT TIMESTAMP
-    );
-
-    -- MONITORING_CONFIGURATION
-    CREATE TABLE IF NOT EXISTS INTERLOCK_DB.INTERLOCK_CONTROLS.MONITORING_CONFIGURATION (
-        CONFIG_ID VARCHAR PRIMARY KEY,
-        SETTING_KEY VARCHAR NOT NULL,
-        SETTING_VALUE VARCHAR NOT NULL,
-        CREATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    );
-
-    -- Create indexes
-    CREATE INDEX IF NOT EXISTS IX_RBAC_BINDINGS_ROLE
-        ON INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS(ROLE_ID);
-
-    CREATE INDEX IF NOT EXISTS IX_RBAC_BINDINGS_USER
-        ON INTERLOCK_DB.INTERLOCK_CONTROLS.RBAC_ROLE_BINDINGS(USER_NAME, IS_ACTIVE);
-
-    CREATE INDEX IF NOT EXISTS IX_AUDIT_LOG_TIMESTAMP
-        ON INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG(TIMESTAMP);
-
-    CREATE INDEX IF NOT EXISTS IX_AUDIT_LOG_ACTION
-        ON INTERLOCK_DB.INTERLOCK_CONTROLS.GOVERNANCE_AUDIT_LOG(ACTION, WHO);
-
-    CREATE INDEX IF NOT EXISTS IX_SOD_EXCEPTIONS_USER
-        ON INTERLOCK_DB.INTERLOCK_CONTROLS.SOD_EXCEPTIONS(USER_NAME, STATUS);
-    """
-
-    def __init__(self, client: SnowflakeClient):
+    def __init__(
+        self,
+        client: SupportsConnection,
+        control_schema: Optional[ControlSchema] = None,
+        dialect: Optional[SqlDialectProtocol] = None,
+        schema_spec: Optional[SchemaSpec] = None,
+    ) -> None:
+        """Initialize the component."""
         self.client = client
+        self.control_schema = control_schema or ControlSchema.from_env()
+        self.dialect = dialect or SqlDialectFactory.create()
+        self.schema_spec = schema_spec or CONTROL_SCHEMA_SPEC
 
-    def initialize(self) -> Tuple[bool, str]:
+    def build_statements(self, replace_tables: Optional[List[str]] = None) -> List[Tuple[str, Any]]:
+        """Render the full provisioning script as (sql, params) pairs.
+
+        Args:
+            replace_tables: tables to rebuild rather than create-if-absent.
+                Destructive, so only the repair path supplies this.
+        """
+        rebuild = set(replace_tables or ())
+        statements: List[Tuple[str, Any]] = [
+            self.dialect.create_database(self.control_schema.database),
+            self.dialect.create_schema(self.control_schema.qualified_schema),
+        ]
+        for spec in self.schema_spec.tables:
+            statements.append(
+                self.dialect.create_table(
+                    self.control_schema.table(spec.name),
+                    spec,
+                    self.control_schema.table,
+                    replace=spec.name in rebuild,
+                )
+            )
+        return statements
+
+    def initialize(self, force: bool = False) -> Tuple[bool, str]:
         """
         Auto-initialize the database if needed.
 
-        Returns:
-            (success: bool, message: str)
+        Args:
+            force: If True, bypass validation and re-run all provisioning.
+                  Tables are still created only if absent, so this does not
+                  repair schema mismatches.
         """
-        # Check if already initialized
         validator = BootstrapValidator(self.client.get_connection())
         passed, results = validator.validate_all()
 
-        if passed:
+        if passed and not force:
             logger.info("✅ InterLock is already initialized")
             return True, "Already initialized"
+
+        if not passed:
+            logger.warning("⚠️ Schema validation failed. Attempting to initialize...")
+            mismatched_tables = [
+                r.name.replace("Table: ", "")
+                for r in results
+                if not r.passed and "missing columns" in r.message
+            ]
+            if mismatched_tables:
+                # Rebuilding is destructive, so it is left to the setup wizard's
+                # explicit repair path rather than done silently here.
+                logger.warning(
+                    "Detected mismatched schema in tables: %s. Run the " \
+                    "setup wizard's repair step to rebuild them.", mismatched_tables
+                )
 
         logger.info("🔄 Auto-initializing InterLock database objects...")
 
         try:
-            # Execute all initialization SQL
-            for statement in self.INIT_SQL.split(";"):
-                statement = statement.strip()
-                if statement and not statement.startswith("--"):
-                    cursor, error = self.client.execute(statement)
-                    if error:
-                        logger.error(f"Failed to execute: {statement[:50]}... Error: {error}")
-                        return False, f"Initialization failed: {error}"
+            for sql, params in self.build_statements():
+                _, error = self.client.execute(sql, params)
+                if error:
+                    logger.error('Failed to execute: %s... Error: %s', sql[:60], error)
+                    return False, f"Initialization failed: {error}"
 
             logger.info("✅ InterLock initialization complete")
             return True, "Initialized successfully"
 
-        except Exception as e:
-            logger.error(f"❌ Initialization error: {str(e)}")
-            return False, f"Initialization failed: {str(e)}"
-
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
+            logger.error('❌ Initialization error: %s', error)
+            return False, f"Initialization failed: {error}"
     def get_status(self) -> dict:
         """Get detailed initialization status."""
         if not self.client.is_configured():
             return {
                 "status": "NOT_CONFIGURED",
-                "message": "Snowflake credentials not configured",
+                "message": "Database credentials not configured",
                 "details": self.client.get_missing_credentials(),
             }
 
         if not self.client.get_connection():
             return {
                 "status": "DISCONNECTED",
-                "message": "Cannot connect to Snowflake",
+                "message": "Cannot connect to the database",
                 "details": self.client.get_error(),
             }
 
@@ -217,9 +140,9 @@ class AutoInitializer:
                     for r in results
                 ],
             }
-        except Exception as e:
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return {
                 "status": "ERROR",
-                "message": f"Error checking status: {str(e)}",
-                "details": str(e),
+                "message": f"Error checking status: {error}",
+                "details": str(error),
             }

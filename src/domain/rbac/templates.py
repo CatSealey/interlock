@@ -8,7 +8,10 @@ from enum import Enum
 class TemplateType(str, Enum):
     """Supported RBAC template types"""
     DATA_PLATFORM = "data_platform_basic"
+    ANALYTICS = "analytics"
+    ENGINEERING = "engineering"
     FINANCE_SEGREGATED = "finance_segregated"
+    FINANCE = "finance"
     HEALTHCARE_COMPLIANT = "healthcare_compliant"
     MANUFACTURING_OPS = "manufacturing_ops"
     GOVERNMENT_FED = "government_fed"
@@ -101,12 +104,13 @@ class RBACTemplate:
         # Verify all grant references exist
         role_names = {r.name.upper() for r in self.roles}
         # Whitelist standard Snowflake roles that are commonly used as parents
-        system_roles = {"SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"}
-        
+        system_roles = {
+            "SYSADMIN", "SECURITYADMIN", "ACCOUNTADMIN", "USERADMIN", "ORGADMIN", "PUBLIC"}
+
         for grant in self.grants:
             p_name = grant.parent_role_name.upper()
             c_name = grant.child_role_name.upper()
-            
+
             if p_name not in role_names and p_name not in system_roles:
                 errors.append(f"Grant parent not found: {grant.parent_role_name}")
             if c_name not in role_names:
@@ -117,7 +121,9 @@ class RBACTemplate:
             for other_grant in self.grants:
                 if (grant.parent_role_name == other_grant.child_role_name and
                     grant.child_role_name == other_grant.parent_role_name):
-                    errors.append(f"Circular dependency detected: {grant.parent_role_name} ↔ {grant.child_role_name}")
+                    errors.append(
+                        f"Circular dependency detected: {grant.parent_role_name}"
+                        f"↔ {grant.child_role_name}")
 
         # Verify no duplicate roles
         if len(role_names) != len(self.roles):

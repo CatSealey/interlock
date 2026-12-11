@@ -11,31 +11,31 @@ class TestUserDefinition:
         """Test creating standard user"""
         user = UserDefinition(
             user_name="john.doe",
-            user_type=UserType.STANDARD.value,
+            user_type=UserType.PERSON.value,
             email="john.doe@company.com",
             display_name="John Doe",
         )
 
         assert user.user_name == "john.doe"
-        assert user.user_type == UserType.STANDARD.value
+        assert user.user_type == UserType.PERSON.value
         assert not user.validate()
 
     def test_create_service_principal(self):
         """Test creating service principal"""
         user = UserDefinition(
             user_name="api_client",
-            user_type=UserType.SERVICE_PRINCIPAL.value,
+            user_type=UserType.SERVICE.value,
             email="api@company.com",
         )
 
-        assert user.user_type == UserType.SERVICE_PRINCIPAL.value
+        assert user.user_type == UserType.SERVICE.value
         assert not user.validate()
 
     def test_missing_user_name(self):
         """Test user without name fails"""
         user = UserDefinition(
             user_name="",
-            user_type=UserType.STANDARD.value,
+            user_type=UserType.PERSON.value,
             email="john@company.com",
         )
 
@@ -46,7 +46,7 @@ class TestUserDefinition:
         """Test user without email fails"""
         user = UserDefinition(
             user_name="john",
-            user_type=UserType.STANDARD.value,
+            user_type=UserType.PERSON.value,
             email="",
         )
 
@@ -57,7 +57,7 @@ class TestUserDefinition:
         """Test invalid email format"""
         user = UserDefinition(
             user_name="john",
-            user_type=UserType.STANDARD.value,
+            user_type=UserType.PERSON.value,
             email="invalid-email",
         )
 
@@ -68,7 +68,7 @@ class TestUserDefinition:
         """Test user to/from dict"""
         user = UserDefinition(
             user_name="jane.doe",
-            user_type=UserType.STANDARD.value,
+            user_type=UserType.PERSON.value,
             email="jane@company.com",
             display_name="Jane Doe",
         )
