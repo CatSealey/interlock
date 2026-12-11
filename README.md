@@ -74,7 +74,7 @@ InterLock is an enterprise governance platform for cloud data platforms that run
 
 ```bash
 git clone <repo-url>
-cd interlock-database-governance
+cd interlock
 pip install -r requirements.txt
 export SNOWFLAKE_CONNECTION=<profile>   # a profile in ~/.snowflake/config.toml (or set SNOWFLAKE_ACCOUNT/USER/PASSWORD/...)
 python -m src.api.main        # http://localhost:8000 (API docs at /docs)
