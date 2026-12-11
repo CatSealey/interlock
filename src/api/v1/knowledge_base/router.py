@@ -157,8 +157,7 @@ async def get_guide(
     guide_id: str,
     loader: DocumentationLoader = Depends(get_documentation_loader),
 ) -> GuideResponse:
-    """A per-page guide (guides/<guide_id>.md) with its H1 split out, mirroring
-    ``render_guide`` in the Streamlit guide renderer."""
+    """A per-page guide (guides/<guide_id>.md) with its H1 split out."""
     if not _GUIDE_ID.match(guide_id):
         raise ResourceNotFoundError("Guide not found")
     guides_dir = (loader.base_path / "guides").resolve()

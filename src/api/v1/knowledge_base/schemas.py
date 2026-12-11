@@ -58,8 +58,7 @@ class KnowledgeBaseInfo(BaseModel):
 
 
 class GuideResponse(BaseModel):
-    """A per-page guide. The H1 title is split from the body, as the
-    Streamlit guide renderer does."""
+    """A per-page guide. The H1 title is split from the body."""
 
     id: str
     title: Optional[str] = None

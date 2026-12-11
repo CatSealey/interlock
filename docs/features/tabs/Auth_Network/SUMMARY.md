@@ -50,7 +50,7 @@
   * **Token Lifespan Ceiling:** Enforces maximum expiration caps on Personal Access Tokens.
 
 ## Implementation Alignment Notes
-The current Streamlit implementation already exposes several of these operational workflows in a more focused form:
+The current implementation already exposes several of these operational workflows in a more focused form:
 - Authentication policy creation and preview flows.
 - Network policy creation with CIDR, rate-limit, geofencing, and time-based options.
 - Security context creation that combines auth and network policy choices.

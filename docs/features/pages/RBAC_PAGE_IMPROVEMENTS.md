@@ -151,7 +151,7 @@ if st.button("Deploy Template"):
 
 **Implementation**:
 ```python
-# Use streamlit-agraph or graphviz
+# Use graphviz (or a React graph component on the frontend)
 import graphviz
 
 def draw_role_hierarchy(roles, bindings):

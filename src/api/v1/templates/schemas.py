@@ -50,7 +50,7 @@ class GuideDetail(GuideSummary):
 
 
 class UnavailableItem(BaseModel):
-    """Something shown in the Streamlit UI that is explicitly not implemented."""
+    """A library item shown in the UI that is explicitly not implemented."""
     id: str
     title: str
     reason: str

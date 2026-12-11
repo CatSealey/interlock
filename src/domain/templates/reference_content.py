@@ -214,7 +214,7 @@ GUIDES: List[Dict[str, Any]] = [
     },
 ]
 
-# Library items that exist in the Streamlit UI but need live data / have no content.
+# Library items that appear in the UI but need live data / have no content.
 UNAVAILABLE_GUIDES: List[Dict[str, str]] = [
     {
         "id": "security-assurance-statement",

@@ -2,8 +2,8 @@
 
 This is the single source of truth for which pages and tabs exist. It
 replaces the former AST scan of ``pages/*.py`` (``PAGE_METADATA``), so the
-settings service, the setup service and the API no longer depend on the
-legacy Streamlit ``pages/`` directory.
+settings service, the setup service and the API no longer depend on a
+``pages/`` directory.
 
 Keys are stable page ids used in persisted settings; ``label`` and ``tabs``
 are display names.
