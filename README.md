@@ -1,6 +1,6 @@
-# InterLock — Snowflake Governance Platform
+# InterLock — Data Platform Governance
 
-InterLock is an enterprise governance platform for Snowflake that runs **inside your Snowflake account** as a Native App. It gives teams a single control plane for RBAC, row/column-level security, segregation of duties, health checks, and compliance reporting — with a Python/FastAPI + Streamlit backend and a React/TypeScript frontend.
+InterLock is an enterprise governance platform for cloud data platforms that runs **inside your own platform account**. Snowflake is the first supported platform (delivered as a Native App on SPCS); Databricks and others are planned through a provider abstraction. It gives teams a single control plane for RBAC, row/column-level security, segregation of duties, health checks, and compliance reporting — with a Python/FastAPI backend and a React/TypeScript frontend.
 
 ---
 
@@ -41,9 +41,7 @@ InterLock is an enterprise governance platform for Snowflake that runs **inside 
 │   ├── domain/               # Domain services (RBAC, RLS/CLS, SoD, guardrails, ...)
 │   ├── application/          # Use cases / orchestration
 │   ├── infrastructure/       # Persistence + provider gateways (Snowflake, Databricks)
-│   ├── presentation/          # Streamlit page composition helpers
-│   └── utils/
-├── pages/                   # Streamlit multi-page app (legacy UI, numbered for nav order)
+│   └── ...
 ├── frontend/                 # React + TypeScript SPA (Vite)
 │   └── src/
 │       ├── pages/            # Route-level page orchestrators (RBAC, FGAC, SoD, ...)
@@ -55,29 +53,31 @@ InterLock is an enterprise governance platform for Snowflake that runs **inside 
 ├── frontend/tests/            # Frontend test suite, mirroring frontend/src
 ├── setup_script.sql            # Native App auto-initialization (runs on client install)
 ├── manifest.yml                # Native App configuration, permissions, metadata
-├── interlock.py                 # Streamlit entry point
-└── .github/workflows/            # CI/CD (dev/prod deploy pipelines)
+├── service_spec.yml             # SPCS service specification for the container
+├── Dockerfile                   # Builds the React app and runs the FastAPI server
+└── .gitlab-ci.yml                # CI/CD (dev/prod deploy pipelines)
 ```
 
 ---
 
 ## Prerequisites
 
-- **Python 3.11+** (backend, Streamlit) — CI targets 3.11; local dev has been run on 3.13
+- **Python 3.11+** (backend) — CI targets 3.11; local dev has been run on 3.13
 - **Node.js 18+** and npm (frontend)
-- A **Snowflake account** with rights to create databases/schemas and install Native Apps (for full end-to-end use)
+- A **Snowflake account** (the first supported platform) with rights to create databases/schemas and install Native Apps (for full end-to-end use)
 
 ---
 
 ## Quick Start
 
-### Backend / Streamlit app
+### Backend (FastAPI)
 
 ```bash
 git clone <repo-url>
 cd interlock-database-governance
 pip install -r requirements.txt
-streamlit run interlock.py
+export SNOWFLAKE_CONNECTION=<profile>   # a profile in ~/.snowflake/config.toml (or set SNOWFLAKE_ACCOUNT/USER/PASSWORD/...)
+python -m src.api.main        # http://localhost:8000 (API docs at /docs)
 ```
 
 ### Frontend (React SPA)
@@ -140,11 +140,11 @@ main         # production — protected, deploys INTERLOCK / INTERLOCK_PKG
 ```
 
 1. Branch from `dev-layer`, naming it `feat/<short-description>` or `fix/<short-description>`.
-2. Open a PR back into `dev-layer`. Once merged, `.github/workflows/deploy-dev.yml` deploys automatically to the Development Snowflake environment (`INTERLOCK_DEV`).
-3. Verify the change in dev, then open a PR from `dev-layer` into `main`.
-4. Merging into `main` triggers `.github/workflows/deploy-prod.yml`, which deploys to Production (`INTERLOCK`). This environment has a GitHub environment protection rule requiring reviewer approval before the deploy runs.
+2. Open a merge request back into `dev-layer`. Once merged, the `deploy_dev` job in `.gitlab-ci.yml` deploys automatically to the Development Snowflake environment (`INTERLOCK_DEV`).
+3. Verify the change in dev, then open a merge request from `dev-layer` into `main`.
+4. Merging into `main` makes the `deploy_prod` job available in **CI/CD → Pipelines**; it requires a manual trigger (`when: manual`) before it deploys to Production (`INTERLOCK`).
 
-Both workflows can also be triggered manually via `workflow_dispatch` in the Actions tab.
+See [docs/deployment/CI_CD_SETUP.md](docs/deployment/CI_CD_SETUP.md) for full setup and troubleshooting.
 
 Manual deploy via the Snowflake CLI (bypasses the branch-triggered pipeline — use only when the Actions pipeline itself can't run):
 
@@ -159,7 +159,7 @@ snow app release create --default
 
 ## Documentation
 
-Deeper architecture notes, feature specs, and getting-started guides are kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access to that material if you need it.
+Architecture notes and getting-started guides live in [`docs/`](docs/README.md), tracked as part of this repository. Internal-only business material (sales/pricing decks, roadmap, detailed feature-reference specs) is kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access to that material if you need it.
 
 ---
 
@@ -173,4 +173,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, coding conventions, and th
 
 This project is proprietary — all rights reserved. See [LICENSE](LICENSE).
 
-Built on Streamlit, FastAPI, Snowflake Snowpark, React, and Vite.
+Built on FastAPI, React and Vite, with a pluggable platform provider layer (Snowflake Snowpark today).

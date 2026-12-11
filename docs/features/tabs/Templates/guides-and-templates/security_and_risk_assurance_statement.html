@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 210mm;
+    height: 297mm;
+    font-family: Arial, sans-serif;
+    font-size: 7.6pt;
+    color: #2c3e50;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .page {
+    width: 210mm;
+    height: 297mm;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: #1a3a5c;
+    padding: 7mm 13mm 6mm;
+    flex-shrink: 0;
+  }
+  .header-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6mm;
+  }
+  .hdr-left { flex: 1; min-width: 0; }
+  .hdr-left h1 {
+    font-size: 20pt;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.05;
+    margin-bottom: 2px;
+    white-space: nowrap;
+  }
+  .hdr-left .sub {
+    font-size: 8pt;
+    color: #a8c8e8;
+    margin-bottom: 5px;
+    white-space: nowrap;
+  }
+  .hdr-left .tags { display: flex; flex-wrap: nowrap; gap: 3px; }
+  .tag {
+    background: rgba(255,255,255,0.13);
+    color: #cce0f5;
+    font-size: 5.6pt;
+    padding: 1.5px 6px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .hdr-right { flex-shrink: 0; }
+  .org-pill {
+    background: #2e6da4;
+    border-radius: 5px;
+    padding: 5px 10px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .org-pill .name { color: #fff; font-size: 8pt; font-weight: 700; }
+  .org-pill .meta { color: #a8c8e8; font-size: 6pt; margin-top: 2px; }
+
+  /* ── INTRO ── */
+  .intro {
+    flex-shrink: 0;
+    background: #eef4fb;
+    border-left: 4px solid #2e6da4;
+    padding: 3.5mm 13mm;
+    font-size: 7.8pt;
+    color: #374a5e;
+    line-height: 1.55;
+  }
+
+  /* ── BODY ── */
+  .body {
+    flex: 1;
+    padding: 4mm 13mm 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .sec-label {
+    font-size: 5.8pt;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #2e6da4;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+
+  .rule {
+    border: none;
+    border-top: 1px solid #d8e6f0;
+    flex-shrink: 0;
+    margin: 4mm 0;
+  }
+
+  .grow { flex: 1; min-height: 4mm; }
+
+  /* ── PILLARS ── */
+  .pillars {
+    display: flex;
+    gap: 3mm;
+    flex-shrink: 0;
+  }
+  .pillar {
+    flex: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid #d8e6f0;
+  }
+  .p-head {
+    padding: 4px 9px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .p-head.rbac { background: #2e6da4; }
+  .p-head.sod  { background: #1a6b5e; }
+  .p-head.rls  { background: #1a3a5c; }
+  .p-body {
+    padding: 5px 9px;
+    background: #f7fafd;
+    font-size: 7pt;
+    color: #3d5166;
+    line-height: 1.5;
+  }
+  .p-body p + p { margin-top: 3px; }
+
+  /* ── LOWER THREE-COL ── */
+  .lower {
+    display: flex;
+    gap: 4mm;
+    flex-shrink: 0;
+  }
+  .col-docs { flex: 1.25; display: flex; flex-direction: column; min-width: 0; }
+  .col-ctrl { flex: 0.75; display: flex; flex-direction: column; min-width: 0; }
+  .col-reg  { flex: 1.0;  display: flex; flex-direction: column; min-width: 0; }
+
+  /* Doc table */
+  .doc-table { width: 100%; border-collapse: collapse; }
+  .doc-table thead th {
+    background: #1a3a5c;
+    color: #fff;
+    font-size: 6.5pt;
+    font-weight: 700;
+    padding: 4px 7px;
+    text-align: left;
+  }
+  .doc-table thead th.th-num { width: 18px; }
+  .doc-table thead th.th-name { width: 38%; }
+  .doc-table tbody tr:nth-child(odd)  { background: #eef4fb; }
+  .doc-table tbody tr:nth-child(even) { background: #fff; }
+  .doc-table tbody td {
+    padding: 3.5px 7px;
+    font-size: 7pt;
+    vertical-align: top;
+    border-bottom: 1px solid #e2eaf2;
+    color: #374a5e;
+    line-height: 1.4;
+  }
+  .td-num { width: 18px; }
+  .td-name { font-weight: 700; color: #1a3a5c; white-space: nowrap; }
+  .td-desc { color: #445566; }
+  .num {
+    background: #2e6da4;
+    color: #fff;
+    font-size: 6pt;
+    font-weight: 700;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Controls — all green */
+  .ctrl-list { list-style: none; }
+  .ctrl-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 3px 5px;
+    font-size: 6.9pt;
+    color: #374a5e;
+    line-height: 1.4;
+    border-radius: 2px;
+  }
+  .ctrl-list li:nth-child(odd) { background: #f4f8fc; }
+  .dot {
+    flex-shrink: 0;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: #1a7a3a;
+    color: #fff;
+    font-size: 7pt;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.5px;
+  }
+
+  /* Reg rows */
+  .reg-list { display: flex; flex-direction: column; gap: 2.5px; }
+  .reg-row {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #d8e6f0;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .rbadge {
+    flex-shrink: 0;
+    width: 21mm;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5.8pt;
+    font-weight: 700;
+    color: #fff;
+    padding: 3px 4px;
+    text-align: center;
+    line-height: 1.3;
+  }
+  .rdesc {
+    flex: 1;
+    padding: 3px 6px;
+    font-size: 6.6pt;
+    color: #374a5e;
+    background: #f7fafd;
+    display: flex;
+    align-items: center;
+    line-height: 1.32;
+  }
+  .c1 { background: #1a6b5e; }
+  .c2 { background: #2e6da4; }
+  .c3 { background: #1a3a5c; }
+  .c4 { background: #b34a00; }
+  .c5 { background: #1a7a3a; }
+  .c6 { background: #4a6070; }
+  .c7 { background: #2e6da4; }
+
+  /* Evidence */
+  .ev-section { flex-shrink: 0; }
+  .ev-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 5mm;
+  }
+  .ev-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 7pt;
+    color: #374a5e;
+    padding: 2.5px 0;
+    border-bottom: 1px solid #e8f0f7;
+    line-height: 1.4;
+  }
+  .ev-item .arr { color: #2e6da4; font-weight: 700; flex-shrink: 0; }
+
+  /* ── FOOTER ── */
+  .footer {
+    background: #1a3a5c;
+    padding: 3.5mm 13mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 4mm;
+  }
+  .fl { font-size: 6.8pt; color: #7aaacf; line-height: 1.6; }
+  .fl b { color: #c8dff0; font-size: 6.5pt; display: block; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 1px; }
+  .fr { background: rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 10px; text-align: center; }
+  .fr .rc { color: #c8dff0; font-size: 6.5pt; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .fr .rv { color: #7aaacf; font-size: 5.8pt; margin-top: 1px; }
+
+  @media print {
+    html, body { width: 210mm; height: 297mm; }
+    .page { page-break-after: avoid; }
+    @page { size: A4; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="header-inner">
+      <div class="hdr-left">
+        <h1>Access Control Governance</h1>
+        <div class="sub">Role-Based Access Control &nbsp;·&nbsp; Segregation of Duties &nbsp;·&nbsp; Row-Level Security</div>
+        <div class="tags">
+          <span class="tag">Healthcare</span>
+          <span class="tag">NHS DSPT</span>
+          <span class="tag">ISO 27001:2022</span>
+          <span class="tag">UK GDPR</span>
+          <span class="tag">CQC Well-Led</span>
+          <span class="tag">NHSCFA</span>
+          <span class="tag">Cyber Essentials</span>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <div class="org-pill">
+          <div class="name">[Organisation Name]</div>
+          <div class="meta">Security &amp; Risk Assurance Statement &nbsp;·&nbsp; v1.0 &nbsp;·&nbsp; [Date]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro">
+    [Organisation Name] maintains a formally documented and governed access control programme covering Role-Based Access Control (RBAC),
+    Segregation of Duties (SoD), and Row-Level Security (RLS) across its systems and data platforms. This statement summarises the
+    governance framework in place and the evidence available to support security assurance, audit, and regulatory enquiries.
+  </div>
+
+  <div class="body">
+
+    <div class="sec-label">What Is Governed</div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="p-head rbac">Role-Based Access Control (RBAC)</div>
+        <div class="p-body">
+          <p>Formal policy covering role design standards, access request and approval workflows, Joiner/Mover/Leaver controls, privileged access management, periodic access reviews, exception management, and audit logging.</p>
+          <p>Live Role Register cataloguing every group with named owners, privilege level, SoD constraints, approval authority, and review history.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <div class="p-head sod">Segregation of Duties (SoD)</div>
+        <div class="p-body">
+          <p>SoD Matrix covering Clinical, Finance, Procurement, HR &amp; Payroll, IT, and Governance domains — specific to healthcare operations.</p>
+          <p>Toxic combinations classified Prohibited or Restricted. Exception Register captures approved deviations with compensating controls. Violation Log maintains the remediation audit trail.</p>
+        </div>
+      </div>
+      <div class="pillar">
+        <div class="p-head rls">Row-Level Security (RLS)</div>
+        <div class="p-body">
+          <p>RLS policy governing data-row filtering across SQL Server, Power BI, Snowflake, and Azure Synapse with healthcare-specific sensitivity tiers — Tier 1 identifiable patient data through to operational.</p>
+          <p>Mapping table governance, fail-secure design standards, mandatory test plans, and full audit logging for patient-identifiable data.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rule"></div>
+
+    <div class="lower">
+
+      <div class="col-docs">
+        <div class="sec-label">Governance Document Pack</div>
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th class="th-num"></th>
+              <th class="th-name">Document</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-num"><span class="num">1</span></td>
+              <td class="td-name">RBAC Governance Policy</td>
+              <td class="td-desc">Role design, JML controls, PAM, access reviews, exceptions, audit logging and KPIs</td>
+            </tr>
+            <tr>
+              <td class="td-num"><span class="num">2</span></td>
+              <td class="td-name">RBAC Policy Template</td>
+              <td class="td-desc">Completed organisation policy with approval chains, SLAs and named owners</td>
+            </tr>
+            <tr>
+              <td class="td-num"><span class="num">3</span></td>
+              <td class="td-name">Role Register</td>
+              <td class="td-desc">Master catalogue: every role with owners, privilege level, SoD constraints and review history</td>
+            </tr>
+            <tr>
+              <td class="td-num"><span class="num">4</span></td>
+              <td class="td-name">SoD Matrix &amp; Registers</td>
+              <td class="td-desc">Prohibited/Restricted combinations across six domains; exception register; violation log</td>
+            </tr>
+            <tr>
+              <td class="td-num"><span class="num">5</span></td>
+              <td class="td-name">RLS Governance Policy</td>
+              <td class="td-desc">Data sensitivity tiers, platform standards, mapping table governance and change control</td>
+            </tr>
+            <tr>
+              <td class="td-num"><span class="num">6</span></td>
+              <td class="td-name">RLS Policy Template</td>
+              <td class="td-desc">RLS Register, Mapping Table Register, test log and audit retention schedule</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="col-ctrl">
+        <div class="sec-label">Key Controls in Place</div>
+        <ul class="ctrl-list">
+          <li><span class="dot">✓</span>Least privilege and default deny enforced by policy</li>
+          <li><span class="dot">✓</span>Named owner required for every RBAC role</li>
+          <li><span class="dot">✓</span>Quarterly access reviews — elevated and privileged roles</li>
+          <li><span class="dot">✓</span>JML controls with defined access revocation SLAs</li>
+          <li><span class="dot">✓</span>MFA mandatory on all privileged accounts</li>
+          <li><span class="dot">✓</span>All access via roles — no direct individual grants</li>
+          <li><span class="dot">✓</span>SoD matrix — Prohibited / Restricted classification</li>
+          <li><span class="dot">✓</span>Exception register with compensating controls</li>
+          <li><span class="dot">✓</span>Violation log with remediation evidence retained</li>
+          <li><span class="dot">✓</span>RLS fail-secure design — no fail-open predicates</li>
+          <li><span class="dot">✓</span>Mapping table governance with formal change control</li>
+          <li><span class="dot">✓</span>Full audit logging for identifiable patient data</li>
+          <li><span class="dot">✓</span>Mandatory test plan before every RLS deployment</li>
+        </ul>
+      </div>
+
+      <div class="col-reg">
+        <div class="sec-label">Regulatory &amp; Framework Alignment</div>
+        <div class="reg-list">
+          <div class="reg-row"><div class="rbadge c1">NHS DSPT</div><div class="rdesc">Data Security Standards 1 &amp; 7 — access controls restricting personal data to authorised users</div></div>
+          <div class="reg-row"><div class="rbadge c2">UK GDPR / DPA 2018</div><div class="rdesc">Article 25 (Privacy by Design) and Article 5(1)(f) — technical access restriction by design</div></div>
+          <div class="reg-row"><div class="rbadge c3">CQC Well-Led</div><div class="rdesc">Internal controls evidence; clinical SoD supports patient safety governance</div></div>
+          <div class="reg-row"><div class="rbadge c4">NHSCFA</div><div class="rdesc">Preventive controls against procurement, payroll, and clinical fraud</div></div>
+          <div class="reg-row"><div class="rbadge c5">ISO 27001:2022</div><div class="rdesc">Annex A 5.3 (SoD), 5.15 (Access control), 8.3 (Info access restriction)</div></div>
+          <div class="reg-row"><div class="rbadge c6">Cyber Essentials</div><div class="rdesc">Least privilege and admin account separation requirements met</div></div>
+          <div class="reg-row"><div class="rbadge c7">PCI DSS</div><div class="rdesc">Req. 7 (restrict data access) and Req. 6.4 (environment separation) where in scope</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="grow"></div>
+    <div class="rule"></div>
+
+    <div class="ev-section">
+      <div class="sec-label">Evidence Available on Request</div>
+      <div class="ev-grid">
+        <div class="ev-item"><span class="arr">→</span>Approved RBAC Governance Policy (version-controlled, signed off)</div>
+        <div class="ev-item"><span class="arr">→</span>Most recent access review sign-off records and outcomes</div>
+        <div class="ev-item"><span class="arr">→</span>Role Register extract — owners, privilege levels, review dates</div>
+        <div class="ev-item"><span class="arr">→</span>SoD Matrix with exception register and current violation log</div>
+        <div class="ev-item"><span class="arr">→</span>RLS Register — deployed policies with mapping table ownership confirmed</div>
+        <div class="ev-item"><span class="arr">→</span>Leaver deprovisioning evidence — sample access removal records</div>
+        <div class="ev-item"><span class="arr">→</span>Audit log retention schedule confirmed per data sensitivity tier</div>
+        <div class="ev-item"><span class="arr">→</span>RLS test results — documented outcomes for all deployed policies</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div class="fl">
+      <b>Security &amp; Information Governance Enquiries</b>
+      [Name, Role] &nbsp;·&nbsp; [email@organisation.nhs.uk] &nbsp;·&nbsp; [Phone number]
+    </div>
+    <div class="fr">
+      <div class="rc">Restricted</div>
+      <div class="rv">Not for public distribution &nbsp;·&nbsp; [Organisation Name] &nbsp;·&nbsp; v1.0</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

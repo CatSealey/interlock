@@ -240,3 +240,29 @@ export interface TemplatesResponse {
   templates: Record<string, TemplateInfo>
   total_count: number
 }
+
+export interface UpdateRoleParentRequest {
+  new_parent: string | null
+  dry_run?: boolean
+  sync_provider?: boolean
+}
+
+export interface RoleParentChangePreview {
+  role_name: string
+  old_parent: string | null
+  new_parent: string | null
+  unchanged: boolean
+  provider_statements: string[]
+  provider_sync_available: boolean
+}
+
+export interface UpdateRoleParentResponse {
+  dry_run: boolean
+  preview?: RoleParentChangePreview | null
+  role?: RoleDefinition | null
+  provider_synced: boolean
+}
+
+export interface UpdateRoleOwnerResponse {
+  role: RoleDefinition
+}

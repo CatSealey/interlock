@@ -187,6 +187,24 @@ class RBACExecutionGateway(Protocol):
         ...
 
 
+class RoleHierarchyDiscoveryGateway(Protocol):
+    """Narrower read-only contract for provider role/hierarchy discovery.
+
+    ``RBACExecutionGateway`` also satisfies this Protocol structurally, but
+    ``ReconciliationService`` only ever reads roles/hierarchy -- it never
+    issues mutating grant/revoke/create DDL -- so depending on this smaller
+    interface (Interface Segregation) keeps its test doubles minimal.
+    """
+
+    def get_provider_roles(self) -> List[str]:
+        """Fetch all account roles that currently exist in the provider"""
+        ...
+
+    def get_actual_role_hierarchy(self) -> Dict[str, List[str]]:
+        """Fetch current PARENT -> [CHILDREN] hierarchy from the provider"""
+        ...
+
+
 class DatabaseRoleGateway(Protocol):
     """Provider capabilities for database-scoped roles and object grants.
 

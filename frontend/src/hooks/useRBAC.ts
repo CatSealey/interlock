@@ -8,6 +8,7 @@ import type {
   OffboardUserRequest,
   DeployTemplateRequest,
   RemediateDriftRequest,
+  UpdateRoleParentRequest,
 } from '@/types/rbac'
 
 export function useRoles() {
@@ -111,6 +112,35 @@ export function useArchiveRole() {
       queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roleHierarchy() })
       queryClient.invalidateQueries({ queryKey: rbacQueryKeys.reconciliationDrift() })
     },
+  })
+}
+
+function invalidateRoleViews(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roles() })
+  queryClient.invalidateQueries({ queryKey: rbacQueryKeys.roleHierarchy() })
+  queryClient.invalidateQueries({ queryKey: rbacQueryKeys.reconciliationDrift() })
+}
+
+/** Preview (dry_run) or apply a role parent change. */
+export function useUpdateRoleParent() {
+  const { rbacService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roleName, request }: { roleName: string; request: UpdateRoleParentRequest }) =>
+      rbacService.updateRoleParent(roleName, request),
+    onSuccess: (data) => {
+      if (!data.dry_run) invalidateRoleViews(queryClient)
+    },
+  })
+}
+
+export function useUpdateRoleOwner() {
+  const { rbacService } = useServices()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roleName, businessOwner }: { roleName: string; businessOwner: string }) =>
+      rbacService.updateRoleOwner(roleName, businessOwner),
+    onSuccess: () => invalidateRoleViews(queryClient),
   })
 }
 

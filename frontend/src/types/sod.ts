@@ -20,3 +20,14 @@ export interface SoDViolation {
   is_resolved: boolean
   resolution_notes?: string
 }
+
+/** Result of POST /sod/violations/scan. */
+export interface SoDScanResult {
+  constraints_scanned: number
+  users_evaluated: number
+  new_violation_count: number
+  already_open_count: number
+  hierarchy_available: boolean
+  warnings: string[]
+  new_violations: SoDViolation[]
+}

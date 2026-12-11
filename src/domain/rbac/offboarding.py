@@ -3,7 +3,7 @@
 import logging
 
 from typing import Any, Dict, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
 from src.domain.core.exceptions import AppError
@@ -68,7 +68,7 @@ class OffboardingService:
                         revoked_count += 1
             else:
                 # Scheduled revocation - mark for future revocation
-                revocation_date = datetime.utcnow() + timedelta(days=grace_period_days)
+                revocation_date = datetime.now(timezone.utc) + timedelta(days=grace_period_days)
                 for binding in user_bindings:
                     self._schedule_revocation(binding, revocation_date)
                     scheduled_count += 1
@@ -131,7 +131,7 @@ class OffboardingService:
         try:
             # Get all bindings that are scheduled for revocation
             all_bindings = self.binding_repo.find_all()
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             expired_bindings = [
                 b for b in all_bindings if self._is_revocation_due(b, now)

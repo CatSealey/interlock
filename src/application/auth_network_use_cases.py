@@ -15,13 +15,15 @@ from src.domain.auth_network.contracts import (
     DriftEventDTO,
     EvidencePackDTO,
 )
-from src.domain.auth_network.services import AuthNetworkSecurityService
-from src.domain.auth_network.identity_service import IdentityService
-from src.domain.auth_network.network_explorer_service import NetworkExplorerService
-from src.domain.auth_network.audit_service import AuditService
-from src.domain.auth_network.service_principal_service import ServicePrincipalService
-from src.domain.auth_network.session_security_service import SessionSecurityService
-from src.domain.auth_network.compliance_service import ComplianceService
+from src.domain.auth_network.service_contracts import (
+    AuditServiceProtocol,
+    AuthNetworkSecurityServiceProtocol,
+    ComplianceServiceProtocol,
+    IdentityServiceProtocol,
+    NetworkExplorerServiceProtocol,
+    ServicePrincipalServiceProtocol,
+    SessionSecurityServiceProtocol,
+)
 from src.domain.core.exceptions import AppError
 
 
@@ -124,7 +126,7 @@ class GetComplianceRulesResponse:
 class CreateNetworkPolicyUseCase:
     """Use case for creating a network security policy"""
 
-    def __init__(self, service: AuthNetworkSecurityService) -> None:
+    def __init__(self, service: AuthNetworkSecurityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -180,7 +182,7 @@ class CreateNetworkPolicyUseCase:
 class CreateAuthenticationPolicyUseCase:
     """Use case for creating an authentication policy"""
 
-    def __init__(self, service: AuthNetworkSecurityService) -> None:
+    def __init__(self, service: AuthNetworkSecurityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -237,7 +239,7 @@ class CreateAuthenticationPolicyUseCase:
 class ValidateComplianceUseCase:
     """Use case for validating compliance against a framework"""
 
-    def __init__(self, service: AuthNetworkSecurityService) -> None:
+    def __init__(self, service: AuthNetworkSecurityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -282,7 +284,7 @@ class ValidateComplianceUseCase:
 class GetComplianceRulesUseCase:
     """Use case for retrieving compliance rules for a framework"""
 
-    def __init__(self, service: AuthNetworkSecurityService) -> None:
+    def __init__(self, service: AuthNetworkSecurityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -333,7 +335,7 @@ class ListIdentitiesResponse:
 class ListIdentitiesUseCase:
     """Use case for listing the authentication identity roster"""
 
-    def __init__(self, service: IdentityService) -> None:
+    def __init__(self, service: IdentityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -364,7 +366,7 @@ class RemediateIdentityDriftResponse:
 class RemediateIdentityDriftUseCase:
     """Use case for remediating flagged identity drift"""
 
-    def __init__(self, service: IdentityService) -> None:
+    def __init__(self, service: IdentityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -399,7 +401,7 @@ class ListNetworkTopologyResponse:
 class ListNetworkTopologyUseCase:
     """Use case for building the network topology / subnet grid"""
 
-    def __init__(self, service: NetworkExplorerService) -> None:
+    def __init__(self, service: NetworkExplorerServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -430,7 +432,7 @@ class PurgeStaleIPResponse:
 class PurgeStaleIPUseCase:
     """Use case for purging a stale allowlisted CIDR"""
 
-    def __init__(self, service: NetworkExplorerService) -> None:
+    def __init__(self, service: NetworkExplorerServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -470,7 +472,7 @@ class ListAuditEventsResponse:
 class ListAuditEventsUseCase:
     """Use case for listing unified audit/security telemetry events"""
 
-    def __init__(self, service: AuditService) -> None:
+    def __init__(self, service: AuditServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -500,7 +502,7 @@ class ExportAuditToSiemResponse:
 class ExportAuditToSiemUseCase:
     """Use case for exporting audit events to a configured SIEM destination"""
 
-    def __init__(self, audit_service: AuditService) -> None:
+    def __init__(self, audit_service: AuditServiceProtocol) -> None:
         """Initialize the component."""
         self.audit_service = audit_service
 
@@ -541,7 +543,7 @@ class ListServicePrincipalsResponse:
 class ListServicePrincipalsUseCase:
     """Use case for listing the service principal registry"""
 
-    def __init__(self, service: ServicePrincipalService) -> None:
+    def __init__(self, service: ServicePrincipalServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -575,7 +577,7 @@ class RegisterServicePrincipalResponse:
 class RegisterServicePrincipalUseCase:
     """Use case for registering a service principal's owner metadata"""
 
-    def __init__(self, service: ServicePrincipalService) -> None:
+    def __init__(self, service: ServicePrincipalServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -617,7 +619,7 @@ class RotateKeyPairResponse:
 class RotateKeyPairUseCase:
     """Use case for zero-downtime RSA key-pair rotation"""
 
-    def __init__(self, service: ServicePrincipalService) -> None:
+    def __init__(self, service: ServicePrincipalServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -654,7 +656,7 @@ class ListSessionsResponse:
 class ListSessionsUseCase:
     """Use case for listing active sessions"""
 
-    def __init__(self, service: SessionSecurityService) -> None:
+    def __init__(self, service: SessionSecurityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -683,7 +685,7 @@ class KillSessionResponse:
 class KillSessionUseCase:
     """Use case for terminating a live session"""
 
-    def __init__(self, service: SessionSecurityService) -> None:
+    def __init__(self, service: SessionSecurityServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -718,7 +720,7 @@ class DetectDriftResponse:
 class DetectDriftUseCase:
     """Use case for detecting governance drift against the managed baseline"""
 
-    def __init__(self, service: ComplianceService) -> None:
+    def __init__(self, service: ComplianceServiceProtocol) -> None:
         """Initialize the component."""
         self.service = service
 
@@ -750,7 +752,7 @@ class GenerateEvidencePackResponse:
 class GenerateEvidencePackUseCase:
     """Use case for generating an auditor-ready compliance evidence pack"""
 
-    def __init__(self, compliance_service: ComplianceService, audit_service: AuditService) -> None:
+    def __init__(self, compliance_service: ComplianceServiceProtocol, audit_service: AuditServiceProtocol) -> None:
         """Initialize the component."""
         self.compliance_service = compliance_service
         self.audit_service = audit_service

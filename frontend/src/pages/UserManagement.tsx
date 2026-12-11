@@ -22,7 +22,7 @@ import type { TabItem } from "@/components/ui/Tabs";
 import { useProviderName } from '@/hooks/useProvider'
 
 interface UserManagementTabItem extends TabItem {
-  streamlitName: string;
+  settingsKey: string;
 }
 
 const UserManagement: React.FC = () => {
@@ -36,37 +36,37 @@ const UserManagement: React.FC = () => {
         id: "provisioning",
         label: "User Provisioning",
         icon: <UserPlus size={18} className="text-primary-600" />,
-        streamlitName: "User Provisioning",
+        settingsKey: "User Provisioning",
       },
       {
         id: "roles",
         label: "Role & SoD Assignment",
         icon: <UserCheck size={18} className="text-primary-600" />,
-        streamlitName: "Role & SoD Assignment",
+        settingsKey: "Role & SoD Assignment",
       },
       {
         id: "offboarding",
         label: "User Offboarding",
         icon: <UserMinus size={18} className="text-primary-600" />,
-        streamlitName: "User Offboarding",
+        settingsKey: "User Offboarding",
       },
       {
         id: "credentials",
         label: "Credentials & Tokens",
         icon: <Key size={18} className="text-primary-600" />,
-        streamlitName: "Credentials & Tokens",
+        settingsKey: "Credentials & Tokens",
       },
       {
         id: "partner",
         label: "Partner Access",
         icon: <Briefcase size={18} className="text-primary-600" />,
-        streamlitName: "Partner & Contractor Access",
+        settingsKey: "Partner & Contractor Access",
       },
       {
         id: "service-accounts",
         label: "Service Accounts",
         icon: <Bot size={18} className="text-primary-600" />,
-        streamlitName: "Service Accounts",
+        settingsKey: "Service Accounts",
       },
     ];
 
@@ -75,7 +75,7 @@ const UserManagement: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
 
     return allTabs
-      .filter((tab) => pageSettings.tabs?.[tab.streamlitName] !== false)
+      .filter((tab) => pageSettings.tabs?.[tab.settingsKey] !== false)
       .map(({ id, label, icon }) => ({ id, label, icon }));
   }, [settings]);
 

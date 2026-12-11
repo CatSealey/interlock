@@ -1,6 +1,6 @@
-# Snowflake Security - Frontend
+# InterLock - Frontend
 
-React + TypeScript frontend for Snowflake governance and RBAC orchestration using Vite.
+React + TypeScript frontend for InterLock data-platform governance and RBAC orchestration (Snowflake first, other platforms planned), built with Vite.
 
 ## Tech Stack
 

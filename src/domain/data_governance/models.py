@@ -1,7 +1,7 @@
 """Data Governance Domain Models - Core business logic encapsulated in entities"""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from enum import Enum
 
@@ -72,8 +72,8 @@ class DataAsset:
     owner: str
     description: Optional[str] = None
     tags: Optional[List[str]] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    last_modified_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    last_modified_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     steward_email: Optional[str] = None
 
     # ============================================================================
@@ -163,13 +163,13 @@ class DataAsset:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         last_modified_at = data.get('last_modified_at')
         if isinstance(last_modified_at, str):
             last_modified_at = datetime.fromisoformat(last_modified_at)
         else:
-            last_modified_at = last_modified_at or datetime.utcnow()
+            last_modified_at = last_modified_at or datetime.now(timezone.utc)
 
         return cls(
             asset_id=data['asset_id'],
@@ -197,7 +197,7 @@ class LineageFlow:
     target_asset_id: str
     relationship_type: str  # 'DEPENDS_ON', 'DERIVED_FROM', 'FEEDS_INTO'
     description: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def is_upstream(self) -> bool:
         """Check if this is an upstream dependency"""
@@ -246,7 +246,7 @@ class LineageFlow:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         return cls(
             lineage_id=data['lineage_id'],
@@ -271,7 +271,7 @@ class Classification:
     description: Optional[str] = None
     retention_days: int = 2555  # 7 years default
     access_restricted: bool = False
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def is_sensitive(self) -> bool:
         """Check if classification is sensitive"""
@@ -311,7 +311,7 @@ class Classification:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         return cls(
             classification_id=data['classification_id'],
@@ -337,7 +337,7 @@ class QualityMetric:
     status: str  # EXCELLENT, GOOD, FAIR, POOR
     score: float  # 0-100
     description: Optional[str] = None
-    measured_at: datetime = field(default_factory=datetime.utcnow)
+    measured_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     next_review_date: Optional[datetime] = None
 
     def is_excellent(self) -> bool:
@@ -397,7 +397,7 @@ class QualityMetric:
         if isinstance(measured_at, str):
             measured_at = datetime.fromisoformat(measured_at)
         else:
-            measured_at = measured_at or datetime.utcnow()
+            measured_at = measured_at or datetime.now(timezone.utc)
 
         next_review_date = data.get('next_review_date')
         if isinstance(next_review_date, str):

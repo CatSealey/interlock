@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 from uuid import uuid4
-from datetime import datetime
+from datetime import datetime, timezone
 
 from src.domain.column_level_security.models import (
     CLSColumnDefinition,
@@ -105,7 +105,7 @@ class CLSService:
                 owner=owner,
                 owner_role_type=owner_role_type,
                 created_by=created_by,
-                created_at=datetime.utcnow().isoformat(),
+                created_at=datetime.now(timezone.utc).isoformat(),
             )
             self.policies[policy_id] = policy
             if self.policy_repository:
@@ -377,7 +377,7 @@ class CLSService:
             strategy=strategy,
             parameters=parameters,
             created_by=created_by,
-            created_at=datetime.utcnow().isoformat(),
+            created_at=datetime.now(timezone.utc).isoformat(),
         )
 
         # Deploy to the provider first: a governance record for a rule
@@ -461,7 +461,7 @@ class CLSService:
             strategy=updated_strategy,
             parameters=updated_parameters,
             created_at=rule.created_at,
-            updated_at=datetime.utcnow().isoformat(),
+            updated_at=datetime.now(timezone.utc).isoformat(),
         )
 
         self.masking_rules[rule_id] = updated_rule
@@ -554,7 +554,7 @@ class CLSService:
             reason=reason,
             masking_rule_id=masking_rule_id,
             granted_by=granted_by,
-            created_at=datetime.utcnow().isoformat(),
+            created_at=datetime.now(timezone.utc).isoformat(),
         )
 
         self.permissions[permission_id] = permission

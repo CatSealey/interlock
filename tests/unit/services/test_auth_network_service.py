@@ -25,9 +25,19 @@ class MockAuditLogger:
     def __init__(self) -> None:
         self.logs: List[Dict[str, Any]] = []
 
-    def log(self, action: str, target: Optional[str] = None, **kwargs: Any) -> None:
+    def log(
+        self,
+        action: str,
+        target: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None,
+        entity_type: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
+        **kwargs: Any,
+    ) -> None:
         """Log an event"""
-        del kwargs
+        del details, entity_type, entity_id, resource, reason, kwargs
         self.logs.append({"action": action, "target": target, "status": "UNKNOWN"})
 
     def log_success(
@@ -35,10 +45,11 @@ class MockAuditLogger:
         action: str,
         target: Optional[str] = None,
         details: Optional[Dict[str, Any]] = None,
+        resource: Optional[str] = None,
         **kwargs: Any,
     ) -> None:
         """Log a successful event"""
-        del details, kwargs
+        del details, resource, kwargs
         self.logs.append({"action": action, "target": target, "status": "SUCCESS"})
 
     def log_failure(
@@ -46,10 +57,12 @@ class MockAuditLogger:
         action: str,
         target: Optional[str] = None,
         errors: Optional[List[str]] = None,
+        resource: Optional[str] = None,
+        reason: Optional[str] = None,
         **kwargs: Any,
     ) -> None:
         """Log a failed event"""
-        del errors, kwargs
+        del errors, resource, reason, kwargs
         self.logs.append({"action": action, "target": target, "status": "FAILURE"})
 
     def get_recent(self, limit: int = 100) -> List[Dict[str, Any]]:

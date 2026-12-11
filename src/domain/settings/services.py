@@ -2,10 +2,8 @@
 
 from typing import Dict, Any, Optional
 import logging
-import streamlit.runtime
-import streamlit as st
 from src.domain.settings.contracts import SettingsRepository
-from src.utils.ui.page_discovery import discover_pages_config
+from src.domain.settings.pages_config import get_pages_config
 from src.domain.core.exceptions import AppError
 
 logger = logging.getLogger(__name__)
@@ -17,34 +15,17 @@ class SettingsService:
     def __init__(self, repository: SettingsRepository) -> None:
         """Initialize the component."""
         self.repository = repository
-        self._cache_key = "settings_cache"
         self._local_cache: Optional[Dict[str, Dict]] = None
 
     def _get_cache(self) -> Dict[str, Dict]:
-        """Get cached settings from session state or local cache, or load from database."""
-        # Try Streamlit session state first (for the Streamlit app)
-        try:
-            if streamlit.runtime.exists():
-                if self._cache_key not in st.session_state:
-                    st.session_state[self._cache_key] = self.repository.get_all_settings()
-                return st.session_state[self._cache_key]
-        except (ImportError, RuntimeError, AttributeError):
-            pass
-
-        # Fallback to local cache for non-Streamlit environments (FastAPI)
+        """Return cached settings, loading them from the repository on first use."""
         if self._local_cache is None:
             self._local_cache = self.repository.get_all_settings()
         return self._local_cache
 
     def _invalidate_cache(self) -> None:
-        """Invalidate both session and local caches."""
+        """Drop the cached settings so the next read reloads them."""
         self._local_cache = None
-        try:
-            if streamlit.runtime.exists():
-                if self._cache_key in st.session_state:
-                    del st.session_state[self._cache_key]
-        except (ImportError, RuntimeError, AttributeError):
-            pass
 
     def get_page_visibility(self, page_id: str) -> bool:
         """Get visibility status for a page (cached)"""
@@ -106,7 +87,7 @@ class SettingsService:
     def show_all_pages(self) -> bool:
         """Show all pages and tabs using a single batch payload."""
         try:
-            pages_config = discover_pages_config()
+            pages_config = get_pages_config()
             payload = {}
             for page_id, data in pages_config.items():
                 payload[page_id] = {

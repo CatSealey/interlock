@@ -13,6 +13,8 @@ interface JitModalProps {
   setReason: (val: string) => void
   ticket: string
   setTicket: (val: string) => void
+  role: string
+  setRole: (val: string) => void
 }
 
 export default function JitModal({
@@ -25,6 +27,8 @@ export default function JitModal({
   setReason,
   ticket,
   setTicket,
+  role,
+  setRole,
 }: JitModalProps) {
   return (
     <Modal
@@ -54,6 +58,8 @@ export default function JitModal({
       Target Role
           </label>
           <Select
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
             options={[
               { label: 'SECURITYADMIN', value: 'SECURITYADMIN' },
               { label: 'USERADMIN', value: 'USERADMIN' },

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { Shield, Users, Activity, Loader } from 'lucide-react'
 import { useUsers } from '@/hooks/useUser'
-import { useRoles, useGrantRole } from '@/hooks/useRBAC'
+import { useRoles } from '@/hooks/useRBAC'
+import { useAssignRole } from '@/hooks/useRoleAssignment'
 import UserList from './UserList'
 import UserProfile from './UserProfile'
 import ComplianceStatus from './ComplianceStatus'
@@ -16,22 +17,28 @@ const RoleAndSoDAssignment: React.FC = () => {
   const [jitDuration, setJitDuration] = useState('2')
   const [jitReason, setJitReason] = useState('')
   const [jitTicket, setJitTicket] = useState('')
+  const [jitRole, setJitRole] = useState('SECURITYADMIN')
 
   const { data: users, isLoading: usersLoading } = useUsers()
   const { data: roles, isLoading: rolesLoading } = useRoles()
-  const grantRole = useGrantRole()
+  const assignRole = useAssignRole()
 
   const selectedUser = users?.find((u) => u.userName === selectedUserName)
 
   const handleJitGrant = async () => {
-    if (!selectedUserName || !jitReason) return
+    const hours = Number(jitDuration)
+    if (!selectedUserName || !jitReason || !jitRole || !(hours > 0)) return
+
+    // The assignment API takes whole days, so the time-bound grant is sent as an
+    // explicit expiry timestamp to honour an hours-level duration.
+    const expiration = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
 
     try {
-      await grantRole.mutateAsync({
-        role_name: 'TEMPORARY_ELEVATED_ROLE',
-        grantee_type: 'USER',
-        grantee_name: selectedUserName,
-        binding_reason: `JIT Access: ${jitReason} (Ticket: ${jitTicket})`,
+      await assignRole.mutateAsync({
+        user_name: selectedUserName,
+        role_name: jitRole,
+        justification: `JIT Access: ${jitReason}${jitTicket ? ` (Ticket: ${jitTicket})` : ''}`,
+        expiration_date: expiration,
       })
       setShowJitModal(false)
       setJitReason('')
@@ -125,6 +132,8 @@ const RoleAndSoDAssignment: React.FC = () => {
         setReason={setJitReason}
         ticket={jitTicket}
         setTicket={setJitTicket}
+        role={jitRole}
+        setRole={setJitRole}
       />
     </div>
   )

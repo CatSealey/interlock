@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 
@@ -24,7 +24,7 @@ class RLSPolicyDefinition:
     columns_affected: Optional[List[str]] = None
     description: Optional[str] = None
     is_enabled: bool = True
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
 
     # ============================================================================
@@ -84,7 +84,7 @@ class RLSPolicyDefinition:
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
         else:
-            created_at = data.get('created_at', datetime.utcnow())
+            created_at = data.get('created_at', datetime.now(timezone.utc))
 
         return cls(
             policy_name=data['policy_name'],
@@ -111,7 +111,7 @@ class RLSPolicyAssignment:
     assignment_reason: Optional[str] = None
     is_exception: bool = False
     approved_by: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
 
     # ============================================================================
@@ -161,7 +161,7 @@ class RLSPolicyAssignment:
         if isinstance(data.get('created_at'), str):
             created_at = datetime.fromisoformat(data['created_at'])
         else:
-            created_at = data.get('created_at', datetime.utcnow())
+            created_at = data.get('created_at', datetime.now(timezone.utc))
 
         return cls(
             assignment_id=data['assignment_id'],

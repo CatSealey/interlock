@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 
@@ -43,7 +43,7 @@ class UserDefinition:
     description: Optional[str] = None
     compliance_profile: Optional[str] = None
     is_enabled: bool = True
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
     last_login: Optional[datetime] = None
     must_change_password: bool = False
@@ -118,7 +118,7 @@ class UserDefinition:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         last_login = data.get('last_login')
         if isinstance(last_login, str):
@@ -169,7 +169,7 @@ class AuthenticationPolicy:
     requires_sso: bool = True
     ip_restricted: bool = False
     allowed_ips: Optional[List[str]] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
 
     def validate(self) -> List[str]:
@@ -211,7 +211,7 @@ class AuthenticationPolicy:
         if isinstance(created_at, str):
             created_at = datetime.fromisoformat(created_at)
         else:
-            created_at = created_at or datetime.utcnow()
+            created_at = created_at or datetime.now(timezone.utc)
 
         return cls(
             policy_id=data['policy_id'],
@@ -236,7 +236,7 @@ class PartnerAccess:
     partner_type: str  # DATA_SHARE, MANAGED_ACCOUNT, EXTERNAL_TOOL
     connection_status: str
     expiration_date: Optional[datetime] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
     details: Dict[str, Any] = field(default_factory=dict)
 
@@ -262,7 +262,7 @@ class UserCredential:
     user_name: str
     credential_type: str  # RSA_KEY, OAUTH_TOKEN, PASSWORD
     fingerprint: Optional[str] = None
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     last_used_at: Optional[datetime] = None
     expires_at: Optional[datetime] = None
     status: str = "ACTIVE"

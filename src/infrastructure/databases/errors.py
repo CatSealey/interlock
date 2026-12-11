@@ -9,8 +9,8 @@ Keeping the mapping here means the domain layer never imports a driver, and a
 new provider is one entry in :data:`_SNOWFLAKE_MAP` rather than a sweep through
 every repository.
 
-Driver imports are optional: a deployment that ships only one provider (or the
-Streamlit-native app package, where connectors are resolved at runtime) still
+Driver imports are optional: a deployment that ships only one provider (where
+connectors are resolved at runtime) still
 imports this module cleanly, just with a smaller ``DRIVER_ERRORS`` tuple.
 """
 

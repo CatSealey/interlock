@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import Any, List, Optional, Dict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from src.domain.core.contracts import Result, AuditLogger
 from src.domain.rbac.contracts import RoleBindingRepository, RBACExecutionGateway, RoleBindingDTO
 from src.domain.core.exceptions import AppError
@@ -41,7 +41,7 @@ class ExpirationService:
         """Get all role bindings expiring within N days"""
         try:
             all_bindings = self.binding_repo.find_all()
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
             warning_date = now + timedelta(days=days)
 
             expiring = []
@@ -74,7 +74,7 @@ class ExpirationService:
         """Get all role bindings that have already expired"""
         try:
             all_bindings = self.binding_repo.find_all()
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             expired = []
             for binding in all_bindings:

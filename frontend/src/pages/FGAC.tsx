@@ -15,7 +15,7 @@ import CoverageDashboardTab from "@/components/fgac/coverage-dashboard/CoverageD
 type TabId = "rls" | "cls" | "tag" | "preview" | "coverage";
 
 interface FgacTabItem extends TabItem {
-  streamlitName: string;
+  settingsKey: string;
 }
 
 export default function FGAC() {
@@ -30,31 +30,31 @@ export default function FGAC() {
         id: "rls",
         label: "Row Access Policies (RLS)",
         icon: <Table size={18} className="text-primary-600" />,
-        streamlitName: "Row Access Policies (RLS)",
+        settingsKey: "Row Access Policies (RLS)",
       },
       {
         id: "cls",
         label: "Column-Level Security (CLS)",
         icon: <Lock size={18} className="text-primary-600" />,
-        streamlitName: "Column-Level Security (CLS)",
+        settingsKey: "Column-Level Security (CLS)",
       },
       {
         id: "tag",
         label: "Tag-Based DDM",
         icon: <Tag size={18} className="text-primary-600" />,
-        streamlitName: "Tag-Based DDM",
+        settingsKey: "Tag-Based DDM",
       },
       {
         id: "preview",
         label: "Policy Review",
         icon: <BarChart3 size={18} className="text-primary-600" />,
-        streamlitName: "Policy Review",
+        settingsKey: "Policy Review",
       },
       {
         id: "coverage",
         label: "Coverage Dashboard",
         icon: <BarChart2 size={18} className="text-primary-600" />,
-        streamlitName: "Coverage Dashboard",
+        settingsKey: "Coverage Dashboard",
       },
     ];
 
@@ -64,7 +64,7 @@ export default function FGAC() {
     if (!pageSettings?.tabs) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
 
     return allTabs
-      .filter((tab) => pageSettings.tabs?.[tab.streamlitName] !== false)
+      .filter((tab) => pageSettings.tabs?.[tab.settingsKey] !== false)
       .map(({ id, label, icon }) => ({ id, label, icon }));
   }, [settings]);
 

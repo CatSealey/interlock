@@ -4,7 +4,7 @@ This is an internal, proprietary codebase (see [LICENSE](LICENSE)) — this guid
 
 ## Before you start
 
-- Deeper architecture notes and coding-convention guides are kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access if you need it.
+- Architecture notes and getting-started guides live in [`docs/`](docs/README.md), tracked as part of this repository. Internal-only business material (sales/pricing, roadmap, detailed feature-reference specs) is kept in a local `Documentation/` folder, which is intentionally excluded from this repository (see `.gitignore`). Check with the team for access if you need it.
 - Backend logic is organized by layer under `src/` — domain services, application use cases, and infrastructure gateways are kept separate; keep new code in the layer it belongs to rather than mixing concerns.
 - Frontend work should reuse the shared UI primitives in `frontend/src/components/ui/` (`StandardCard`, `Button`, `Select`, etc.) rather than hand-rolling headers, buttons, or dropdowns — consistency across pages depends on this.
 
@@ -19,7 +19,7 @@ This repo flows `feat/*`/`fix/*` → `dev-layer` → `main`; see [README.md — 
 
 ## Making changes
 
-- Backend logic lives in `src/` (`domain/`, `application/`, `infrastructure/`, `api/`); Streamlit pages in `pages/` should stay thin and delegate to `src/`.
+- Backend logic lives in `src/` (`domain/`, `application/`, `infrastructure/`, `api/`); API routers should stay thin and delegate to domain services.
 - Frontend logic lives in `frontend/src/`; page components under `frontend/src/pages/` should stay thin orchestrators that delegate to `frontend/src/components/<page>/` folders, mirroring the existing `rbac/`/`fgac/` structure.
 - Prefer fixing root causes over suppressing linter/type-checker warnings. A suppression is only acceptable when it's genuinely unavoidable, and must include a comment explaining why.
 - Don't add abstractions, error handling, or config for cases that can't happen — match the scope of the change to the task.

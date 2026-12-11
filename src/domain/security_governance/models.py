@@ -1,7 +1,7 @@
 """Domain entities for tag-based masking and policy review."""
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Dict, Optional
 
@@ -24,7 +24,7 @@ class TagBinding:
     policy_id: str
     asset_name: str
     created_by: str = ""
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert the TagBinding instance to a dictionary representation."""
@@ -42,8 +42,8 @@ class PolicyReview:
     sql_text: str = ""
     reviewer: Optional[str] = None
     comment: Optional[str] = None
-    created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
-    updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    updated_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     def transition(self, target: ReviewState, actor: str, comment: Optional[str] = None) -> None:
         """Transition the review to a new state, enforcing business rules."""
@@ -60,7 +60,7 @@ class PolicyReview:
         self.state = target.value
         self.reviewer = actor
         self.comment = comment
-        self.updated_at = datetime.utcnow().isoformat()
+        self.updated_at = datetime.now(timezone.utc).isoformat()
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert the PolicyReview instance to a dictionary representation."""

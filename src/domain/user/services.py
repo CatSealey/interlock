@@ -16,7 +16,6 @@ Error handling contract for this layer:
 from typing import Any, List, Optional, Dict
 from uuid import uuid4
 from datetime import datetime
-import streamlit as st
 from src.domain.user.models import UserDefinition, AuthenticationPolicy
 from src.domain.core.contracts import Result
 from src.domain.core.exceptions import (
@@ -474,14 +473,6 @@ class UserService:
                 # Settings are unavailable or malformed; fall through to the
                 # authoritative account check below.
                 pass
-
-        # 2. Testing/Mock Override for Streamlit Session State (legacy/local)
-        try:
-            if st.session_state.get('mock_scim_enabled', False):
-                return True
-        except (ImportError, AttributeError, RuntimeError):
-            # Not running under Streamlit, or no script run context.
-            pass
 
         return self.scim_repo.is_scim_enabled()
 

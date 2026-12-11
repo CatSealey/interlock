@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from typing import Any, Optional, List
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 
@@ -65,7 +65,7 @@ class AssessmentFinding:
     description: str
     affected_items: List[str] = field(default_factory=list)
     remediation: Optional[str] = None
-    found_at: datetime = field(default_factory=datetime.utcnow)
+    found_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 @dataclass
@@ -79,7 +79,7 @@ class AssessmentResult:
     total_user_assignments: int = 0
     total_findings: int = 0
     findings: List[AssessmentFinding] = field(default_factory=list)
-    assessment_date: datetime = field(default_factory=datetime.utcnow)
+    assessment_date: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = "COMPLETED"
 
     def validate(self) -> List[str]:
@@ -104,7 +104,7 @@ class LegacyRoleMapping:
     interlock_type: str
     parent_role: Optional[str] = None
     naming_conflict: bool = False
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def validate(self) -> List[str]:
         """Validate role mapping"""
@@ -126,7 +126,7 @@ class NormalizationResult:
     conflicts_resolved: int = 0
     mappings: List[LegacyRoleMapping] = field(default_factory=list)
     validation_errors: List[str] = field(default_factory=list)
-    import_date: datetime = field(default_factory=datetime.utcnow)
+    import_date: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = "COMPLETED"
 
     def validate(self) -> List[str]:
@@ -185,7 +185,7 @@ class DryRunResult:
     estimated_downtime_minutes: int = 0
     affected_applications: List[str] = field(default_factory=list)
     estimated_rollback_minutes: int = 30
-    simulation_date: datetime = field(default_factory=datetime.utcnow)
+    simulation_date: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     status: str = "COMPLETED"
 
     def validate(self) -> List[str]:
@@ -209,7 +209,7 @@ class ValidationResult:
     after_value: Optional[str] = None
     affected_users: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
-    validated_at: datetime = field(default_factory=datetime.utcnow)
+    validated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
     def validate(self) -> List[str]:
         """Validate validation result"""
@@ -243,9 +243,9 @@ class MigrationPlan:
     normalization_result: Optional[NormalizationResult] = None
     dry_run_result: Optional[DryRunResult] = None
     validation_results: List[ValidationResult] = field(default_factory=list)
-    created_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_by: Optional[str] = None
     business_owner: Optional[str] = None
     approval_status: str = "PENDING"  # PENDING, APPROVED, REJECTED

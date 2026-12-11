@@ -29,7 +29,7 @@ type TabId =
   | "governance-setup";
 
 interface RbacTabItem extends TabItem {
-  streamlitName: string;
+  settingsKey: string;
 }
 
 interface RbacNavigationState {
@@ -50,37 +50,37 @@ export default function RBAC() {
         id: "account-roles",
         label: "Account Roles",
         icon: <TreeDeciduous size={18} className="text-primary-600" />,
-        streamlitName: "Account Roles",
+        settingsKey: "Account Roles",
       },
       {
         id: "database-roles",
         label: "Database Roles",
         icon: <Database size={18} className="text-primary-600" />,
-        streamlitName: "Database Role Governance",
+        settingsKey: "Database Role Governance",
       },
       {
         id: "role-management",
         label: "Role Management",
         icon: <UserCog size={18} className="text-primary-600" />,
-        streamlitName: "Role Management",
+        settingsKey: "Role Management",
       },
       {
         id: "reconciliation",
         label: "Reconciliation & Drift",
         icon: <Activity size={18} className="text-primary-600" />,
-        streamlitName: "Reconciliation & Drift",
+        settingsKey: "Reconciliation & Drift",
       },
       {
         id: "auto-revoke",
         label: "Auto-Revoke & Guardrails",
         icon: <ShieldAlert size={18} className="text-primary-600" />,
-        streamlitName: "Auto-Revoke",
+        settingsKey: "Auto-Revoke",
       },
       {
         id: "governance-setup",
         label: "Governance Setup",
         icon: <SlidersHorizontal size={18} className="text-primary-600" />,
-        streamlitName: "Governance Setup",
+        settingsKey: "Governance Setup",
       },
     ];
 
@@ -90,7 +90,7 @@ export default function RBAC() {
     if (!pageSettings?.tabs) return allTabs.map(({ id, label, icon }) => ({ id, label, icon }));
 
     return allTabs
-      .filter((tab) => pageSettings.tabs?.[tab.streamlitName] !== false)
+      .filter((tab) => pageSettings.tabs?.[tab.settingsKey] !== false)
       .map(({ id, label, icon }) => ({ id, label, icon }));
   }, [settings]);
 

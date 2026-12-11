@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import pytest
 from src.domain.column_level_security.services import CLSService
 from src.domain.column_level_security.models import (
@@ -411,7 +411,7 @@ class TestCLSServicePermissions:
         perm_id = grant_result.value.permission_id
 
         # Update with expiration date
-        expires_at = datetime.utcnow() + timedelta(days=30)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
         update_result = cls_service.update_column_permission(
             policy_id=cls_policy_id,
             permission_id=perm_id,
@@ -431,7 +431,7 @@ class TestCLSServicePermissions:
             created_by="admin",
         )
 
-        expires_at = datetime.utcnow() + timedelta(days=30)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
         grant_result = cls_service.grant_column_permission(
             policy_id=cls_policy_id,
             column_id="email",

@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { UserCog, Wrench, UserCheck, ShieldCheck, Clock3, Loader } from 'lucide-react'
+import { UserCog, Wrench, UserCheck, ShieldCheck, Clock3, Loader, Pencil } from 'lucide-react'
 import { Tabs } from '@/components/ui/Tabs'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 import { useStagedMutations } from '@/hooks/useRBAC'
 import { CreateManagedRoleForm } from './CreateManagedRoleForm'
 import { GrantRoleForm } from './GrantRoleForm'
+import { ModifyRoleForm } from './ModifyRoleForm'
 import { PrivilegeManager } from './PrivilegeManager'
 
-type RoleManagementMode = 'create' | 'grant' | 'privileges'
+type RoleManagementMode = 'create' | 'grant' | 'privileges' | 'modify'
 
 interface RoleManagementProps {
   selectedRole?: string
@@ -23,11 +24,12 @@ export default function RoleManagement({ selectedRole, parentRole, cloneSource }
     { id: 'create', label: 'Create Role', icon: Wrench },
     { id: 'grant', label: 'Grant Role', icon: UserCheck },
     { id: 'privileges', label: 'Manage Privileges', icon: ShieldCheck },
+    { id: 'modify', label: 'Modify Role', icon: Pencil },
   ]
 
   return (
     <div className="space-y-4">
-      <RbacTabHeader
+      <TabHeader
         title="Role Management"
         description="Create and provision managed roles, grant access, and mutate live permissions using governed workflows."
         icon={<UserCog className="text-primary-600" size={24} />}
@@ -46,6 +48,7 @@ export default function RoleManagement({ selectedRole, parentRole, cloneSource }
         {mode === 'create' && <CreateManagedRoleForm parentRole={parentRole} cloneSource={cloneSource} />}
         {mode === 'grant' && <GrantRoleForm />}
         {mode === 'privileges' && <PrivilegeManager selectedRole={selectedRole} />}
+        {mode === 'modify' && <ModifyRoleForm defaultRoleName={selectedRole} />}
       </div>
 
       <section className="border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900/60 dark:bg-amber-950/20 rounded-lg">

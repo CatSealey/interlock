@@ -76,3 +76,18 @@ class AuthNetworkExecutionGateway(Protocol):
     def get_query_history_ddl(self, hours: int = 24) -> List[Dict[str, Any]]:
         """SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY filtered to DDL for audit trail"""
         ...
+
+
+class LoginHistoryDiscoveryGateway(Protocol):
+    """Narrower read-only contract for login-history telemetry.
+
+    ``AuthNetworkExecutionGateway`` also satisfies this Protocol
+    structurally, but ``LoginHistoryService`` only ever reads login
+    history -- it never issues policy/session mutation calls -- so
+    depending on this smaller interface (Interface Segregation) keeps its
+    test doubles minimal.
+    """
+
+    def get_login_history(self, hours: int = 24) -> List[Dict[str, Any]]:
+        """SNOWFLAKE.ACCOUNT_USAGE.LOGIN_HISTORY for the given lookback window"""
+        ...

@@ -22,7 +22,7 @@ import pytest
 
 # Test fixtures and mock data
 class MockSessionState:
-    """Mock Streamlit session state"""
+    """In-memory stand-in for the planner state"""
     def __init__(self):
         self.rls_policies = {}
         self.cls_columns = {}
@@ -32,7 +32,7 @@ class MockSessionState:
         self.audit_log = []
 
     def get(self, key, default=None):
-        """Dict-like get, mirroring Streamlit's session_state.get()"""
+        """Dict-like get, mirroring a state mapping's get()"""
         return getattr(self, key, default)
 
     def __contains__(self, key):

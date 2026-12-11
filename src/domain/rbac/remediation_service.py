@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Set
-from datetime import datetime
+from datetime import datetime, timezone
 from src.domain.core.contracts import AuditLogger
 from src.domain.rbac.contracts import (
     RoleRepository,
@@ -64,7 +64,7 @@ class RemediationResult:
     skipped_count: int = 0
     actions: List[RemediationAction] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
-    timestamp: str = field(default_factory=lambda: datetime.utcnow().isoformat())
+    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     dry_run: bool = True
     message: str = ""
 
@@ -140,7 +140,7 @@ class RemediationService:
             for role_name in missing_roles:
                 role = next((r for r in control_roles if r.role_name == role_name), None)
                 if role:
-                    action_id = f"CREATE_{role_name}_{datetime.utcnow().timestamp()}"
+                    action_id = f"CREATE_{role_name}_{datetime.now(timezone.utc).timestamp()}"
                     actions.append(
                         RemediationAction(
                             action_id=action_id,
@@ -156,7 +156,7 @@ class RemediationService:
 
             # Generate DELETE actions for rogue roles
             for role_name in rogue_roles:
-                action_id = f"DELETE_{role_name}_{datetime.utcnow().timestamp()}"
+                action_id = f"DELETE_{role_name}_{datetime.now(timezone.utc).timestamp()}"
                 actions.append(
                     RemediationAction(
                         action_id=action_id,
@@ -168,7 +168,7 @@ class RemediationService:
 
             return {
                 "success": True,
-                "plan_id": f"PLAN_{datetime.utcnow().timestamp()}",
+                "plan_id": f"PLAN_{datetime.now(timezone.utc).timestamp()}",
                 "total_actions": len(actions),
                 "missing_roles_count": len(missing_roles),
                 "rogue_roles_count": len(rogue_roles),
@@ -295,7 +295,7 @@ class RemediationService:
                     action_type = RemediationType(action_type_str)
                     action = RemediationAction(
                         action_id=item.get(
-                            "action_id", f"ACTION_{idx}_{datetime.utcnow().timestamp()}"
+                            "action_id", f"ACTION_{idx}_{datetime.now(timezone.utc).timestamp()}"
                         ),
                         action_type=action_type,
                         target=item.get("target", item.get("role_name", "")),
@@ -366,7 +366,7 @@ class RemediationService:
             actions: List[RemediationAction] = []
             for target in targets:
                 action = RemediationAction(
-                    action_id=f"{action_type}_{target}_{datetime.utcnow().timestamp()}",
+                    action_id=f"{action_type}_{target}_{datetime.now(timezone.utc).timestamp()}",
                     action_type=action_type_enum,
                     target=target,
                     details={"reason": reason or "Bulk remediation"},

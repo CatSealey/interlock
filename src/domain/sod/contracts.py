@@ -31,6 +31,17 @@ class SoDViolationDTO:
     resolution_notes: Optional[str] = None
 
 
+@dataclass(frozen=True)
+class SoDScanResultDTO:
+    """Outcome of a toxic-combination scan."""
+    constraints_scanned: int
+    users_evaluated: int
+    new_violations: List[SoDViolationDTO]
+    already_open: int = 0
+    hierarchy_available: bool = True
+    warnings: Optional[List[str]] = None
+
+
 class SoDConstraintRepository(Protocol):
     """Repository for SoD constraints"""
 

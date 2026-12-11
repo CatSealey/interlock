@@ -4,7 +4,7 @@ import type { DriftItem } from '@/types/rbac'
 import { ReconciliationStats } from './ReconciliationStats'
 import { ReconciliationTable } from './ReconciliationTable'
 import { ReconciliationInfo } from './ReconciliationInfo'
-import { RbacTabHeader } from '../shared/RbacTabHeader'
+import { TabHeader } from '../../ui/TabHeader'
 
 interface ReconciliationGridProps {
   focusRole?: string
@@ -30,7 +30,7 @@ export default function ReconciliationGrid({ focusRole }: ReconciliationGridProp
 
   return (
     <div className="space-y-6">
-      <RbacTabHeader
+      <TabHeader
         title="Reconciliation & Drift"
         description="Compare the live role hierarchy with governed expectations and review drift findings."
         icon={<Activity className="text-primary-600" size={24} />}

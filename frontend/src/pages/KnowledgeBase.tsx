@@ -4,23 +4,286 @@ import {
   Book,
   Search,
   Info,
-  ShieldCheck,
-  Lock,
   FileText,
-  Activity,
-  ChevronRight,
-  Key,
-  Clock,
   Database,
+  Clock,
+  ChevronRight,
 } from "lucide-react";
 import { useSettings } from "../hooks/useSettings";
+import {
+  useDocuments,
+  useDocument,
+  useKnowledgeBaseSearch,
+  useKnowledgeBaseInfo,
+} from "@/hooks/useKnowledgeBase";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StandardCard } from "@/components/ui/StandardCard";
-import { Button } from "@/components/ui/Button";
+import { DocumentViewer } from "@/components/knowledge-base/DocumentViewer";
+
+const formatBytes = (n: number) => `${(n / 1024).toFixed(1)} KB`;
+
+const Loading = () => <p className="text-sm text-gray-500">Loading...</p>;
+const ErrorMsg = ({ what }: { what: string }) => (
+  <p role="alert" className="text-sm text-red-600">
+    Failed to load {what}.
+  </p>
+);
+
+const BrowseTab: React.FC<{
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}> = ({ selectedId, onSelect }) => {
+  const [category, setCategory] = useState<string>("");
+  const { data: docs, isLoading, error } = useDocuments();
+  const { data: doc, isLoading: docLoading, error: docError } =
+    useDocument(selectedId);
+
+  const categories = useMemo(
+    () => Array.from(new Set((docs ?? []).map((d) => d.category))).sort(),
+    [docs],
+  );
+  const visible = (docs ?? []).filter((d) => !category || d.category === category);
+
+  if (isLoading) return <Loading />;
+  if (error) return <ErrorMsg what="documentation" />;
+  if (!docs || docs.length === 0) {
+    return (
+      <p className="text-sm text-gray-500">
+        No documentation files found. Add .md, .html or .pdf files to the
+        documentation folders and they will appear here automatically.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-3">
+        <label htmlFor="kb-category" className="text-sm font-semibold dark:text-white">
+          Category
+        </label>
+        <select
+          id="kb-category"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className="px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 dark:bg-gray-800 dark:text-white text-sm"
+        >
+          <option value="">All</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {visible.map((d) => (
+          <button
+            key={d.id}
+            type="button"
+            onClick={() => onSelect(d.id)}
+            aria-pressed={d.id === selectedId}
+            className={`text-left bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border transition-all group ${d.id === selectedId ? "border-primary-500" : "border-gray-100 dark:border-gray-700 hover:border-primary-500/50"}`}
+          >
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
+                <FileText size={20} />
+              </div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                {formatBytes(d.size)}
+              </span>
+            </div>
+            <h4 className="font-bold text-lg dark:text-white mb-1 group-hover:text-primary-600 transition-colors">
+              {d.name}
+            </h4>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
+              {d.category} &middot; Modified {d.modified}
+            </p>
+            <span className="flex items-center gap-1 text-primary-600 text-xs font-bold">
+              View Document <ChevronRight size={14} />
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {selectedId && (
+        <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+          {docLoading && <Loading />}
+          {docError && <ErrorMsg what="document" />}
+          {doc && (
+            <>
+              <div className="mb-6">
+                <h3 className="text-xl font-bold dark:text-white">{doc.name}</h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  File: <code>{doc.id}</code> &middot; Last modified: {doc.modified}{" "}
+                  &middot; Size: {doc.size.toLocaleString()} bytes
+                </p>
+              </div>
+              <div className="dark:text-gray-200">
+                <DocumentViewer doc={doc} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const SearchTab: React.FC<{ onOpen: (id: string) => void }> = ({ onOpen }) => {
+  const [input, setInput] = useState("");
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(input), 300);
+    return () => clearTimeout(t);
+  }, [input]);
+
+  const { data, isLoading, error } = useKnowledgeBaseSearch(query);
+
+  return (
+    <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+      <div className="max-w-3xl space-y-6">
+        <div className="relative">
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            size={20}
+          />
+          <input
+            type="text"
+            aria-label="Search documentation"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="e.g., RBAC, governance, role"
+            className="w-full pl-12 pr-4 py-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 transition-all dark:text-white text-lg"
+          />
+        </div>
+
+        {!query.trim() && (
+          <p className="text-sm text-gray-500">
+            Enter a search term to find relevant documentation.
+          </p>
+        )}
+        {query.trim() && isLoading && <Loading />}
+        {query.trim() && error && <ErrorMsg what="search results" />}
+        {data && data.total === 0 && (
+          <p className="text-sm text-amber-600">
+            No documents found containing '{data.query}'.
+          </p>
+        )}
+        {data && data.total > 0 && (
+          <div className="space-y-4">
+            <p className="text-sm text-emerald-600">
+              Found {data.total} document(s) matching '{data.query}'
+            </p>
+            {data.results.map((r) => (
+              <div
+                key={r.id}
+                className="p-4 rounded-xl border border-gray-100 dark:border-gray-700"
+              >
+                <h4 className="font-bold dark:text-white">
+                  {r.name}{" "}
+                  <span className="text-xs font-normal text-gray-500">
+                    ({r.occurrences} occurrences)
+                  </span>
+                </h4>
+                <p className="text-xs text-gray-500 mb-2">
+                  {r.id} &middot; Modified {r.modified}
+                </p>
+                <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap break-words">
+                  {r.preview}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onOpen(r.id)}
+                  className="mt-2 text-xs font-bold text-primary-600 hover:underline"
+                >
+                  View full document
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const InfoTab: React.FC = () => {
+  const { data, isLoading, error } = useKnowledgeBaseInfo();
+  if (isLoading) return <Loading />;
+  if (error || !data) return <ErrorMsg what="documentation information" />;
+
+  const stats = [
+    { label: "Total Documents", value: String(data.total_documents), icon: <FileText className="text-blue-600" /> },
+    { label: "Total Size", value: formatBytes(data.total_size), icon: <Database className="text-emerald-600" /> },
+    { label: "Most Recent", value: data.most_recent ?? "-", icon: <Clock className="text-amber-600" /> },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4"
+          >
+            <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">{stat.icon}</div>
+            <div>
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
+                {stat.label}
+              </p>
+              <p className="text-xl font-black dark:text-white">{stat.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <StandardCard title="Available Documents" icon={<Info size={20} />}>
+        {data.documents.length === 0 ? (
+          <p className="text-sm text-gray-500">No documentation files found</p>
+        ) : (
+          <table className="min-w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-500">
+                <th className="py-2 pr-4">Document</th>
+                <th className="py-2 pr-4">Category</th>
+                <th className="py-2 pr-4">Size (KB)</th>
+                <th className="py-2">Modified</th>
+              </tr>
+            </thead>
+            <tbody className="dark:text-white">
+              {data.documents.map((d) => (
+                <tr key={d.id} className="border-t border-gray-100 dark:border-gray-700">
+                  <td className="py-2 pr-4">{d.name}</td>
+                  <td className="py-2 pr-4">{d.category}</td>
+                  <td className="py-2 pr-4">{(d.size / 1024).toFixed(1)}</td>
+                  <td className="py-2">{d.modified}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </StandardCard>
+
+      <StandardCard title="Documentation Structure" icon={<Book size={20} />}>
+        <ul className="text-sm space-y-1 dark:text-white">
+          {data.categories.map((c) => (
+            <li key={c.name}>
+              <code>{c.name}/</code> &mdash; {c.document_count} document(s),{" "}
+              {formatBytes(c.total_size)}
+            </li>
+          ))}
+        </ul>
+      </StandardCard>
+    </div>
+  );
+};
 
 const KnowledgeBase: React.FC = () => {
   const { data: settings } = useSettings();
   const [activeTab, setActiveTab] = useState<string>("browse");
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
 
   const tabs = useMemo(() => {
     const allTabs = [
@@ -28,19 +291,19 @@ const KnowledgeBase: React.FC = () => {
         id: "browse",
         label: "Browse Documentation",
         icon: <Book size={18} className="text-primary-600" />,
-        streamlitName: "Browse Documentation",
+        settingsKey: "Browse Documentation",
       },
       {
         id: "search",
         label: "Search",
         icon: <Search size={18} className="text-primary-600" />,
-        streamlitName: "Search",
+        settingsKey: "Search",
       },
       {
         id: "info",
         label: "Information",
         icon: <Info size={18} className="text-primary-600" />,
-        streamlitName: "Information",
+        settingsKey: "Information",
       },
     ];
 
@@ -49,7 +312,7 @@ const KnowledgeBase: React.FC = () => {
     if (!pageSettings?.tabs) return allTabs;
 
     return allTabs.filter(
-      (tab) => pageSettings.tabs?.[tab.streamlitName] !== false,
+      (tab) => pageSettings.tabs?.[tab.settingsKey] !== false,
     );
   }, [settings]);
 
@@ -85,265 +348,17 @@ const KnowledgeBase: React.FC = () => {
 
       <div className="space-y-8">
         {activeTab === "browse" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[
-                {
-                  title: "RBAC Governance Guide",
-                  category: "Guides",
-                  size: "1.2 MB",
-                  icon: <ShieldCheck size={20} />,
-                },
-                {
-                  title: "RLS Best Practices",
-                  category: "Standards",
-                  size: "850 KB",
-                  icon: <Lock size={20} />,
-                },
-                {
-                  title: "SoD Mapping Matrix",
-                  category: "Compliance",
-                  size: "2.4 MB",
-                  icon: <FileText size={20} />,
-                },
-                {
-                  title: "Platform Onboarding",
-                  category: "Setup",
-                  size: "1.1 MB",
-                  icon: <Book size={20} />,
-                },
-                {
-                  title: "API Security Protocol",
-                  category: "Technical",
-                  size: "3.2 MB",
-                  icon: <Key size={20} />,
-                },
-                {
-                  title: "Disaster Recovery Plan",
-                  category: "Operations",
-                  size: "1.5 MB",
-                  icon: <Activity size={20} />,
-                },
-              ].map((doc, i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 hover:border-primary-500/50 transition-all cursor-pointer group"
-                >
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="p-2 bg-primary-50 dark:bg-primary-900/30 rounded-lg text-primary-600">
-                      {doc.icon}
-                    </div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                      {doc.size}
-                    </span>
-                  </div>
-                  <h4 className="font-bold text-lg dark:text-white mb-1 group-hover:text-primary-600 transition-colors">
-                    {doc.title}
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                    {doc.category}
-                  </p>
-                  <div className="flex items-center gap-1 text-primary-600 text-xs font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                    View Document <ChevronRight size={14} />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold dark:text-white">
-                  Document Preview
-                </h3>
-                <Button variant="primary" size="sm">
-                  Download PDF
-                </Button>
-              </div>
-              <div className="p-8 bg-gray-50 dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 min-h-[400px]">
-                <div className="max-w-3xl prose dark:prose-invert">
-                  <h2 className="text-2xl font-bold mb-4">
-                    RBAC Governance Guide
-                  </h2>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed mb-6">
-                    This document outlines the standard operating procedures for
-                    Role-Based Access Control (RBAC) within the Snowflake Data
-                    Cloud using the InterLock framework.
-                  </p>
-                  <h3 className="text-lg font-bold mb-3">
-                    1. Hierarchy Standards
-                  </h3>
-                  <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 mb-6 border-l-4 border-l-primary-500">
-                    <p className="text-sm font-mono">
-                      FR_[FUNCTIONAL_AREA]_[LEVEL]
-                    </p>
-                    <p className="text-sm font-mono">
-                      AR_[ACCESS_TYPE]_[SCHEMA]_[PERMISSION]
-                    </p>
-                  </div>
-                  <p className="text-sm text-gray-500 italic">
-                    Select a document from the list above to view full contents.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <BrowseTab selectedId={selectedDocId} onSelect={setSelectedDocId} />
         )}
-
         {activeTab === "search" && (
-          <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-            <div className="max-w-2xl space-y-8">
-              <div className="relative">
-                <Search
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                  size={20}
-                />
-                <input
-                  type="text"
-                  placeholder="Search documentation, wikis, and guides..."
-                  className="w-full pl-12 pr-4 py-4 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-500 transition-all dark:text-white text-lg"
-                />
-              </div>
-              <div className="space-y-4">
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-widest px-1">
-                  Frequent Searches
-                </h4>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    "MFA Enforcement",
-                    "Role Inheritance",
-                    "RLS Templates",
-                    "Audit Logs",
-                    "SCIM Setup",
-                  ].map((tag) => (
-                    <button
-                      key={tag}
-                      className="px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:border-primary-500 hover:text-primary-600 transition-all"
-                    >
-                      {tag}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <SearchTab
+            onOpen={(id) => {
+              setSelectedDocId(id);
+              setActiveTab("browse");
+            }}
+          />
         )}
-
-        {activeTab === "info" && (
-          <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  label: "Total Documents",
-                  value: "84",
-                  icon: <FileText className="text-blue-600" />,
-                },
-                {
-                  label: "Storage Size",
-                  value: "142.5 MB",
-                  icon: <Database className="text-emerald-600" />,
-                },
-                {
-                  label: "Last Updated",
-                  value: "2h ago",
-                  icon: <Clock className="text-amber-600" />,
-                },
-              ].map((stat, i) => (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 flex items-center gap-4"
-                >
-                  <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-xl">
-                    {stat.icon}
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
-                      {stat.label}
-                    </p>
-                    <p className="text-xl font-black dark:text-white">
-                      {stat.value}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <StandardCard title="Knowledge Base Health" icon={<Info size={20} />}>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-                <div className="space-y-6">
-                  <p className="text-sm text-gray-500 font-medium">
-                    Distribution of documentation categories across the
-                    platform.
-                  </p>
-                  <div className="space-y-4">
-                    {[
-                      {
-                        label: "Governance Policies",
-                        color: "bg-blue-500",
-                        pct: 65,
-                      },
-                      {
-                        label: "Technical Guides",
-                        color: "bg-emerald-500",
-                        pct: 42,
-                      },
-                      {
-                        label: "Compliance Reports",
-                        color: "bg-amber-500",
-                        pct: 88,
-                      },
-                    ].map((bar, i) => (
-                      <div key={i} className="space-y-2">
-                        <div className="flex justify-between text-xs font-bold uppercase tracking-tighter">
-                          <span className="text-gray-400">{bar.label}</span>
-                          <span className="dark:text-white">
-                            {bar.pct}% Coverage
-                          </span>
-                        </div>
-                        <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full ${bar.color} transition-all duration-1000`}
-                            style={{ width: `${bar.pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-6">
-                  <h4 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                    Documentation Structure
-                  </h4>
-                  <div className="p-6 bg-slate-50 dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 font-mono text-[10px] text-gray-500 leading-relaxed">
-                    <p>src/domain/documentation/</p>
-                    <p>
-                      ├── guides/
-                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;←
-                      Feature guides
-                    </p>
-                    <p>
-                      ├── compliance/
-                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;← Security
-                      & Risk
-                    </p>
-                    <p>
-                      └── policies/
-                      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;←
-                      Governance policies
-                    </p>
-                  </div>
-                  <div className="flex gap-4">
-                    <Button variant="primary" className="flex-1">
-                      Export Index
-                    </Button>
-                    <Button variant="outline" className="flex-1">
-                      Submit Feedback
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </StandardCard>
-          </div>
-        )}
+        {activeTab === "info" && <InfoTab />}
       </div>
     </div>
   );

@@ -1,8 +1,12 @@
 """FastAPI application factory and configuration"""
 
+import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from src.api.error_handlers import register_exception_handlers
 from src.api.middleware import add_cache_headers, surface_expired_session
@@ -10,7 +14,7 @@ from src.api.middleware import add_cache_headers, surface_expired_session
 from src.api.v1 import (
     setup, rbac, rls, cls, governance, sod, user, integrations,
     auth_network, monitoring, health_checks,
-    data_governance, migration, templates, settings,
+    data_governance, migration, templates, settings, knowledge_base,
 )
 from src.api.v1.user import (
     provisioning as user_provisioning,
@@ -78,6 +82,10 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        # X-Has-More (pagination) is otherwise invisible to browser JS on a
+        # cross-origin response -- browsers hide all but a small default
+        # allowlist of response headers unless explicitly exposed.
+        expose_headers=["X-Has-More"],
     )
 
     # ========================================================================
@@ -104,6 +112,7 @@ def create_app() -> FastAPI:
     application.include_router(migration.router)
     application.include_router(templates.router)
     application.include_router(settings.router)
+    application.include_router(knowledge_base.router)
 
     # HEALTH CHECK ENDPOINT
     # ========================================================================
@@ -117,7 +126,44 @@ def create_app() -> FastAPI:
     # ========================================================================
     # Available at /docs (Swagger UI) and /redoc (ReDoc)
 
+    _mount_frontend(application)
+
     return application
+
+
+# Paths the SPA fallback must never answer, so API typos 404 as JSON instead
+# of returning index.html.
+_NON_SPA_PREFIXES = ("api/", "docs", "redoc", "openapi.json", "health")
+
+
+def _frontend_dist() -> Path:
+    """Locate the built React app (override with FRONTEND_DIST)."""
+    configured = os.getenv("FRONTEND_DIST")
+    if configured:
+        return Path(configured)
+    return Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+
+def _mount_frontend(application: FastAPI) -> None:
+    """Serve the built React SPA from the same origin as the API.
+
+    A no-op when no build exists (local development uses the Vite dev server),
+    so the API keeps working on its own.
+    """
+    dist = _frontend_dist().resolve()
+    index = dist / "index.html"
+    if not index.is_file():
+        return
+
+    @application.get("/{spa_path:path}", include_in_schema=False)
+    async def serve_spa(spa_path: str):
+        """Serve a built asset if it exists, otherwise index.html for client-side routes."""
+        if spa_path.startswith(_NON_SPA_PREFIXES):
+            raise HTTPException(status_code=404)
+        candidate = (dist / spa_path).resolve()
+        if spa_path and candidate.is_file() and candidate.is_relative_to(dist):
+            return FileResponse(candidate)
+        return FileResponse(index)
 
 
 # Create the app instance

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from difflib import unified_diff
 import re
 from typing import Any, Iterable, Optional, Sequence
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import csv
 import io
 from src.domain.core.contracts import AuditLogger
@@ -360,7 +360,7 @@ class BreakGlassService:
 
     def expire(self, now: Optional[datetime] = None) -> list[str]:
         """Execute the expire operation."""
-        current = now or datetime.utcnow()
+        current = now or datetime.now(timezone.utc)
         expired: list[str] = []
         for request in self.requests.values():
             if request.active and datetime.fromisoformat(request.expires_at) <= current:
@@ -377,7 +377,7 @@ class AttestationService:
             now: Optional[datetime] = None,
             notice_days: int = 14) -> list[dict[str, object]]:
         """Execute the due items operation."""
-        current = now or datetime.utcnow()
+        current = now or datetime.now(timezone.utc)
         due: list[dict[str, object]] = []
         for policy in policies:
             expires_at = policy.get("expires_at")
@@ -514,7 +514,7 @@ class SecurityGapScanner:
         gaps.extend(
             {"asset": table, "reason": "table lacks RLS"} for
             table in sorted({str(column.get("table_name")) for column in cls_columns} - protected))
-        current = now or datetime.utcnow()
+        current = now or datetime.now(timezone.utc)
         for review in policy_reviews:
             created_at = review.get("created_at")
             if review.get("state") == "DRAFT" \
@@ -583,7 +583,7 @@ class GovernanceScheduler:
             reviews: Iterable[dict[str, object]],
             now: Optional[datetime] = None) -> dict[str, object]:
         """Execute the run operation."""
-        current = now or datetime.utcnow()
+        current = now or datetime.now(timezone.utc)
         return {
             "run_at": current.isoformat(),
             "draft_gaps": SecurityGapScanner().scan([], [], [], reviews, current),
