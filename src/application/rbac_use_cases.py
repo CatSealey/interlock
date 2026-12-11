@@ -360,6 +360,74 @@ class DeployTemplateUseCase:
             pass
         return None
 
+    def _dry_run_response(self, template: Any) -> DeployTemplateResponse:
+        """Build the dry-run response from the deployment preview."""
+        preview = self.template_service.get_deployment_preview(template)
+        actions = [
+            *(f"CREATE ROLE {role['name']}" for role in preview["roles_to_create"]),
+            *(
+                f"GRANT ROLE {grant['child']} TO ROLE {grant['parent']}"
+                for grant in preview["grants_to_apply"]),
+        ]
+        return DeployTemplateResponse(
+            success=True,
+            template_name=preview["template_name"],
+            roles_created=preview["total_roles"],
+            grants_applied=preview["total_grants"],
+            actions_taken=actions,
+            dry_run=True,
+            unmanaged_roles_count=preview["unmanaged_roles_count"],
+            migration_redirect_recommended=preview["migration_redirect_recommended"],
+        )
+
+    @staticmethod
+    def _strategy_errors(request: DeployTemplateRequest) -> list[str] | None:
+        """Return errors for the first failing resolution-strategy check, if any."""
+        if request.resolution_strategy in {"TAKEOVER_AND_ALIGN", "CLEAN_SLATE"}:
+            if request.resolution_strategy == "CLEAN_SLATE" and (
+                request.confirmation_text is None or
+                request.confirmation_text.strip() != "CONFIRM DESTRUCTIVE OVERWRITE"
+            ):
+                return [
+                    "Clean Slate requires the exact "
+                    "confirmation text 'CONFIRM DESTRUCTIVE OVERWRITE'."
+                ]
+
+            if not request.approval_ready or not request.requires_mfa:
+                return [
+                    f"Resolution strategy '{request.resolution_strategy}' requires "
+                    "the approval workflow, verified MFA, and a "
+                    "ready approval quorum before execution."
+                ]
+
+        if request.resolution_strategy not in {
+            "MERGE_AND_APPEND", "TAKEOVER_AND_ALIGN", "CLEAN_SLATE", "DRY_RUN_AUDIT"}:
+            return [
+                f"Resolution strategy '{request.resolution_strategy}' requires "
+                "the approval workflow and is not available for direct deployment."
+            ]
+        return None
+
+    def _deploy_response(self, template: Any) -> DeployTemplateResponse:
+        """Deploy the template and map the service result to a response."""
+        result = self.template_service.deploy_template(template)
+
+        if result.is_success():
+            data = result.value or {}
+            return DeployTemplateResponse(
+                success=True,
+                template_name=data.get("template_name"),
+                roles_created=data.get("roles_created", 0),
+                grants_applied=data.get("grants_applied", 0),
+                role_names=data.get("role_names"),
+                actions_taken=data.get("actions_taken"),
+            )
+        logger.error('❌ Deployment failed in Service: %s', result.errors)
+        return DeployTemplateResponse(
+            success=False,
+            errors=result.errors,
+        )
+
     def execute(self, request: DeployTemplateRequest) -> DeployTemplateResponse:
         """Execute template deployment"""
         try:
@@ -387,76 +455,13 @@ class DeployTemplateUseCase:
                 )
 
             if request.resolution_strategy == "DRY_RUN_AUDIT":
-                preview = self.template_service.get_deployment_preview(template)
-                actions = [
-                    *(f"CREATE ROLE {role['name']}" for role in preview["roles_to_create"]),
-                    *(
-                        f"GRANT ROLE {grant['child']} TO ROLE {grant['parent']}"
-                        for grant in preview["grants_to_apply"]),
-                ]
-                return DeployTemplateResponse(
-                    success=True,
-                    template_name=preview["template_name"],
-                    roles_created=preview["total_roles"],
-                    grants_applied=preview["total_grants"],
-                    actions_taken=actions,
-                    dry_run=True,
-                    unmanaged_roles_count=preview["unmanaged_roles_count"],
-                    migration_redirect_recommended=preview["migration_redirect_recommended"],
-                )
+                return self._dry_run_response(template)
 
-            if request.resolution_strategy in {"TAKEOVER_AND_ALIGN", "CLEAN_SLATE"}:
-                if request.resolution_strategy == "CLEAN_SLATE" and (
-                    request.confirmation_text is None or
-                    request.confirmation_text.strip() != "CONFIRM DESTRUCTIVE OVERWRITE"
-                ):
-                    return DeployTemplateResponse(
-                        success=False,
-                        errors=[
-                            "Clean Slate requires the exact "
-                            "confirmation text 'CONFIRM DESTRUCTIVE OVERWRITE'."
-                        ],
-                    )
+            strategy_errors = self._strategy_errors(request)
+            if strategy_errors:
+                return DeployTemplateResponse(success=False, errors=strategy_errors)
 
-                if not request.approval_ready or not request.requires_mfa:
-                    return DeployTemplateResponse(
-                        success=False,
-                        errors=[
-                            f"Resolution strategy '{request.resolution_strategy}' requires "
-                            "the approval workflow, verified MFA, and a "
-                            "ready approval quorum before execution."
-                        ],
-                    )
-
-            if request.resolution_strategy not in {
-                "MERGE_AND_APPEND", "TAKEOVER_AND_ALIGN", "CLEAN_SLATE", "DRY_RUN_AUDIT"}:
-                return DeployTemplateResponse(
-                    success=False,
-                    errors=[
-                        f"Resolution strategy '{request.resolution_strategy}' requires "
-                        "the approval workflow and is not available for direct deployment."
-                    ],
-                )
-
-            # Deploy
-            result = self.template_service.deploy_template(template)
-
-            if result.is_success():
-                data = result.value or {}
-                return DeployTemplateResponse(
-                    success=True,
-                    template_name=data.get("template_name"),
-                    roles_created=data.get("roles_created", 0),
-                    grants_applied=data.get("grants_applied", 0),
-                    role_names=data.get("role_names"),
-                    actions_taken=data.get("actions_taken"),
-                )
-            else:
-                logger.error('❌ Deployment failed in Service: %s', result.errors)
-                return DeployTemplateResponse(
-                    success=False,
-                    errors=result.errors,
-                )
+            return self._deploy_response(template)
 
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             return DeployTemplateResponse(

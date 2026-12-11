@@ -261,23 +261,25 @@ class SnowflakeSetupService(BaseSetupService):
                 'governance_admin': False,
             }
 
-    def _seed_governance_tables(self) -> bool:
-        """Seed governance tables with standardized privilege and hierarchy definitions."""
+    def _control_table_row_count(self, table_name: str) -> int:
+        """Return the row count of a control table, or 0 if it cannot be read."""
         try:
-            # Check if DB_ACCESS_HIERARCHY is already seeded
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_ACCESS_HIERARCHY')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
+            cursor, err = self.client.execute(
+                *self.dialect.count_rows(self.control_schema.table(table_name)))
+            count = 0
+            if cursor and not err:
+                row = cursor.fetchone()
+                if row:
+                    count = row.get('CNT') or row.get('cnt') or 0
+            return count
+        except DRIVER_ERRORS:
+            return 0
 
-            if count == 0:
-                _, err = self.client.execute(f"""
+    def _seed_access_hierarchy(self) -> None:
+        """Seed DB_ACCESS_HIERARCHY when it is empty."""
+        if self._control_table_row_count('DB_ACCESS_HIERARCHY') != 0:
+            return
+        _, err = self.client.execute(f"""
                     INSERT INTO {self.control_schema.table('DB_ACCESS_HIERARCHY')}
                     VALUES
                         ('DATABASE', 'OWNER', 'PLATFORM', NULL),
@@ -289,99 +291,80 @@ class SnowflakeSetupService(BaseSetupService):
                         ('SCHEMA', 'READER', 'SCHEMA', 'WRITER'),
                         ('SCHEMA', 'METADATA', 'SCHEMA', 'READER')
                 """)
-                if err:
-                    logger.warning('Could not seed DB_ACCESS_HIERARCHY: %s', err)
+        if err:
+            logger.warning('Could not seed DB_ACCESS_HIERARCHY: %s', err)
 
-            # Seed DB_STANDARDIZED_ROLES
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_ROLES')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
-
-            if count == 0:
-                logger.info("Seeding DB_STANDARDIZED_ROLES...")
-                roles = seed_standard_roles_config()
-                values_clause = ",".join([
-                    f"('{r['ROLE_ID']}', '{r['LAYER']}', '{r['ROLE_LEVEL']}', "
-                    f"'{r['DESCRIPTION']}', TRUE)"
-                    for r in roles
-                ])
-                _, err = self.client.execute(f"""
+    def _seed_standardized_roles(self) -> None:
+        """Seed DB_STANDARDIZED_ROLES when it is empty."""
+        if self._control_table_row_count('DB_STANDARDIZED_ROLES') != 0:
+            return
+        logger.info("Seeding DB_STANDARDIZED_ROLES...")
+        roles = seed_standard_roles_config()
+        values_clause = ",".join([
+            f"('{r['ROLE_ID']}', '{r['LAYER']}', '{r['ROLE_LEVEL']}', "
+            f"'{r['DESCRIPTION']}', TRUE)"
+            for r in roles
+        ])
+        _, err = self.client.execute(f"""
                     INSERT INTO {self.control_schema.table('DB_STANDARDIZED_ROLES')}
                     (ROLE_ID, LAYER, ROLE_LEVEL, DESCRIPTION, IS_ACTIVE)
                     VALUES {values_clause}
                 """)
-                if err:
-                    logger.warning('Could not seed DB_STANDARDIZED_ROLES: %s', err)
+        if err:
+            logger.warning('Could not seed DB_STANDARDIZED_ROLES: %s', err)
 
-            # Seed DB_STANDARDIZED_GRANTS
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_STANDARDIZED_GRANTS')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
-
-            if count == 0:
-                logger.info("Seeding DB_STANDARDIZED_GRANTS...")
-                grants = seed_standard_grants_config()
-                values_clause = ",".join([
-                    f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', "
-                    f"'{g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
-                    for g in grants
-                ])
-                _, err = self.client.execute(f"""
+    def _seed_standardized_grants(self) -> None:
+        """Seed DB_STANDARDIZED_GRANTS when it is empty."""
+        if self._control_table_row_count('DB_STANDARDIZED_GRANTS') != 0:
+            return
+        logger.info("Seeding DB_STANDARDIZED_GRANTS...")
+        grants = seed_standard_grants_config()
+        values_clause = ",".join([
+            f"('{g['GRANT_ID']}', '{g['LAYER']}', '{g['CHILD_LEVEL']}', "
+            f"'{g['PARENT_LEVEL']}', '{g['DESCRIPTION']}', TRUE)"
+            for g in grants
+        ])
+        _, err = self.client.execute(f"""
                     INSERT INTO {self.control_schema.table('DB_STANDARDIZED_GRANTS')}
                     (GRANT_ID, LAYER, CHILD_LEVEL, PARENT_LEVEL, DESCRIPTION, IS_ACTIVE)
                     VALUES {values_clause}
                 """)
-                if err:
-                    logger.warning('Could not seed DB_STANDARDIZED_GRANTS: %s', err)
+        if err:
+            logger.warning('Could not seed DB_STANDARDIZED_GRANTS: %s', err)
 
-            # Seed DB_ROLE_PERMISSIONS
-            try:
-                cursor, err = self.client.execute(
-                    *self.dialect.count_rows(self.control_schema.table('DB_ROLE_PERMISSIONS')))
-                count = 0
-                if cursor and not err:
-                    row = cursor.fetchone()
-                    if row:
-                        count = row.get('CNT') or row.get('cnt') or 0
-            except DRIVER_ERRORS:
-                count = 0
-
-            if count == 0:
-                logger.info("Seeding DB_ROLE_PERMISSIONS...")
-                permissions = seed_standard_role_permissions()
-                if permissions:
-                    values = []
-                    for p in permissions:
-                        child_obj_type = (
-                            f"'{p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
-                        )
-                        values.append(
-                            f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', "
-                            f"'{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
-                    values_clause = ",".join(values)
-                    _, err = self.client.execute(f"""
+    def _seed_role_permissions(self) -> None:
+        """Seed DB_ROLE_PERMISSIONS when it is empty."""
+        if self._control_table_row_count('DB_ROLE_PERMISSIONS') != 0:
+            return
+        logger.info("Seeding DB_ROLE_PERMISSIONS...")
+        permissions = seed_standard_role_permissions()
+        if not permissions:
+            return
+        values = []
+        for p in permissions:
+            child_obj_type = (
+                f"'{p['CHILD_OBJECT_TYPE']}'" if p['CHILD_OBJECT_TYPE'] else 'NULL'
+            )
+            values.append(
+                f"('{p['ROLE_PERMISSION_ID']}', '{p['ROLE_ID']}', "
+                f"'{p['PRIVILEGE']}', {child_obj_type}, '{p['PRIVILEGE_TYPE']}', TRUE)")
+        values_clause = ",".join(values)
+        _, err = self.client.execute(f"""
                         INSERT INTO {self.control_schema.table('DB_ROLE_PERMISSIONS')}
                         (ROLE_PERMISSION_ID, ROLE_ID, PRIVILEGE, CHILD_OBJECT_TYPE,
                          PRIVILEGE_TYPE, IS_ACTIVE)
                         VALUES {values_clause}
                     """)
-                    if err:
-                        logger.warning('Could not seed DB_ROLE_PERMISSIONS: %s', err)
+        if err:
+            logger.warning('Could not seed DB_ROLE_PERMISSIONS: %s', err)
 
+    def _seed_governance_tables(self) -> bool:
+        """Seed governance tables with standardized privilege and hierarchy definitions."""
+        try:
+            self._seed_access_hierarchy()
+            self._seed_standardized_roles()
+            self._seed_standardized_grants()
+            self._seed_role_permissions()
             return True
         except DRIVER_ERRORS as e:
             logger.error('Error in _seed_governance_tables: %s', str(e))

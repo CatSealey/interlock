@@ -540,35 +540,51 @@ class RemediationService:
         try:
             if action.action_type == RemediationType.CREATE_ROLE:
                 # Check if role exists
-                existing = self.role_repo.find_by_name(action.target)
-                if existing:
-                    return False  # Already exists
-                return True
+                return not self.role_repo.find_by_name(action.target)
 
-            elif action.action_type == RemediationType.DELETE_ROLE:
+            if action.action_type == RemediationType.DELETE_ROLE:
                 # Check if role can be deleted (not system role)
                 if action.target in self.SYSTEM_ROLES:
                     return False
-                # Check if role exists
-                if self.executor:
-                    actual_roles = self.executor.get_provider_roles()
-                    if actual_roles and action.target not in actual_roles:
-                        return False  # Doesn't exist
-                return True
 
-            elif action.action_type in (RemediationType.GRANT_ROLE, RemediationType.REVOKE_ROLE):
-                # Check if role exists
-                if self.executor:
-                    actual_roles = self.executor.get_provider_roles()
-                    if actual_roles and action.target not in actual_roles:
-                        return False
-                return True
+            if action.action_type in (
+                RemediationType.DELETE_ROLE,
+                RemediationType.GRANT_ROLE,
+                RemediationType.REVOKE_ROLE,
+            ):
+                return not self._missing_from_provider(action.target)
 
             return True
 
         except AppError as e:
             print(f"❌ Error validating action {action.action_id}: {str(e)}")
             return False
+
+    def _missing_from_provider(self, role_name: str) -> bool:
+        """Return True if the provider reports roles and role_name is not among them"""
+        if self.executor:
+            actual_roles = self.executor.get_provider_roles()
+            if actual_roles and role_name not in actual_roles:
+                return True
+        return False
+
+    @staticmethod
+    def _execute_membership_change(
+        executor: RBACExecutionGateway, action: RemediationAction
+    ) -> bool:
+        """Execute a GRANT_ROLE or REVOKE_ROLE action against the executor"""
+        grantee_type = action.details.get("grantee_type", "USER") or "USER"
+        grantee_name = action.details.get("grantee_name") or ""
+
+        if not grantee_name:
+            return False
+
+        is_grant = action.action_type == RemediationType.GRANT_ROLE
+        if grantee_type == "USER":
+            to_user = executor.grant_role_to_user if is_grant else executor.revoke_role_from_user
+            return to_user(role_name=action.target, user_name=grantee_name)
+        to_role = executor.grant_role_to_role if is_grant else executor.revoke_role_from_role
+        return to_role(parent_role=action.target, child_role=grantee_name)
 
     def _execute_action(self, action: RemediationAction, reason: str | None = None) -> bool:
         """Execute a remediation action"""
@@ -583,46 +599,13 @@ class RemediationService:
                     comment=comment,
                 )
 
-            elif action.action_type == RemediationType.DELETE_ROLE:
+            if action.action_type == RemediationType.DELETE_ROLE:
                 return self.executor.delete_role(
                     role_name=action.target
                 )
 
-            elif action.action_type == RemediationType.GRANT_ROLE:
-                grantee_type = action.details.get("grantee_type", "USER") or "USER"
-                grantee_name = action.details.get("grantee_name") or ""
-
-                if not grantee_name:
-                    return False
-
-                if grantee_type == "USER":
-                    return self.executor.grant_role_to_user(
-                        role_name=action.target,
-                        user_name=grantee_name
-                    )
-                else:
-                    return self.executor.grant_role_to_role(
-                        parent_role=action.target,
-                        child_role=grantee_name
-                    )
-
-            elif action.action_type == RemediationType.REVOKE_ROLE:
-                grantee_type = action.details.get("grantee_type", "USER") or "USER"
-                grantee_name = action.details.get("grantee_name") or ""
-
-                if not grantee_name:
-                    return False
-
-                if grantee_type == "USER":
-                    return self.executor.revoke_role_from_user(
-                        role_name=action.target,
-                        user_name=grantee_name
-                    )
-                else:
-                    return self.executor.revoke_role_from_role(
-                        parent_role=action.target,
-                        child_role=grantee_name
-                    )
+            if action.action_type in (RemediationType.GRANT_ROLE, RemediationType.REVOKE_ROLE):
+                return self._execute_membership_change(self.executor, action)
 
             return False
 

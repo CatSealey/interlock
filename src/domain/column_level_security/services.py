@@ -274,9 +274,7 @@ class CLSService:
         a policy created before this existed, with nothing set, is left as a
         governance record only, same as before.
         """
-        if self.execution_gateway is None:
-            return None
-        if not policy.database_name or not policy.schema_name:
+        if self.execution_gateway is None or not policy.database_name or not policy.schema_name:
             return None
 
         column_types = self.execution_gateway.get_column_types(
@@ -316,19 +314,27 @@ class CLSService:
         if already_attached:
             return None
 
-        attach_sql = self.execution_gateway.sql_set_masking_policy_on_column(
+        return self._attach_masking_policy(
+            self.execution_gateway, policy, rule, policy_name)
+
+    @staticmethod
+    def _attach_masking_policy(
+        gateway: CLSExecutionGateway, policy: CLSPolicy, rule: CLSMaskingRule, policy_name: str
+    ) -> str | None:
+        """Attach a created masking policy to its column, rolling back on failure."""
+        attach_sql = gateway.sql_set_masking_policy_on_column(
             policy.database_name, policy.schema_name, policy.table_name,
             rule.column_id, policy_name,
         )
-        attached, attach_error = self.execution_gateway.execute(attach_sql)
+        attached, attach_error = gateway.execute(attach_sql)
         if attached:
             return None
 
         # Half-deployed (created but unattached) is worse than not deployed at
         # all - it looks configured but masks nothing - so roll the create back.
-        drop_sql = self.execution_gateway.sql_drop_masking_policy(
+        drop_sql = gateway.sql_drop_masking_policy(
             policy.database_name, policy.schema_name, policy_name)
-        self.execution_gateway.execute(drop_sql)
+        gateway.execute(drop_sql)
 
         # Snowflake error 391820: the column is already a row-access-policy
         # argument, which a masking policy can never also attach to - this is

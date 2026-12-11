@@ -7,6 +7,8 @@ import pytest
 
 from src.domain.column_level_security.models import (
     CLSColumnDefinition,
+    CLSMaskingRule,
+    CLSPolicy,
     ColumnPermissionType,
     MaskingStrategy,
     SensitivityLevel,
@@ -521,3 +523,131 @@ class TestCLSServiceAnalysis:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class _FakeMaskingGateway:
+    """Scripted execution gateway recording the SQL it is asked to run."""
+
+    def __init__(
+        self,
+        column_types: dict[str, str] | None = None,
+        results: list[tuple[bool, str]] | None = None,
+        references: dict[str, str] | None = None,
+    ) -> None:
+        self.column_types = {"EMAIL": "VARCHAR"} if column_types is None else column_types
+        self.results = list(results or [])
+        self.references = references or {}
+        self.executed: list[str] = []
+
+    def get_column_types(self, _db: str, _schema: str, _table: str) -> dict[str, str]:
+        """Return the scripted column types."""
+        return self.column_types
+
+    def sql_create_masking_policy(self, *_args: Any) -> str:
+        """Return a marker create statement."""
+        return "CREATE"
+
+    def sql_set_masking_policy_on_column(self, *_args: Any) -> str:
+        """Return a marker attach statement."""
+        return "ATTACH"
+
+    def sql_drop_masking_policy(self, *_args: Any) -> str:
+        """Return a marker drop statement."""
+        return "DROP"
+
+    def get_masking_policy_references(self, _db: str, _schema: str, _table: str) -> dict[str, str]:
+        """Return the scripted existing attachments."""
+        return self.references
+
+    def execute(self, sql: str) -> tuple[bool, str]:
+        """Record the statement and return the next scripted result."""
+        self.executed.append(sql)
+        return self.results.pop(0) if self.results else (True, "")
+
+
+# pylint: disable=protected-access
+# _deploy_masking_rule is private; these tests pin each of its skip/error return paths.
+class TestCLSDeployMaskingRule:
+    """Characterization of masking-rule deployment error/skip paths."""
+
+    @staticmethod
+    def _deploy(
+        cls_service: CLSService,
+        gateway: Any,
+        strategy: str = "REDACT",
+        database: str = "DB",
+        schema: str = "SC",
+    ) -> str | None:
+        policy = CLSPolicy(
+            policy_id="p1", policy_name="p", table_name="USERS",
+            database_name=database, schema_name=schema)
+        rule = CLSMaskingRule(
+            rule_id="r1", column_id="email", strategy=strategy, parameters={})
+        cls_service.execution_gateway = gateway
+        return cls_service._deploy_masking_rule(policy, rule)
+
+    def test_no_gateway_is_skipped(self, cls_service: CLSService) -> None:
+        """Without a gateway nothing is deployed."""
+        assert self._deploy(cls_service, None) is None
+
+    def test_missing_database_or_schema_is_skipped(self, cls_service: CLSService) -> None:
+        """Without a database or schema the rule stays a governance record."""
+        gateway = _FakeMaskingGateway()
+        assert self._deploy(cls_service, gateway, database="") is None
+        assert self._deploy(cls_service, gateway, schema="") is None
+        assert not gateway.executed
+
+    def test_unknown_column_type_reports_columns_found(self, cls_service: CLSService) -> None:
+        """A column absent from the table yields the data-type error."""
+        gateway = _FakeMaskingGateway(column_types={"B": "INT", "A": "INT"})
+        assert self._deploy(cls_service, gateway) == (
+            "Could not determine the data type for column 'email' on USERS - does it exist "
+            "in that table? Columns found: A, B"
+        )
+
+    def test_unknown_column_type_with_no_columns(self, cls_service: CLSService) -> None:
+        """An empty column listing reports 'none'."""
+        error = self._deploy(cls_service, _FakeMaskingGateway(column_types={}))
+        assert error is not None and error.endswith("Columns found: none")
+
+    def test_unsupported_strategy_returns_message(self, cls_service: CLSService) -> None:
+        """An inexpressible strategy returns the strategy error text."""
+        error = self._deploy(cls_service, _FakeMaskingGateway(), strategy="ENCRYPT")
+        assert error is not None and error.startswith("ENCRYPT is not yet supported")
+
+    def test_create_rejected(self, cls_service: CLSService) -> None:
+        """A rejected create surfaces the provider error."""
+        gateway = _FakeMaskingGateway(results=[(False, "nope")])
+        assert self._deploy(cls_service, gateway) == "Snowflake rejected the masking policy: nope"
+        assert gateway.executed == ["CREATE"]
+
+    def test_already_attached_skips_attach(self, cls_service: CLSService) -> None:
+        """An existing matching attachment succeeds without re-attaching."""
+        gateway = _FakeMaskingGateway(references={"EMAIL": "users_email_mask"})
+        assert self._deploy(cls_service, gateway) is None
+        assert gateway.executed == ["CREATE"]
+
+    def test_attach_success(self, cls_service: CLSService) -> None:
+        """Create then attach succeeds with no error."""
+        gateway = _FakeMaskingGateway()
+        assert self._deploy(cls_service, gateway) is None
+        assert gateway.executed == ["CREATE", "ATTACH"]
+
+    def test_attach_failure_rolls_back(self, cls_service: CLSService) -> None:
+        """A failed attach drops the created policy and reports the error."""
+        gateway = _FakeMaskingGateway(results=[(True, ""), (False, "boom")])
+        assert self._deploy(cls_service, gateway) == (
+            "Snowflake rejected attaching the masking policy to email: boom"
+        )
+        assert gateway.executed == ["CREATE", "ATTACH", "DROP"]
+
+    def test_attach_conflict_with_row_access_policy(self, cls_service: CLSService) -> None:
+        """Error 391820 yields the exclusive row-access-policy message."""
+        gateway = _FakeMaskingGateway(results=[(True, ""), (False, "err 391820")])
+        error = self._deploy(cls_service, gateway)
+        assert error == (
+            "Column 'email' already has a row access policy attached to it and can't also "
+            "have a masking policy - Snowflake keeps the two exclusive per column. Choose a "
+            "different column to mask, or remove the row access policy from 'email' first."
+        )
+        assert gateway.executed == ["CREATE", "ATTACH", "DROP"]

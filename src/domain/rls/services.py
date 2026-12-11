@@ -50,11 +50,12 @@ class RLSService:
         columns_affected has nothing typed to build an argument list from, so
         it's left as a governance record only, same as before this existed.
         """
-        if self.execution_gateway is None:
-            return None
-        if not policy_dto.database_name or not policy_dto.schema_name:
-            return None
-        if not policy_dto.columns_affected:
+        if (
+            self.execution_gateway is None
+            or not policy_dto.database_name
+            or not policy_dto.schema_name
+            or not policy_dto.columns_affected
+        ):
             return None
 
         column_types = self.execution_gateway.get_column_types(
@@ -95,19 +96,33 @@ class RLSService:
         if already_attached:
             return None
 
-        attach_sql = self.execution_gateway.sql_add_row_access_policy_to_table(
-            policy_dto.database_name, policy_dto.schema_name, policy_dto.table_name,
+        return self._attach_row_access_policy(
+            self.execution_gateway, policy_dto, policy_dto.database_name, policy_dto.schema_name,
+            columns,
+        )
+
+    @staticmethod
+    def _attach_row_access_policy(
+        gateway: RLSExecutionGateway,
+        policy_dto: RLSPolicyDTO,
+        database_name: str,
+        schema_name: str,
+        columns: list[tuple[str, str]],
+    ) -> str | None:
+        """Attach a created policy to its table, rolling back on failure."""
+        attach_sql = gateway.sql_add_row_access_policy_to_table(
+            database_name, schema_name, policy_dto.table_name,
             policy_dto.policy_name, [column for column, _ in columns],
         )
-        attached, attach_error = self.execution_gateway.execute(attach_sql)
+        attached, attach_error = gateway.execute(attach_sql)
         if attached:
             return None
 
         # Half-deployed (created but unattached) is worse than not deployed at
         # all - it looks configured but filters nothing - so roll the create back.
-        drop_sql = self.execution_gateway.sql_drop_row_access_policy(
-            policy_dto.database_name, policy_dto.schema_name, policy_dto.policy_name)
-        self.execution_gateway.execute(drop_sql)
+        drop_sql = gateway.sql_drop_row_access_policy(
+            database_name, schema_name, policy_dto.policy_name)
+        gateway.execute(drop_sql)
         return f"Snowflake rejected attaching the policy to {policy_dto.table_name}: {attach_error}"
 
     def create_policy(self, policy_dto: RLSPolicyDTO) -> Result[RLSPolicyDTO]:

@@ -457,5 +457,143 @@ class TestRLSService:
         assert len(logs) > 0
 
 
+class ScriptedDeployGateway(MockRLSExecutionGateway):
+    """Gateway with scripted column types, execute results and attachments."""
+
+    def __init__(
+        self,
+        column_types: dict[str, str] | None = None,
+        results: list[tuple] | None = None,
+        references: list[str] | None = None,
+    ) -> None:
+        super().__init__()
+        self.column_types = {"REGION": "VARCHAR"} if column_types is None else column_types
+        self.results = list(results or [])
+        self.references = references or []
+        self.executed: list[str] = []
+
+    def get_column_types(
+        self, database_name: str, schema_name: str, table_name: str,
+    ) -> dict[str, str]:
+        """Return the scripted column types."""
+        del database_name, schema_name, table_name
+        return self.column_types
+
+    def sql_create_row_access_policy(self, *args: Any, **kwargs: Any) -> str:
+        """Return a marker create statement."""
+        del args, kwargs
+        return "CREATE"
+
+    def sql_add_row_access_policy_to_table(self, *args: Any, **kwargs: Any) -> str:
+        """Return a marker attach statement."""
+        del args, kwargs
+        return "ATTACH"
+
+    def sql_drop_row_access_policy(self, *args: Any, **kwargs: Any) -> str:
+        """Return a marker drop statement."""
+        del args, kwargs
+        return "DROP"
+
+    def get_row_access_policy_references(
+        self, database_name: str, schema_name: str, table_name: str,
+    ) -> list[str]:
+        """Return the scripted existing attachments."""
+        del database_name, schema_name, table_name
+        return self.references
+
+    def execute(self, sql: str) -> tuple:
+        """Record the statement and return the next scripted result."""
+        self.executed.append(sql)
+        return self.results.pop(0) if self.results else (True, "")
+
+
+def _row_access_dto(**overrides: Any) -> RLSPolicyDTO:
+    """Build a ROW_ACCESS policy DTO targeting DB.SC.ORDERS."""
+    fields: dict[str, Any] = {
+        "policy_name": "REGION_RLS",
+        "table_name": "ORDERS",
+        "policy_type": "ROW_ACCESS",
+        "expression": "region = 'EU'",
+        "database_name": "DB",
+        "schema_name": "SC",
+        "columns_affected": ["region"],
+    }
+    fields.update(overrides)
+    return RLSPolicyDTO(**fields)
+
+
+# pylint: disable=protected-access
+# _deploy_row_access_policy is private; these tests pin each of its skip/error return paths.
+class TestDeployRowAccessPolicy:
+    """Characterization of row access policy deployment error/skip paths."""
+
+    @staticmethod
+    def _deploy(
+        service: RLSService, gateway: Any, **overrides: Any,
+    ) -> str | None:
+        service.execution_gateway = gateway
+        return service._deploy_row_access_policy(_row_access_dto(**overrides))
+
+    def test_no_gateway_is_skipped(self, rls_service: RLSService) -> None:
+        """Without a gateway nothing is deployed."""
+        assert self._deploy(rls_service, None) is None
+
+    def test_missing_database_or_schema_is_skipped(self, rls_service: RLSService) -> None:
+        """Without a database or schema the policy stays a governance record."""
+        gateway = ScriptedDeployGateway()
+        assert self._deploy(rls_service, gateway, database_name=None) is None
+        assert self._deploy(rls_service, gateway, schema_name="") is None
+        assert not gateway.executed
+
+    def test_no_columns_is_skipped(self, rls_service: RLSService) -> None:
+        """A policy with no referenced columns is not deployed."""
+        gateway = ScriptedDeployGateway()
+        assert self._deploy(rls_service, gateway, columns_affected=[]) is None
+        assert self._deploy(rls_service, gateway, columns_affected=None) is None
+        assert not gateway.executed
+
+    def test_unreadable_table_reports_error(self, rls_service: RLSService) -> None:
+        """An empty column listing reports the table could not be read."""
+        error = self._deploy(rls_service, ScriptedDeployGateway(column_types={}))
+        assert error == (
+            "Could not read any columns for DB.SC.ORDERS - check the table exists and the "
+            "connected role has privileges on it."
+        )
+
+    def test_unknown_column_reports_columns_found(self, rls_service: RLSService) -> None:
+        """A referenced column missing from the table yields the data-type error."""
+        gateway = ScriptedDeployGateway(column_types={"B": "INT", "A": "INT"})
+        assert self._deploy(rls_service, gateway) == (
+            "Could not determine the data type for column 'region' on ORDERS - does it exist "
+            "in that table? Columns found: A, B"
+        )
+
+    def test_create_rejected(self, rls_service: RLSService) -> None:
+        """A rejected create surfaces the provider error."""
+        gateway = ScriptedDeployGateway(results=[(False, "nope")])
+        assert self._deploy(rls_service, gateway) == "Snowflake rejected the policy: nope"
+        assert gateway.executed == ["CREATE"]
+
+    def test_already_attached_skips_attach(self, rls_service: RLSService) -> None:
+        """An already-attached policy succeeds without re-attaching."""
+        gateway = ScriptedDeployGateway(references=["REGION_RLS"])
+        assert self._deploy(rls_service, gateway) is None
+        assert gateway.executed == ["CREATE"]
+
+    def test_attach_success(self, rls_service: RLSService) -> None:
+        """Create then attach succeeds with no error."""
+        gateway = ScriptedDeployGateway()
+        assert self._deploy(rls_service, gateway) is None
+        assert gateway.executed == ["CREATE", "ATTACH"]
+
+    def test_attach_failure_rolls_back(self, rls_service: RLSService) -> None:
+        """A failed attach drops the created policy and reports the error."""
+        gateway = ScriptedDeployGateway(results=[(True, ""), (False, "boom")])
+        assert self._deploy(rls_service, gateway) == (
+            "Snowflake rejected attaching the policy to ORDERS: boom"
+        )
+        assert gateway.executed == ["CREATE", "ATTACH", "DROP"]
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
