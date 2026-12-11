@@ -58,6 +58,16 @@ python -m src.api.main                   # API on :8000, docs at /docs
 cd frontend && npm run dev               # SPA, proxies /api to :8000
 ```
 
+Related skills: `/refactor-safely` for restructuring code, `/add-control-table` for any control-table change.
+
+## Gotchas that have bitten before
+
+- **CI and the Docker image run Python 3.11; local dev may be 3.13.** Never put a line break inside the `{}` of a single-quoted f-string (3.12+ only); `ruff check` (target py311) catches it, `pytest` on 3.13 will not.
+- **Lint config lives in `pyproject.toml`:** line length 100; complexity limits 20 branches / 80 statements / 8 returns. When a function exceeds them, extract private helpers rather than raising the limits.
+- **Type checking is by Pylance/pyright in editors, not CI.** After extracting a helper, pass narrowed values (e.g. a checked `database_name: str`) as arguments; re-reading an `Optional` attribute inside the helper loses the narrowing.
+- **Suppressions** need a reason comment: `# pylint: disable=<rule>` for pylint, `# noqa: <code>` only for rules ruff actually enables (e.g. `SLF001` is not enabled, so that noqa does nothing).
+- Tests that build a real service from partial fakes: annotate the fake `Any` (`repo: Any = _FakeRepo()`), since the fake deliberately implements only what is used.
+
 ## Token-saving habits for this repo
 
 - Run the narrowest test/lint command that covers your change; widen once at the end (`/pre-pr-check`).

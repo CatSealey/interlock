@@ -16,7 +16,7 @@ python .claude/skills/add-frontend-page/scaffold_frontend.py <feature> --dry-run
 python .claude/skills/add-frontend-page/scaffold_frontend.py <feature>             # write
 ```
 
-Creates under `frontend/`: `src/types/`, `src/services/<X>Service.ts`, `src/api/query-keys/<x>.ts`, `src/hooks/use<X>.ts`, `src/components/<x>/<X>Panel.tsx`, `src/pages/<X>.tsx`, plus `tests/{components,pages,services}` starters, all passing and type-clean.
+Creates (all under `frontend/`, not the backend `src/`): `frontend/src/types/<x>.ts`, `frontend/src/services/<X>Service.ts`, `frontend/src/api/query-keys/<x>.ts`, `frontend/src/hooks/use<X>.ts`, `frontend/src/components/<x>/<X>Panel.tsx`, `frontend/src/pages/<X>.tsx`, plus starter tests in `frontend/tests/{components,pages,services}/`, all passing and type-clean.
 
 ## 2. Do the wiring the script prints
 

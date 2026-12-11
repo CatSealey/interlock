@@ -38,6 +38,16 @@ Rules:
 - Services: `tests/services/<X>Service.test.ts` with `vi.spyOn(apiClient, 'get')`, assert URL + params and response mapping.
 - Query by role/text, not class names or test ids unless unavoidable.
 
+## Refactoring code that has no tests
+
+Write characterization tests first: pin current behaviour (return values, error strings, call order, and for SQL-building code the exact statements executed) through the public entry point, and confirm they pass on the **unrefactored** code before changing anything. To prove the tests describe the original rather than the refactor, extract the original into a scratch dir (`git archive HEAD | tar -x -C <scratch>`), copy the new tests in, and run them there. Then refactor and re-run.
+
+## House style for new tests (pylint/pyright are run in editors)
+
+- A one-line docstring on every test, helper and fake method.
+- Fakes that mirror a real signature keep unused parameters: add a file-level `# pylint: disable=unused-argument` plus a comment saying why. Same for deliberately calling a private method (`protected-access`) when it is the unit under test.
+- Assert on `result.value`/`response.errors` only after narrowing (`assert result.value is not None`); both are Optional.
+
 ## Run only what matters (cheap)
 
 ```bash

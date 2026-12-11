@@ -28,7 +28,7 @@ It creates, never overwriting existing files:
 
 Insert next to the neighbouring entries; grep, don't read whole files:
 
-1. `src/infrastructure/persistence/control_schema_spec.py`: add a `TableSpec` for the new control table (copy the `MONITORING_RBAC_DRIFT_FINDINGS` block). The table name in the repository must match.
+1. `src/infrastructure/persistence/control_schema_spec.py`: add a `TableSpec` for the new control table (copy the `MONITORING_RBAC_DRIFT_FINDINGS` block). The table name in the repository must match. For anything beyond a plain new table (new column on an existing table, JSON fields, destructive changes) follow `/add-control-table`.
 2. `src/api/container.py`: import the repository and service; construct them in `Container.__init__` (repository after `self.database_client` exists; service after its dependencies).
 3. `src/api/dependencies.py`: add `async def get_<area>_service()`.
 4. `src/api/main.py`: add `<area>` to the `from src.api.v1 import (...)` list and `application.include_router(<area>.router)`.
@@ -48,7 +48,7 @@ ruff check src/domain/<area> src/application src/infrastructure/<area> src/api/v
 - Layer direction: domain never imports infrastructure/api. Use cases depend on service `Protocol`s, not concrete services.
 - Expected failures → `Result.fail([...])`; never `raise` for business rules and never catch bare `Exception` in domain/API. Infrastructure translates driver errors to `AppError` (`raise ... from err`).
 - Routers: no logic, no `try/except`; delegate to the service/use case and `unwrap`/`require`.
-- Every new public class/function has a docstring (existing code does; pylint is run in review).
+- Every new class/function has a docstring (the team's editors run pylint and Pylance, which flag missing ones). Type new protocol methods fully (`-> Result[...]`); an untyped `...` stub is inferred as returning `None` and breaks pyright at every call site.
 - Fix lint root causes. A suppression needs a comment saying why it is unavoidable.
 - Don't add abstractions, config or error handling for cases that can't happen.
 - Finish with `/write-tests` coverage check, `/update-docs`, then `/pre-pr-check`.

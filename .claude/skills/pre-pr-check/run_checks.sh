@@ -3,9 +3,10 @@
 # prints only the tail of that check's log), so Claude doesn't spend tokens
 # reading thousands of lines of green test output.
 #
-# Usage: run_checks.sh [--backend] [--frontend] [--build] [--all-lint] [--wip]
+# Usage: run_checks.sh [--backend] [--frontend] [--build] [--all-lint] [--wip] [--no-types]
 #   (no flags)  run backend + frontend checks
 #   --build     also run the production frontend build (slower)
+#   --no-types  skip the pylint/pyright pass on changed lines (it needs node/npx for pyright)
 #   --wip       scope lint to uncommitted/untracked files only (fast inner loop)
 #   --all-lint  lint the whole tree instead of only changed files (the repo has
 #               a large pre-existing lint backlog, so the default is changed files)
@@ -16,12 +17,13 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT" || exit 2
 
-DO_BACK=1; DO_FRONT=1; DO_BUILD=0; ALL_LINT=0; WIP=0
+DO_BACK=1; DO_FRONT=1; DO_BUILD=0; ALL_LINT=0; WIP=0; TYPES=1
 if [ $# -gt 0 ]; then
   DO_BACK=0; DO_FRONT=0
   for a in "$@"; do
     case "$a" in
       --wip) WIP=1 ;;
+      --no-types) TYPES=0 ;;
       --backend) DO_BACK=1 ;;
       --frontend) DO_FRONT=1 ;;
       --build) DO_BUILD=1; DO_FRONT=1 ;;
@@ -30,6 +32,7 @@ if [ $# -gt 0 ]; then
     esac
   done
   # --wip alone means "everything, scoped to working-tree changes"
+  # --wip / --no-types alone mean "everything"
   if [ "$DO_BACK" = 0 ] && [ "$DO_FRONT" = 0 ]; then DO_BACK=1; DO_FRONT=1; fi
 fi
 
@@ -82,6 +85,11 @@ if [ "$DO_BACK" = 1 ]; then
       skip "ruff" "no changed .py files"
     fi
   fi
+fi
+
+if [ "$DO_BACK" = 1 ] && [ "$TYPES" = 1 ]; then
+  WIPFLAG=""; [ "$WIP" = 1 ] && WIPFLAG="--wip"
+  run "pylint+pyright (changed lines)" python3 "$ROOT/.claude/skills/pre-pr-check/lint_changed.py" $WIPFLAG
 fi
 
 if [ "$DO_FRONT" = 1 ]; then

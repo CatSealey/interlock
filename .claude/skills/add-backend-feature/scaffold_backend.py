@@ -32,6 +32,8 @@ TEMPLATES: dict[str, str] = {
 from dataclasses import dataclass
 from typing import Protocol
 
+from src.domain.core.contracts import Result
+
 
 @dataclass(frozen=True)
 class __Entity__DTO:
@@ -64,12 +66,12 @@ class __Entity__Repository(Protocol):
 class __Entity__ServiceProtocol(Protocol):
     """Contract the application layer depends on (not the concrete service)."""
 
-    def list_items(self):
-        """Return ``Result[list[__Entity__DTO]]``."""
+    def list_items(self) -> Result[list[__Entity__DTO]]:
+        """Return all __entity__ records."""
         ...
 
-    def get_item(self, item_id: str):
-        """Return ``Result[__Entity__DTO | None]``."""
+    def get_item(self, item_id: str) -> Result[__Entity__DTO | None]:
+        """Return one __entity__ (value is None when it does not exist)."""
         ...
 ''',
     "src/domain/__area__/validators.py": '''"""Input validation for the __area__ domain."""
@@ -289,44 +291,61 @@ async def get_item(
     # -------------------------------------------------------------- tests
     "tests/unit/services/test___area___service.py": '''"""Unit tests for the __Entity__ domain service."""
 
+from typing import Any
 
 from src.domain.__area__.contracts import __Entity__DTO
 from src.domain.__area__.services import __Entity__Service
 
+ITEM = __Entity__DTO(item_id="1", name="one")
+
 
 class _FakeRepo:
+    """In-memory repository implementing only the methods the service calls."""
+
     def __init__(self, items: list[__Entity__DTO] | None = None) -> None:
         self.items = items or []
 
     def find_all(self) -> list[__Entity__DTO]:
+        """Return every stored item."""
         return self.items
 
     def find_by_id(self, entity_id: str) -> __Entity__DTO | None:
+        """Return the item with this id, or None."""
         return next((i for i in self.items if i.item_id == entity_id), None)
 
 
-ITEM = __Entity__DTO(item_id="1", name="one")
+def _service(items: list[__Entity__DTO] | None = None) -> __Entity__Service:
+    """Build the service around the fake repo (typed Any: the fake is deliberately partial)."""
+    repo: Any = _FakeRepo(items)
+    return __Entity__Service(repo)
 
 
 def test_list_items_returns_all() -> None:
-    result = __Entity__Service(_FakeRepo([ITEM])).list_items()
+    """Listing returns every stored item."""
+    result = _service([ITEM]).list_items()
     assert result.success
     assert result.value == [ITEM]
 
 
 def test_get_item_found_and_missing() -> None:
-    svc = __Entity__Service(_FakeRepo([ITEM]))
+    """A missing id is a successful lookup with no value, not a failure."""
+    svc = _service([ITEM])
     assert svc.get_item("1").value == ITEM
     missing = svc.get_item("2")
     assert missing.success and missing.value is None
 
 
 def test_get_item_rejects_blank_id() -> None:
-    result = __Entity__Service(_FakeRepo()).get_item("  ")
+    """A blank id fails validation before touching the repository."""
+    result = _service().get_item("  ")
     assert not result.success
     assert result.errors == ["item_id is required"]
 ''',
     "tests/unit/use_cases/test___area___use_cases.py": '''"""Unit tests for the __Area__ use cases (service stubbed)."""
+# pylint: disable=unused-argument
+# The stub mirrors the service signature, so parameters it does not use are intentional.
+
+from typing import Any
 
 from src.application.__area___use_cases import (
     Get__Entity__Request,
@@ -341,35 +360,45 @@ ITEM = __Entity__DTO(item_id="1", name="one")
 
 
 class _StubService:
+    """Service stub that succeeds, or fails with ["boom"]."""
+
     def __init__(self, fail: bool = False) -> None:
         self.fail = fail
 
-    def list_items(self):
+    def list_items(self) -> Result[list[__Entity__DTO]]:
+        """Return the configured list result."""
         return Result.fail(["boom"]) if self.fail else Result.ok([ITEM])
 
-    def get_item(self, item_id: str):
+    def get_item(self, item_id: str) -> Result[__Entity__DTO | None]:
+        """Return the configured lookup result."""
         return Result.fail(["boom"]) if self.fail else Result.ok(ITEM)
 
 
+def _stub(fail: bool = False) -> Any:
+    """A stub service typed Any so it can stand in for the service Protocol."""
+    return _StubService(fail)
+
+
 def test_list_success_and_failure() -> None:
-    ok = List__Entity__UseCase(_StubService()).execute(List__Entity__Request())
+    """The use case maps a service Result onto its Response."""
+    ok = List__Entity__UseCase(_stub()).execute(List__Entity__Request())
     assert ok.success and ok.items == [ITEM]
-    failing = _StubService(fail=True)
-    bad = List__Entity__UseCase(failing).execute(List__Entity__Request())
+    bad = List__Entity__UseCase(_stub(fail=True)).execute(List__Entity__Request())
     assert not bad.success and bad.errors == ["boom"]
 
 
 def test_get_success_and_failure() -> None:
-    ok = Get__Entity__UseCase(_StubService()).execute(Get__Entity__Request("1"))
+    """Lookup success carries the item; failure carries the errors."""
+    ok = Get__Entity__UseCase(_stub()).execute(Get__Entity__Request("1"))
     assert ok.success and ok.item == ITEM
-    failing = _StubService(fail=True)
-    bad = Get__Entity__UseCase(failing).execute(Get__Entity__Request("1"))
-    assert not bad.success
+    bad = Get__Entity__UseCase(_stub(fail=True)).execute(Get__Entity__Request("1"))
+    assert not bad.success and bad.errors == ["boom"]
 ''',
     "tests/unit/api/test___area___router.py": '''"""Unit tests for the __Area__ API router (service stubbed, called directly)."""
 
 import asyncio
 import importlib
+from typing import Any
 
 import pytest
 
@@ -383,37 +412,50 @@ ITEM = __Entity__DTO(item_id="1", name="one")
 
 
 class _StubService:
-    def __init__(self, items=None, fail: bool = False) -> None:
+    """Service stub returning canned Results."""
+
+    def __init__(self, items: list[__Entity__DTO] | None = None, fail: bool = False) -> None:
         self.items = items if items is not None else [ITEM]
         self.fail = fail
 
-    def list_items(self):
+    def list_items(self) -> Result[list[__Entity__DTO]]:
+        """Return the configured list result."""
         return Result.fail(["boom"]) if self.fail else Result.ok(self.items)
 
-    def get_item(self, item_id: str):
+    def get_item(self, item_id: str) -> Result[__Entity__DTO | None]:
+        """Return the matching item, None, or a failure."""
         if self.fail:
             return Result.fail(["boom"])
         return Result.ok(next((i for i in self.items if i.item_id == item_id), None))
 
 
-def run(coro):
+def _stub(fail: bool = False) -> Any:
+    """A stub service typed Any so it can stand in for the concrete service."""
+    return _StubService(fail=fail)
+
+
+def run(coro: Any) -> Any:
+    """Run a route coroutine to completion."""
     return asyncio.run(coro)
 
 
 def test_list_items() -> None:
-    body = run(r.list_items(_StubService()))
+    """Listing returns the items as response models."""
+    body = run(r.list_items(_stub()))
     assert [b.item_id for b in body] == ["1"]
 
 
 def test_list_items_failure_is_operation_failed() -> None:
+    """A failed Result surfaces as an OperationFailedError for the error boundary."""
     with pytest.raises(OperationFailedError):
-        run(r.list_items(_StubService(fail=True)))
+        run(r.list_items(_stub(fail=True)))
 
 
 def test_get_item_found_and_404() -> None:
-    assert run(r.get_item("1", _StubService())).name == "one"
+    """A known id returns the item; an unknown id raises ResourceNotFoundError."""
+    assert run(r.get_item("1", _stub())).name == "one"
     with pytest.raises(ResourceNotFoundError):
-        run(r.get_item("nope", _StubService()))
+        run(r.get_item("nope", _stub()))
 ''',
 }
 
